@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_skip">Omitir</string>
+    <string name="action_close">Cerrar</string>
+    <string name="action_back">Atrás</string>
+    <string name="action_next">Siguiente</string>
+    <string name="action_got_it">Entendido</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_ok">OK</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_open">Abrir</string>
+    <string name="action_accept">Aceptar</string>
+    <string name="action_reject">Rechazar</string>
+
+    <string name="setup_create_identity">Crear mi identidad segura</string>
+    <string name="setup_title">Crea tu identidad</string>
+    <string name="setup_intro">Tu nombre solo lo ven los contactos que añadas y se guarda cifrado en este teléfono. No hace falta número de teléfono ni correo.</string>
+    <string name="setup_name_label">Tu nombre o apodo</string>
+    <string name="setup_keys_note">Al pulsar el botón, Kumo genera tus claves criptográficas y las guarda en el chip de seguridad del teléfono.</string>
+
+    <string name="language_title">Idioma</string>
+    <string name="language_system">Idioma del teléfono</string>
+
+    <string name="qr_invite_description">Código QR de invitación</string>
+    <string name="mode_fast">⚡ Rápido</string>
+    <string name="mode_hidden">🕶️ Invisible</string>
+    <string name="mode_fast_option_title">⚡ Rápido (recomendado)</string>
+    <string name="mode_fast_option_body">Cuando es posible, los teléfonos se conectan directamente: mensajes instantáneos y poco consumo de batería. En ese caso el contacto puede ver tu dirección IP (ubicación aproximada); si no, se pasa por Tor. El contenido siempre está cifrado.</string>
+    <string name="mode_hidden_option_title">🕶️ Invisible (Tor)</string>
+    <string name="mode_hidden_option_body">Anonimato total: nadie, ni siquiera el contacto, ve tu IP ni sabe con quién hablas. Más lento y consume más batería.</string>
+    <string name="date_today">Hoy</string>
+    <string name="date_yesterday">Ayer</string>
+</resources>

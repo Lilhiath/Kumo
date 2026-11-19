@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tuio_background">#FF111B21</color>
+    <color name="tuio_accent">#FF00A884</color>
+</resources>

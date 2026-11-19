@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sec_profile">Perfil</string>
+    <string name="settings_sec_profile_sub">Seu nome e suas identidades</string>
+    <string name="settings_sec_privacy">Privacidade e segurança</string>
+    <string name="settings_sec_privacy_sub">Bloqueio do app, confirmações de leitura, usuários bloqueados, avisos</string>
+    <string name="settings_sec_chats">Conversas</string>
+    <string name="settings_sec_chats_sub">Planos de fundo, conversas arquivadas</string>
+    <string name="settings_sec_data">Armazenamento e dados</string>
+    <string name="settings_sec_data_sub">Espaço usado, download automático</string>
+    <string name="settings_sec_groups">Grupos</string>
+    <string name="settings_sec_groups_sub">Nó dos grupos carregando no Wi-Fi</string>
+    <string name="settings_sec_battery">Notificações e bateria</string>
+    <string name="settings_sec_battery_sub">Receber mensagens com a tela apagada</string>
+    <string name="settings_sec_backup">Backup criptografado</string>
+    <string name="settings_sec_backup_sub">Crie ou restaure um backup ao trocar de telefone</string>
+    <string name="settings_sec_language">Idioma</string>
+    <string name="settings_sec_language_sub">Idioma do app</string>
+    <string name="settings_sec_guide">Guia e segurança</string>
+    <string name="settings_sec_guide_sub">Como o Kumo funciona e como ficar seguro</string>
+</resources>

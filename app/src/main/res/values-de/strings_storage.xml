@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_photos">Fotos</string>
+    <string name="media_videos">Videos</string>
+    <string name="media_voice">Sprachnachrichten</string>
+    <string name="media_files">Dateien</string>
+
+    <string name="storage_title">Belegter Speicher</string>
+    <string name="storage_used">Kumo belegt %1$s</string>
+    <string name="storage_free">Freier Speicher auf dem Telefon: %1$s von %2$s</string>
+    <string name="storage_database">💬 Nachrichten und Kontakte: %1$s</string>
+    <string name="storage_low_warning">⚠️ Das Telefon ist fast voll: Kumo lädt eine Datei nur herunter, wenn danach noch mindestens 200 MB frei sind, damit das Telefon nicht hängen bleibt. Gib Speicher frei, um größere Dateien zu empfangen.</string>
+    <string name="storage_cleanup_title">Speicher freigeben</string>
+    <string name="storage_what">Was:</string>
+    <string name="storage_which">Welche:</string>
+    <string name="storage_everything">Alles</string>
+    <string name="storage_everything_long">Fotos, Videos, Sprachnachrichten und Dateien</string>
+    <string name="storage_age_all">Alle</string>
+    <string name="storage_age_month">Älter als 1 Monat</string>
+    <string name="storage_age_quarter">Älter als 3 Monate</string>
+    <string name="storage_age_year">Älter als 1 Jahr</string>
+    <string name="storage_when_all">alle</string>
+    <string name="storage_when_month">älter als 1 Monat</string>
+    <string name="storage_when_quarter">älter als 3 Monate</string>
+    <string name="storage_when_year">älter als 1 Jahr</string>
+    <string name="storage_delete_all_chats">Aus allen Chats löschen</string>
+    <string name="storage_per_chat">Nach Chat</string>
+    <string name="storage_deleted_contact">Gelöschter Kontakt</string>
+    <string name="storage_delete_this_chat">Aus diesem Chat löschen (nach Filtern)</string>
+    <string name="storage_no_attachments">Keine gespeicherten Anhänge.</string>
+    <string name="storage_where_chat">im Chat mit %1$s</string>
+    <string name="storage_where_all">in allen Chats</string>
+    <string name="storage_confirm_title">Speicher freigeben?</string>
+    <string name="storage_confirm_text">Was: %1$s\nWo: %2$s\nWelche: %3$s\n\nSie werden zusammen mit ihren Nachrichten gelöscht.\n\n⚠️ Achtung: Sie können auf keine Weise wiederhergestellt werden. Textnachrichten bleiben erhalten.</string>
+    <string name="storage_freed_title">✅ Speicher freigegeben</string>
+    <plurals name="storage_freed_text">
+        <item quantity="one">%1$d Anhang gelöscht: %2$s freigegeben.</item>
+        <item quantity="other">%1$d Anhänge gelöscht: %2$s freigegeben.</item>
+    </plurals>
+    <string name="storage_nothing_title">Nichts zu löschen</string>
+    <string name="storage_nothing_text">Kein Anhang entspricht den gewählten Filtern.</string>
+</resources>

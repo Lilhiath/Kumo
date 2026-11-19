@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bg_title">Recepción en segundo plano</string>
+    <string name="bg_ok_all">Todo bien: Kumo puede recibir mensajes incluso con la pantalla apagada.</string>
+    <string name="bg_battery_title">Optimización de batería</string>
+    <string name="bg_battery_ok">Kumo está excluido de la optimización de batería.</string>
+    <string name="bg_battery_bad">Android puede detener Kumo con la pantalla apagada: los mensajes solo llegarían al abrir la app.</string>
+    <string name="bg_restricted_title">Actividad en segundo plano</string>
+    <string name="bg_restricted_ok">Kumo puede funcionar en segundo plano.</string>
+    <string name="bg_restricted_bad">La actividad en segundo plano de Kumo está restringida. Abre la información de la app → Batería y elige \"Sin restricciones\".</string>
+    <string name="bg_notif_title">Notificaciones</string>
+    <string name="bg_notif_ok">Las notificaciones están activadas.</string>
+    <string name="bg_notif_bad">Las notificaciones de Kumo están desactivadas: no sabrías cuándo llega un mensaje.</string>
+    <string name="bg_maker_title">Ahorro de energía de %1$s</string>
+    <string name="bg_maker_body">Los teléfonos %1$s tienen un ahorro de energía adicional que puede cerrar las apps en segundo plano. Abre el ajuste, permite a Kumo el inicio automático y la actividad en segundo plano (\"Sin restricciones\", \"No optimizar\" o \"Nunca en suspensión\") y luego toca Hecho.</string>
+    <string name="bg_maker_ok">Hecho: Kumo está excluido del ahorro de energía de %1$s.</string>
+    <string name="bg_fix">Solucionar</string>
+    <string name="bg_open">Abrir</string>
+    <string name="bg_done">Hecho</string>
+    <string name="bg_banner">Kumo podría no recibir mensajes en segundo plano. Toca para solucionarlo.</string>
+    <string name="bg_note">Kumo funciona sin servidores, así que debe seguir activo para recibir mensajes. Consume poco: la conexión espera sin tráfico hasta que llega algo.</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Names of the 64 security-code emoji, read aloud when comparing codes. Order must match SafetyCode.EMOJI. -->
+    <string-array name="sas_names">
+        <item>dog</item><item>cat</item><item>lion</item><item>horse</item><item>unicorn</item><item>pig</item><item>elephant</item><item>rabbit</item>
+        <item>panda</item><item>rooster</item><item>penguin</item><item>turtle</item><item>fish</item><item>octopus</item><item>butterfly</item><item>flower</item>
+        <item>tree</item><item>cactus</item><item>mushroom</item><item>globe</item><item>moon</item><item>cloud</item><item>fire</item><item>banana</item>
+        <item>apple</item><item>strawberry</item><item>corn</item><item>pizza</item><item>cake</item><item>heart</item><item>smiley</item><item>robot</item>
+        <item>hat</item><item>glasses</item><item>dice</item><item>santa</item><item>thumbs up</item><item>umbrella</item><item>hourglass</item><item>clock</item>
+        <item>gift</item><item>light bulb</item><item>book</item><item>pencil</item><item>paperclip</item><item>scissors</item><item>lock</item><item>key</item>
+        <item>hammer</item><item>telephone</item><item>flag</item><item>train</item><item>bicycle</item><item>airplane</item><item>rocket</item><item>trophy</item>
+        <item>ball</item><item>guitar</item><item>trumpet</item><item>bell</item><item>anchor</item><item>headphones</item><item>folder</item><item>pin</item>
+    </string-array>
+</resources>

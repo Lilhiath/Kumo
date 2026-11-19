@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gev_photo_me">Você mudou a foto do grupo</string>
+    <string name="gev_photo">%1$s mudou a foto do grupo</string>
+    <string name="gev_photo_removed_me">Você removeu a foto do grupo</string>
+    <string name="gev_photo_removed">%1$s removeu a foto do grupo</string>
+    <string name="gev_name_me">Você renomeou o grupo para “%1$s”</string>
+    <string name="gev_name">%1$s renomeou o grupo para “%2$s”</string>
+    <string name="gev_joined">%1$s entrou no grupo</string>
+    <string name="gev_left_me">Você saiu do grupo</string>
+    <string name="gev_left">%1$s saiu do grupo</string>
+    <string name="gev_removed_me">Você removeu %1$s</string>
+    <string name="gev_removed">%1$s não faz mais parte do grupo</string>
+
+    <string name="send_quality_title">📶 Qualidade de fotos e vídeos</string>
+    <string name="send_quality_normal">⚡ Normal · rápida</string>
+    <string name="send_quality_hd">🖼️ HD por padrão</string>
+    <string name="send_quality_text">Sempre que você enviar uma foto ou vídeo, pode marcar HD para enviar o original. Sem HD, as fotos são reduzidas para 1600 px e os vídeos para 720p: ficam ótimos no celular e chegam muitas vezes mais rápido pelo Tor. Esta opção só decide se o HD já vem marcado. Documentos nunca são alterados.</string>
+    <string name="send_media_photo">Enviar foto</string>
+    <string name="send_media_video">Enviar vídeo</string>
+    <string name="send_media_hd">HD · qualidade original</string>
+    <string name="send_media_hd_hint">Sem HD, o Kumo envia uma cópia mais leve (fotos de 1600 px, vídeos em 720p) que chega muito antes pelo Tor. Com HD, envia o arquivo original, o que pode levar minutos.</string>
+    <string name="chat_preparing_video">Preparando o vídeo…</string>
+
+    <string name="attach_source_title">Escolher de</string>
+    <string name="attach_from_phone">📱 Do celular</string>
+    <string name="attach_from_kumo">🔒 Do Kumo</string>
+    <string name="attach_from_kumo_note">Arquivos que já estão no Kumo são enviados de novo sem sair do armazenamento criptografado.</string>
+    <string name="kumo_files_title">Arquivos no Kumo</string>
+    <string name="kumo_files_empty">Ainda não há documentos no Kumo.</string>
+
+    <string name="avatar_take_photo">📷 Tirar uma foto</string>
+    <string name="avatar_crop_title">Recortar a foto</string>
+    <string name="avatar_crop_hint">Arraste para mover, afaste dois dedos para ampliar. O que fica dentro do círculo vira a foto.</string>
+    <string name="avatar_crop_done">Usar foto</string>
+    <string name="group_photo_title">Foto do grupo</string>
+    <string name="group_photo_note">A foto do grupo é vista por todos os membros (criptografada, só dentro do grupo).</string>
+</resources>

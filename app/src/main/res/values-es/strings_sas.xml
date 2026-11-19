@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="sas_names">
+        <item>perro</item><item>gato</item><item>león</item><item>caballo</item><item>unicornio</item><item>cerdo</item><item>elefante</item><item>conejo</item>
+        <item>panda</item><item>gallo</item><item>pingüino</item><item>tortuga</item><item>pez</item><item>pulpo</item><item>mariposa</item><item>flor</item>
+        <item>árbol</item><item>cactus</item><item>seta</item><item>mundo</item><item>luna</item><item>nube</item><item>fuego</item><item>plátano</item>
+        <item>manzana</item><item>fresa</item><item>maíz</item><item>pizza</item><item>tarta</item><item>corazón</item><item>sonrisa</item><item>robot</item>
+        <item>sombrero</item><item>gafas</item><item>dado</item><item>Papá Noel</item><item>pulgar arriba</item><item>paraguas</item><item>reloj de arena</item><item>reloj</item>
+        <item>regalo</item><item>bombilla</item><item>libro</item><item>lápiz</item><item>clip</item><item>tijeras</item><item>candado</item><item>llave</item>
+        <item>martillo</item><item>teléfono</item><item>bandera</item><item>tren</item><item>bicicleta</item><item>avión</item><item>cohete</item><item>trofeo</item>
+        <item>balón</item><item>guitarra</item><item>trompeta</item><item>campana</item><item>ancla</item><item>auriculares</item><item>carpeta</item><item>chincheta</item>
+    </string-array>
+</resources>

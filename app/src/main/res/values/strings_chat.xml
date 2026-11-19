@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_error_file_too_big">File too large (max 100 MB)</string>
+    <string name="chat_error_file_read">Unable to read the file</string>
+    <string name="chat_error_voice_send">Unable to send the voice message</string>
+    <string name="chat_error_video_too_big">Video too large (max 100 MB)</string>
+    <string name="chat_error_capture_send">Unable to send the shot</string>
+    <string name="chat_error_mic">Unable to use the microphone</string>
+    <string name="chat_error_mic_permission">Microphone permission is needed for voice messages</string>
+    <string name="chat_voice_too_short">Voice message too short</string>
+    <string name="chat_error_no_camera_app">No camera app available</string>
+    <string name="chat_error_camera_permission">Camera permission is needed</string>
+    <string name="chat_file_saved">File saved</string>
+    <string name="chat_error_save">Saving failed</string>
+    <string name="chat_error_no_app">No app can open this file</string>
+    <string name="chat_error_open">Unable to open the file</string>
+    <string name="chat_save_title">The file will leave Kumo</string>
+    <string name="chat_save_text">A NOT encrypted copy will be saved in the folder you choose (e.g. Downloads), outside Kumo\'s protection: other apps, cloud backups or anyone with access to the phone could see it. Inside Kumo the file stays encrypted.</string>
+    <string name="chat_save_anyway">Save anyway</string>
+    <plurals name="chat_delete_title">
+        <item quantity="one">Delete the message?</item>
+        <item quantity="other">Delete %1$d messages?</item>
+    </plurals>
+    <string name="chat_delete_text">They will be permanently deleted from this phone, together with photos, videos and files. They are not deleted from %1$s\'s phone.</string>
+    <string name="chat_voice_cancel">Cancel voice message</string>
+    <string name="chat_recording">Recording…</string>
+    <string name="chat_input_hint">Message</string>
+    <string name="chat_attach_photo">📷  Take photo</string>
+    <string name="chat_attach_video">🎥  Record video</string>
+    <string name="chat_attach_gallery">🖼️  Gallery</string>
+    <string name="chat_attach_document">📄  Document</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_auto_title">Receive automatically?</string>
+    <string name="chat_auto_text">Do you want to receive %1$s\'s next messages and files without confirmation? You can turn it off anytime from the contact\'s info.</string>
+    <string name="chat_auto_always">Always accept</string>
+    <string name="chat_auto_ask">Ask every time</string>
+    <string name="chat_refused_title">⛔ %1$s no longer accepts your messages</string>
+    <string name="chat_unreachable_title">⚠️ Messages undelivered for over 2 days</string>
+    <string name="chat_refused_text">Their phone is reachable but refuses the connection: they probably deleted you from their contacts or reset Kumo. Queued messages won\'t be delivered. Reach them another way and, if they want, reconnect.</string>
+    <string name="chat_unreachable_text">%1$s is no longer reachable: they may have been offline for a long time, changed phones or uninstalled Kumo. Reach them another way: if they reinstalled the app, delete the contact and reconnect with a new invite.</string>
+    <string name="chat_reconnect">🔄 Reconnect</string>
+    <string name="chat_cancel_selection">Cancel selection</string>
+    <string name="chat_online">online</string>
+    <string name="chat_waiting_first">waiting for the first connection</string>
+    <string name="chat_security_notice">🔒 Messages and files are end-to-end encrypted and travel directly between your phones, without servers.</string>
+    <string name="chat_security_verified">Contact verified.</string>
+    <string name="chat_security_tap_verify">Tap to verify the security code.</string>
+    <string name="chat_pending_file">📎 New file from %1$s</string>
+    <string name="chat_pending_message">📨 New message from %1$s</string>
+    <string name="chat_pending_file_hidden">%1$s · hidden until you accept it</string>
+    <string name="chat_pending_hidden">The content is hidden until you accept it</string>
+    <string name="chat_kind_photo">🖼️ Photo</string>
+    <string name="chat_kind_video">🎥 Video</string>
+    <string name="chat_kind_voice">🎤 Voice</string>
+    <string name="chat_download">⬇ Download</string>
+    <string name="chat_no_space">⚠️ Not enough space on the phone. Free up space (Settings → Storage used) and retry.</string>
+    <string name="chat_retry">⬇ Retry</string>
+    <string name="chat_waiting_for">Waiting for %1$s…</string>
+    <string name="video_fullscreen">Full screen…</string>
+    <string name="video_tap_to_close">Tap to close</string>
+    <string name="video_error_unsupported">This video can\'t be played on this phone</string>
+    <string name="video_error_damaged">Video damaged or unreadable</string>
+    <string name="voice_error_play">Unable to play the voice message</string>
+    <string name="last_seen_never">never connected</string>
+    <string name="last_seen_now">last seen just now</string>
+    <plurals name="last_seen_minutes">
+        <item quantity="one">last seen %1$d minute ago</item>
+        <item quantity="other">last seen %1$d minutes ago</item>
+    </plurals>
+    <plurals name="last_seen_hours">
+        <item quantity="one">last seen %1$d hour ago</item>
+        <item quantity="other">last seen %1$d hours ago</item>
+    </plurals>
+    <plurals name="last_seen_days">
+        <item quantity="one">last seen %1$d day ago</item>
+        <item quantity="other">last seen %1$d days ago</item>
+    </plurals>
+</resources>

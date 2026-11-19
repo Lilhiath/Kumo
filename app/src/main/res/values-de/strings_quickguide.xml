@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_welcome_title">Willkommen bei Kumo</string>
+    <string name="quick_welcome_intro">Der Messenger, der zuerst an Sicherheit denkt: nur du und die Menschen, die du wählst. Niemand dazwischen, nicht einmal wir.</string>
+    <string-array name="quick_welcome_points">
+        <item>🛰️ Keine Server: Nachrichten gehen direkt von Handy zu Handy. Es gibt kein Archiv, das man stehlen kann, und kein zentrales Adressbuch.</item>
+        <item>🙈 Kein Konto, keine Nummer, keine E-Mail: Deine Identität ist ein kryptografischer Schlüssel, der nur auf diesem Handy erstellt und aufbewahrt wird.</item>
+        <item>🔒 Alles ist verschlüsselt, unterwegs und auf dem Handy. Screenshots gesperrt, Benachrichtigungen ohne Inhalt, Tastatur im Inkognito-Modus.</item>
+        <item>🕶️ Dank Tor kannst du unsichtbar bleiben: Niemand sieht deine IP-Adresse oder weiß, mit wem du schreibst. Nachrichten über Tor brauchen manchmal etwas länger: Das liegt nicht an Kumo, es ist der Preis für eine sichere Verbindung ohne Server.</item>
+    </string-array>
+
+    <string name="quick_chat_title">Verbinden und chatten</string>
+    <string name="quick_chat_intro">Um mit jemandem zu chatten, tauscht ihr einmal eure Schlüssel aus. Danach funktioniert alles wie gewohnt, nur privat.</string>
+    <string-array name="quick_chat_points">
+        <item>📷 Persönlich mit dem QR-Code (am sichersten) oder aus der Ferne mit einer Einladung per SMS oder Link.</item>
+        <item>✋ Du entscheidest, wer dir schreibt: Nachrichten neuer Kontakte nimmst du an oder lehnst sie ab, und du kannst jeden blockieren.</item>
+        <item>💬 Fotos (ohne GPS-Standort und versteckte Daten), Videos, Sprachnachrichten und Dateien, Antworten, Reaktionen, selbstlöschende Nachrichten und Fotos zum einmaligen Ansehen.</item>
+        <item>👥 Gruppen mit bis zu 20 Personen, weiterhin ohne Server, mit @-Erwähnungen.</item>
+        <item>🔐 Der Tresor: dein privater Notizblock, der nie an jemanden gesendet wird.</item>
+    </string-array>
+
+    <string name="quick_rules_title">Die goldenen Sicherheitsregeln</string>
+    <string name="quick_rules_intro">Kumo schützt dich, aber manches liegt bei dir.</string>
+    <string-array name="quick_rules_points">
+        <item>✅ Vergleiche den Sicherheitscode (6 Symbole) mit deinen Kontakten: Stimmt er überein, kann sich niemand dazwischenschalten.</item>
+        <item>🔑 Aktiviere die App-Sperre mit Fingerabdruck, Gesicht oder PIN (Einstellungen).</item>
+        <item>📤 Was du auf dem Handy speicherst oder mit anderen Apps öffnest, verlässt Kumo und ist nicht mehr verschlüsselt: Tu das nur, wenn nötig.</item>
+        <item>💾 Keine automatischen Backups: Ohne verschlüsseltes Backup sind Chats und Identität bei Verlust des Handys weg. Erstelle eines, wenn du das Handy wechselst.</item>
+        <item>🔋 Um Nachrichten auch bei ausgeschaltetem Bildschirm zu erhalten, muss Kumo im Hintergrund weiterlaufen: Nimm es vom Energiesparen aus. Wenn dein Handy es blockiert, sagt Kumo dir Bescheid und führt dich zur richtigen Einstellung.</item>
+    </string-array>
+    <string name="quick_full_guide_note">📖 Das ist nur eine Zusammenfassung. Die vollständige Anleitung mit allen Details zu Sicherheit und Funktionen findest du jederzeit unter Menü → Anleitung und Sicherheit und in den Einstellungen.\n\n⚖️ Mit der Nutzung von Kumo akzeptierst du die Nutzungsbedingungen: Jeder ist für die Inhalte, die er sendet, und für seine Nutzung der App verantwortlich. Du findest sie unter Einstellungen → Rechtliche Hinweise.</string>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_menu">Menü</string>
+    <string name="home_new_contact">Neuer Kontakt</string>
+    <string name="home_guide">Anleitung und Sicherheit</string>
+    <string name="home_settings">Einstellungen</string>
+    <string name="home_status_online">● Erreichbar · ohne Server</string>
+    <string name="home_status_starting">Verbinde mit Tor %1$d %%…</string>
+    <string name="home_status_error">Nicht verbunden: Tor wurde beendet</string>
+    <string name="home_status_off">Wird gestartet…</string>
+    <string name="home_refused">Nimmt deine Nachrichten nicht mehr an</string>
+    <string name="home_unreachable">Nachrichten seit über 2 Tagen nicht zugestellt</string>
+    <string name="home_preview_pending">Neue Nachricht zum Annehmen</string>
+    <string name="home_preview_waiting">Warte auf die erste Verbindung…</string>
+    <string name="home_preview_empty">Tippe zum Schreiben</string>
+    <string name="home_preview_receiving">Datei wird empfangen…</string>
+    <string name="home_preview_photo">📷 Foto</string>
+    <string name="home_preview_video">🎥 Video</string>
+    <string name="home_preview_voice">🎤 Sprachnachricht</string>
+    <string name="home_low_space_title">💾 Speicher fast voll</string>
+    <string name="home_low_space_text">Nur noch %1$s frei: Größere Fotos, Videos und Dateien werden erst heruntergeladen, wenn du Speicher freigibst. Textnachrichten kommen weiterhin an.</string>
+    <string name="home_low_space_button">Speicher verwalten</string>
+    <string name="home_notif_off_title">🔕 Du wirst nicht über neue Nachrichten informiert</string>
+    <string name="home_notif_off_text">Die Benachrichtigungen von Kumo sind aus oder stumm. Schalte sie ein und aktiviere im Kanal „Nachrichten“ Ton und Pop-up-Benachrichtigungen (auf manchen Telefonen „schwebende Benachrichtigungen“ oder „Banner“ genannt). Benachrichtigungen zeigen nie den Inhalt.</string>
+    <string name="home_notif_off_button">Benachrichtigungen einschalten</string>
+    <string name="home_empty_title">Keine Chats</string>
+    <string name="home_empty_text">Füge deinen ersten Kontakt hinzu: persönlich mit dem QR-Code (am sichersten) oder per Einladung aus der Ferne.</string>
+    <string name="home_add_contact">Kontakt hinzufügen</string>
+</resources>

@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_welcome_title">Willkommen bei Kumo</string>
+    <string name="guide_welcome_intro">Ein Messenger, bei dem Sicherheit an erster Stelle steht. Nur du und ich: niemand sonst dazwischen, nicht einmal wir.</string>
+    <string-array name="guide_welcome_points">
+        <item>Keine Server: Nachrichten gehen direkt von deinem Telefon zum Telefon deines Kontakts.</item>
+        <item>Kein Konto, keine E-Mail, keine Registrierung: Deine Identität ist ein kryptografischer Schlüssel, der auf diesem Telefon erzeugt wird.</item>
+        <item>Ende-zu-Ende-Verschlüsselung für alles, was du austauschst, und vollständige Verschlüsselung deiner Daten auf dem Telefon.</item>
+    </string-array>
+
+    <string name="guide_noserver_title">Wirklich ohne Server</string>
+    <string name="guide_noserver_intro">Herkömmliche Messenger leiten deine Nachrichten über ihre Server. Kumo nicht.</string>
+    <string-array name="guide_noserver_points">
+        <item>Es gibt kein zentrales Nachrichtenarchiv, das angegriffen, gestohlen oder an jemanden herausgegeben werden könnte.</item>
+        <item>Es gibt kein zentrales Adressbuch: Niemand weiß, wer deine Kontakte sind.</item>
+        <item>Sollte Kumo eines Tages verschwinden, würde deine App weiter funktionieren.</item>
+    </string-array>
+
+    <string name="guide_encrypted_title">Überall verschlüsselt</string>
+    <string name="guide_encrypted_intro">Nachrichten, Fotos, Videos und Dateien werden auf deinem Telefon verschlüsselt und können nur vom Empfänger entschlüsselt werden.</string>
+    <string-array name="guide_encrypted_points">
+        <item>Bei der Übertragung: Jede Verbindung nutzt das Noise-Protokoll mit jedes Mal neuen Schlüsseln (Forward Secrecy): Selbst wenn künftig Schlüssel gestohlen würden, blieben vergangene Unterhaltungen unlesbar.</item>
+        <item>Auf dem Telefon: Datenbank und Anhänge mit AES-256 verschlüsselt, Schlüssel geschützt durch den Sicherheitschip des Telefons (Android Keystore).</item>
+        <item>App-Sperre: Unter Einstellungen → App-Sperre kannst du Kumo mit Fingerabdruck, Gesicht oder PIN schützen. Nach 30 Sekunden im Hintergrund wird sie wieder gesperrt. Auch gesperrt empfängt und sendet Kumo weiter Nachrichten: Die Sperre schützt nur den Bildschirm.</item>
+        <item>Keine automatische Cloud-Sicherung: Deine Schlüssel verlassen das Telefon nur, wenn du selbst eine verschlüsselte Sicherung erstellst (Einstellungen → Verschlüsselte Sicherung), geschützt durch ein Passwort, das nur du kennst.</item>
+        <item>Screenshots, Bildschirmaufnahmen und Vorschauen in den letzten Apps sind blockiert.</item>
+        <item>Gelöschte oder abgelehnte Nachrichten werden endgültig gelöscht: Der Text wird überschrieben und die (bereits verschlüsselten) Anhänge werden vom Telefon entfernt.</item>
+    </string-array>
+    <string name="guide_encrypted_warning">Wenn du dein Telefon verlierst oder zurücksetzt, sind deine Identität und deine Nachrichten nicht wiederherstellbar: Das ist der Preis für vollständige Sicherheit. Die verschlüsselte Sicherung gibt es nur für Notfälle, etwa einen Telefonwechsel, und sie sollte direkt nach der Wiederherstellung gelöscht werden (siehe Seite „Sicherung“).</string>
+
+    <string name="guide_connect_title">Sicher verbinden</string>
+    <string name="guide_connect_intro">Um mit jemandem zu chatten, tauscht ihr nur einmal die Schlüssel aus. Es gibt drei Wege, vom sichersten zum am wenigsten sicheren:</string>
+    <string-array name="guide_connect_points">
+        <item>📷 PERSÖNLICH, mit dem QR-Code (maximale Sicherheit). Zeige deinen QR-Code und scanne seinen: beide. Niemand kann sich dazwischenschalten.</item>
+        <item>✉️ AUS DER FERNE, mit einer Einladung per SMS oder Link, ideal auch für Freunde im Ausland. Du kannst die Nummer aus dem Adressbuch wählen und den Namen, unter dem du die Person siehst: Der Chat erscheint sofort und wartet auf die Annahme. Prüfe danach den Sicherheitscode (siehe nächste Seite).</item>
+        <item>📨 Einladung erhalten? Tippe auf den Link in der Nachricht: Kumo öffnet sich und schlägt vor, den Kontakt hinzuzufügen. Hast du die App noch nicht, öffnet der Link eine Seite zur Installation über Google Play; tippe danach erneut auf den Link. Oder kopiere die Nachricht und nutze Kontakt hinzufügen → 📋 Einladung einfügen. Kumo liest deine SMS nicht und braucht dafür keine Berechtigung.</item>
+        <item>⚠️ Aus der Ferne ohne Prüfung: Es funktioniert, aber der Kontakt bleibt als „nicht verifiziert“ markiert.</item>
+    </string-array>
+
+    <string name="guide_code_title">Der Sicherheitscode</string>
+    <string name="guide_code_intro">Jeder Chat hat einen Code aus 6 Symbolen (z. B. 🐶 Hund · 🚀 Rakete · 🍕 Pizza …), der nur dann auf beiden Telefonen IDENTISCH ist, wenn niemand die Schlüssel manipuliert hat.</string>
+    <string-array name="guide_code_points">
+        <item>Du findest ihn in den Kontaktinfos: Tippe auf „Sicherheitscode anzeigen“.</item>
+        <item>Melde dich bei der Person, wie du willst, und vergleicht die Symbole: Sie müssen gleich und in derselben Reihenfolge sein.</item>
+        <item>Stimmen sie überein, tippe auf „Sie stimmen überein“: Der Kontakt wird ✅ verifiziert.</item>
+        <item>Stimmen sie NICHT überein, schreibe nichts Wichtiges: Jemand könnte euch abhören. Stellt die sichere Verbindung neu her.</item>
+    </string-array>
+
+    <string name="guide_modes_title">Schnell oder Unsichtbar?</string>
+    <string name="guide_modes_intro">Kumo nutzt Tor, ein Netzwerk, über das sich Telefone ohne Server finden. Für jeden Kontakt wählst du, wie du dich verbindest; du kannst gleichzeitig Schnell- und Unsichtbar-Kontakte haben.</string>
+    <string-array name="guide_modes_points">
+        <item>⚡ SCHNELL: Wenn möglich verbinden sich die Telefone direkt (gleiches WLAN oder IPv6): viel schneller, ideal für Fotos und große Dateien. Dann kann der Kontakt deine IP-Adresse sehen. Wenn das nicht geht, läuft es über Tor.</item>
+        <item>🕶️ UNSICHTBAR: immer und nur Tor. Niemand, nicht einmal der Kontakt, sieht deine IP oder weiß, mit wem du sprichst. Langsamer und verbraucht mehr Akku.</item>
+        <item>Den Modus wählt, wer den QR-Code oder die Einladung erstellt.</item>
+        <item>Bei einem Unsichtbar-Kontakt nutzt Kumo nie eine direkte Verbindung: Ist Tor nicht erreichbar, warten die Nachrichten.</item>
+        <item>Du hast zwei getrennte Identitäten (eine pro Modus): Niemand kann deine Schnell-Kontakte mit deinen Unsichtbar-Kontakten verknüpfen.</item>
+    </string-array>
+
+    <string name="guide_decide_title">Du entscheidest, wer dir schreibt</string>
+    <string name="guide_decide_intro">Nur wer mit dir Schlüssel ausgetauscht hat, kann dich erreichen. Und auch dann entscheidest du.</string>
+    <string-array name="guide_decide_points">
+        <item>Wenn dir ein Kontakt zum ersten Mal schreibt, kannst du jede Nachricht oder Datei annehmen oder ablehnen und siehst vorher, wer sie sendet.</item>
+        <item>Bei der ersten angenommenen Nachricht kannst du „Immer annehmen“ für diesen Kontakt wählen; du kannst das jederzeit in seinen Infos widerrufen.</item>
+        <item>Benachrichtigungen zeigen nie den Inhalt, nur wer dir geschrieben hat.</item>
+        <item>Haken: ✓ gesendet, aber noch nicht gelesen, blaue ✓✓ gelesen. Du kannst Lesebestätigungen in den Einstellungen ausschalten, wenn andere nicht wissen sollen, wann du liest.</item>
+        <item>🚫 Unerwünschter Nutzer? Halte den Chat gedrückt (oder nutze ⋮ im Chat) → Blockieren. Die Person kann dir nichts mehr senden, nicht sehen, wann du online bist, und wird nicht benachrichtigt. Freigeben kannst du sie unter Einstellungen → Blockierte Nutzer.</item>
+        <item>🗄️ Archiviere einen Chat, um ihn aus der Liste zu nehmen, ohne ihn zu löschen: Du findest ihn unter Einstellungen → Archivierte Chats. Schreibt dir dieser Kontakt, kehrt der Chat von selbst zurück.</item>
+    </string-array>
+
+    <string name="guide_costs_title">Kosten</string>
+    <string name="guide_costs_intro">Nachrichten und Dateien gehen über das Internet (mobile Daten oder WLAN). Für Nachrichten werden NIE SMS verwendet. Mit mobilen Daten verbrauchen große Dateien dein Datenvolumen.</string>
+    <string-array name="guide_costs_points">
+        <item>Nur die Einladung aus der Ferne nutzt SMS: meist 2, einmal pro Kontakt, gesendet aus deiner SMS-App: Du siehst und bestätigst sie.</item>
+        <item>SMS sind meist im Tarif enthalten, aber zu ausländischen Nummern oder bei manchen Tarifen können sie berechnet werden.</item>
+        <item>Willst du das vermeiden? Sende die Einladung über eine andere App oder nutze den QR-Code persönlich: Das ist kostenlos.</item>
+        <item>In den Einstellungen kannst du den automatischen Download von Fotos und Videos ausschalten: Du lädst sie dann nur mit „Herunterladen“.</item>
+    </string-array>
+
+    <string name="guide_files_title">Fotos, Videos und Dateien</string>
+    <string name="guide_files_intro">In Kumo bleiben Fotos, Videos und Dateien immer verschlüsselt, auch nachdem du sie mit „Herunterladen“ geladen hast.</string>
+    <string-array name="guide_files_points">
+        <item>Dateien bis 100 MB. Du kannst aus der Kamera, der Galerie oder jedes Dokument senden.</item>
+        <item>📊 Speicher: Kumo nutzt den Speicher des Telefons ohne eigenes Limit. Unter Einstellungen → Belegter Speicher siehst du, wie viel jeder Chat belegt, und kannst alte Fotos, Videos oder Dateien löschen. Ist das Telefon fast voll, werden Dateien nicht heruntergeladen (tippe nach dem Freigeben auf „Erneut versuchen“).</item>
+        <item>Videos werden direkt im Chat abgespielt, auch im Vollbild.</item>
+        <item>🎤 Sprachnachrichten: Bei leerem Textfeld auf das Mikrofon tippen, sprechen und auf Senden tippen (oder 🗑 zum Abbrechen). Im Chat kannst du sie auch mit 1,5x und 2x anhören.</item>
+        <item>Halte eine Nachricht gedrückt, um sie auszuwählen: Du kannst mit einem Emoji reagieren, sie mit ✏️ bearbeiten, wenn du sie geschrieben hast (die vorherige Version bleibt auf beiden Handys sichtbar), oder sie von diesem Telefon löschen. Unter ⋮ → Medien und Dokumente findest du Fotos, Videos und Dateien des Chats nach Art sortiert. Halte einen Chat in der Liste gedrückt (oder nutze ⋮ im Chat), um ihn zu archivieren, den Kontakt zu blockieren, ausgewählte Nachrichten zu löschen oder den Chat zu löschen.</item>
+    </string-array>
+    <string name="guide_files_warning">⚠️ Dateien, die du auf dem Telefon speicherst (Symbol ⬇ Speichern) oder mit einer anderen App öffnest, VERLASSEN Kumo und sind NICHT mehr verschlüsselt: Andere Apps, Cloud-Sicherungen oder jeder mit Zugriff auf das Telefon könnten sie sehen. Kumo erinnert dich jedes Mal daran. Speichere nur, was du wirklich brauchst.</string>
+
+    <string name="guide_groups_title">Gruppen</string>
+    <string name="guide_groups_intro">Gruppen mit bis zu 20 Personen, weiterhin ohne Server: Jede Nachricht ist Ende-zu-Ende-verschlüsselt, vom Verfasser signiert und läuft nur über Tor.</string>
+    <string-array name="guide_groups_points">
+        <item>👥 Menü → Neue Gruppe: Wähle einen Namen und die Kontakte, die du einladen willst. Eingeladene treten nur bei, wenn sie annehmen. Wer die Gruppe erstellt, ist ihr Admin.</item>
+        <item>⭐ Nur Admins fügen Mitglieder hinzu, benennen die Gruppe um, ernennen weitere Admins oder entfernen jemanden. Alle können austreten. Geht der einzige Admin, übernimmt das am längsten anwesende Mitglied.</item>
+        <item>🔒 In der Gruppe nutzt du eine eigene Identität, immer über Tor: Kein Mitglied sieht deine IP-Adresse, und wer nicht dein Kontakt ist, kann dir nicht privat schreiben. Neue Mitglieder sehen keine Nachrichten von vor ihrem Beitritt.</item>
+        <item>⚡ Die Mitglieder geben Nachrichten untereinander weiter: Sie erreichen alle, auch wenn der Absender offline geht. Alle sehen sie in derselben Reihenfolge, und niemand kann Nachrichten anderer verändern oder fälschen.</item>
+        <item>🔌 Beim Laden im WLAN dient dein Handy als "Knoten" und verteilt Nachrichten schneller an alle, ohne mobile Daten oder Akku zu verbrauchen. Es sieht nicht mehr als andere Mitglieder. Du kannst das in den Einstellungen ausschalten.</item>
+        <item>📣 Tippe @, um ein Mitglied zu erwähnen: Jeder sieht den Namen, den er für diese Person gewählt hat, und die erwähnte Person bekommt eine Benachrichtigung.</item>
+        <item>➕ Ein Mitglied, das nicht in deinen Kontakten ist? Tippe es in der Gruppeninfo an → Zu Kontakten hinzufügen. Nimmt es an, werdet ihr unsichtbare Kontakte: Vergleicht danach den Sicherheitscode.</item>
+        <item>Haken in Gruppen: ✓ bei einigen Mitgliedern angekommen (du siehst wie vielen, z. B. 3/5), graue ✓✓ bei allen angekommen, blaue ✓✓ von allen gelesen. Wer Lesebestätigungen ausgeschaltet hat (Einstellungen), sendet sie auch in Gruppen nicht. "Schreibt…" bleibt aus, um Akku zu sparen.</item>
+        <item>📊 Umfragen: 📎 → Umfrage. Frage und Optionen sind vom Verfasser signiert (niemand kann sie ändern); die Stimmen sind für alle Mitglieder sichtbar. Halte eine eigene Nachricht gedrückt → ⋮ → Nachrichteninfo, um zu sehen, wer sie erhalten und gelesen hat.</item>
+    </string-array>
+
+    <string name="guide_chatfeat_title">Chat-Funktionen</string>
+    <string name="guide_chatfeat_intro">Halte eine Nachricht gedrückt, um zu sehen, was du tun kannst. Das sind die nützlichsten Funktionen.</string>
+    <string-array name="guide_chatfeat_points">
+        <item>↩️ Antworten: Halte eine Nachricht gedrückt und tippe auf ↩️, oder wische die Sprechblase nach rechts. Die zitierte Nachricht erscheint über der Antwort: Tippe darauf, um zum Original zu springen.</item>
+        <item>↪️ Leite Nachrichten, Fotos und Dateien an einen anderen Chat, eine Gruppe oder den Tresor weiter, und vom Tresor an deine Chats.</item>
+        <item>🗑 Nachrichten löschen: Wähle im Chatmenü "Nachrichten löschen", markiere die gewünschten (oder "Alle") und bestätige. Sie werden nur auf diesem Handy gelöscht.</item>
+        <item>📍 Wenn du einen Chat wieder öffnest, trennt eine Linie gelesene von neuen Nachrichten.</item>
+        <item>📞 Sprachnachrichten am Ohr: Halte das Handy ans Ohr, dann kommt der Ton aus der Hörmuschel und der Bildschirm geht aus; nimmst du es weg, kommt er wieder aus dem Lautsprecher.</item>
+        <item>📤 Aus jeder App (Galerie, Browser, Dateien…) kannst du Fotos, Videos, Dateien und Links teilen, indem du Kumo wählst: Wähle den Chat, und alles wird verschlüsselt und gesendet.</item>
+        <item>🖼️ In der Info eines Kontakts kannst du ein Foto wählen (aus den Bildern in Kumo oder vom Handy) und eigene Notizen hinzufügen: Sie bleiben nur auf diesem Handy und werden nie gesendet. Name und Foto einer Gruppe wählt dagegen ein Admin, und alle Mitglieder sehen sie.</item>
+        <item>⌨️ In Kumo ist die Tastatur im Inkognito-Modus: Sie lernt und speichert nicht, was du schreibst. Apps, die sich als Bedienungshilfen ausgeben, können deine Chats nicht lesen (ab Android 14).</item>
+        <item>🤝 Wenn du und ein Freund euch gleichzeitig einladet, führt Kumo die beiden Chats zusammen: Es bleibt einer pro Person.</item>
+        <item>⏱ Selbstlöschende Nachrichten: Menü ⋮ → Selbstlöschende Nachrichten (1 Stunde, 1 Tag, 1 Woche oder 4 Wochen). Neue Nachrichten verschwinden samt Anhängen von allen Handys im Chat.</item>
+        <item>👁 Einmal ansehen: 📎 → Einmal ansehen. Das Foto oder Video öffnet sich nur einmal, in Kumo, ohne Speichern, Weiterleiten oder Öffnen mit; danach wird die Datei gelöscht.</item>
+        <item>🧹 Vor dem Senden von Fotos und Videos entfernt Kumo versteckte Daten, die verraten könnten, wer oder wo du bist: GPS-Standort, Handymodell, Aufnahmedatum, Kommentare.</item>
+        <item>🔍 Suchen: in der Chatliste (🔍) in allen Chats oder in einem Chat (⋮ → Im Chat suchen). Die Suche läuft nur auf deinem Handy.</item>
+        <item>⭐ Markiert und 📌 angeheftet: Halte eine Nachricht gedrückt und tippe auf ⭐, um sie unter Menü → Markierte Nachrichten wiederzufinden (nur auf diesem Handy), oder ⋮ → Oben im Chat anheften (alle im Chat sehen es).</item>
+        <item>🔕 Stummschalten: Menü ⋮ → Benachrichtigungen stumm für 8 Stunden, 1 Woche oder immer. In Gruppen benachrichtigen dich @-Erwähnungen trotzdem.</item>
+        <item>🎨 Hintergründe: in einem Chat ⋮ → Hintergrund, dann wähle, ob er nur dort oder in allen Chats gilt. In den Einstellungen kannst du auch den Hintergrund der Chatliste ändern. Wähle einen von uns, ein Foto vom Handy oder ein Bild aus Kumo: Er bleibt nur auf diesem Handy.</item>
+    </string-array>
+
+    <string name="guide_backup_title">Sicherung: nur für Notfälle</string>
+    <string name="guide_backup_intro">Die verschlüsselte Sicherung ist NICHT verpflichtend. Sie ist nur für den Bedarfsfall gedacht, z. B. beim Telefonwechsel: Damit nimmst du Identität, Kontakte und Chats auf das neue Gerät mit.</string>
+    <string-array name="guide_backup_points">
+        <item>Erstelle sie nur bei Bedarf (Einstellungen → Verschlüsselte Sicherung), stelle sie auf dem neuen Telefon wieder her und LÖSCHE DIE DATEI SOFORT: Nach der Wiederherstellung bietet Kumo das mit einem Tipp an.</item>
+        <item>Regelmäßige Sicherungen, um Chats „aufzubewahren“, sind nicht empfohlen: Jede zusätzliche Kopie ist ein zusätzliches Risiko.</item>
+        <item>Es gibt nie mehr als eine Sicherung: Eine neue löscht automatisch die vorherige.</item>
+        <item>Verwende ein langes, einzigartiges Passwort und speichere es NICHT im Klartext auf dem Telefon (Notizen, Fotos, Nachrichten).</item>
+        <item>Stelle dieselbe Sicherung immer nur auf einem Telefon wieder her.</item>
+    </string-array>
+    <string name="guide_backup_warning">Wer die Sicherungsdatei UND das Passwort hat, kann deine Chats lesen und sich als dich ausgeben. Vergisst du das Passwort, ist die Sicherung für immer verloren: Niemand kann es wiederherstellen.</string>
+
+    <string name="guide_know_title">Gut zu wissen</string>
+    <string name="guide_know_intro">Ohne Server funktionieren manche Dinge anders als in den Apps, die du kennst.</string>
+    <string-array name="guide_know_points">
+        <item>Zum Empfangen muss das Telefon des Empfängers eingeschaltet und verbunden sein. Bis es erreichbar ist, warten die Nachrichten verschlüsselt in einer Warteschlange.</item>
+        <item>Kumo bleibt immer im Hintergrund aktiv, um zu empfangen und zu senden; deshalb zeigt Android den Hinweis „Kumo ist im Hintergrund aktiv“. Du kannst ihn wegwischen (ab Android 14; bei älteren Versionen in den Benachrichtigungseinstellungen): Die App funktioniert weiter und du siehst nur die Benachrichtigungen zu Nachrichten.</item>
+        <item>Wird eine Nachricht länger als 2 Tage nicht zugestellt oder lehnt der Kontakt die Verbindung ab (z. B. weil er dich gelöscht oder die App neu installiert hat), ändert der Chat die Farbe und schlägt vor, euch neu zu verbinden.</item>
+        <item>Um auch bei ausgeschaltetem Bildschirm zu empfangen, nimm Kumo von der Akku-Optimierung aus (Einstellungen).</item>
+        <item>Beim Start verbindet sich Kumo mit Tor (einige Sekunden bis eine Minute). Die erste Verbindung mit einem neuen Kontakt kann ein paar Minuten dauern.</item>
+        <item>Die Einladung ist einmalig und läuft nach 48 Stunden ab: Du kannst die Einladungsnachricht löschen, sobald der Kontakt hinzugefügt ist.</item>
+        <item>🔗 Links in Nachrichten öffnen sich im Browser, der NICHT über Tor läuft: Die Website sieht deine IP-Adresse. Kumo warnt dich vor dem Öffnen (die Warnung lässt sich in den Einstellungen abschalten). Halte einen Link gedrückt, um ihn zu kopieren, ohne ihn zu öffnen.</item>
+        <item>Die Sprache der App kannst du unter Einstellungen → Sprache ändern.</item>
+        <item>📌 Halte einen Chat gedrückt (oder nutze ⋮ im Chat), um ihn oben in der Liste anzuheften: bis zu 4 Chats.</item>
+        <item>🔐 Der Tresor (Symbol 🔐 oben in der Chatliste) ist dein privater Notizblock: Texte, Fotos, Videos und Dateien bleiben nur auf diesem Handy verschlüsselt und werden nie an jemanden gesendet.</item>
+        <item>Du kannst diese Anleitung jederzeit über Menü → Anleitung und Sicherheit erneut lesen.</item>
+    </string-array>
+</resources>

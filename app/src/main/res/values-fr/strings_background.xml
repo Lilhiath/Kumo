@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bg_title">Réception en arrière-plan</string>
+    <string name="bg_ok_all">Tout va bien : Kumo peut recevoir les messages même écran éteint.</string>
+    <string name="bg_battery_title">Optimisation de la batterie</string>
+    <string name="bg_battery_ok">Kumo est exclu de l\'optimisation de la batterie.</string>
+    <string name="bg_battery_bad">Android peut arrêter Kumo écran éteint : les messages n\'arriveraient qu\'en ouvrant l\'app.</string>
+    <string name="bg_restricted_title">Activité en arrière-plan</string>
+    <string name="bg_restricted_ok">Kumo peut fonctionner en arrière-plan.</string>
+    <string name="bg_restricted_bad">L\'activité en arrière-plan de Kumo est limitée. Ouvre les infos de l\'app → Batterie et choisis \"Non restreinte\".</string>
+    <string name="bg_notif_title">Notifications</string>
+    <string name="bg_notif_ok">Les notifications sont activées.</string>
+    <string name="bg_notif_bad">Les notifications de Kumo sont désactivées : tu ne saurais pas quand un message arrive.</string>
+    <string name="bg_maker_title">Économie d\'énergie %1$s</string>
+    <string name="bg_maker_body">Les téléphones %1$s ont une économie d\'énergie supplémentaire qui peut fermer les apps en arrière-plan. Ouvre le réglage, autorise Kumo à démarrer automatiquement et à fonctionner en arrière-plan (\"Non restreinte\", \"Ne pas optimiser\" ou \"Jamais en veille\"), puis touche Terminé.</string>
+    <string name="bg_maker_ok">Terminé : Kumo est exclu de l\'économie d\'énergie %1$s.</string>
+    <string name="bg_fix">Corriger</string>
+    <string name="bg_open">Ouvrir</string>
+    <string name="bg_done">Terminé</string>
+    <string name="bg_banner">Kumo pourrait ne pas recevoir les messages en arrière-plan. Touche pour corriger.</string>
+    <string name="bg_note">Kumo fonctionne sans serveurs : il doit rester actif pour recevoir les messages. Il consomme peu : la connexion attend sans trafic jusqu\'à ce que quelque chose arrive.</string>
+</resources>

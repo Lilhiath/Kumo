@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sec_legal">Note legali</string>
+    <string name="settings_sec_legal_sub">Condizioni d\'uso e responsabilità</string>
+    <string name="legal_body">Kumo è fornito \"così com\'è\", senza garanzie di alcun tipo, espresse o implicite: in particolare non si garantisce che funzioni sempre, senza interruzioni o ritardi, né che sia adatto a uno scopo specifico.\n\nKumo non ha server. Gli sviluppatori non ricevono, non conservano e non possono leggere i messaggi, i file, i contatti o i dati degli utenti, e non hanno alcun modo di controllarli, moderarli, recuperarli o consegnarli a terzi.\n\nOgni utente è l\'unico responsabile dell\'uso che fa dell\'app e dei contenuti che invia, riceve o conserva, e si impegna a usarla nel rispetto delle leggi applicabili e dei diritti altrui. È vietato usare Kumo per attività illecite.\n\nNei limiti massimi consentiti dalla legge, e salvo i casi di dolo o colpa grave, gli sviluppatori di Kumo non sono responsabili di danni diretti o indiretti derivanti dall\'uso o dall\'impossibilità di usare l\'app, dalla perdita di dati (ad esempio in assenza di un backup), da messaggi non consegnati o consegnati in ritardo, né dai contenuti scambiati tra gli utenti.\n\nLa sicurezza dipende anche da te: proteggi il telefono con un blocco schermo, verifica i codici di sicurezza dei contatti e custodisci con cura il backup e la sua password.\n\nQueste condizioni non limitano i diritti che la legge del tuo Paese ti riconosce come consumatore. Usando Kumo le accetti.</string>
+    <string name="terms_title">Condizioni d’uso</string>
+    <string name="terms_intro">Prima di iniziare, leggi le condizioni d’uso. Le ritrovi quando vuoi in Impostazioni → Note legali.</string>
+    <string name="terms_notice">Continuando e usando Kumo accetti queste condizioni. Se non sei d’accordo, disinstalla l’app.</string>
+    <string name="terms_continue">Continua</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sec_legal">Avisos legales</string>
+    <string name="settings_sec_legal_sub">Condiciones de uso y responsabilidad</string>
+    <string name="legal_body">Kumo se ofrece \"tal cual\", sin garantías de ningún tipo, expresas o implícitas: en particular, no se garantiza que funcione siempre, sin interrupciones ni retrasos, ni que sea adecuado para un fin concreto.\n\nKumo no tiene servidores. Los desarrolladores no reciben, no guardan y no pueden leer los mensajes, archivos, contactos o datos de los usuarios, y no tienen ningún modo de controlarlos, moderarlos, recuperarlos o entregarlos a terceros.\n\nCada usuario es el único responsable del uso que hace de la app y de los contenidos que envía, recibe o guarda, y se compromete a usarla respetando las leyes aplicables y los derechos de los demás. Está prohibido usar Kumo para actividades ilícitas.\n\nEn la máxima medida permitida por la ley, y salvo dolo o culpa grave, los desarrolladores de Kumo no son responsables de daños directos o indirectos derivados del uso o de la imposibilidad de usar la app, de la pérdida de datos (por ejemplo sin una copia de seguridad), de mensajes no entregados o entregados con retraso, ni de los contenidos intercambiados entre usuarios.\n\nLa seguridad también depende de ti: protege el teléfono con un bloqueo de pantalla, verifica los códigos de seguridad de tus contactos y guarda con cuidado la copia de seguridad y su contraseña.\n\nEstas condiciones no limitan los derechos que la ley de tu país te reconoce como consumidor. Al usar Kumo las aceptas.</string>
+    <string name="terms_title">Condiciones de uso</string>
+    <string name="terms_intro">Antes de empezar, lee las condiciones de uso. Las encontrarás cuando quieras en Ajustes → Avisos legales.</string>
+    <string name="terms_notice">Al continuar y usar Kumo aceptas estas condiciones. Si no estás de acuerdo, desinstala la app.</string>
+    <string name="terms_continue">Continuar</string>
+</resources>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="invited_default_name">Invitation en attente</string>
+    <string name="contact_invited_info">⏳ Tu as invité ce contact. La discussion s\'active dès qu\'il accepte l\'invitation : d\'ici là, il n\'y a ni clés ni code de sécurité à vérifier.</string>
+    <string name="home_preview_invited">⏳ Invitation envoyée, en attente d\'acceptation</string>
+    <string name="home_preview_invite_expired">⌛ Invitation expirée</string>
+    <string name="chat_status_invited">invitation en attente</string>
+    <string name="chat_status_invite_expired">invitation expirée</string>
+    <string name="chat_invited_banner">⏳ Tu as invité %1$s. La discussion s\'activera quand l\'invitation sera acceptée (valable 48 heures). Tu peux déjà écrire : les messages partiront dès qu\'il se connecte.</string>
+    <string name="chat_invite_expired_banner">⌛ L\'invitation envoyée à %1$s a expiré sans être utilisée. Supprime cette discussion et envoie une nouvelle invitation.</string>
+
+    <string name="chat_media">🖼️ Médias et documents</string>
+    <string name="media_title">Médias · %1$s</string>
+    <string name="media_tab_images">Images</string>
+    <string name="media_tab_videos">Vidéos</string>
+    <string name="media_tab_documents">Documents</string>
+    <string name="media_tab_other">Autres fichiers</string>
+    <string name="media_empty">Rien ici pour l\'instant</string>
+    <string name="media_info">Fichiers déjà présents sur ce téléphone, chiffrés dans Kumo. Les photos et vidéos s\'ouvrent ici ; les documents et autres fichiers, avec une autre app.</string>
+
+    <string name="link_title">Ouvrir le lien ?</string>
+    <string name="link_text">Tu vas quitter Kumo et ouvrir cette adresse dans le navigateur :\n\n%1$s\n\nLe navigateur ne passe PAS par Tor : le site verra ton adresse IP. N\'ouvre que des liens de confiance.</string>
+    <string name="link_open">Ouvrir</string>
+    <string name="link_copy">Copier</string>
+    <string name="link_copied">Lien copié</string>
+    <string name="link_no_browser">Aucun navigateur disponible</string>
+    <string name="dont_show_again">Ne plus afficher</string>
+
+    <string name="open_external_title">Ouvrir avec une autre app ?</string>
+    <string name="open_external_text">Pour l\'ouvrir, Kumo crée une copie temporaire NON chiffrée et la transmet à l\'autre app, qui pourrait l\'enregistrer ou la partager hors de la protection de Kumo. La copie temporaire est supprimée au prochain démarrage de Kumo.</string>
+    <string name="open_external_confirm">Ouvrir</string>
+
+    <string name="reaction_more">Plus d\'emoji</string>
+
+    <string name="chat_edit">Modifier</string>
+    <string name="chat_edit_title">Modifier le message</string>
+    <string name="chat_edit_note">Ton contact verra que le message a été modifié et pourra lire la version précédente.</string>
+    <string name="chat_edited">modifié</string>
+    <string name="chat_edit_history_title">Historique des modifications</string>
+    <string name="chat_edit_history_info">Kumo conserve les versions précédentes sur les deux téléphones : personne ne peut changer ce qu\'il a écrit sans laisser de trace.</string>
+    <string name="chat_edit_original">Original · remplacé le %1$s</string>
+    <string name="chat_edit_version">Modification · remplacée le %1$s</string>
+    <string name="chat_edit_current">Version actuelle</string>
+
+    <string name="viewer_open_external">Ouvrir avec une autre app</string>
+    <string name="viewer_play_external">Lire dans une autre app</string>
+
+    <string name="settings_warnings_title">⚠️ Avertissements de sécurité</string>
+    <string name="settings_warnings_body">Kumo demande confirmation avant que quelque chose ne sorte de sa protection. Si tu désactives un avertissement, il ne te sera plus demandé.</string>
+    <string name="settings_warn_links">Avant d\'ouvrir un lien</string>
+    <string name="settings_warn_open">Avant d\'ouvrir un fichier avec une autre app</string>
+
+    <string name="chat_action_pin">📌 Épingler en haut</string>
+    <string name="chat_action_unpin">📌 Désépingler</string>
+    <string name="pin_limit">Tu peux épingler au maximum %1$d discussions : retires-en d\'abord une</string>
+
+    <string name="vault_name">Coffre-fort</string>
+    <string name="vault_open">Ouvrir le coffre-fort</string>
+    <string name="vault_menu">🔐 Coffre-fort</string>
+    <string name="vault_title">Coffre-fort</string>
+    <string name="vault_subtitle">uniquement sur ce téléphone · jamais envoyé</string>
+    <string name="vault_banner">🔐 Ton coffre-fort : notes, photos, vidéos et fichiers restent chiffrés UNIQUEMENT sur ce téléphone et ne sont jamais envoyés à personne.</string>
+
+    <string name="share_done_title">Invitation envoyée</string>
+    <string name="share_done_text">La discussion est déjà dans ta liste, en attendant que l\'invitation soit acceptée. Dès que c\'est le cas, elle s\'active toute seule : tu n\'as rien d\'autre à faire.</string>
+    <string name="share_done_text_named">%1$s est déjà dans ta liste de discussions, en attendant qu\'il accepte l\'invitation. Dès que c\'est le cas, la discussion s\'active toute seule : tu n\'as rien d\'autre à faire.</string>
+    <string name="share_done_button">Retour aux discussions</string>
+    <string name="share_done_again">Pas envoyée ? Renvoie-la</string>
+
+    <string name="chat_action_select_delete">☑️ Supprimer des messages</string>
+    <string name="select_all">Tous</string>
+    <string name="select_messages_hint">Sélectionne les messages</string>
+    <string name="forward">Transférer</string>
+    <string name="forward_title">Transférer à…</string>
+    <string name="forward_no_contacts">Aucun contact : ajoute d\'abord quelqu\'un.</string>
+    <string name="forward_done">Transféré à %1$s</string>
+    <string name="forward_nothing">Rien à transférer (les fichiers pas encore téléchargés ne peuvent pas être transférés)</string>
+
+    <string name="avatar_title">Photo du contact</string>
+    <string name="avatar_private_note">Toi seul la vois, sur ce téléphone. Elle n\'est jamais envoyée au contact.</string>
+    <string name="avatar_from_kumo">🖼️ Choisir parmi les images de Kumo</string>
+    <string name="avatar_from_phone">📱 Importer depuis le téléphone</string>
+    <string name="avatar_remove">Supprimer la photo</string>
+    <string name="avatar_no_images">Il n\'y a pas encore d\'images dans Kumo</string>
+    <string name="avatar_error">Impossible d\'utiliser cette image</string>
+
+    <string name="extra_title">📝 Mes infos</string>
+    <string name="extra_private_note">Rien que pour toi : elles restent chiffrées dans Kumo sur ce téléphone et ne sont jamais envoyées au contact.</string>
+    <string name="extra_add">+ Ajouter une info</string>
+    <string name="extra_edit">Modifier l\'info</string>
+    <string name="extra_label">Étiquette</string>
+    <string name="extra_label_hint">ex. Anniversaire, Adresse, Notes</string>
+    <string name="extra_value">Info</string>
+
+    <string name="merge_title">Tu avais déjà invité cette personne ?</string>
+    <string name="merge_text">Si c\'est l\'une des personnes que tu as invitées, choisis son nom : les deux discussions n\'en font plus qu\'une.</string>
+    <string name="merge_none">Non, c\'est un nouveau contact</string>
+    <string name="merge_option">%1$s (invitation en attente)</string>
+</resources>

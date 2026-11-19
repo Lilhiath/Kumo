@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_photos">Fotos</string>
+    <string name="media_videos">Vídeos</string>
+    <string name="media_voice">Mensagens de voz</string>
+    <string name="media_files">Arquivos</string>
+
+    <string name="storage_title">Espaço ocupado</string>
+    <string name="storage_used">O Kumo ocupa %1$s</string>
+    <string name="storage_free">Espaço livre no telefone: %1$s de %2$s</string>
+    <string name="storage_database">💬 Mensagens e contatos: %1$s</string>
+    <string name="storage_low_warning">⚠️ O telefone está quase cheio: o Kumo só baixa um arquivo se depois sobrarem pelo menos 200 MB livres, para o telefone não travar. Libere espaço para receber arquivos maiores.</string>
+    <string name="storage_cleanup_title">Liberar espaço</string>
+    <string name="storage_what">O quê:</string>
+    <string name="storage_which">Quais:</string>
+    <string name="storage_everything">Tudo</string>
+    <string name="storage_everything_long">fotos, vídeos, mensagens de voz e arquivos</string>
+    <string name="storage_age_all">Todos</string>
+    <string name="storage_age_month">Com mais de 1 mês</string>
+    <string name="storage_age_quarter">Com mais de 3 meses</string>
+    <string name="storage_age_year">Com mais de 1 ano</string>
+    <string name="storage_when_all">todos</string>
+    <string name="storage_when_month">com mais de 1 mês</string>
+    <string name="storage_when_quarter">com mais de 3 meses</string>
+    <string name="storage_when_year">com mais de 1 ano</string>
+    <string name="storage_delete_all_chats">Excluir de todas as conversas</string>
+    <string name="storage_per_chat">Por conversa</string>
+    <string name="storage_deleted_contact">Contato excluído</string>
+    <string name="storage_delete_this_chat">Excluir desta conversa (conforme os filtros)</string>
+    <string name="storage_no_attachments">Nenhum anexo salvo.</string>
+    <string name="storage_where_chat">na conversa com %1$s</string>
+    <string name="storage_where_all">em todas as conversas</string>
+    <string name="storage_confirm_title">Liberar espaço?</string>
+    <string name="storage_confirm_text">O quê: %1$s\nOnde: %2$s\nQuais: %3$s\n\nSerão excluídos junto com as respectivas mensagens.\n\n⚠️ Atenção: você não poderá recuperá-los de forma alguma. As mensagens de texto são mantidas.</string>
+    <string name="storage_freed_title">✅ Espaço liberado</string>
+    <plurals name="storage_freed_text">
+        <item quantity="one">%1$d anexo excluído: %2$s liberados.</item>
+        <item quantity="many">%1$d anexos excluídos: %2$s liberados.</item>
+        <item quantity="other">%1$d anexos excluídos: %2$s liberados.</item>
+    </plurals>
+    <string name="storage_nothing_title">Nada para excluir</string>
+    <string name="storage_nothing_text">Nenhum anexo corresponde aos filtros escolhidos.</string>
+</resources>

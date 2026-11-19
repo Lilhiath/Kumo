@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_menu">Menu</string>
+    <string name="home_new_contact">Nouveau contact</string>
+    <string name="home_guide">Guide et sécurité</string>
+    <string name="home_settings">Paramètres</string>
+    <string name="home_status_online">● Joignable · sans serveur</string>
+    <string name="home_status_starting">Connexion à Tor %1$d %%…</string>
+    <string name="home_status_error">Non connecté : Tor s\'est arrêté</string>
+    <string name="home_status_off">Démarrage…</string>
+    <string name="home_refused">N\'accepte plus tes messages</string>
+    <string name="home_unreachable">Messages non distribués depuis plus de 2 jours</string>
+    <string name="home_preview_pending">Nouveau message à accepter</string>
+    <string name="home_preview_waiting">En attente de la première connexion…</string>
+    <string name="home_preview_empty">Appuie pour écrire</string>
+    <string name="home_preview_receiving">Réception du fichier…</string>
+    <string name="home_preview_photo">📷 Photo</string>
+    <string name="home_preview_video">🎥 Vidéo</string>
+    <string name="home_preview_voice">🎤 Message vocal</string>
+    <string name="home_low_space_title">💾 Stockage presque plein</string>
+    <string name="home_low_space_text">Il ne reste que %1$s : les photos, vidéos et fichiers les plus volumineux ne seront pas téléchargés tant que tu n\'auras pas libéré de l\'espace. Les messages texte continuent d\'arriver.</string>
+    <string name="home_low_space_button">Gérer l\'espace</string>
+    <string name="home_notif_off_title">🔕 Tu ne seras pas averti des nouveaux messages</string>
+    <string name="home_notif_off_text">Les notifications de Kumo sont désactivées ou silencieuses. Active-les et, dans le canal « Messages », autorise le son et les notifications contextuelles (sur certains téléphones appelées « notifications flottantes » ou « bannières »). Les notifications n\'affichent jamais le contenu.</string>
+    <string name="home_notif_off_button">Activer les notifications</string>
+    <string name="home_empty_title">Aucune discussion</string>
+    <string name="home_empty_text">Ajoute ton premier contact : en personne avec le QR code (le moyen le plus sûr) ou en l\'invitant à distance.</string>
+    <string name="home_add_contact">Ajouter un contact</string>
+</resources>

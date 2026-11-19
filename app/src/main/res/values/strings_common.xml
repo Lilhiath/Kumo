@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Common actions -->
+    <string name="action_skip">Skip</string>
+    <string name="action_close">Close</string>
+    <string name="action_back">Back</string>
+    <string name="action_next">Next</string>
+    <string name="action_got_it">Got it</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_save">Save</string>
+    <string name="action_open">Open</string>
+    <string name="action_accept">Accept</string>
+    <string name="action_reject">Reject</string>
+
+    <!-- First launch -->
+    <string name="setup_create_identity">Create my secure identity</string>
+    <string name="setup_title">Create your identity</string>
+    <string name="setup_intro">Your name is visible only to the contacts you add and stays encrypted on this phone. No phone number or email needed.</string>
+    <string name="setup_name_label">Your name or nickname</string>
+    <string name="setup_keys_note">When you tap the button, Kumo generates your cryptographic keys and locks them in the phone\'s security chip.</string>
+
+    <!-- Language -->
+    <string name="language_title">Language</string>
+    <string name="language_system">Phone language</string>
+
+    <!-- Shared components -->
+    <string name="qr_invite_description">Invite QR code</string>
+    <string name="mode_fast">⚡ Fast</string>
+    <string name="mode_hidden">🕶️ Invisible</string>
+    <string name="mode_fast_option_title">⚡ Fast (recommended)</string>
+    <string name="mode_fast_option_body">When possible the phones connect directly: instant messages and low battery use. In that case the contact can see your IP address (approximate location); otherwise it goes through Tor. Content is always encrypted.</string>
+    <string name="mode_hidden_option_title">🕶️ Invisible (Tor)</string>
+    <string name="mode_hidden_option_body">Complete anonymity: nobody, not even the contact, sees your IP or knows who you talk to. Slower and uses more battery.</string>
+    <string name="date_today">Today</string>
+    <string name="date_yesterday">Yesterday</string>
+</resources>

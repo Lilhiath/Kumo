@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bg_title">Receiving in the background</string>
+    <string name="bg_ok_all">All good: Kumo can receive messages even with the screen off.</string>
+    <string name="bg_battery_title">Battery optimization</string>
+    <string name="bg_battery_ok">Kumo is excluded from battery optimization.</string>
+    <string name="bg_battery_bad">Android may stop Kumo when the screen is off: messages would only arrive when you open the app.</string>
+    <string name="bg_restricted_title">Background activity</string>
+    <string name="bg_restricted_ok">Kumo is allowed to run in the background.</string>
+    <string name="bg_restricted_bad">Kumo\'s background activity is restricted. Open the app info → Battery and choose \"Unrestricted\".</string>
+    <string name="bg_notif_title">Notifications</string>
+    <string name="bg_notif_ok">Notifications are on.</string>
+    <string name="bg_notif_bad">Kumo\'s notifications are off: you wouldn\'t know when a message arrives.</string>
+    <string name="bg_maker_title">%1$s power saving</string>
+    <string name="bg_maker_body">%1$s phones have an extra power saving that can close apps in the background. Open the setting, allow Kumo to auto-start and run in the background (\"Unrestricted\", \"Don\'t optimize\" or \"Never sleeping\"), then tap Done.</string>
+    <string name="bg_maker_ok">Done: Kumo is excluded from %1$s power saving.</string>
+    <string name="bg_fix">Fix</string>
+    <string name="bg_open">Open</string>
+    <string name="bg_done">Done</string>
+    <string name="bg_banner">Kumo may not receive messages in the background. Tap to fix.</string>
+    <string name="bg_note">Kumo works without servers, so it has to stay running to receive messages. It uses little battery: the connection waits without traffic until something arrives.</string>
+</resources>

@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_welcome_title">Welcome to Kumo</string>
+    <string name="guide_welcome_intro">Messaging designed for security first. Just you and me: nobody else in between, not even us.</string>
+    <string-array name="guide_welcome_points">
+        <item>No servers: messages go straight from your phone to your contact\'s phone.</item>
+        <item>No account, email or sign-up: your identity is a cryptographic key created on this phone.</item>
+        <item>End-to-end encryption for everything you exchange, and full encryption of your data on the phone.</item>
+    </string-array>
+
+    <string name="guide_noserver_title">Truly serverless</string>
+    <string name="guide_noserver_intro">Traditional messaging apps route your messages through their servers. Kumo doesn\'t.</string>
+    <string-array name="guide_noserver_points">
+        <item>There is no central message store that could be attacked, stolen or handed over to anyone.</item>
+        <item>There is no central address book: nobody knows who your contacts are.</item>
+        <item>If Kumo disappeared one day, your app would keep working.</item>
+    </string-array>
+
+    <string name="guide_encrypted_title">Encrypted everywhere</string>
+    <string name="guide_encrypted_intro">Messages, photos, videos and files are encrypted on your phone and can only be decrypted by the recipient.</string>
+    <string-array name="guide_encrypted_points">
+        <item>In transit: every connection uses the Noise protocol with fresh keys each time (forward secrecy): even if keys were stolen in the future, past conversations stay unreadable.</item>
+        <item>On the phone: database and attachments encrypted with AES-256, keys protected by the phone\'s security chip (Android Keystore).</item>
+        <item>App lock: in Settings → App lock you can protect Kumo with fingerprint, face or PIN. It locks again after 30 seconds in the background. Even when locked, Kumo keeps receiving and sending messages: the lock only protects the screen.</item>
+        <item>No automatic cloud backup: your keys leave the phone only if you create an encrypted backup yourself (Settings → Encrypted backup), protected by a password only you know.</item>
+        <item>Screenshots, screen recordings and previews in recent apps are blocked.</item>
+        <item>Deleted or rejected messages are erased permanently: the text is overwritten and the (already encrypted) attachments are removed from the phone.</item>
+    </string-array>
+    <string name="guide_encrypted_warning">If you lose or reset your phone, your identity and messages cannot be recovered: that is the price of total security. The encrypted backup exists only for emergencies, such as changing phones, and should be deleted right after restoring (see the \"Backup\" page).</string>
+
+    <string name="guide_connect_title">How to connect securely</string>
+    <string name="guide_connect_intro">To chat with someone you exchange keys just once. There are three ways, from most to least secure:</string>
+    <string-array name="guide_connect_points">
+        <item>📷 IN PERSON, with the QR code (maximum security). Show your QR and scan theirs: both of you. Nobody can get in between.</item>
+        <item>✉️ REMOTELY, with an invite via SMS or a link, great for friends abroad too. You can pick the number from your contacts and the name you\'ll see them with: the chat appears right away, waiting for them to accept. Then verify the security code (see next page).</item>
+        <item>📨 Received an invite? Tap the link in the message: Kumo opens and offers to add the contact. If you don\'t have the app yet, the link opens a page to install it from Google Play; then tap the link again. Otherwise copy the message and use Add contact → 📋 Paste invite. Kumo does not read your SMS and needs no permission to do this.</item>
+        <item>⚠️ Remotely without verification: it works, but the contact stays marked as \"not verified\".</item>
+    </string-array>
+
+    <string name="guide_code_title">The security code</string>
+    <string name="guide_code_intro">Every chat has a 6-symbol code (e.g. 🐶 dog · 🚀 rocket · 🍕 pizza …) that is IDENTICAL on both phones only if nobody has tampered with the keys.</string>
+    <string-array name="guide_code_points">
+        <item>You find it in the contact\'s info: tap \"View security code\".</item>
+        <item>Reach the person however you like and compare the symbols: they must be the same and in the same order.</item>
+        <item>If they match, tap \"They match\": the contact becomes ✅ verified.</item>
+        <item>If they DON\'T match, don\'t write anything important: someone could be intercepting you. Redo the secure connection.</item>
+    </string-array>
+
+    <string name="guide_modes_title">Fast or Invisible?</string>
+    <string name="guide_modes_intro">Kumo uses Tor, a network that lets phones find each other without servers. For each contact you choose how to connect; you can have Fast and Invisible contacts at the same time.</string>
+    <string-array name="guide_modes_points">
+        <item>⚡ FAST: when possible the phones connect directly (same Wi-Fi network or IPv6): much quicker, ideal for photos and large files. In that case the contact can see your IP address. When it isn\'t possible, it goes through Tor.</item>
+        <item>🕶️ INVISIBLE: always and only Tor. Nobody, not even the contact, sees your IP or knows who you talk to. Slower and uses more battery.</item>
+        <item>The mode is chosen by whoever creates the QR code or the invite.</item>
+        <item>For an Invisible contact Kumo never uses a direct connection: if Tor isn\'t reachable, messages wait.</item>
+        <item>You have two separate identities (one per mode): nobody can link your Fast contacts to your Invisible ones.</item>
+    </string-array>
+
+    <string name="guide_decide_title">You decide who writes to you</string>
+    <string name="guide_decide_intro">Only people who exchanged keys with you can reach you. And even then, you decide.</string>
+    <string-array name="guide_decide_points">
+        <item>When a contact writes to you for the first time, you can accept or reject each message or file, seeing who sent it first.</item>
+        <item>On the first accepted message you can choose \"Always accept\" for that contact; you can revoke it anytime from their info.</item>
+        <item>Notifications never show the content, only who wrote to you.</item>
+        <item>Ticks: ✓ sent but not read yet, blue ✓✓ read. You can turn off read receipts in Settings if you don\'t want others to know when you read.</item>
+        <item>🚫 Unwanted user? Long-press their chat (or use ⋮ inside the chat) → Block. They can no longer send you anything or see when you\'re online, and they aren\'t told. You can unblock them from Settings → Blocked users.</item>
+        <item>🗄️ Archive a chat to hide it from the list without deleting it: you\'ll find it in Settings → Archived chats. If that contact writes to you, the chat comes back by itself.</item>
+    </string-array>
+
+    <string name="guide_costs_title">Costs</string>
+    <string name="guide_costs_intro">Messages and files travel over the internet (mobile data or Wi-Fi). SMS is NEVER used for messages. On mobile data, large files use your data allowance.</string>
+    <string-array name="guide_costs_points">
+        <item>Only the remote invite uses SMS: usually 2, once per contact, sent from your own SMS app: you see them and confirm them.</item>
+        <item>SMS is usually included in your plan, but to foreign numbers or with some plans you may be charged.</item>
+        <item>Want to avoid it? Send the invite with another app or use the QR code in person: it\'s free.</item>
+        <item>In Settings you can turn off automatic download of photos and videos: you\'ll download them only by tapping \"Download\".</item>
+    </string-array>
+
+    <string name="guide_files_title">Photos, videos and files</string>
+    <string name="guide_files_intro">Inside Kumo photos, videos and files always stay encrypted, even after downloading them with \"Download\".</string>
+    <string-array name="guide_files_points">
+        <item>Files up to 100 MB. You can send from the camera, the gallery or any document.</item>
+        <item>📊 Storage: Kumo uses the phone\'s storage with no limit of its own. In Settings → Storage used you see how much each chat takes and can delete old photos, videos or files. If the phone is almost full, files are not downloaded (tap \"Retry\" after freeing space).</item>
+        <item>Videos play right in the chat, full screen too.</item>
+        <item>🎤 Voice messages: with an empty text field tap the microphone, speak and tap send (or 🗑 to cancel). You can listen in the chat at 1.5x and 2x speed too.</item>
+        <item>Long-press a message to select it: you can react with an emoji, edit it with ✏️ if you wrote it (the previous version stays visible on both phones) or delete it from this phone. ⋮ → Media and documents shows the chat\'s photos, videos and files by type. Long-press a chat in the list (or use ⋮ inside the chat) to archive it, block the contact, delete the messages you choose or delete it.</item>
+    </string-array>
+    <string name="guide_files_warning">⚠️ Files you save on the phone (⬇ Save icon) or open with another app LEAVE Kumo and are NO longer encrypted: other apps, cloud backups or anyone with access to the phone could see them. Kumo reminds you every time. Only save what you really need.</string>
+
+    <string name="guide_groups_title">Groups</string>
+    <string name="guide_groups_intro">Groups of up to 20 people, still with no servers: every message is end-to-end encrypted, signed by its author and travels only through Tor.</string>
+    <string-array name="guide_groups_points">
+        <item>👥 Menu → New group: choose a name and the contacts to invite. Invited people join only if they accept. Whoever creates the group is its admin.</item>
+        <item>⭐ Only admins can add members, rename the group, appoint other admins or remove someone. Everyone can leave. If the only admin leaves, the longest-standing member takes over.</item>
+        <item>🔒 In groups you use a separate identity, always through Tor: no member sees your IP address, and people who aren\'t your contacts can\'t write to you privately. New members don\'t see messages written before they joined.</item>
+        <item>⚡ Members pass messages on to each other: everyone gets them even if the sender goes offline. Everyone sees them in the same order, and nobody can change or fake other people\'s messages.</item>
+        <item>🔌 While charging on Wi-Fi, your phone acts as a "node" and spreads messages to everyone faster, without using mobile data or battery. It sees nothing more than other members. You can turn it off in Settings.</item>
+        <item>📣 Type @ to mention a member: everyone sees the name they chose for that person, and the person mentioned gets a notification.</item>
+        <item>➕ A member who isn\'t in your contacts? Tap them in the group info → Add to contacts. If they accept you become Invisible contacts: then compare the security code.</item>
+        <item>Ticks in groups: ✓ delivered to some members (you see how many, e.g. 3/5), grey ✓✓ delivered to everyone, blue ✓✓ read by everyone. Members who turned off read receipts (Settings) don\'t send them in groups either. "Typing" stays off to save battery.</item>
+        <item>📊 Polls: 📎 → Poll. Question and options are signed by the author (nobody can change them); votes are visible to all members. Long-press one of your messages → ⋮ → Message info to see who received and read it.</item>
+    </string-array>
+
+    <string name="guide_chatfeat_title">Chat features</string>
+    <string name="guide_chatfeat_intro">Long-press a message to see what you can do. Here are the most useful features.</string>
+    <string-array name="guide_chatfeat_points">
+        <item>↩️ Reply: long-press a message and tap ↩️, or swipe the bubble to the right. The quoted message appears above your reply: tap it to jump to the original.</item>
+        <item>↪️ Forward messages, photos and files to another chat, a group or the Vault, and from the Vault to your chats.</item>
+        <item>🗑 Delete messages: in the chat menu choose "Delete messages", select the ones you want (or "All") and confirm. They are deleted only from this phone.</item>
+        <item>📍 When you reopen a chat, a line separates the messages you\'ve read from the new ones.</item>
+        <item>📞 Voice messages at your ear: hold the phone to your ear and the sound switches to the earpiece with the screen off; move it away and it goes back to the speaker.</item>
+        <item>📤 From any app (gallery, browser, files…) you can share photos, videos, files and links by choosing Kumo: pick the chat and it is encrypted and sent.</item>
+        <item>🖼️ In a contact\'s info you can choose a photo (from images in Kumo or from your phone) and add your own personal notes: they stay only on this phone and are never sent. A group\'s name and photo, instead, are chosen by an admin and seen by all members.</item>
+        <item>⌨️ Inside Kumo the keyboard is in incognito mode: it doesn\'t learn or save what you type. Apps pretending to be accessibility services can\'t read your chats (Android 14 and later).</item>
+        <item>🤝 If you and a friend invite each other at the same time, Kumo merges the two chats: there is only one chat per person.</item>
+        <item>⏱ Disappearing messages: menu ⋮ → Disappearing messages (1 hour, 1 day, 1 week or 4 weeks). New messages disappear from every phone in the chat, attachments included.</item>
+        <item>👁 View once: 📎 → View once. The photo or video opens only once, inside Kumo, with no save, forward or open-with; then the file is deleted.</item>
+        <item>🧹 Before sending photos and videos, Kumo removes hidden data that could reveal who or where you are: GPS location, phone model, capture date, comments.</item>
+        <item>🔍 Search: from the chat list (🔍) across all chats, or inside a chat (⋮ → Search in chat). Searching happens only on your phone.</item>
+        <item>⭐ Starred and 📌 pinned: long-press a message and tap ⭐ to find it in Menu → Starred messages (only on this phone), or ⋮ → Pin to top of chat (everyone in the chat sees it).</item>
+        <item>🔕 Mute: menu ⋮ → Mute notifications for 8 hours, 1 week or always. In groups, @mentions still notify you.</item>
+        <item>🎨 Wallpapers: in a chat ⋮ → Wallpaper, then choose whether to use it there only or in all chats. In Settings you can also change the chat list wallpaper. Pick one of ours, a photo from your phone or an image already in Kumo: it stays only on this phone.</item>
+    </string-array>
+
+    <string name="guide_backup_title">Backup: emergencies only</string>
+    <string name="guide_backup_intro">The encrypted backup is NOT required. It\'s only for when you need it, for example when changing phones: it lets you bring your identity, contacts and chats to the new device.</string>
+    <string-array name="guide_backup_points">
+        <item>Create it only when you need it (Settings → Encrypted backup), restore it on the new phone and DELETE THE FILE IMMEDIATELY: after restoring, Kumo offers to do it with one tap.</item>
+        <item>Making regular backups to \"keep\" your chats is not recommended: every extra copy around is an extra risk.</item>
+        <item>There is never more than one backup: creating a new one automatically deletes the previous one.</item>
+        <item>Use a long, unique password and DO NOT store it in plain text on the phone (notes, photos, messages).</item>
+        <item>Restore the same backup on only one phone at a time.</item>
+    </string-array>
+    <string name="guide_backup_warning">Anyone with the backup file AND the password can read your chats and impersonate you. If you forget the password, the backup is lost forever: nobody can recover it.</string>
+
+    <string name="guide_know_title">Good to know</string>
+    <string name="guide_know_intro">Without servers, some things work differently from the apps you know.</string>
+    <string-array name="guide_know_points">
+        <item>To receive, the recipient\'s phone must be on and connected. Messages stay encrypted in a queue until it\'s reachable.</item>
+        <item>Kumo always stays active in the background to receive and send, which is why Android shows the notice \"Kumo is active in the background\". You can close it by swiping it away (from Android 14; on older versions from the notification settings): the app keeps working and you\'ll only see message notifications.</item>
+        <item>If a message isn\'t delivered for more than 2 days, or if the contact refuses the connection (e.g. they deleted you or reinstalled the app), the chat changes color and offers to reconnect.</item>
+        <item>To receive with the screen off too, exclude Kumo from battery optimization (Settings).</item>
+        <item>At startup Kumo connects to Tor (from a few seconds to a minute). The first connection with a new contact may take a couple of minutes.</item>
+        <item>The invite is single-use and expires after 48 hours: you can delete the invite message as soon as the contact is added.</item>
+        <item>🔗 Links in messages open in your browser, which does NOT go through Tor: the website will see your IP address. Kumo warns you before opening them (you can turn the warning off in Settings). Long-press a link to copy it without opening it.</item>
+        <item>You can change the app language in Settings → Language.</item>
+        <item>📌 Long-press a chat (or use ⋮ inside the chat) to pin it to the top of the list: up to 4 chats.</item>
+        <item>🔐 The Vault (🔐 icon at the top of the chat list) is your private notepad: texts, photos, videos and files stay encrypted only on this phone and are never sent to anyone.</item>
+        <item>You can read this guide again anytime from Menu → Guide and security.</item>
+    </string-array>
+</resources>

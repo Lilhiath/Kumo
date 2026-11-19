@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_your_name">Il tuo nome</string>
+    <string name="settings_name_updated">Nome aggiornato</string>
+    <string name="settings_name_note">Viene inviato solo ai contatti, dentro il canale cifrato, al prossimo collegamento.</string>
+    <string name="settings_lock_title">🔒 Blocco app</string>
+    <string name="settings_lock_body">Chiede impronta, volto o PIN all\'apertura e dopo 30 secondi in background.</string>
+    <string name="settings_lock_unavailable">Imposta prima un blocco schermo sul telefono</string>
+    <string name="settings_lock_enable">Attiva il blocco</string>
+    <string name="settings_lock_disable">Disattiva il blocco</string>
+    <string name="settings_autodl_title">⬇ Download automatico</string>
+    <string name="settings_autodl_body">Se disattivato, quando ricevi una foto o un video vedrai solo le dimensioni e il pulsante \"Scarica\": niente viene trasferito (né consumato traffico) finché non lo tocchi.</string>
+    <string name="settings_autodl_images">🖼️ Immagini</string>
+    <string name="settings_autodl_videos">🎥 Video</string>
+    <string name="settings_receipts_title">✓✓ Conferme di lettura</string>
+    <string name="settings_receipts_body">Se attive, i tuoi contatti vedono la doppia spunta blu quando leggi i loro messaggi. Se le disattivi, non sapranno se e quando li hai letti.</string>
+    <string name="settings_storage">📊 Spazio occupato</string>
+    <string name="settings_identities_show">🔑 Visualizza le tue identità</string>
+    <string name="settings_identities_title">Le tue identità</string>
+    <string name="settings_identities_info">Hai due identità separate: una per i contatti Veloci e una per quelli Invisibili, così nessuno può collegarle tra loro. Le chiavi private restano nel chip di sicurezza del telefono ed escono solo nel backup cifrato, se lo crei tu.</string>
+    <string name="settings_footer">Kumo · nessun server · Tor %1$s · Noise IK · SQLCipher</string>
+
+    <string name="lock_title">Kumo è bloccato</string>
+    <string name="lock_text">I tuoi messaggi restano cifrati finché non ti identifichi.</string>
+    <string name="lock_unlock">Sblocca</string>
+    <string name="lock_prompt_title">Sblocca Kumo</string>
+    <string name="lock_prompt_subtitle">Usa impronta, volto o il PIN del telefono</string>
+
+    <string name="notif_channel_service">Servizio in background</string>
+    <string name="notif_channel_service_desc">Tiene Kumo sempre pronto a ricevere. Puoi chiuderla o disattivarla: Kumo continuerà a ricevere e inviare i messaggi.</string>
+    <string name="notif_channel_messages">Messaggi</string>
+    <string name="notif_channel_messages_desc">Nuovi messaggi e file: suono, vibrazione e banner (mai il contenuto)</string>
+    <string name="notif_service_title">Kumo è attivo in background</string>
+    <string name="notif_service_hint_swipe">Puoi chiudere questo avviso scorrendolo con il dito: Kumo continua a ricevere i messaggi.</string>
+    <string name="notif_service_hint_settings">Puoi nasconderlo dalle impostazioni notifiche di Kumo: l\'app continua a ricevere i messaggi.</string>
+    <string name="notif_message_pending">Nuovo messaggio: tocca per accettarlo o rifiutarlo</string>
+    <plurals name="notif_new_messages">
+        <item quantity="one">Nuovo messaggio</item>
+        <item quantity="many">%1$d nuovi messaggi</item>
+        <item quantity="other">%1$d nuovi messaggi</item>
+    </plurals>
+</resources>

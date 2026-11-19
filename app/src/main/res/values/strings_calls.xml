@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_calls">Calls</string>
+    <string name="notif_call_incoming">📞 Incoming call</string>
+    <string name="notif_call_missed">📞 Missed call</string>
+    <string name="gev_call_done">📞 Call · %1$s</string>
+    <string name="gev_call_no_answer">📞 Call · no answer</string>
+    <string name="gev_call_missed">📞 Missed call</string>
+
+    <string name="call_action">Call</string>
+    <string name="call_experimental">Beta</string>
+    <string name="call_connecting">Connecting…</string>
+    <string name="call_ringing">Ringing…</string>
+    <string name="call_incoming">Incoming call</string>
+    <string name="call_accept">Answer</string>
+    <string name="call_decline">Decline</string>
+    <string name="call_hangup">Hang up</string>
+    <string name="call_mute">Mute</string>
+    <string name="call_speaker">Speaker</string>
+    <string name="call_via_tor">🧅 via Tor · the voice may arrive late</string>
+    <string name="call_via_direct">⚡ direct connection</string>
+    <string name="call_end_hangup">Call ended</string>
+    <string name="call_end_declined">Call declined</string>
+    <string name="call_end_busy">Busy on another call</string>
+    <string name="call_end_no_answer">No answer</string>
+    <string name="call_end_unreachable">Not reachable right now</string>
+    <string name="call_end_lost">Connection lost</string>
+    <string name="call_mic_needed">Kumo needs the microphone for calls.</string>
+    <string name="call_reconnecting">Reconnecting…</string>
+    <string name="call_return">Tap to return to the call</string>
+    <string name="call_minimize">Back to chats</string>
+    <string name="call_headset">🎧 Headset</string>
+    <string name="notif_channel_call_ongoing">Ongoing call</string>
+    <string name="notif_call_ongoing">📞 Call in progress</string>
+    <string name="calls_fullscreen_title">Show incoming calls full screen</string>
+    <string name="calls_fullscreen_text">Android doesn’t allow it yet: without this permission, calls arrive only as a notification when the phone is locked. Tap to allow it.</string>
+
+    <string name="contact_calls_title">📞 Voice calls</string>
+    <string name="contact_calls_on">You can call each other and receive calls.</string>
+    <string name="contact_calls_off">Calls with %1$s are off: no call button, and %1$s’s calls are declined.</string>
+
+    <string name="settings_experimental">🧪 Experimental</string>
+    <string name="calls_setting_title">📞 Voice calls (beta)</string>
+    <string name="calls_setting_text">Calls between contacts, encrypted end to end and with no servers: direct when the phones can reach each other, otherwise through Tor (the voice may arrive about a second late). Both of you must turn this on.</string>
+</resources>

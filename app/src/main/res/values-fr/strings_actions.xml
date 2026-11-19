@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_more">Plus d\'options</string>
+    <string name="chat_action_info">👤 Infos du contact</string>
+    <string name="chat_action_archive">🗄️ Archiver la discussion</string>
+    <string name="chat_action_unarchive">📤 Désarchiver la discussion</string>
+    <string name="chat_action_block">🚫 Bloquer</string>
+    <string name="chat_action_unblock">✅ Débloquer</string>
+    <string name="chat_action_clear">🧹 Vider la discussion</string>
+    <string name="chat_action_delete">🗑 Supprimer discussion et contact</string>
+    <string name="chat_archived_toast">Discussion archivée : tu la retrouves dans Paramètres → Discussions archivées</string>
+    <string name="chat_unarchived_toast">Discussion remise dans la liste</string>
+
+    <string name="block_title">Bloquer %1$s ?</string>
+    <string name="block_text">%1$s ne pourra plus t\'envoyer de messages ni de fichiers, ni voir quand tu es en ligne. Il ne recevra aucun avis : il verra seulement que ses messages ne sont pas distribués, comme si tu l\'avais supprimé. Tu peux le débloquer quand tu veux dans Paramètres → Utilisateurs bloqués.</string>
+    <string name="block_keep">Bloquer seulement</string>
+    <string name="block_keep_desc">La discussion reste dans la liste.</string>
+    <string name="block_archive">Bloquer et archiver</string>
+    <string name="block_archive_desc">La discussion disparaît de la liste (tu la retrouves dans Paramètres → Discussions archivées).</string>
+    <string name="block_delete">Bloquer et supprimer la discussion</string>
+    <string name="block_delete_desc">Les messages, photos, vidéos et fichiers sont définitivement effacés de ce téléphone.</string>
+    <string name="block_confirm">Bloquer</string>
+    <string name="block_done">Contact bloqué</string>
+    <string name="unblock_title">Débloquer %1$s ?</string>
+    <string name="unblock_text">%1$s pourra de nouveau t\'écrire et voir quand tu es en ligne. Les messages encore en attente d\'envoi seront distribués.</string>
+    <string name="unblock_confirm">Débloquer</string>
+    <string name="chat_blocked_banner">🚫 Tu as bloqué %1$s : tu ne recevras pas ses messages et il ne pourra pas voir quand tu es en ligne.</string>
+    <string name="home_blocked_preview">🚫 Bloqué</string>
+
+    <string name="settings_blocked">🚫 Utilisateurs bloqués (%1$d)</string>
+    <string name="settings_archived">🗄️ Discussions archivées (%1$d)</string>
+    <string name="blocked_title">Utilisateurs bloqués</string>
+    <string name="blocked_info">Les utilisateurs bloqués ne peuvent pas t\'envoyer de messages ni de fichiers et ne voient pas quand tu es en ligne. Pour bloquer quelqu\'un, appuie longuement sur sa discussion dans la liste ou utilise le menu ⋮ dans la discussion.</string>
+    <string name="blocked_empty">Aucun utilisateur bloqué.</string>
+    <string name="archived_title">Discussions archivées</string>
+    <string name="archived_info">Les discussions archivées n\'apparaissent pas dans la liste principale. Si un contact non bloqué t\'écrit, sa discussion revient toute seule dans la liste. Appuie longuement sur une discussion pour la désarchiver.</string>
+    <string name="archived_empty">Aucune discussion archivée.</string>
+
+    <string name="settings_invites">🎟️ Invitations non utilisées : %1$d</string>
+    <string name="settings_invites_info">Qui en possède une peut encore t\'ajouter (une seule fois). Le QR en personne expire après 15 minutes, l\'invitation à distance après 48 heures. Les annuler supprime aussi les discussions en attente.</string>
+    <string name="settings_invites_revoke">Tout annuler</string>
+    <string name="settings_invites_revoked">Invitations annulées : personne ne pourra plus les utiliser</string>
+
+    <string name="chat_emoji">Emoji</string>
+    <string name="chat_keyboard">Clavier</string>
+</resources>

@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Rete P2P (Tor integrato + connessione diretta). Nessun permesso SMS: l'invito si invia con
+         l'app SMS dell'utente e chi lo riceve lo copia e incolla in Kumo. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Servizio in primo piano che mantiene l'app raggiungibile senza server -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Senza server non ci sono notifiche push: per ricevere i messaggi a schermo spento Kumo
+         chiede (con la finestra di sistema) di essere escluso dall'ottimizzazione batteria. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Microfono: solo per registrare i messaggi vocali, richiesto la prima volta che li usi. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Vocali all'orecchio: audio dalla capsula (non dal vivavoce) e schermo spento, come in una
+         telefonata. Permessi "normali": nessuna richiesta all'utente. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Chiamate (sperimentali): vibrazione mentre squilla (permesso "normale"); servizio in primo
+         piano di tipo microfono per continuare la chiamata con Kumo in background; chiamata in
+         arrivo a tutto schermo anche a telefono bloccato. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <!-- La fotocamera serve solo per scansionare i QR code di persona (richiesta a runtime). -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
+    <!-- Nessun backup: chiavi e messaggi non devono mai lasciare il dispositivo. -->
+    <application
+        android:name=".TuIoApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.TuIo">
+
+        <!-- Su Android < 13 AppCompat salva da sé la lingua scelta nell'app. -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.TuIo"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Invito kumo://i/<invito> (e il vecchio tuio://i/): se l'app SMS lo rende cliccabile,
+                 Kumo si apre direttamente sull'invito. Altrimenti si copia il messaggio e lo si incolla. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="kumo" />
+                <data android:scheme="tuio" />
+                <data android:host="i" />
+            </intent-filter>
+
+            <!-- Invito come link web https://kumo-messenger.netlify.app/i#<invito> (le app SMS rendono
+                 cliccabili solo i link https). Android App Links: con Kumo installata il link apre
+                 direttamente l'app; il sito lo conferma con /.well-known/assetlinks.json.
+                 Senza l'app si apre la pagina web, che porta a Google Play. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="https" />
+                <data android:host="kumo-messenger.netlify.app" />
+                <data android:path="/i" />
+                <data android:path="/i/" />
+                <data android:path="/i.html" />
+            </intent-filter>
+
+            <!-- "Condividi" da altre app (galleria, browser, file...): Kumo compare nell'elenco.
+                 Testo, link, foto, video, audio e documenti, uno o più. Si sceglie poi la chat;
+                 i file vengono copiati cifrati. Vedi MainActivity.handleIntent per i controlli. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".net.TuIoService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Messaggistica peer-to-peer senza server: il dispositivo deve restare raggiungibile dai contatti tramite onion service Tor." />
+        </service>
+
+        <!-- Chiamata in corso (sperimentale): microfono attivo anche con Kumo in background. -->
+        <service
+            android:name=".net.CallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!-- Pulsanti Rifiuta / Riaggancia nelle notifiche di chiamata (solo da Kumo stessa). -->
+        <receiver
+            android:name=".net.CallActionReceiver"
+            android:exported="false" />
+
+        <!-- Decodifica delle immagini ricevute in un processo isolato: nessun permesso, nessun accesso
+             ai file di Kumo. Un'immagine malevola non può raggiungere chiavi o messaggi. -->
+        <service
+            android:name=".media.DecoderService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":decoder" />
+
+        <receiver
+            android:name=".net.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Condivisione temporanea dei file decifrati quando l'utente li apre con un'altra app -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+
+</manifest>

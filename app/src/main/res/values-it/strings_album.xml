@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="album_count">
+        <item quantity="one">%d elemento</item>
+        <item quantity="many">%d foto e video</item>
+        <item quantity="other">%d foto e video</item>
+    </plurals>
+    <plurals name="send_album_title">
+        <item quantity="one">Invia %d elemento</item>
+        <item quantity="many">Invia %d foto e video</item>
+        <item quantity="other">Invia %d foto e video</item>
+    </plurals>
+    <plurals name="send_files_toast">
+        <item quantity="one">Invio di %d file…</item>
+        <item quantity="many">Invio di %d file…</item>
+        <item quantity="other">Invio di %d file…</item>
+    </plurals>
+</resources>

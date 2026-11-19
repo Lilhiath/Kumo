@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_calls">Anrufe</string>
+    <string name="notif_call_incoming">📞 Eingehender Anruf</string>
+    <string name="notif_call_missed">📞 Verpasster Anruf</string>
+    <string name="gev_call_done">📞 Anruf · %1$s</string>
+    <string name="gev_call_no_answer">📞 Anruf · keine Antwort</string>
+    <string name="gev_call_missed">📞 Verpasster Anruf</string>
+
+    <string name="call_action">Anrufen</string>
+    <string name="call_experimental">Beta</string>
+    <string name="call_connecting">Verbinde…</string>
+    <string name="call_ringing">Es klingelt…</string>
+    <string name="call_incoming">Eingehender Anruf</string>
+    <string name="call_accept">Annehmen</string>
+    <string name="call_decline">Ablehnen</string>
+    <string name="call_hangup">Auflegen</string>
+    <string name="call_mute">Stumm</string>
+    <string name="call_speaker">Lautsprecher</string>
+    <string name="call_via_tor">🧅 über Tor · die Stimme kann verzögert ankommen</string>
+    <string name="call_via_direct">⚡ direkte Verbindung</string>
+    <string name="call_end_hangup">Anruf beendet</string>
+    <string name="call_end_declined">Anruf abgelehnt</string>
+    <string name="call_end_busy">In einem anderen Anruf</string>
+    <string name="call_end_no_answer">Keine Antwort</string>
+    <string name="call_end_unreachable">Gerade nicht erreichbar</string>
+    <string name="call_end_lost">Verbindung verloren</string>
+    <string name="call_mic_needed">Kumo braucht für Anrufe das Mikrofon.</string>
+    <string name="call_reconnecting">Verbindung wird wiederhergestellt…</string>
+    <string name="call_return">Tippen, um zum Anruf zurückzukehren</string>
+    <string name="call_minimize">Zurück zu den Chats</string>
+    <string name="call_headset">🎧 Headset</string>
+    <string name="notif_channel_call_ongoing">Laufender Anruf</string>
+    <string name="notif_call_ongoing">📞 Anruf läuft</string>
+    <string name="calls_fullscreen_title">Eingehende Anrufe im Vollbild zeigen</string>
+    <string name="calls_fullscreen_text">Android erlaubt es noch nicht: Ohne diese Berechtigung kommen Anrufe bei gesperrtem Handy nur als Benachrichtigung an. Zum Erlauben tippen.</string>
+
+    <string name="contact_calls_title">📞 Sprachanrufe</string>
+    <string name="contact_calls_on">Ihr könnt euch anrufen und Anrufe empfangen.</string>
+    <string name="contact_calls_off">Anrufe mit %1$s deaktiviert: kein Anrufknopf, und Anrufe von %1$s werden abgelehnt.</string>
+
+    <string name="settings_experimental">🧪 Experimentell</string>
+    <string name="calls_setting_title">📞 Sprachanrufe (Beta)</string>
+    <string name="calls_setting_text">Anrufe zwischen Kontakten, Ende-zu-Ende-verschlüsselt und ohne Server: direkt, wenn sich die Handys erreichen, sonst über Tor (die Stimme kann etwa eine Sekunde verzögert ankommen). Ihr müsst sie beide einschalten.</string>
+</resources>

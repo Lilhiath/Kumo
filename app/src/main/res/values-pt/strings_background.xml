@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bg_title">Recebimento em segundo plano</string>
+    <string name="bg_ok_all">Tudo certo: o Kumo pode receber mensagens mesmo com a tela apagada.</string>
+    <string name="bg_battery_title">Otimização de bateria</string>
+    <string name="bg_battery_ok">O Kumo está fora da otimização de bateria.</string>
+    <string name="bg_battery_bad">O Android pode parar o Kumo com a tela apagada: as mensagens só chegariam ao abrir o app.</string>
+    <string name="bg_restricted_title">Atividade em segundo plano</string>
+    <string name="bg_restricted_ok">O Kumo pode funcionar em segundo plano.</string>
+    <string name="bg_restricted_bad">A atividade em segundo plano do Kumo está restrita. Abra as informações do app → Bateria e escolha \"Sem restrições\".</string>
+    <string name="bg_notif_title">Notificações</string>
+    <string name="bg_notif_ok">As notificações estão ativadas.</string>
+    <string name="bg_notif_bad">As notificações do Kumo estão desativadas: você não saberia quando chega uma mensagem.</string>
+    <string name="bg_maker_title">Economia de energia %1$s</string>
+    <string name="bg_maker_body">Os telefones %1$s têm uma economia de energia extra que pode fechar apps em segundo plano. Abra a configuração, permita ao Kumo a inicialização automática e a atividade em segundo plano (\"Sem restrições\", \"Não otimizar\" ou \"Nunca em suspensão\") e depois toque em Pronto.</string>
+    <string name="bg_maker_ok">Pronto: o Kumo está fora da economia de energia %1$s.</string>
+    <string name="bg_fix">Resolver</string>
+    <string name="bg_open">Abrir</string>
+    <string name="bg_done">Pronto</string>
+    <string name="bg_banner">O Kumo pode não receber mensagens em segundo plano. Toque para resolver.</string>
+    <string name="bg_note">O Kumo funciona sem servidores, então precisa continuar ativo para receber mensagens. Gasta pouco: a conexão espera sem tráfego até chegar algo.</string>
+</resources>

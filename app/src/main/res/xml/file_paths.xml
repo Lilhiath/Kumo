@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cartelle temporanee condivisibili:
+     - view/:   file decifrati che l'utente apre con un'altra app (cancellati al riavvio)
+     - camera/: dove l'app fotocamera salva lo scatto/video, che TuIo cifra subito e cancella -->
+<paths>
+    <cache-path
+        name="view"
+        path="view/" />
+    <cache-path
+        name="camera"
+        path="camera/" />
+</paths>

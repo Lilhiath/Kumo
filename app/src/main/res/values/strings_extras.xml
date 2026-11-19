@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Remote invite: the chat appears right away, waiting for the other person to accept -->
+    <string name="invited_default_name">Pending invite</string>
+    <string name="contact_invited_info">⏳ You invited this contact. The chat becomes active as soon as they accept the invite: until then there are no keys and no security code to verify.</string>
+    <string name="home_preview_invited">⏳ Invite sent, waiting for them to accept</string>
+    <string name="home_preview_invite_expired">⌛ Invite expired</string>
+    <string name="chat_status_invited">invite pending</string>
+    <string name="chat_status_invite_expired">invite expired</string>
+    <string name="chat_invited_banner">⏳ You invited %1$s. The chat becomes active when they accept the invite (valid 48 hours). You can already write: messages are sent as soon as they connect.</string>
+    <string name="chat_invite_expired_banner">⌛ The invite to %1$s expired without being used. Delete this chat and send a new invite.</string>
+
+    <!-- Media of a chat -->
+    <string name="chat_media">🖼️ Media and documents</string>
+    <string name="media_title">Media · %1$s</string>
+    <string name="media_tab_images">Images</string>
+    <string name="media_tab_videos">Videos</string>
+    <string name="media_tab_documents">Documents</string>
+    <string name="media_tab_other">Other files</string>
+    <string name="media_empty">Nothing here yet</string>
+    <string name="media_info">Files already on this phone, encrypted inside Kumo. Photos and videos open here; documents and other files open with another app.</string>
+
+    <!-- Links in messages -->
+    <string name="link_title">Open the link?</string>
+    <string name="link_text">You are about to leave Kumo and open this address in your browser:\n\n%1$s\n\nThe browser does NOT go through Tor: the website will see your IP address. Only open links you trust.</string>
+    <string name="link_open">Open</string>
+    <string name="link_copy">Copy</string>
+    <string name="link_copied">Link copied</string>
+    <string name="link_no_browser">No browser available</string>
+    <string name="dont_show_again">Don\'t show again</string>
+
+    <!-- Opening a file with another app -->
+    <string name="open_external_title">Open with another app?</string>
+    <string name="open_external_text">To open it, Kumo creates a temporary NOT encrypted copy and hands it to the other app, which could save or share it outside Kumo\'s protection. The temporary copy is deleted the next time Kumo starts.</string>
+    <string name="open_external_confirm">Open</string>
+
+    <!-- Reactions -->
+    <string name="reaction_more">More emoji</string>
+
+    <!-- Edited messages -->
+    <string name="chat_edit">Edit</string>
+    <string name="chat_edit_title">Edit message</string>
+    <string name="chat_edit_note">Your contact will see that the message was edited and can read the previous version.</string>
+    <string name="chat_edited">edited</string>
+    <string name="chat_edit_history_title">Edit history</string>
+    <string name="chat_edit_history_info">Kumo keeps the previous versions on both phones: nobody can change what they wrote without leaving a trace.</string>
+    <string name="chat_edit_original">Original · replaced on %1$s</string>
+    <string name="chat_edit_version">Edit · replaced on %1$s</string>
+    <string name="chat_edit_current">Current version</string>
+
+    <!-- Full-screen viewer inside Kumo -->
+    <string name="viewer_open_external">Open in another app</string>
+    <string name="viewer_play_external">Play in another app</string>
+
+    <!-- Settings: security warnings -->
+    <string name="settings_warnings_title">⚠️ Security warnings</string>
+    <string name="settings_warnings_body">Kumo asks for confirmation before something leaves its protection. If you turn a warning off, it won\'t ask again.</string>
+    <string name="settings_warn_links">Before opening a link</string>
+    <string name="settings_warn_open">Before opening a file with another app</string>
+
+    <!-- Pinned chats -->
+    <string name="chat_action_pin">📌 Pin to top</string>
+    <string name="chat_action_unpin">📌 Unpin</string>
+    <string name="pin_limit">You can pin up to %1$d chats: unpin one first</string>
+
+    <!-- Vault: private notes, never sent -->
+    <string name="vault_name">Vault</string>
+    <string name="vault_open">Open your vault</string>
+    <string name="vault_menu">🔐 Vault</string>
+    <string name="vault_title">Vault</string>
+    <string name="vault_subtitle">only on this phone · never sent</string>
+    <string name="vault_banner">🔐 Your vault: notes, photos, videos and files stay encrypted ONLY on this phone and are never sent to anyone.</string>
+
+    <!-- After sending an invite -->
+    <string name="share_done_title">Invite sent</string>
+    <string name="share_done_text">The chat is already in your list, waiting for the invite to be accepted. When that happens it becomes active by itself: nothing else to do.</string>
+    <string name="share_done_text_named">%1$s is already in your chat list, waiting for the invite to be accepted. When that happens the chat becomes active by itself: nothing else to do.</string>
+    <string name="share_done_button">Back to chats</string>
+    <string name="share_done_again">Didn\'t send? Send it again</string>
+
+    <!-- Select / delete / forward messages -->
+    <string name="chat_action_select_delete">☑️ Delete messages</string>
+    <string name="select_all">All</string>
+    <string name="select_messages_hint">Select messages</string>
+    <string name="forward">Forward</string>
+    <string name="forward_title">Forward to…</string>
+    <string name="forward_no_contacts">No contacts yet: add someone first.</string>
+    <string name="forward_done">Forwarded to %1$s</string>
+    <string name="forward_nothing">Nothing to forward (files not yet downloaded can\'t be forwarded)</string>
+
+    <!-- Contact photo (only on this phone) -->
+    <string name="avatar_title">Contact photo</string>
+    <string name="avatar_private_note">Only you see it, on this phone. It is never sent to your contact.</string>
+    <string name="avatar_from_kumo">🖼️ Choose from images in Kumo</string>
+    <string name="avatar_from_phone">📱 Import from phone</string>
+    <string name="avatar_remove">Remove photo</string>
+    <string name="avatar_no_images">There are no images in Kumo yet</string>
+    <string name="avatar_error">Couldn\'t use this image</string>
+
+    <!-- My info about a contact (only on this phone) -->
+    <string name="extra_title">📝 My info</string>
+    <string name="extra_private_note">Only for you: it stays encrypted in Kumo on this phone and is never sent to the contact.</string>
+    <string name="extra_add">+ Add info</string>
+    <string name="extra_edit">Edit info</string>
+    <string name="extra_label">Label</string>
+    <string name="extra_label_hint">e.g. Birthday, Address, Notes</string>
+    <string name="extra_value">Info</string>
+
+    <!-- Crossed invites: one chat per person -->
+    <string name="merge_title">Did you already invite this person?</string>
+    <string name="merge_text">If they are one of the people you invited, choose their name: the two chats become one.</string>
+    <string name="merge_none">No, it\'s a new contact</string>
+    <string name="merge_option">%1$s (pending invite)</string>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_menu">Menú</string>
+    <string name="home_new_contact">Nuevo contacto</string>
+    <string name="home_guide">Guía y seguridad</string>
+    <string name="home_settings">Ajustes</string>
+    <string name="home_status_online">● Accesible · sin servidores</string>
+    <string name="home_status_starting">Conectando a Tor %1$d%%…</string>
+    <string name="home_status_error">Sin conexión: Tor se ha detenido</string>
+    <string name="home_status_off">Iniciando…</string>
+    <string name="home_refused">Ya no acepta tus mensajes</string>
+    <string name="home_unreachable">Mensajes sin entregar desde hace más de 2 días</string>
+    <string name="home_preview_pending">Nuevo mensaje por aceptar</string>
+    <string name="home_preview_waiting">Esperando la primera conexión…</string>
+    <string name="home_preview_empty">Toca para escribir</string>
+    <string name="home_preview_receiving">Recibiendo archivo…</string>
+    <string name="home_preview_photo">📷 Foto</string>
+    <string name="home_preview_video">🎥 Vídeo</string>
+    <string name="home_preview_voice">🎤 Mensaje de voz</string>
+    <string name="home_low_space_title">💾 Almacenamiento casi lleno</string>
+    <string name="home_low_space_text">Solo quedan %1$s: las fotos, vídeos y archivos más grandes no se descargarán hasta que liberes espacio. Los mensajes de texto siguen llegando.</string>
+    <string name="home_low_space_button">Gestionar espacio</string>
+    <string name="home_notif_off_title">🔕 No recibirás avisos de nuevos mensajes</string>
+    <string name="home_notif_off_text">Las notificaciones de Kumo están desactivadas o en silencio. Actívalas y, en el canal \"Mensajes\", habilita el sonido y las notificaciones emergentes (en algunos teléfonos se llaman \"notificaciones flotantes\" o \"banners\"). Las notificaciones nunca muestran el contenido.</string>
+    <string name="home_notif_off_button">Activar notificaciones</string>
+    <string name="home_empty_title">No hay chats</string>
+    <string name="home_empty_text">Añade tu primer contacto: en persona con el código QR (la forma más segura) o invitándolo a distancia.</string>
+    <string name="home_add_contact">Añadir contacto</string>
+</resources>

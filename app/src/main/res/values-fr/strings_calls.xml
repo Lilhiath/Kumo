@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_calls">Appels</string>
+    <string name="notif_call_incoming">📞 Appel entrant</string>
+    <string name="notif_call_missed">📞 Appel manqué</string>
+    <string name="gev_call_done">📞 Appel · %1$s</string>
+    <string name="gev_call_no_answer">📞 Appel · pas de réponse</string>
+    <string name="gev_call_missed">📞 Appel manqué</string>
+
+    <string name="call_action">Appeler</string>
+    <string name="call_experimental">Bêta</string>
+    <string name="call_connecting">Connexion…</string>
+    <string name="call_ringing">Ça sonne…</string>
+    <string name="call_incoming">Appel entrant</string>
+    <string name="call_accept">Répondre</string>
+    <string name="call_decline">Refuser</string>
+    <string name="call_hangup">Raccrocher</string>
+    <string name="call_mute">Muet</string>
+    <string name="call_speaker">Haut-parleur</string>
+    <string name="call_via_tor">🧅 via Tor · la voix peut arriver en retard</string>
+    <string name="call_via_direct">⚡ connexion directe</string>
+    <string name="call_end_hangup">Appel terminé</string>
+    <string name="call_end_declined">Appel refusé</string>
+    <string name="call_end_busy">Occupé dans un autre appel</string>
+    <string name="call_end_no_answer">Pas de réponse</string>
+    <string name="call_end_unreachable">Injoignable pour le moment</string>
+    <string name="call_end_lost">Connexion perdue</string>
+    <string name="call_mic_needed">Kumo a besoin du micro pour les appels.</string>
+    <string name="call_reconnecting">Reconnexion…</string>
+    <string name="call_return">Touche pour revenir à l’appel</string>
+    <string name="call_minimize">Retour aux discussions</string>
+    <string name="call_headset">🎧 Écouteurs</string>
+    <string name="notif_channel_call_ongoing">Appel en cours</string>
+    <string name="notif_call_ongoing">📞 Appel en cours</string>
+    <string name="calls_fullscreen_title">Afficher les appels en plein écran</string>
+    <string name="calls_fullscreen_text">Android ne l’autorise pas encore : sans cette autorisation, téléphone verrouillé, les appels n’arrivent que comme notification. Touche pour l’autoriser.</string>
+
+    <string name="contact_calls_title">📞 Appels vocaux</string>
+    <string name="contact_calls_on">Vous pouvez vous appeler et recevoir des appels.</string>
+    <string name="contact_calls_off">Appels avec %1$s désactivés : pas de bouton, et les appels de %1$s sont refusés.</string>
+
+    <string name="settings_experimental">🧪 Expérimental</string>
+    <string name="calls_setting_title">📞 Appels vocaux (bêta)</string>
+    <string name="calls_setting_text">Appels entre contacts, chiffrés de bout en bout et sans serveur : directs quand les téléphones se joignent, sinon via Tor (la voix peut arriver avec environ une seconde de retard). Vous devez les activer tous les deux.</string>
+</resources>

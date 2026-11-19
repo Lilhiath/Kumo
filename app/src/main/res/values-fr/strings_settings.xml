@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_your_name">Ton nom</string>
+    <string name="settings_name_updated">Nom mis à jour</string>
+    <string name="settings_name_note">Il est envoyé uniquement à tes contacts, dans le canal chiffré, lors de la prochaine connexion.</string>
+    <string name="settings_lock_title">🔒 Verrouillage de l\'app</string>
+    <string name="settings_lock_body">Demande l\'empreinte, le visage ou le code PIN à l\'ouverture et après 30 secondes en arrière-plan.</string>
+    <string name="settings_lock_unavailable">Configure d\'abord un verrouillage d\'écran sur le téléphone</string>
+    <string name="settings_lock_enable">Activer le verrouillage</string>
+    <string name="settings_lock_disable">Désactiver le verrouillage</string>
+    <string name="settings_autodl_title">⬇ Téléchargement automatique</string>
+    <string name="settings_autodl_body">S\'il est désactivé, quand tu reçois une photo ou une vidéo, tu ne verras que sa taille et le bouton « Télécharger » : rien n\'est transféré (ni aucune donnée consommée) tant que tu n\'appuies pas dessus.</string>
+    <string name="settings_autodl_images">🖼️ Images</string>
+    <string name="settings_autodl_videos">🎥 Vidéos</string>
+    <string name="settings_receipts_title">✓✓ Accusés de lecture</string>
+    <string name="settings_receipts_body">S\'ils sont activés, tes contacts voient la double coche bleue quand tu lis leurs messages. Si tu les désactives, ils ne sauront pas si ni quand tu les as lus.</string>
+    <string name="settings_storage">📊 Espace utilisé</string>
+    <string name="settings_identities_show">🔑 Voir tes identités</string>
+    <string name="settings_identities_title">Tes identités</string>
+    <string name="settings_identities_info">Tu as deux identités séparées : une pour les contacts Rapides et une pour les Invisibles, ainsi personne ne peut les relier. Les clés privées restent dans la puce de sécurité du téléphone et n\'en sortent que dans la sauvegarde chiffrée, si tu la crées.</string>
+    <string name="settings_footer">Kumo · sans serveur · Tor %1$s · Noise IK · SQLCipher</string>
+
+    <string name="lock_title">Kumo est verrouillé</string>
+    <string name="lock_text">Tes messages restent chiffrés tant que tu ne t\'identifies pas.</string>
+    <string name="lock_unlock">Déverrouiller</string>
+    <string name="lock_prompt_title">Déverrouiller Kumo</string>
+    <string name="lock_prompt_subtitle">Utilise l\'empreinte, le visage ou le code PIN du téléphone</string>
+
+    <string name="notif_channel_service">Service en arrière-plan</string>
+    <string name="notif_channel_service_desc">Garde Kumo toujours prêt à recevoir. Tu peux la fermer ou la désactiver : Kumo continuera de recevoir et d\'envoyer les messages.</string>
+    <string name="notif_channel_messages">Messages</string>
+    <string name="notif_channel_messages_desc">Nouveaux messages et fichiers : son, vibration et bannière (jamais le contenu)</string>
+    <string name="notif_service_title">Kumo est actif en arrière-plan</string>
+    <string name="notif_service_hint_swipe">Tu peux fermer cet avis en le faisant glisser du doigt : Kumo continue de recevoir les messages.</string>
+    <string name="notif_service_hint_settings">Tu peux le masquer dans les paramètres de notification de Kumo : l\'app continue de recevoir les messages.</string>
+    <string name="notif_message_pending">Nouveau message : appuie pour l\'accepter ou le refuser</string>
+    <plurals name="notif_new_messages">
+        <item quantity="one">%1$d nouveau message</item>
+        <item quantity="many">%1$d nouveaux messages</item>
+        <item quantity="other">%1$d nouveaux messages</item>
+    </plurals>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_menu">Menu</string>
+    <string name="home_new_contact">Novo contato</string>
+    <string name="home_guide">Guia e segurança</string>
+    <string name="home_settings">Configurações</string>
+    <string name="home_status_online">● Acessível · sem servidores</string>
+    <string name="home_status_starting">Conectando ao Tor %1$d%%…</string>
+    <string name="home_status_error">Desconectado: o Tor parou</string>
+    <string name="home_status_off">Iniciando…</string>
+    <string name="home_refused">Não aceita mais suas mensagens</string>
+    <string name="home_unreachable">Mensagens não entregues há mais de 2 dias</string>
+    <string name="home_preview_pending">Nova mensagem para aceitar</string>
+    <string name="home_preview_waiting">Aguardando a primeira conexão…</string>
+    <string name="home_preview_empty">Toque para escrever</string>
+    <string name="home_preview_receiving">Recebendo arquivo…</string>
+    <string name="home_preview_photo">📷 Foto</string>
+    <string name="home_preview_video">🎥 Vídeo</string>
+    <string name="home_preview_voice">🎤 Mensagem de voz</string>
+    <string name="home_low_space_title">💾 Armazenamento quase cheio</string>
+    <string name="home_low_space_text">Restam só %1$s: fotos, vídeos e arquivos maiores não serão baixados até você liberar espaço. As mensagens de texto continuam chegando.</string>
+    <string name="home_low_space_button">Gerenciar espaço</string>
+    <string name="home_notif_off_title">🔕 Você não será avisado de novas mensagens</string>
+    <string name="home_notif_off_text">As notificações do Kumo estão desativadas ou silenciosas. Ative-as e, no canal \"Mensagens\", habilite o som e as notificações pop-up (em alguns telefones chamadas de \"notificações flutuantes\" ou \"banners\"). As notificações nunca mostram o conteúdo.</string>
+    <string name="home_notif_off_button">Ativar notificações</string>
+    <string name="home_empty_title">Nenhuma conversa</string>
+    <string name="home_empty_text">Adicione seu primeiro contato: pessoalmente com o QR code (o jeito mais seguro) ou convidando-o a distância.</string>
+    <string name="home_add_contact">Adicionar contato</string>
+</resources>

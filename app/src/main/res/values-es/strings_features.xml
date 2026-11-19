@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mensajes temporales -->
+    <string name="chat_action_timer">⏱ Mensajes temporales</string>
+    <string name="timer_title">Mensajes temporales</string>
+    <string name="timer_text">Los mensajes nuevos desaparecerán de todos los teléfonos del chat tras el tiempo elegido. Cualquiera en el chat puede cambiarlo. Ninguna app puede impedir que quien los recibe fotografíe la pantalla con otro teléfono.</string>
+    <string name="timer_off">Desactivados</string>
+    <string name="timer_1h">1 hora</string>
+    <string name="timer_1d">1 día</string>
+    <string name="timer_1w">1 semana</string>
+    <string name="timer_4w">4 semanas</string>
+    <string name="timer_banner_me">⏱ Mensajes temporales activos: %1$s. Los mensajes nuevos desaparecerán de todos los teléfonos.</string>
+    <string name="timer_banner_by">⏱ %2$s activó los mensajes temporales: %1$s. Los mensajes nuevos desaparecerán de todos los teléfonos.</string>
+
+    <!-- Silenciar -->
+    <string name="chat_action_mute">🔕 Silenciar notificaciones</string>
+    <string name="chat_action_unmute">🔔 Activar notificaciones</string>
+    <string name="mute_title">Silenciar notificaciones</string>
+    <string name="mute_text">No recibirás notificaciones de este chat (los mensajes llegan igual). En los grupos, las menciones @ te avisan de todos modos.</string>
+    <string name="mute_8h">8 horas</string>
+    <string name="mute_1w">1 semana</string>
+    <string name="mute_always">Siempre</string>
+
+    <!-- Ver una vez -->
+    <string name="chat_attach_view_once">👁 Ver una vez</string>
+    <string name="view_once_photo">👁 Foto · ver una vez</string>
+    <string name="view_once_video">👁 Vídeo · ver una vez</string>
+    <string name="view_once_tap">Toca para abrir: una vez cerrada no se podrá volver a ver.</string>
+    <string name="view_once_sent">Solo se puede abrir una vez</string>
+    <string name="view_once_viewed_photo">👁 Foto vista · quitada del chat</string>
+    <string name="view_once_viewed_video">👁 Vídeo visto · quitado del chat</string>
+    <string name="view_once_gone">👁 Ya no disponible · quitado del chat</string>
+    <string name="view_once_original_kept">El original en tu teléfono sigue donde estaba.</string>
+
+    <!-- Búsqueda -->
+    <string name="chat_action_search">🔍 Buscar en el chat</string>
+    <string name="search_hint">Buscar…</string>
+    <string name="search_count">%1$d de %2$d</string>
+    <string name="search_none">Sin resultados</string>
+    <string name="search_prev">Anterior</string>
+    <string name="search_next">Siguiente</string>
+    <string name="home_search">Buscar</string>
+    <string name="search_section_chats">Chats</string>
+    <string name="search_section_messages">Mensajes</string>
+    <string name="search_min_chars">Escribe al menos 2 letras</string>
+
+    <!-- Destacados y fijados -->
+    <string name="home_starred">⭐ Mensajes destacados</string>
+    <string name="starred_title">Mensajes destacados</string>
+    <string name="starred_empty">No hay mensajes destacados.\n\nMantén pulsado un mensaje y toca ⭐ para encontrarlo aquí. Solo se guardan en este teléfono.</string>
+    <string name="action_star">Destacar</string>
+    <string name="action_unstar">Quitar de destacados</string>
+    <string name="action_more">Más</string>
+    <string name="action_pin_message">📌 Fijar arriba en el chat</string>
+    <string name="action_unpin_message">📌 Dejar de fijar</string>
+    <string name="pinned_label">Mensaje fijado</string>
+    <string name="pinned_remove">Quitar el mensaje fijado</string>
+
+    <!-- Info del mensaje -->
+    <string name="action_message_info">ℹ️ Info del mensaje</string>
+    <string name="msg_info_title">Info del mensaje</string>
+    <string name="msg_info_read">✓✓ Leído por</string>
+    <string name="msg_info_delivered">✓✓ Entregado a</string>
+    <string name="msg_info_sent">✓ Enviado a</string>
+    <string name="msg_info_waiting">🕓 En espera</string>
+    <string name="msg_info_note">Quien desactivó las confirmaciones de lectura solo aparece como \"entregado\".</string>
+
+    <!-- Encuestas -->
+    <string name="poll_create">📊 Encuesta</string>
+    <string name="poll_title">Nueva encuesta</string>
+    <string name="poll_question">Pregunta</string>
+    <string name="poll_option">Opción %1$d</string>
+    <string name="poll_add_option">+ Añadir opción</string>
+    <string name="poll_multi">Permitir varias respuestas</string>
+    <string name="poll_send">Enviar</string>
+    <string name="poll_hint_single">Elige una respuesta</string>
+    <string name="poll_hint_multi">Elige una o más respuestas</string>
+    <string name="poll_note">Los votos son visibles para todos los miembros del grupo.</string>
+    <plurals name="poll_votes">
+        <item quantity="one">%d voto</item>
+        <item quantity="many">%d votos</item>
+        <item quantity="other">%d votos</item>
+    </plurals>
+
+    <string name="chat_attach">Adjuntar</string>
+    <string name="add_change_mode">Cambiar</string>
+    <string name="action_copy_message">📋 Copiar</string>
+    <string name="message_copied">Mensaje copiado</string>
+    <string name="action_reply_private">↩️ Responder en privado a %1$s</string>
+    <string name="chat_mic">Grabar un mensaje de voz</string>
+
+    <!-- Fondos de chat -->
+    <string name="chat_action_wallpaper">🎨 Fondo</string>
+    <string name="settings_wallpaper">🎨 Fondo de los chats</string>
+    <string name="wall_title">Fondo de este chat</string>
+    <string name="wall_title_all">Fondo de los chats</string>
+    <string name="wall_default">Como los demás chats</string>
+    <string name="wall_plain">Color liso</string>
+    <string name="wall_midnight">Noche profunda</string>
+    <string name="wall_cyber">Onda cyber</string>
+    <string name="wall_sunset">Atardecer</string>
+    <string name="wall_fresh">Sueño fresco</string>
+    <string name="wall_blue_waves">Olas oscuras</string>
+    <string name="settings_home_wallpaper">🎨 Fondo de la lista de chats</string>
+    <string name="wall_title_home">Fondo de la lista de chats</string>
+    <string name="wall_scope_title">¿Dónde quieres usarlo?</string>
+    <string name="wall_scope_text">Con \"Todos los chats\", también los chats que tienen su propio fondo usarán este.</string>
+    <string name="wall_scope_this">Solo este chat</string>
+    <string name="wall_scope_all">Todos los chats</string>
+    <string name="wall_from_phone">Del teléfono</string>
+    <string name="wall_from_kumo">De Kumo</string>
+    <string name="wall_note">El fondo se queda solo en este teléfono. Las imágenes elegidas se copian cifradas en Kumo: el original no se toca.</string>
+</resources>

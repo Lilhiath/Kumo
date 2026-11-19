@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_your_name">Your name</string>
+    <string name="settings_name_updated">Name updated</string>
+    <string name="settings_name_note">It is sent only to your contacts, inside the encrypted channel, at the next connection.</string>
+    <string name="settings_lock_title">🔒 App lock</string>
+    <string name="settings_lock_body">Asks for fingerprint, face or PIN when opening and after 30 seconds in the background.</string>
+    <string name="settings_lock_unavailable">First set a screen lock on the phone</string>
+    <string name="settings_lock_enable">Turn on the lock</string>
+    <string name="settings_lock_disable">Turn off the lock</string>
+    <string name="settings_autodl_title">⬇ Automatic download</string>
+    <string name="settings_autodl_body">When off, if you receive a photo or video you\'ll only see its size and the \"Download\" button: nothing is transferred (and no data is used) until you tap it.</string>
+    <string name="settings_autodl_images">🖼️ Images</string>
+    <string name="settings_autodl_videos">🎥 Videos</string>
+    <string name="settings_receipts_title">✓✓ Read receipts</string>
+    <string name="settings_receipts_body">When on, your contacts see the blue double tick when you read their messages. If you turn them off, they won\'t know whether or when you read them.</string>
+    <string name="settings_storage">📊 Storage used</string>
+    <string name="settings_identities_show">🔑 View your identities</string>
+    <string name="settings_identities_title">Your identities</string>
+    <string name="settings_identities_info">You have two separate identities: one for Fast contacts and one for Invisible ones, so nobody can link them together. The private keys stay in the phone\'s security chip and leave it only in the encrypted backup, if you create one.</string>
+    <string name="settings_footer">Kumo · no servers · Tor %1$s · Noise IK · SQLCipher</string>
+
+    <!-- App lock -->
+    <string name="lock_title">Kumo is locked</string>
+    <string name="lock_text">Your messages stay encrypted until you identify yourself.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_prompt_title">Unlock Kumo</string>
+    <string name="lock_prompt_subtitle">Use fingerprint, face or the phone\'s PIN</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_service">Background service</string>
+    <string name="notif_channel_service_desc">Keeps Kumo always ready to receive. You can close or turn it off: Kumo will keep receiving and sending messages.</string>
+    <string name="notif_channel_messages">Messages</string>
+    <string name="notif_channel_messages_desc">New messages and files: sound, vibration and banner (never the content)</string>
+    <string name="notif_service_title">Kumo is active in the background</string>
+    <string name="notif_service_hint_swipe">You can dismiss this notice by swiping it away: Kumo keeps receiving messages.</string>
+    <string name="notif_service_hint_settings">You can hide it from Kumo\'s notification settings: the app keeps receiving messages.</string>
+    <string name="notif_message_pending">New message: tap to accept or reject it</string>
+    <plurals name="notif_new_messages">
+        <item quantity="one">New message</item>
+        <item quantity="other">%1$d new messages</item>
+    </plurals>
+</resources>

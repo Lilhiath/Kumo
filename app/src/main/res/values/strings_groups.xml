@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_new_group">👥 New group</string>
+    <string name="home_preview_group_new">👥 Group created</string>
+    <string name="notif_group_invite_title">Group invite</string>
+    <string name="notif_group_invite">%1$s invited you to the group “%2$s”</string>
+
+    <string name="group_action_info">👥 Group info</string>
+    <string name="group_action_delete">🚪 Leave and delete group</string>
+    <string name="group_delete_title">Leave and delete “%1$s”?</string>
+    <string name="group_delete_text">You leave the group (the others are notified) and the chat with all its messages and files is deleted from this phone.</string>
+    <string name="group_delete_chat">Delete chat</string>
+    <string name="group_left_banner">You left this group. You can still read the messages, but you can\'t write anymore.</string>
+    <string name="group_removed_banner">An admin removed you from this group. You can still read the messages, but you can\'t write anymore.</string>
+    <string name="group_status_closed">You\'re no longer a member</string>
+    <string name="group_you">You</string>
+    <string name="group_banner">👥 Encrypted group without servers: every message goes straight to each member, end-to-end encrypted, always through Tor.</string>
+    <string name="group_banner_pending">Invited, not joined yet: %1$s</string>
+
+    <string name="group_invite_from">Invited by %1$s · members: %2$d</string>
+    <string name="group_invite_privacy">If you join, the members will see your name and their phones will connect to yours through Tor, only for this group. Your IP address stays hidden and nobody can write to you privately.</string>
+    <string name="group_invite_join">Join</string>
+    <string name="group_invite_waiting">Waiting for %1$s to add you to the group…</string>
+
+    <string name="group_new_title">New group</string>
+    <string name="group_name">Group name</string>
+    <string name="group_new_info">You will be the admin. The people you choose receive an invite and join when they accept.</string>
+    <string name="group_pick_members">Invite (%1$d of %2$d)</string>
+    <string name="group_no_candidates">No contacts to invite yet. You can invite people you have already connected with at least once.</string>
+    <string name="group_create">Create group and invite %1$d</string>
+
+    <string name="group_info_title">Group info</string>
+    <string name="group_rename">Rename group</string>
+    <string name="group_member_count">%1$d of %2$d members</string>
+    <string name="group_security_info">🔒 No servers and no shared group key: each message is encrypted separately for every member and sent through Tor.</string>
+    <string name="group_members_title">Members</string>
+    <string name="group_add_members">Add members</string>
+    <string name="group_invite_button">Invite %1$d</string>
+    <string name="group_invited_pending">Invited · waiting</string>
+    <string name="group_admin">Admin</string>
+    <string name="group_member_stranger">Not in your contacts</string>
+    <string name="group_member_not_contact">Not in your contacts: they can write to you only in this group, never privately.</string>
+    <string name="group_make_admin">⭐ Make admin</string>
+    <string name="group_remove_member">Remove from group</string>
+    <string name="group_privacy_info">The members see your name and connect to you through Tor only for this group: your IP address stays hidden. The group name and photo are chosen by the admins and seen by all members.</string>
+    <string name="group_leave">🚪 Leave group</string>
+    <string name="group_leave_title">Leave “%1$s”?</string>
+    <string name="group_leave_text">The others will see that you left. The chat stays on your phone (read only) until you delete it.</string>
+    <string name="group_leave_text_last_admin">You are the only admin: the longest-standing member becomes admin in your place. The chat stays on your phone (read only) until you delete it.</string>
+
+    <string name="peer_request_button">➕ Add to contacts</string>
+    <string name="peer_request_sent">Request sent: when %1$s accepts, you\'ll be contacts.</string>
+    <string name="peer_request_pending">Contact request sent</string>
+    <string name="peer_request_from">From the group “%1$s” · wants to add you to contacts</string>
+    <string name="peer_request_info">You already have each other\'s keys from the group: if you accept you become contacts (Invisible mode, through Tor) and can write privately. To be sure it\'s really them, compare the security code.</string>
+    <string name="notif_peer_request_title">Contact request</string>
+    <string name="notif_peer_request">%1$s (group “%2$s”) wants to add you to contacts</string>
+
+    <plurals name="chat_unread_divider">
+        <item quantity="one">%d unread message</item>
+        <item quantity="other">%d unread messages</item>
+    </plurals>
+
+    <string name="settings_group_hub_title">🔌 Help my groups while charging</string>
+    <string name="settings_group_hub_text">When the phone is charging and on Wi-Fi, it passes group messages on to all members, so everyone gets them sooner. It sees nothing more than any other member, and it doesn\'t use your mobile data or battery.</string>
+
+    <string name="notif_mentioned">📣 %1$s mentioned you</string>
+    <string name="share_target_title">Send to…</string>
+    <string name="share_target_search">Search chat</string>
+    <string name="share_target_nothing">Nothing to share.</string>
+    <string name="share_target_note">It will be encrypted and sent like any other message. The original stays where it is.</string>
+    <string name="share_target_failed">%1$d item(s) could not be sent (too large or unreadable).</string>
+    <plurals name="share_target_files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+
+    <string name="chat_reply">Reply</string>
+    <string name="reply_to">↩️ Replying to %1$s</string>
+    <string name="reply_cancel">Cancel reply</string>
+    <string name="reply_unavailable">Message no longer available</string>
+
+    <string name="share_pick_contact_hint">Choose who to invite and the number is filled in for you</string>
+</resources>

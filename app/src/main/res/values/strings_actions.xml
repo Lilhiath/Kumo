@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Chat menu (long-press in the list, ⋮ inside the chat) -->
+    <string name="chat_more">More options</string>
+    <string name="chat_action_info">👤 Contact info</string>
+    <string name="chat_action_archive">🗄️ Archive chat</string>
+    <string name="chat_action_unarchive">📤 Unarchive chat</string>
+    <string name="chat_action_block">🚫 Block</string>
+    <string name="chat_action_unblock">✅ Unblock</string>
+    <string name="chat_action_clear">🧹 Clear chat</string>
+    <string name="chat_action_delete">🗑 Delete chat and contact</string>
+    <string name="chat_archived_toast">Chat archived: you\'ll find it in Settings → Archived chats</string>
+    <string name="chat_unarchived_toast">Chat moved back to the list</string>
+
+    <!-- Block -->
+    <string name="block_title">Block %1$s?</string>
+    <string name="block_text">%1$s will no longer be able to send you messages or files, or see when you\'re online. They won\'t be told: they\'ll only see that their messages aren\'t delivered, as if you had deleted them. You can unblock them anytime from Settings → Blocked users.</string>
+    <string name="block_keep">Block only</string>
+    <string name="block_keep_desc">The chat stays in the list.</string>
+    <string name="block_archive">Block and archive</string>
+    <string name="block_archive_desc">The chat disappears from the list (you\'ll find it in Settings → Archived chats).</string>
+    <string name="block_delete">Block and delete the chat</string>
+    <string name="block_delete_desc">Messages, photos, videos and files are permanently deleted from this phone.</string>
+    <string name="block_confirm">Block</string>
+    <string name="block_done">Contact blocked</string>
+    <string name="unblock_title">Unblock %1$s?</string>
+    <string name="unblock_text">%1$s will be able to write to you again and see when you\'re online. Messages still waiting to be sent will be delivered.</string>
+    <string name="unblock_confirm">Unblock</string>
+    <string name="chat_blocked_banner">🚫 You blocked %1$s: you won\'t receive their messages and they can\'t see when you\'re online.</string>
+    <string name="home_blocked_preview">🚫 Blocked</string>
+
+    <!-- Settings: blocked users and archived chats -->
+    <string name="settings_blocked">🚫 Blocked users (%1$d)</string>
+    <string name="settings_archived">🗄️ Archived chats (%1$d)</string>
+    <string name="blocked_title">Blocked users</string>
+    <string name="blocked_info">Blocked users can\'t send you messages or files and can\'t see when you\'re online. To block someone, long-press their chat in the list or use the ⋮ menu inside the chat.</string>
+    <string name="blocked_empty">No blocked users.</string>
+    <string name="archived_title">Archived chats</string>
+    <string name="archived_info">Archived chats don\'t appear in the main list. If a contact who isn\'t blocked writes to you, the chat goes back to the list by itself. Long-press a chat to unarchive it.</string>
+    <string name="archived_empty">No archived chats.</string>
+
+    <!-- Pending invites -->
+    <string name="settings_invites">🎟️ Unused invites: %1$d</string>
+    <string name="settings_invites_info">Anyone holding one of these can still add you (once). The in-person QR expires after 15 minutes, the remote invite after 48 hours. Revoking them also deletes the pending chats.</string>
+    <string name="settings_invites_revoke">Cancel all</string>
+    <string name="settings_invites_revoked">Invites cancelled: nobody can use them anymore</string>
+
+    <!-- Emoji panel -->
+    <string name="chat_emoji">Emoji</string>
+    <string name="chat_keyboard">Keyboard</string>
+</resources>

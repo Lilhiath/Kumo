@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="sas_names">
+        <item>Hund</item><item>Katze</item><item>Löwe</item><item>Pferd</item><item>Einhorn</item><item>Schwein</item><item>Elefant</item><item>Hase</item>
+        <item>Panda</item><item>Hahn</item><item>Pinguin</item><item>Schildkröte</item><item>Fisch</item><item>Krake</item><item>Schmetterling</item><item>Blume</item>
+        <item>Baum</item><item>Kaktus</item><item>Pilz</item><item>Globus</item><item>Mond</item><item>Wolke</item><item>Feuer</item><item>Banane</item>
+        <item>Apfel</item><item>Erdbeere</item><item>Mais</item><item>Pizza</item><item>Kuchen</item><item>Herz</item><item>Smiley</item><item>Roboter</item>
+        <item>Hut</item><item>Brille</item><item>Würfel</item><item>Weihnachtsmann</item><item>Daumen hoch</item><item>Regenschirm</item><item>Sanduhr</item><item>Uhr</item>
+        <item>Geschenk</item><item>Glühbirne</item><item>Buch</item><item>Bleistift</item><item>Büroklammer</item><item>Schere</item><item>Schloss</item><item>Schlüssel</item>
+        <item>Hammer</item><item>Telefon</item><item>Flagge</item><item>Zug</item><item>Fahrrad</item><item>Flugzeug</item><item>Rakete</item><item>Pokal</item>
+        <item>Ball</item><item>Gitarre</item><item>Trompete</item><item>Glocke</item><item>Anker</item><item>Kopfhörer</item><item>Ordner</item><item>Pinnnadel</item>
+    </string-array>
+</resources>

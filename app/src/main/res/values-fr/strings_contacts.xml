@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_title">Ajouter un contact</string>
+    <string name="add_step1">1. Comment veux-tu te connecter ?</string>
+    <string name="add_mode_note">Le mode est choisi par celui qui crée le QR code ou l\'invitation. Si tu scannes le QR du contact, c\'est son choix qui s\'applique.</string>
+    <string name="add_step2">2. Comment échangez-vous les clés ?</string>
+    <string name="add_qr_title">📷 Vous êtes ensemble : QR code</string>
+    <string name="add_qr_badge">Sécurité maximale</string>
+    <string name="add_qr_body">Montre ton QR et scanne le sien. Faites-le tous les deux : personne ne peut s\'interposer.</string>
+    <string name="add_qr_show">Afficher mon QR</string>
+    <string name="add_qr_scan">Scanner le QR</string>
+    <string name="add_remote_title">✉️ Vous êtes loin : invitation</string>
+    <string name="add_remote_badge">Sûr avec vérification du code</string>
+    <string name="add_remote_body">Envoie une invitation par SMS ou via une autre application, même à l\'étranger. Ensuite, contactez-vous comme vous voulez et comparez le code de sécurité.</string>
+    <string name="add_remote_send">Envoyer une invitation</string>
+    <string name="add_received_title">📲 Tu as reçu une invitation ?</string>
+    <string name="add_received_info">Copie tout le SMS ou le message reçu (appui long → Copier), puis appuie sur le bouton ci-dessous. Aucune autorisation SMS nécessaire.</string>
+    <string name="add_paste_button">📋 Coller l\'invitation</string>
+    <string name="add_paste_hint">Colle ici tout le message reçu</string>
+    <string name="add_paste_title">Coller l\'invitation</string>
+    <string name="add_paste_invalid">Aucune invitation Kumo valide</string>
+    <string name="add_paste_own">C\'est ta propre invitation</string>
+    <string name="add_paste_add">Ajouter</string>
+
+    <string name="myqr_title">Mon QR · %1$s</string>
+    <string name="myqr_intro">Fais scanner ce code par ton contact avec Kumo, puis scanne le sien.</string>
+    <string name="myqr_fingerprint">Empreinte : %1$s</string>
+    <string name="myqr_scan">📷 Scanne maintenant le QR du contact</string>
+    <string name="myqr_note">Montre ce QR uniquement en personne. Le code ne contient que des données publiques, mais l\'échange en face à face garantit que personne ne s\'est interposé. Le code est à usage unique et expire après 15 minutes.</string>
+
+    <string name="share_title">Envoyer une invitation · %1$s</string>
+    <string name="share_cost_warning">💶 L\'invitation par SMS occupe généralement 2 SMS (elle contient le lien d\'invitation), une seule fois pour ce contact. C\'est généralement inclus dans ton forfait, mais vers des numéros étrangers ou avec certaines offres, ils pourraient t\'être facturés. Les messages suivants n\'utiliseront JAMAIS de SMS. Tu peux aussi l\'envoyer gratuitement avec une autre app (ci-dessous).</string>
+    <string name="share_no_contacts">Répertoire indisponible</string>
+    <string name="share_pick_contact">📇 Choisir dans le répertoire</string>
+    <string name="share_number">Numéro</string>
+    <string name="share_number_hint">Facultatif : tu peux aussi le choisir plus tard dans ton application SMS</string>
+    <string name="share_name">Nom</string>
+    <string name="share_name_hint">La discussion apparaît tout de suite avec ce nom, en attendant qu\'il accepte</string>
+    <string name="share_message">Rejoins-moi sur Kumo, la messagerie sécurisée. Touche le lien pour m\'ajouter (valable 48h) :\n%1$s</string>
+    <string name="share_no_sms_app">Aucune application SMS trouvée</string>
+    <string name="share_send_sms">✉️ Envoyer par SMS</string>
+    <string name="share_chooser">Partager l\'invitation Kumo</string>
+    <string name="share_send_link">🔗 Envoyer via une autre application (gratuit)</string>
+    <string name="share_after_title">Après l\'envoi</string>
+    <string name="share_after_steps">1. Ton contact touche le lien du message : s\'il a Kumo, elle s\'ouvre tout de suite ; sinon le lien l\'emmène l\'installer (puis il le touche à nouveau).\n2. Contactez-vous comme vous voulez et comparez les 6 symboles du code de sécurité (fiche du contact).\n3. S\'ils correspondent, marquez le contact comme vérifié ✅.\n4. Tu peux supprimer le message d\'invitation : il est à usage unique et expire dans 48 heures.</string>
+
+    <string name="confirm_invalid_title">Invitation non valide</string>
+    <string name="confirm_invalid_text">Cette invitation est endommagée ou n\'est pas une invitation Kumo.</string>
+    <string name="confirm_title">Nouveau contact</string>
+    <string name="confirm_qr_info">✅ Clé reçue en personne par QR : le contact sera déjà vérifié.</string>
+    <string name="confirm_remote_warning">⚠️ Invitation reçue à distance. Après l\'avoir ajouté, contacte la personne comme tu veux et comparez le code de sécurité (il est aussi dans sa fiche). Tant que vous ne l\'aurez pas fait, il restera « non vérifié ».</string>
+    <string name="confirm_name">Nom du contact</string>
+    <string name="confirm_number">Numéro (facultatif, reste uniquement sur le téléphone)</string>
+    <string name="confirm_mode">Mode de connexion : %1$s</string>
+    <string name="confirm_mode_hidden">🕶️ Ton contact a choisi Invisible : vous passerez toujours et uniquement par Tor, aucun de vous ne verra l\'IP de l\'autre.</string>
+    <string name="confirm_mode_fast">⚡ Ton contact a choisi Rapide : quand c\'est possible, vous vous connecterez directement (et pourrez voir vos IP respectives), sinon via Tor. Si tu préfères Invisible, demande-lui une invitation Invisible.</string>
+    <string name="confirm_code_note">Ton contact verra les mêmes 6 symboles dans son application. S\'ils sont différents, quelqu\'un a peut-être falsifié l\'invitation.</string>
+
+    <string name="code_title">Code de sécurité</string>
+    <string name="code_view">Voir le code de sécurité</string>
+    <string name="code_compare">Contacte %1$s comme tu veux et comparez les 6 symboles : ils doivent être identiques et dans le même ordre sur les deux téléphones.</string>
+    <string name="code_mismatch">S\'ils sont DIFFÉRENTS, n\'écris rien de confidentiel : supprime le contact et refaites la connexion sécurisée.</string>
+    <string name="code_match">✅ Ils sont identiques</string>
+
+    <string name="contact_title">Infos du contact</string>
+    <string name="contact_rename">Modifier le nom</string>
+    <string name="contact_connection">Connexion : %1$s</string>
+    <string name="contact_pending_info">La première connexion a lieu dès que vous avez tous les deux Kumo ouvert et connecté. Avec Tor, cela peut prendre quelques minutes.</string>
+    <string name="contact_verified_qr">✅ Vérifié en personne par QR code.</string>
+    <string name="contact_verified_code">✅ Vérifié en comparant le code de sécurité.</string>
+    <string name="contact_not_verified">⚠️ Non vérifié. Contacte %1$s comme tu veux et comparez le code de sécurité.</string>
+    <string name="contact_auto_title">Recevoir automatiquement</string>
+    <string name="contact_auto_on">Les messages de %1$s arrivent sans confirmation.</string>
+    <string name="contact_auto_off">On te demandera d\'accepter ou de refuser chaque message.</string>
+    <string name="contact_clear_chat">🧹 Vider la discussion</string>
+    <string name="contact_delete">Supprimer le contact et les messages</string>
+    <string name="contact_clear_title">Vider la discussion avec %1$s ?</string>
+    <string name="contact_clear_text">Tous les messages, photos, vidéos et fichiers de cette discussion seront définitivement effacés de ce téléphone et tu ne pourras PAS les récupérer. Le contact est conservé.</string>
+    <string name="contact_clear_confirm">Vider</string>
+    <string name="contact_delete_title">Supprimer %1$s ?</string>
+    <string name="contact_delete_text">Le contact, ses clés et tous les messages seront définitivement effacés de ce téléphone.</string>
+
+    <string name="scan_not_tuio">Ce n\'est pas un QR code Kumo</string>
+    <string name="scan_own">C\'est TON code : scanne celui du contact</string>
+    <string name="scan_prompt">Cadre le QR code Kumo de ton contact</string>
+</resources>

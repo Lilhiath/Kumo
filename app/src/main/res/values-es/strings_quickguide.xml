@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_welcome_title">Bienvenido a Kumo</string>
+    <string name="quick_welcome_intro">La mensajería pensada ante todo para la seguridad: solo tú y quien tú elijas. Nadie más en medio, ni siquiera nosotros.</string>
+    <string-array name="quick_welcome_points">
+        <item>🛰️ Sin servidores: los mensajes van directamente de teléfono a teléfono. No hay ningún archivo que robar ni una agenda central.</item>
+        <item>🙈 Sin cuenta, número ni email: tu identidad es una clave criptográfica creada y guardada solo en este teléfono.</item>
+        <item>🔒 Todo está cifrado, en tránsito y en el teléfono. Capturas bloqueadas, notificaciones sin contenido, teclado en modo incógnito.</item>
+        <item>🕶️ Gracias a Tor puedes ser invisible: nadie ve tu dirección IP ni sabe con quién hablas. A veces los mensajes por Tor pueden tardar un poco más en llegar: no es culpa de Kumo, es el precio de una conexión segura sin servidores.</item>
+    </string-array>
+
+    <string name="quick_chat_title">Conectar y chatear</string>
+    <string name="quick_chat_intro">Para chatear con alguien os intercambiáis las claves una sola vez. Después todo funciona como esperas, pero en privado.</string>
+    <string-array name="quick_chat_points">
+        <item>📷 En persona con el código QR (la forma más segura) o a distancia con una invitación por SMS o enlace.</item>
+        <item>✋ Tú decides quién te escribe: aceptas o rechazas los mensajes de un contacto nuevo y puedes bloquear a cualquiera.</item>
+        <item>💬 Fotos (sin ubicación GPS ni datos ocultos), vídeos, audios y archivos, respuestas, reacciones, mensajes temporales y fotos "ver una vez".</item>
+        <item>👥 Grupos de hasta 20 personas, siempre sin servidores, con menciones @.</item>
+        <item>🔐 La Caja fuerte: tu bloc de notas privado, que nunca se envía a nadie.</item>
+    </string-array>
+
+    <string name="quick_rules_title">Las reglas de oro de la seguridad</string>
+    <string name="quick_rules_intro">Kumo te protege, pero algunas cosas dependen de ti.</string>
+    <string-array name="quick_rules_points">
+        <item>✅ Compara el código de seguridad (6 símbolos) con tus contactos: si coincide, nadie puede interponerse.</item>
+        <item>🔑 Activa el bloqueo de la app con huella, cara o PIN (Ajustes).</item>
+        <item>📤 Lo que guardas en el teléfono o abres con otras apps sale de Kumo y ya no está cifrado: hazlo solo si hace falta.</item>
+        <item>💾 Sin copias automáticas: sin una copia cifrada, si pierdes el teléfono no se pueden recuperar los chats ni la identidad. Créala cuando cambies de teléfono.</item>
+        <item>🔋 Para recibir mensajes con la pantalla apagada, Kumo debe seguir activo en segundo plano: exclúyelo del ahorro de batería. Si tu teléfono lo bloquea, Kumo te avisa y te lleva al ajuste correcto.</item>
+    </string-array>
+    <string name="quick_full_guide_note">📖 Esto es solo un resumen. La guía completa, con todos los detalles sobre seguridad y funciones, está siempre en Menú → Guía y seguridad y en Ajustes.\n\n⚖️ Al usar Kumo aceptas las condiciones de uso: cada uno es responsable de los contenidos que envía y de cómo usa la app. Las encontrarás en Ajustes → Avisos legales.</string>
+</resources>

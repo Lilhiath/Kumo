@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_more">Más opciones</string>
+    <string name="chat_action_info">👤 Info del contacto</string>
+    <string name="chat_action_archive">🗄️ Archivar chat</string>
+    <string name="chat_action_unarchive">📤 Desarchivar chat</string>
+    <string name="chat_action_block">🚫 Bloquear</string>
+    <string name="chat_action_unblock">✅ Desbloquear</string>
+    <string name="chat_action_clear">🧹 Vaciar chat</string>
+    <string name="chat_action_delete">🗑 Eliminar chat y contacto</string>
+    <string name="chat_archived_toast">Chat archivado: lo encontrarás en Ajustes → Chats archivados</string>
+    <string name="chat_unarchived_toast">Chat devuelto a la lista</string>
+
+    <string name="block_title">¿Bloquear a %1$s?</string>
+    <string name="block_text">%1$s ya no podrá enviarte mensajes ni archivos, ni ver cuándo estás en línea. No recibirá ningún aviso: solo verá que sus mensajes no se entregan, como si lo hubieras eliminado. Puedes desbloquearlo cuando quieras desde Ajustes → Usuarios bloqueados.</string>
+    <string name="block_keep">Solo bloquear</string>
+    <string name="block_keep_desc">El chat sigue en la lista.</string>
+    <string name="block_archive">Bloquear y archivar</string>
+    <string name="block_archive_desc">El chat desaparece de la lista (lo encontrarás en Ajustes → Chats archivados).</string>
+    <string name="block_delete">Bloquear y eliminar el chat</string>
+    <string name="block_delete_desc">Los mensajes, fotos, vídeos y archivos se borran definitivamente de este teléfono.</string>
+    <string name="block_confirm">Bloquear</string>
+    <string name="block_done">Contacto bloqueado</string>
+    <string name="unblock_title">¿Desbloquear a %1$s?</string>
+    <string name="unblock_text">%1$s podrá volver a escribirte y ver cuándo estás en línea. Los mensajes pendientes de envío se entregarán.</string>
+    <string name="unblock_confirm">Desbloquear</string>
+    <string name="chat_blocked_banner">🚫 Has bloqueado a %1$s: no recibirás sus mensajes y no podrá ver cuándo estás en línea.</string>
+    <string name="home_blocked_preview">🚫 Bloqueado</string>
+
+    <string name="settings_blocked">🚫 Usuarios bloqueados (%1$d)</string>
+    <string name="settings_archived">🗄️ Chats archivados (%1$d)</string>
+    <string name="blocked_title">Usuarios bloqueados</string>
+    <string name="blocked_info">Los usuarios bloqueados no pueden enviarte mensajes ni archivos y no ven cuándo estás en línea. Para bloquear a alguien, mantén pulsado su chat en la lista o usa el menú ⋮ dentro del chat.</string>
+    <string name="blocked_empty">No hay usuarios bloqueados.</string>
+    <string name="archived_title">Chats archivados</string>
+    <string name="archived_info">Los chats archivados no aparecen en la lista principal. Si te escribe un contacto no bloqueado, su chat vuelve solo a la lista. Mantén pulsado un chat para desarchivarlo.</string>
+    <string name="archived_empty">No hay chats archivados.</string>
+
+    <string name="settings_invites">🎟️ Invitaciones sin usar: %1$d</string>
+    <string name="settings_invites_info">Quien tenga una todavía puede añadirte (una sola vez). El QR en persona caduca a los 15 minutos; la invitación a distancia, a las 48 horas. Al anularlas también se borran los chats pendientes.</string>
+    <string name="settings_invites_revoke">Anular todas</string>
+    <string name="settings_invites_revoked">Invitaciones anuladas: nadie podrá usarlas</string>
+
+    <string name="chat_emoji">Emoji</string>
+    <string name="chat_keyboard">Teclado</string>
+</resources>

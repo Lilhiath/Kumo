@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_your_name">Tu nombre</string>
+    <string name="settings_name_updated">Nombre actualizado</string>
+    <string name="settings_name_note">Solo se envía a tus contactos, dentro del canal cifrado, en la próxima conexión.</string>
+    <string name="settings_lock_title">🔒 Bloqueo de la app</string>
+    <string name="settings_lock_body">Pide huella, rostro o PIN al abrir y tras 30 segundos en segundo plano.</string>
+    <string name="settings_lock_unavailable">Primero configura un bloqueo de pantalla en el teléfono</string>
+    <string name="settings_lock_enable">Activar el bloqueo</string>
+    <string name="settings_lock_disable">Desactivar el bloqueo</string>
+    <string name="settings_autodl_title">⬇ Descarga automática</string>
+    <string name="settings_autodl_body">Si está desactivada, al recibir una foto o un vídeo solo verás el tamaño y el botón \"Descargar\": no se transfiere nada (ni se consumen datos) hasta que lo pulses.</string>
+    <string name="settings_autodl_images">🖼️ Imágenes</string>
+    <string name="settings_autodl_videos">🎥 Vídeos</string>
+    <string name="settings_receipts_title">✓✓ Confirmaciones de lectura</string>
+    <string name="settings_receipts_body">Si están activadas, tus contactos ven el doble check azul cuando lees sus mensajes. Si las desactivas, no sabrán si los has leído ni cuándo.</string>
+    <string name="settings_storage">📊 Espacio ocupado</string>
+    <string name="settings_identities_show">🔑 Ver tus identidades</string>
+    <string name="settings_identities_title">Tus identidades</string>
+    <string name="settings_identities_info">Tienes dos identidades separadas: una para los contactos Rápidos y otra para los Invisibles, así nadie puede relacionarlas. Las claves privadas se quedan en el chip de seguridad del teléfono y solo salen en la copia de seguridad cifrada, si la creas tú.</string>
+    <string name="settings_footer">Kumo · sin servidores · Tor %1$s · Noise IK · SQLCipher</string>
+
+    <string name="lock_title">Kumo está bloqueado</string>
+    <string name="lock_text">Tus mensajes siguen cifrados hasta que te identifiques.</string>
+    <string name="lock_unlock">Desbloquear</string>
+    <string name="lock_prompt_title">Desbloquear Kumo</string>
+    <string name="lock_prompt_subtitle">Usa la huella, el rostro o el PIN del teléfono</string>
+
+    <string name="notif_channel_service">Servicio en segundo plano</string>
+    <string name="notif_channel_service_desc">Mantiene Kumo siempre listo para recibir. Puedes cerrarla o desactivarla: Kumo seguirá recibiendo y enviando mensajes.</string>
+    <string name="notif_channel_messages">Mensajes</string>
+    <string name="notif_channel_messages_desc">Nuevos mensajes y archivos: sonido, vibración y banner (nunca el contenido)</string>
+    <string name="notif_service_title">Kumo está activo en segundo plano</string>
+    <string name="notif_service_hint_swipe">Puedes cerrar este aviso deslizándolo con el dedo: Kumo sigue recibiendo mensajes.</string>
+    <string name="notif_service_hint_settings">Puedes ocultarlo desde los ajustes de notificaciones de Kumo: la app sigue recibiendo mensajes.</string>
+    <string name="notif_message_pending">Nuevo mensaje: toca para aceptarlo o rechazarlo</string>
+    <plurals name="notif_new_messages">
+        <item quantity="one">Nuevo mensaje</item>
+        <item quantity="many">%1$d mensajes nuevos</item>
+        <item quantity="other">%1$d mensajes nuevos</item>
+    </plurals>
+</resources>

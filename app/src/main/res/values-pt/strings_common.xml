@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_skip">Pular</string>
+    <string name="action_close">Fechar</string>
+    <string name="action_back">Voltar</string>
+    <string name="action_next">Avançar</string>
+    <string name="action_got_it">Entendi</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_ok">OK</string>
+    <string name="action_delete">Excluir</string>
+    <string name="action_save">Salvar</string>
+    <string name="action_open">Abrir</string>
+    <string name="action_accept">Aceitar</string>
+    <string name="action_reject">Recusar</string>
+
+    <string name="setup_create_identity">Criar minha identidade segura</string>
+    <string name="setup_title">Crie sua identidade</string>
+    <string name="setup_intro">Seu nome só é visível para os contatos que você adicionar e fica criptografado neste telefone. Não é preciso número de telefone nem e-mail.</string>
+    <string name="setup_name_label">Seu nome ou apelido</string>
+    <string name="setup_keys_note">Ao tocar no botão, o Kumo gera suas chaves criptográficas e as guarda no chip de segurança do telefone.</string>
+
+    <string name="language_title">Idioma</string>
+    <string name="language_system">Idioma do telefone</string>
+
+    <string name="qr_invite_description">QR code do convite</string>
+    <string name="mode_fast">⚡ Rápido</string>
+    <string name="mode_hidden">🕶️ Invisível</string>
+    <string name="mode_fast_option_title">⚡ Rápido (recomendado)</string>
+    <string name="mode_fast_option_body">Quando possível, os telefones se conectam diretamente: mensagens instantâneas e pouco consumo de bateria. Nesse caso o contato pode ver seu endereço IP (localização aproximada); caso contrário, passa pelo Tor. O conteúdo é sempre criptografado.</string>
+    <string name="mode_hidden_option_title">🕶️ Invisível (Tor)</string>
+    <string name="mode_hidden_option_body">Anonimato total: ninguém, nem mesmo o contato, vê seu IP ou sabe com quem você fala. Mais lento e consome mais bateria.</string>
+    <string name="date_today">Hoje</string>
+    <string name="date_yesterday">Ontem</string>
+</resources>

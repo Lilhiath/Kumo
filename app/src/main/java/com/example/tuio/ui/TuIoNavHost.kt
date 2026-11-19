@@ -1,0 +1,349 @@
+package com.example.tuio.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import android.net.Uri
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.example.tuio.AppContainer
+import com.example.tuio.data.ConnectionMode
+import com.example.tuio.data.VerificationMethod
+import com.example.tuio.invite.Invite
+import com.example.tuio.net.TuIoService
+import com.example.tuio.ui.chat.ChatScreen
+import com.example.tuio.ui.chat.ChatViewModel
+import com.example.tuio.ui.components.appContainer
+import com.example.tuio.ui.contacts.AddContactScreen
+import com.example.tuio.ui.contacts.ConfirmContactScreen
+import com.example.tuio.ui.contacts.ContactDetailScreen
+import com.example.tuio.ui.contacts.ContactViewModel
+import com.example.tuio.ui.contacts.InviteViewModel
+import com.example.tuio.ui.contacts.MyQrScreen
+import com.example.tuio.ui.contacts.ShareInviteScreen
+import com.example.tuio.ui.guide.GuideScreen
+import com.example.tuio.ui.home.ArchivedChatsScreen
+import com.example.tuio.ui.home.HomeScreen
+import com.example.tuio.ui.home.HomeViewModel
+import com.example.tuio.ui.settings.BlockedUsersScreen
+import com.example.tuio.ui.settings.LockScreen
+import com.example.tuio.ui.settings.SettingsScreen
+import com.example.tuio.ui.settings.StorageScreen
+import com.example.tuio.ui.settings.StorageViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private object Routes {
+    const val HOME = "home"
+    const val GUIDE = "guide"
+    const val SETTINGS = "settings"
+    const val STORAGE = "storage"
+    const val BLOCKED = "blocked"
+    const val ARCHIVED = "archived"
+    const val ADD = "add"
+    const val MY_QR = "myqr/{mode}"
+    const val SHARE = "share/{mode}"
+    const val CONFIRM = "confirm/{payload}/{method}?name={name}&phone={phone}"
+    const val CHAT = "chat/{id}?select={select}&focus={focus}"
+    const val STARRED = "starred"
+    const val CONTACT = "contact/{id}"
+    const val MEDIA = "media/{id}"
+    const val NEW_GROUP = "newgroup"
+    const val SHARE_IN = "sharein"
+
+    fun confirm(invite: Invite, method: VerificationMethod, name: String? = null, phone: String? = null) =
+        "confirm/${invite.encode()}/${method.name}?name=${Uri.encode(name.orEmpty())}&phone=${Uri.encode(phone.orEmpty())}"
+}
+
+/**
+ * Radice della UI.
+ * - Al primo avvio mostra la guida completa + creazione identità.
+ * - Dopo, la guida resta raggiungibile da Menu → "Guida e sicurezza".
+ * - Se il blocco app è attivo, nulla è visibile prima dell'autenticazione.
+ */
+@Composable
+fun TuIoRoot(
+    pendingInviteLink: String?,
+    onInviteLinkConsumed: () -> Unit,
+    pendingChatId: Long?,
+    onChatConsumed: () -> Unit,
+) {
+    val container = appContainer()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val ready by produceState<Boolean?>(null) {
+        container.settings.onboardingDone
+            .map { done -> done && withContext(Dispatchers.Default) { container.identity.hasIdentity } }
+            .collect { value = it }
+    }
+    val lockEnabled by container.appLock.enabled.collectAsStateWithLifecycle()
+    val locked by container.appLock.locked.collectAsStateWithLifecycle()
+
+    when (ready) {
+        null -> Unit // caricamento (pochi millisecondi)
+        false -> {
+            // Primo avvio: prima le condizioni d'uso (una volta sola), poi la guida e il nome.
+            val termsAccepted by container.settings.termsAccepted.collectAsStateWithLifecycle(initialValue = null)
+            when (termsAccepted) {
+                null -> Unit
+                false -> com.example.tuio.ui.guide.TermsScreen { scope.launch { container.settings.setTermsAccepted() } }
+                true -> GuideScreen(onboarding = true) { name ->
+                    scope.launch {
+                        withContext(Dispatchers.Default) { container.identity.createIfMissing(name) }
+                        container.settings.setOnboardingDone()
+                    }
+                }
+            }
+        }
+        true -> {
+            // Avvia la connessione P2P (Tor + porte in ascolto) come servizio in primo piano.
+            LaunchedEffect(Unit) { TuIoService.start(context) }
+            val callState by container.calls.state.collectAsStateWithLifecycle()
+            val bannerVisible = com.example.tuio.ui.call.callBannerVisible()
+            androidx.compose.foundation.layout.Column {
+            com.example.tuio.ui.call.CallBanner()
+            androidx.compose.foundation.layout.Box(
+                androidx.compose.ui.Modifier.weight(1f).then(
+                    // Con la barra della chiamata in alto, lo spazio della barra di stato è già occupato.
+                    if (bannerVisible) androidx.compose.ui.Modifier.consumeWindowInsets(androidx.compose.foundation.layout.WindowInsets.statusBars)
+                    else androidx.compose.ui.Modifier
+                ),
+            ) {
+            when {
+                lockEnabled == null -> Unit
+                // Durante una chiamata il blocco di Kumo aspetta (niente impronta sopra la chiamata):
+                // si sblocca a chiamata finita.
+                lockEnabled == true && locked && callState !is com.example.tuio.net.CallState.Idle ->
+                    androidx.compose.material3.Surface(androidx.compose.ui.Modifier.fillMaxSize()) { }
+                lockEnabled == true && locked -> LockScreen {
+                    container.appLock.authenticate(context as FragmentActivity)
+                }
+                else -> {
+                    val nav = rememberNavController()
+                    LaunchedEffect(pendingInviteLink) {
+                        val invite = pendingInviteLink?.let(Invite::parse) ?: return@LaunchedEffect
+                        onInviteLinkConsumed()
+                        if (!container.repository.isOwnInvite(invite)) {
+                            nav.navigate(Routes.confirm(invite, VerificationMethod.NONE))
+                        }
+                    }
+                    LaunchedEffect(pendingChatId) {
+                        val id = pendingChatId ?: return@LaunchedEffect
+                        onChatConsumed()
+                        nav.navigate("chat/$id") { popUpTo(Routes.HOME) }
+                    }
+                    // "Condividi → Kumo" da un'altra app: si sceglie la chat (solo ad app sbloccata).
+                    val share by container.pendingShare.collectAsStateWithLifecycle()
+                    LaunchedEffect(share != null) {
+                        if (share != null) nav.navigate(Routes.SHARE_IN) { launchSingleTop = true }
+                    }
+                    MainNavHost(nav, container)
+                }
+            }
+            }
+            }
+            // Chiamata in corso / in arrivo: schermata sopra a tutto, anche sopra il blocco di Kumo.
+            com.example.tuio.ui.call.CallOverlay()
+        }
+    }
+}
+
+@Composable
+private fun MainNavHost(nav: NavHostController, container: AppContainer) {
+    val repo = container.repository
+    val back: () -> Unit = { nav.popBackStack() }
+
+    NavHost(navController = nav, startDestination = Routes.HOME) {
+        composable(Routes.HOME) {
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val vaultName = androidx.compose.ui.res.stringResource(com.example.tuio.R.string.vault_name)
+            HomeScreen(
+                viewModel = viewModel { HomeViewModel(repo, container.connections, container.settings) },
+                onOpenChat = { nav.navigate("chat/$it") },
+                onAddContact = { nav.navigate(Routes.ADD) },
+                onOpenGuide = { nav.navigate(Routes.GUIDE) },
+                onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                onOpenStorage = { nav.navigate(Routes.STORAGE) },
+                onOpenContact = { nav.navigate("contact/$it") },
+                onSelectMessages = { nav.navigate("chat/$it?select=true") },
+                onNewGroup = { nav.navigate(Routes.NEW_GROUP) },
+                onOpenStarred = { nav.navigate(Routes.STARRED) },
+                onOpenMessage = { chatId, messageId -> nav.navigate("chat/$chatId?focus=$messageId") },
+                // La Cassaforte si crea al primo uso e si apre come una chat.
+                onOpenVault = {
+                    scope.launch {
+                        val id = repo.ensureVault(vaultName)
+                        nav.navigate("chat/$id")
+                    }
+                },
+            )
+        }
+        composable(Routes.GUIDE) {
+            GuideScreen(onboarding = false) { back() }
+        }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(
+                onBack = back,
+                onOpenGuide = { nav.navigate(Routes.GUIDE) },
+                onOpenStorage = { nav.navigate(Routes.STORAGE) },
+                onOpenBlocked = { nav.navigate(Routes.BLOCKED) },
+                onOpenArchived = { nav.navigate(Routes.ARCHIVED) },
+            )
+        }
+        composable(Routes.BLOCKED) {
+            BlockedUsersScreen(onBack = back)
+        }
+        composable(Routes.ARCHIVED) {
+            ArchivedChatsScreen(
+                viewModel = viewModel { HomeViewModel(repo, container.connections, container.settings, archived = true) },
+                onBack = back,
+                onOpenChat = { nav.navigate("chat/$it") },
+                onOpenContact = { nav.navigate("contact/$it") },
+                onSelectMessages = { nav.navigate("chat/$it?select=true") },
+            )
+        }
+        composable(Routes.STORAGE) {
+            StorageScreen(viewModel = viewModel { StorageViewModel(repo) }, onBack = back)
+        }
+        composable(Routes.ADD) {
+            AddContactScreen(
+                viewModel = viewModel { InviteViewModel(repo) },
+                onBack = back,
+                onShowMyQr = { nav.navigate("myqr/${it.name}") },
+                onShareInvite = { nav.navigate("share/${it.name}") },
+                onInviteFound = { invite, method -> nav.navigate(Routes.confirm(invite, method)) },
+            )
+        }
+        composable(Routes.MY_QR) { entry ->
+            MyQrScreen(
+                mode = entry.modeArg(),
+                viewModel = viewModel { InviteViewModel(repo) },
+                onBack = back,
+                onInviteScanned = { nav.navigate(Routes.confirm(it, VerificationMethod.QR_IN_PERSON)) },
+            )
+        }
+        composable(Routes.SHARE) { entry ->
+            ShareInviteScreen(
+                entry.modeArg(),
+                viewModel { InviteViewModel(repo) },
+                back,
+                // "Torna alle chat" dopo l'invio: niente più Indietro ripetuti.
+                onDone = { nav.popBackStack(Routes.HOME, inclusive = false) },
+            )
+        }
+        composable(
+            Routes.CONFIRM,
+            arguments = listOf(
+                navArgument("name") { type = NavType.StringType; defaultValue = "" },
+                navArgument("phone") { type = NavType.StringType; defaultValue = "" },
+            ),
+        ) { entry ->
+            val args = entry.arguments
+            ConfirmContactScreen(
+                invite = Invite.parse(Invite.SCHEME_PREFIX + args?.getString("payload").orEmpty()),
+                method = runCatching { VerificationMethod.valueOf(args?.getString("method")!!) }
+                    .getOrDefault(VerificationMethod.NONE),
+                initialName = args?.getString("name").orEmpty(),
+                initialPhone = args?.getString("phone").orEmpty(),
+                viewModel = viewModel { InviteViewModel(repo) },
+                onBack = back,
+                onSaved = { id -> nav.navigate("chat/$id") { popUpTo(Routes.HOME) } },
+            )
+        }
+        composable(
+            Routes.CHAT,
+            arguments = listOf(
+                navArgument("select") { type = NavType.BoolType; defaultValue = false },
+                navArgument("focus") { type = NavType.LongType; defaultValue = -1L },
+            ),
+        ) { entry ->
+            val id = entry.idArg()
+            ChatScreen(
+                viewModel = viewModel {
+                    ChatViewModel(repo, container.attachments, container.connections, container.notifier, container.readReceipts, container::autoDownload, id)
+                },
+                onBack = back,
+                onOpenContact = { nav.navigate("contact/$id") },
+                onReconnect = { nav.navigate(Routes.ADD) },
+                onOpenMedia = { nav.navigate("media/$id") },
+                startInSelection = entry.arguments?.getBoolean("select") == true,
+                focusMessageId = entry.arguments?.getLong("focus")?.takeIf { it > 0 },
+                onOpenChat = { chatId, text ->
+                    container.pendingDraft.value = chatId to text
+                    nav.navigate("chat/$chatId")
+                },
+            )
+        }
+        composable(Routes.STARRED) {
+            com.example.tuio.ui.home.StarredScreen(
+                onBack = back,
+                onOpenMessage = { chatId, messageId -> nav.navigate("chat/$chatId?focus=$messageId") },
+            )
+        }
+        composable(Routes.SHARE_IN) {
+            com.example.tuio.ui.share.ShareTargetScreen { chatId ->
+                if (chatId != null) nav.navigate("chat/$chatId") { popUpTo(Routes.HOME) }
+                else nav.popBackStack()
+            }
+        }
+        composable(Routes.NEW_GROUP) {
+            com.example.tuio.ui.groups.NewGroupScreen(
+                viewModel = viewModel { com.example.tuio.ui.groups.NewGroupViewModel(repo) },
+                onBack = back,
+                onCreated = { id -> nav.navigate("chat/$id") { popUpTo(Routes.HOME) } },
+            )
+        }
+        composable(Routes.CONTACT) { entry ->
+            val id = entry.idArg()
+            // La stessa scheda per contatti e gruppi: si sceglie in base al tipo di chat.
+            val isGroup by produceState<Boolean?>(null, id) { value = repo.getContact(id)?.isGroup ?: false }
+            when (isGroup) {
+                null -> Unit
+                true -> com.example.tuio.ui.groups.GroupInfoScreen(
+                    viewModel = viewModel { com.example.tuio.ui.groups.GroupViewModel(repo, id) },
+                    onBack = back,
+                    onDeleted = { nav.popBackStack(Routes.HOME, inclusive = false) },
+                    onOpenMedia = { nav.navigate("media/$id") },
+                    onSelectMessages = { nav.navigate("chat/$id?select=true") { popUpTo(Routes.HOME) } },
+                )
+                false -> ContactDetailScreen(
+                    viewModel = viewModel { ContactViewModel(repo, id) },
+                    onBack = back,
+                    onDeleted = { nav.popBackStack(Routes.HOME, inclusive = false) },
+                    onOpenMedia = { nav.navigate("media/$id") },
+                    // Riapre la chat con la selezione attiva (sostituisce quella aperta, niente doppioni).
+                    onSelectMessages = { nav.navigate("chat/$id?select=true") { popUpTo(Routes.HOME) } },
+                )
+            }
+        }
+        composable(Routes.MEDIA) { entry ->
+            val id = entry.idArg()
+            com.example.tuio.ui.chat.MediaScreen(
+                viewModel = viewModel { com.example.tuio.ui.chat.MediaViewModel(repo, container.attachments, id) },
+                onBack = back,
+            )
+        }
+    }
+}
+
+private fun NavBackStackEntry.modeArg(): ConnectionMode =
+    runCatching { ConnectionMode.valueOf(arguments?.getString("mode")!!) }.getOrDefault(ConnectionMode.FAST)
+
+private fun NavBackStackEntry.idArg(): Long =
+    arguments?.getString("id")?.toLongOrNull() ?: -1L

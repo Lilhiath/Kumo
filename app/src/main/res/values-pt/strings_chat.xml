@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_error_file_too_big">Arquivo grande demais (máx. 100 MB)</string>
+    <string name="chat_error_file_read">Não foi possível ler o arquivo</string>
+    <string name="chat_error_voice_send">Não foi possível enviar a mensagem de voz</string>
+    <string name="chat_error_video_too_big">Vídeo grande demais (máx. 100 MB)</string>
+    <string name="chat_error_capture_send">Não foi possível enviar a captura</string>
+    <string name="chat_error_mic">Não foi possível usar o microfone</string>
+    <string name="chat_error_mic_permission">É preciso a permissão do microfone para mensagens de voz</string>
+    <string name="chat_voice_too_short">Mensagem de voz curta demais</string>
+    <string name="chat_error_no_camera_app">Nenhum app de câmera disponível</string>
+    <string name="chat_error_camera_permission">É preciso a permissão da câmera</string>
+    <string name="chat_file_saved">Arquivo salvo</string>
+    <string name="chat_error_save">Falha ao salvar</string>
+    <string name="chat_error_no_app">Nenhum app pode abrir este arquivo</string>
+    <string name="chat_error_open">Não foi possível abrir o arquivo</string>
+    <string name="chat_save_title">O arquivo vai sair do Kumo</string>
+    <string name="chat_save_text">Uma cópia NÃO criptografada será salva na pasta que você escolher (ex.: Downloads), fora da proteção do Kumo: outros apps, backups na nuvem ou quem tiver acesso ao telefone poderiam vê-la. Dentro do Kumo o arquivo continua criptografado.</string>
+    <string name="chat_save_anyway">Salvar mesmo assim</string>
+    <plurals name="chat_delete_title">
+        <item quantity="one">Excluir %1$d mensagem?</item>
+        <item quantity="many">Excluir %1$d mensagens?</item>
+        <item quantity="other">Excluir %1$d mensagens?</item>
+    </plurals>
+    <string name="chat_delete_text">Serão apagadas definitivamente deste telefone, junto com fotos, vídeos e arquivos. Não são apagadas do telefone de %1$s.</string>
+    <string name="chat_voice_cancel">Cancelar mensagem de voz</string>
+    <string name="chat_recording">Gravando…</string>
+    <string name="chat_input_hint">Mensagem</string>
+    <string name="chat_attach_photo">📷  Tirar foto</string>
+    <string name="chat_attach_video">🎥  Gravar vídeo</string>
+    <string name="chat_attach_gallery">🖼️  Galeria</string>
+    <string name="chat_attach_document">📄  Documento</string>
+    <string name="chat_send">Enviar</string>
+    <string name="chat_auto_title">Receber automaticamente?</string>
+    <string name="chat_auto_text">Quer receber as próximas mensagens e arquivos de %1$s sem confirmação? Você pode desativar quando quiser na ficha do contato.</string>
+    <string name="chat_auto_always">Aceitar sempre</string>
+    <string name="chat_auto_ask">Perguntar sempre</string>
+    <string name="chat_refused_title">⛔ %1$s não aceita mais suas mensagens</string>
+    <string name="chat_unreachable_title">⚠️ Mensagens não entregues há mais de 2 dias</string>
+    <string name="chat_refused_text">O telefone dele está acessível, mas recusa a conexão: provavelmente você foi removido dos contatos ou o Kumo foi redefinido. As mensagens na fila não serão entregues. Fale com ele de outra forma e, se ele quiser, conectem-se de novo.</string>
+    <string name="chat_unreachable_text">%1$s não está mais acessível: pode estar offline há muito tempo, ter trocado de telefone ou desinstalado o Kumo. Fale com ele de outra forma: se ele reinstalou o app, excluam o contato e conectem-se de novo com um novo convite.</string>
+    <string name="chat_reconnect">🔄 Reconectar</string>
+    <string name="chat_cancel_selection">Cancelar seleção</string>
+    <string name="chat_online">online</string>
+    <string name="chat_waiting_first">aguardando a primeira conexão</string>
+    <string name="chat_security_notice">🔒 Mensagens e arquivos são criptografados de ponta a ponta e viajam diretamente entre seus telefones, sem servidores.</string>
+    <string name="chat_security_verified">Contato verificado.</string>
+    <string name="chat_security_tap_verify">Toque para verificar o código de segurança.</string>
+    <string name="chat_pending_file">📎 Novo arquivo de %1$s</string>
+    <string name="chat_pending_message">📨 Nova mensagem de %1$s</string>
+    <string name="chat_pending_file_hidden">%1$s · oculto até você aceitar</string>
+    <string name="chat_pending_hidden">O conteúdo fica oculto até você aceitar</string>
+    <string name="chat_kind_photo">🖼️ Foto</string>
+    <string name="chat_kind_video">🎥 Vídeo</string>
+    <string name="chat_kind_voice">🎤 Voz</string>
+    <string name="chat_download">⬇ Baixar</string>
+    <string name="chat_no_space">⚠️ Espaço insuficiente no telefone. Libere espaço (Configurações → Espaço ocupado) e tente de novo.</string>
+    <string name="chat_retry">⬇ Tentar de novo</string>
+    <string name="chat_waiting_for">Aguardando %1$s…</string>
+    <string name="video_fullscreen">Em tela cheia…</string>
+    <string name="video_tap_to_close">Toque para fechar</string>
+    <string name="video_error_unsupported">Não é possível reproduzir este vídeo neste telefone</string>
+    <string name="video_error_damaged">Vídeo danificado ou ilegível</string>
+    <string name="voice_error_play">Não foi possível reproduzir a mensagem de voz</string>
+    <string name="last_seen_never">nunca conectado</string>
+    <string name="last_seen_now">visto agora há pouco</string>
+    <plurals name="last_seen_minutes">
+        <item quantity="one">visto há %1$d minuto</item>
+        <item quantity="many">visto há %1$d minutos</item>
+        <item quantity="other">visto há %1$d minutos</item>
+    </plurals>
+    <plurals name="last_seen_hours">
+        <item quantity="one">visto há %1$d hora</item>
+        <item quantity="many">visto há %1$d horas</item>
+        <item quantity="other">visto há %1$d horas</item>
+    </plurals>
+    <plurals name="last_seen_days">
+        <item quantity="one">visto há %1$d dia</item>
+        <item quantity="many">visto há %1$d dias</item>
+        <item quantity="other">visto há %1$d dias</item>
+    </plurals>
+</resources>

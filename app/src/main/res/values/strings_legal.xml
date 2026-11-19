@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sec_legal">Legal notes</string>
+    <string name="settings_sec_legal_sub">Terms of use and liability</string>
+    <string name="legal_body">Kumo is provided \"as is\", without warranties of any kind, express or implied: in particular, there is no guarantee that it will always work, without interruptions or delays, or that it is fit for a particular purpose.\n\nKumo has no servers. The developers do not receive, store or have any way to read users\' messages, files, contacts or data, and have no way to monitor, moderate, recover or hand them over to third parties.\n\nEach user is solely responsible for how they use the app and for the content they send, receive or store, and agrees to use it in compliance with applicable laws and the rights of others. Using Kumo for unlawful purposes is prohibited.\n\nTo the maximum extent permitted by law, and except in cases of wilful misconduct or gross negligence, the developers of Kumo are not liable for any direct or indirect damage arising from the use of, or inability to use, the app, from data loss (for example without a backup), from undelivered or delayed messages, or from content exchanged between users.\n\nSecurity also depends on you: protect your phone with a screen lock, verify your contacts\' security codes and keep your backup and its password safe.\n\nThese terms do not limit the rights the law of your country grants you as a consumer. By using Kumo you accept them.</string>
+    <string name="terms_title">Terms of use</string>
+    <string name="terms_intro">Before you start, please read the terms of use. You can find them again at any time in Settings → Legal notes.</string>
+    <string name="terms_notice">By continuing and using Kumo you accept these terms. If you don’t agree, uninstall the app.</string>
+    <string name="terms_continue">Continue</string>
+</resources>

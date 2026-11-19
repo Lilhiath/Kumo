@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_new_group">👥 Nuovo gruppo</string>
+    <string name="home_preview_group_new">👥 Gruppo creato</string>
+    <string name="notif_group_invite_title">Invito a un gruppo</string>
+    <string name="notif_group_invite">%1$s ti ha invitato nel gruppo «%2$s»</string>
+
+    <string name="group_action_info">👥 Info gruppo</string>
+    <string name="group_action_delete">🚪 Esci ed elimina il gruppo</string>
+    <string name="group_delete_title">Uscire da «%1$s» ed eliminarlo?</string>
+    <string name="group_delete_text">Esci dal gruppo (gli altri lo vedranno) e la chat, con tutti i messaggi e i file, viene eliminata da questo telefono.</string>
+    <string name="group_delete_chat">Elimina chat</string>
+    <string name="group_left_banner">Sei uscito da questo gruppo. Puoi ancora leggere i messaggi, ma non puoi più scrivere.</string>
+    <string name="group_removed_banner">Un amministratore ti ha rimosso da questo gruppo. Puoi ancora leggere i messaggi, ma non puoi più scrivere.</string>
+    <string name="group_status_closed">Non fai più parte del gruppo</string>
+    <string name="group_you">Tu</string>
+    <string name="group_banner">👥 Gruppo cifrato senza server: ogni messaggio va direttamente a ciascun membro, cifrato end-to-end, sempre tramite Tor.</string>
+    <string name="group_banner_pending">Invitati, non ancora entrati: %1$s</string>
+
+    <string name="group_invite_from">Ti invita %1$s · membri: %2$d</string>
+    <string name="group_invite_privacy">Se entri, i membri vedranno il tuo nome e i loro telefoni si collegheranno al tuo tramite Tor, solo per questo gruppo. Il tuo indirizzo IP resta nascosto e nessuno potrà scriverti in privato.</string>
+    <string name="group_invite_join">Entra</string>
+    <string name="group_invite_waiting">In attesa che %1$s ti aggiunga al gruppo…</string>
+
+    <string name="group_new_title">Nuovo gruppo</string>
+    <string name="group_name">Nome del gruppo</string>
+    <string name="group_new_info">Sarai l\'amministratore. Le persone scelte ricevono un invito ed entrano quando lo accettano.</string>
+    <string name="group_pick_members">Invita (%1$d di %2$d)</string>
+    <string name="group_no_candidates">Nessun contatto da invitare. Puoi invitare le persone con cui ti sei già collegato almeno una volta.</string>
+    <string name="group_create">Crea il gruppo e invita %1$d</string>
+
+    <string name="group_info_title">Info gruppo</string>
+    <string name="group_rename">Rinomina il gruppo</string>
+    <string name="group_member_count">%1$d di %2$d membri</string>
+    <string name="group_security_info">🔒 Nessun server e nessuna chiave di gruppo condivisa: ogni messaggio è cifrato a parte per ciascun membro e inviato tramite Tor.</string>
+    <string name="group_members_title">Membri</string>
+    <string name="group_add_members">Aggiungi membri</string>
+    <string name="group_invite_button">Invita %1$d</string>
+    <string name="group_invited_pending">Invitato · in attesa</string>
+    <string name="group_admin">Admin</string>
+    <string name="group_member_stranger">Non è tra i tuoi contatti</string>
+    <string name="group_member_not_contact">Non è tra i tuoi contatti: può scriverti solo in questo gruppo, mai in privato.</string>
+    <string name="group_make_admin">⭐ Rendi amministratore</string>
+    <string name="group_remove_member">Rimuovi dal gruppo</string>
+    <string name="group_privacy_info">I membri vedono il tuo nome e si collegano a te tramite Tor solo per questo gruppo: il tuo indirizzo IP resta nascosto. Nome e foto del gruppo li scelgono gli admin e li vedono tutti i membri.</string>
+    <string name="group_leave">🚪 Esci dal gruppo</string>
+    <string name="group_leave_title">Uscire da «%1$s»?</string>
+    <string name="group_leave_text">Gli altri vedranno che sei uscito. La chat resta sul tuo telefono (in sola lettura) finché non la elimini.</string>
+    <string name="group_leave_text_last_admin">Sei l\'unico amministratore: al tuo posto diventa amministratore il membro presente da più tempo. La chat resta sul tuo telefono (in sola lettura) finché non la elimini.</string>
+
+    <string name="peer_request_button">➕ Aggiungi ai contatti</string>
+    <string name="peer_request_sent">Richiesta inviata: quando %1$s accetta, sarete contatti.</string>
+    <string name="peer_request_pending">Richiesta di contatto inviata</string>
+    <string name="peer_request_from">Dal gruppo «%1$s» · vuole aggiungerti ai contatti</string>
+    <string name="peer_request_info">Avete già le chiavi l\'uno dell\'altro grazie al gruppo: se accetti diventate contatti (modalità Invisibile, tramite Tor) e potete scrivervi in privato. Per essere sicuro che sia proprio lui, confrontate il codice di sicurezza.</string>
+    <string name="notif_peer_request_title">Richiesta di contatto</string>
+    <string name="notif_peer_request">%1$s (gruppo «%2$s») vuole aggiungerti ai contatti</string>
+
+    <plurals name="chat_unread_divider">
+        <item quantity="one">%d messaggio non letto</item>
+        <item quantity="other">%d messaggi non letti</item>
+    </plurals>
+
+    <string name="settings_group_hub_title">🔌 Aiuta i miei gruppi quando sono in carica</string>
+    <string name="settings_group_hub_text">Quando il telefono è in carica e in Wi-Fi, passa i messaggi dei gruppi a tutti i membri, così arrivano prima a tutti. Non vede nulla in più di qualsiasi altro membro e non usa i dati mobili né la batteria.</string>
+
+    <string name="notif_mentioned">📣 %1$s ti ha menzionato</string>
+    <string name="share_target_title">Invia a…</string>
+    <string name="share_target_search">Cerca chat</string>
+    <string name="share_target_nothing">Niente da condividere.</string>
+    <string name="share_target_note">Verrà cifrato e inviato come un normale messaggio. L\'originale resta dov\'è.</string>
+    <string name="share_target_failed">%1$d elementi non inviati (troppo grandi o illeggibili).</string>
+    <plurals name="share_target_files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d file</item>
+    </plurals>
+
+    <string name="chat_reply">Rispondi</string>
+    <string name="reply_to">↩️ Rispondi a %1$s</string>
+    <string name="reply_cancel">Annulla risposta</string>
+    <string name="reply_unavailable">Messaggio non più disponibile</string>
+
+    <string name="share_pick_contact_hint">Scegli chi invitare e il numero si compila da solo</string>
+</resources>

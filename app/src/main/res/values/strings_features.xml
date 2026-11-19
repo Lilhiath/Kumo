@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Disappearing messages -->
+    <string name="chat_action_timer">⏱ Disappearing messages</string>
+    <string name="timer_title">Disappearing messages</string>
+    <string name="timer_text">New messages will disappear from every phone in the chat after the chosen time. Anyone in the chat can change it. No app can stop the recipient from photographing the screen with another phone.</string>
+    <string name="timer_off">Off</string>
+    <string name="timer_1h">1 hour</string>
+    <string name="timer_1d">1 day</string>
+    <string name="timer_1w">1 week</string>
+    <string name="timer_4w">4 weeks</string>
+    <string name="timer_banner_me">⏱ Disappearing messages on: %1$s. New messages will disappear from every phone.</string>
+    <string name="timer_banner_by">⏱ %2$s turned on disappearing messages: %1$s. New messages will disappear from every phone.</string>
+
+    <!-- Mute -->
+    <string name="chat_action_mute">🔕 Mute notifications</string>
+    <string name="chat_action_unmute">🔔 Unmute notifications</string>
+    <string name="mute_title">Mute notifications</string>
+    <string name="mute_text">You won\'t get notifications from this chat (messages still arrive). In groups, @mentions still notify you.</string>
+    <string name="mute_8h">8 hours</string>
+    <string name="mute_1w">1 week</string>
+    <string name="mute_always">Always</string>
+
+    <!-- View once -->
+    <string name="chat_attach_view_once">👁 View once</string>
+    <string name="view_once_photo">👁 Photo · view once</string>
+    <string name="view_once_video">👁 Video · view once</string>
+    <string name="view_once_tap">Tap to open: once closed, it can\'t be viewed again.</string>
+    <string name="view_once_sent">Can be opened only once</string>
+    <string name="view_once_viewed_photo">👁 Photo viewed · removed from chat</string>
+    <string name="view_once_viewed_video">👁 Video viewed · removed from chat</string>
+    <string name="view_once_gone">👁 No longer available · removed from chat</string>
+    <string name="view_once_original_kept">The original on your phone stays where it was.</string>
+
+    <!-- Search -->
+    <string name="chat_action_search">🔍 Search in chat</string>
+    <string name="search_hint">Search…</string>
+    <string name="search_count">%1$d of %2$d</string>
+    <string name="search_none">No results</string>
+    <string name="search_prev">Previous</string>
+    <string name="search_next">Next</string>
+    <string name="home_search">Search</string>
+    <string name="search_section_chats">Chats</string>
+    <string name="search_section_messages">Messages</string>
+    <string name="search_min_chars">Type at least 2 letters</string>
+
+    <!-- Starred and pinned -->
+    <string name="home_starred">⭐ Starred messages</string>
+    <string name="starred_title">Starred messages</string>
+    <string name="starred_empty">No starred messages.\n\nLong-press a message and tap ⭐ to find it here. They stay only on this phone.</string>
+    <string name="action_star">Star</string>
+    <string name="action_unstar">Unstar</string>
+    <string name="action_more">More</string>
+    <string name="action_pin_message">📌 Pin to top of chat</string>
+    <string name="action_unpin_message">📌 Unpin</string>
+    <string name="pinned_label">Pinned message</string>
+    <string name="pinned_remove">Remove pinned message</string>
+
+    <!-- Message info -->
+    <string name="action_message_info">ℹ️ Message info</string>
+    <string name="msg_info_title">Message info</string>
+    <string name="msg_info_read">✓✓ Read by</string>
+    <string name="msg_info_delivered">✓✓ Delivered to</string>
+    <string name="msg_info_sent">✓ Sent to</string>
+    <string name="msg_info_waiting">🕓 Waiting</string>
+    <string name="msg_info_note">Members who turned off read receipts only show as \"delivered\".</string>
+
+    <!-- Polls -->
+    <string name="poll_create">📊 Poll</string>
+    <string name="poll_title">New poll</string>
+    <string name="poll_question">Question</string>
+    <string name="poll_option">Option %1$d</string>
+    <string name="poll_add_option">+ Add option</string>
+    <string name="poll_multi">Allow multiple answers</string>
+    <string name="poll_send">Send</string>
+    <string name="poll_hint_single">Choose one answer</string>
+    <string name="poll_hint_multi">Choose one or more answers</string>
+    <string name="poll_note">Votes are visible to all group members.</string>
+    <plurals name="poll_votes">
+        <item quantity="one">%d vote</item>
+        <item quantity="other">%d votes</item>
+    </plurals>
+
+    <string name="chat_attach">Attach</string>
+    <string name="add_change_mode">Change</string>
+    <string name="action_copy_message">📋 Copy</string>
+    <string name="message_copied">Message copied</string>
+    <string name="action_reply_private">↩️ Reply privately to %1$s</string>
+    <string name="chat_mic">Record a voice message</string>
+
+    <!-- Chat wallpapers -->
+    <string name="chat_action_wallpaper">🎨 Wallpaper</string>
+    <string name="settings_wallpaper">🎨 Chat wallpaper</string>
+    <string name="wall_title">Wallpaper for this chat</string>
+    <string name="wall_title_all">Chat wallpaper</string>
+    <string name="wall_default">Same as other chats</string>
+    <string name="wall_plain">Solid color</string>
+    <string name="wall_midnight">Deep midnight</string>
+    <string name="wall_cyber">Cyber wave</string>
+    <string name="wall_sunset">Sunset</string>
+    <string name="wall_fresh">Fresh dream</string>
+    <string name="wall_blue_waves">Dark waves</string>
+    <string name="settings_home_wallpaper">🎨 Chat list wallpaper</string>
+    <string name="wall_title_home">Chat list wallpaper</string>
+    <string name="wall_scope_title">Where do you want to use it?</string>
+    <string name="wall_scope_text">With \"All chats\", chats that have their own wallpaper will use this one too.</string>
+    <string name="wall_scope_this">This chat only</string>
+    <string name="wall_scope_all">All chats</string>
+    <string name="wall_from_phone">From phone</string>
+    <string name="wall_from_kumo">From Kumo</string>
+    <string name="wall_note">The wallpaper stays only on this phone. Chosen images are copied encrypted into Kumo: the original is not touched.</string>
+</resources>

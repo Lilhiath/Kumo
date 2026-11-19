@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_calls">Chamadas</string>
+    <string name="notif_call_incoming">📞 Chamada recebida</string>
+    <string name="notif_call_missed">📞 Chamada perdida</string>
+    <string name="gev_call_done">📞 Chamada · %1$s</string>
+    <string name="gev_call_no_answer">📞 Chamada · sem resposta</string>
+    <string name="gev_call_missed">📞 Chamada perdida</string>
+
+    <string name="call_action">Ligar</string>
+    <string name="call_experimental">Beta</string>
+    <string name="call_connecting">Conectando…</string>
+    <string name="call_ringing">Chamando…</string>
+    <string name="call_incoming">Chamada recebida</string>
+    <string name="call_accept">Atender</string>
+    <string name="call_decline">Recusar</string>
+    <string name="call_hangup">Desligar</string>
+    <string name="call_mute">Mudo</string>
+    <string name="call_speaker">Viva-voz</string>
+    <string name="call_via_tor">🧅 via Tor · a voz pode chegar com atraso</string>
+    <string name="call_via_direct">⚡ conexão direta</string>
+    <string name="call_end_hangup">Chamada encerrada</string>
+    <string name="call_end_declined">Chamada recusada</string>
+    <string name="call_end_busy">Ocupado em outra chamada</string>
+    <string name="call_end_no_answer">Sem resposta</string>
+    <string name="call_end_unreachable">Indisponível no momento</string>
+    <string name="call_end_lost">Conexão perdida</string>
+    <string name="call_mic_needed">O Kumo precisa do microfone para as chamadas.</string>
+    <string name="call_reconnecting">Reconectando…</string>
+    <string name="call_return">Toque para voltar à chamada</string>
+    <string name="call_minimize">Voltar às conversas</string>
+    <string name="call_headset">🎧 Fones</string>
+    <string name="notif_channel_call_ongoing">Chamada em andamento</string>
+    <string name="notif_call_ongoing">📞 Chamada em andamento</string>
+    <string name="calls_fullscreen_title">Mostrar chamadas em tela cheia</string>
+    <string name="calls_fullscreen_text">O Android ainda não permite: sem esta permissão, com o celular bloqueado as chamadas chegam só como notificação. Toque para permitir.</string>
+
+    <string name="contact_calls_title">📞 Chamadas de voz</string>
+    <string name="contact_calls_on">Vocês podem se ligar e receber chamadas.</string>
+    <string name="contact_calls_off">Chamadas com %1$s desativadas: sem botão, e as chamadas de %1$s são recusadas.</string>
+
+    <string name="settings_experimental">🧪 Experimental</string>
+    <string name="calls_setting_title">📞 Chamadas de voz (beta)</string>
+    <string name="calls_setting_text">Chamadas entre contatos, criptografadas de ponta a ponta e sem servidores: diretas quando os celulares se alcançam, senão pelo Tor (a voz pode chegar com cerca de um segundo de atraso). Os dois precisam ativá-las.</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bg_title">Ricezione in background</string>
+    <string name="bg_ok_all">Tutto a posto: Kumo può ricevere i messaggi anche a schermo spento.</string>
+    <string name="bg_battery_title">Ottimizzazione batteria</string>
+    <string name="bg_battery_ok">Kumo è escluso dall\'ottimizzazione batteria.</string>
+    <string name="bg_battery_bad">Android può fermare Kumo quando lo schermo è spento: i messaggi arriverebbero solo aprendo l\'app.</string>
+    <string name="bg_restricted_title">Attività in background</string>
+    <string name="bg_restricted_ok">Kumo può funzionare in background.</string>
+    <string name="bg_restricted_bad">L\'attività in background di Kumo è limitata. Apri le info dell\'app → Batteria e scegli \"Senza restrizioni\".</string>
+    <string name="bg_notif_title">Notifiche</string>
+    <string name="bg_notif_ok">Le notifiche sono attive.</string>
+    <string name="bg_notif_bad">Le notifiche di Kumo sono disattivate: non sapresti quando arriva un messaggio.</string>
+    <string name="bg_maker_title">Risparmio energetico %1$s</string>
+    <string name="bg_maker_body">I telefoni %1$s hanno un risparmio energetico in più che può chiudere le app in background. Apri l\'impostazione, consenti a Kumo l\'avvio automatico e l\'attività in background (\"Senza restrizioni\", \"Non ottimizzare\" o \"Mai in sospensione\"), poi tocca Fatto.</string>
+    <string name="bg_maker_ok">Fatto: Kumo è escluso dal risparmio energetico %1$s.</string>
+    <string name="bg_fix">Risolvi</string>
+    <string name="bg_open">Apri</string>
+    <string name="bg_done">Fatto</string>
+    <string name="bg_banner">Kumo potrebbe non ricevere i messaggi in background. Tocca per risolvere.</string>
+    <string name="bg_note">Kumo funziona senza server, quindi deve restare attivo per ricevere i messaggi. Consuma poco: la connessione resta in attesa, senza traffico, finché non arriva qualcosa.</string>
+</resources>

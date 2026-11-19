@@ -1,0 +1,465 @@
+package com.example.tuio.ui.chat
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.tuio.R
+import com.example.tuio.data.DISAPPEAR_OPTIONS
+import com.example.tuio.data.GroupManager
+import com.example.tuio.data.MessageState
+import com.example.tuio.data.PollView
+import com.example.tuio.data.Polls
+import com.example.tuio.ui.theme.Accent
+import com.example.tuio.ui.theme.Bar
+import com.example.tuio.ui.theme.TextPrimary
+import com.example.tuio.ui.theme.TextSecondary
+
+// ============================================================================ Messaggi a tempo
+
+/** Nome di una durata dei messaggi a tempo ("1 giorno"...). */
+@Composable
+fun timerLabel(ms: Long): String = when (ms) {
+    DISAPPEAR_OPTIONS[0] -> stringResource(R.string.timer_1h)
+    DISAPPEAR_OPTIONS[1] -> stringResource(R.string.timer_1d)
+    DISAPPEAR_OPTIONS[2] -> stringResource(R.string.timer_1w)
+    DISAPPEAR_OPTIONS[3] -> stringResource(R.string.timer_4w)
+    else -> {
+        val hours = ms / 3_600_000
+        if (hours < 48) "${hours.coerceAtLeast(1)} h" else "${hours / 24} d"
+    }
+}
+
+@Composable
+fun TimerDialog(current: Long?, onPick: (Long?) -> Unit, onDismiss: () -> Unit) {
+    val options = listOf<Long?>(null) + DISAPPEAR_OPTIONS
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.timer_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.timer_text), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Spacer(Modifier.height(8.dp))
+                options.forEach { ms ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onPick(ms) }.padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = current == ms, onClick = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (ms == null) stringResource(R.string.timer_off) else timerLabel(ms))
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** Riga in cima alla chat quando i messaggi a tempo sono attivi (tocca per cambiarli). */
+@Composable
+fun TimerBanner(ms: Long, by: String?, onClick: () -> Unit) {
+    Surface(color = Bar) {
+        Text(
+            if (by == null) stringResource(R.string.timer_banner_me, timerLabel(ms)) else stringResource(R.string.timer_banner_by, timerLabel(ms), by),
+            style = MaterialTheme.typography.labelMedium,
+            color = TextSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+    }
+}
+
+// ============================================================================ Silenzia
+
+@Composable
+fun MuteDialog(onPick: (Long) -> Unit, onDismiss: () -> Unit) {
+    val hour = 3_600_000L
+    val options = listOf(
+        R.string.mute_8h to { System.currentTimeMillis() + 8 * hour },
+        R.string.mute_1w to { System.currentTimeMillis() + 7 * 24 * hour },
+        R.string.mute_always to { Long.MAX_VALUE },
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.mute_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.mute_text), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Spacer(Modifier.height(8.dp))
+                options.forEach { (label, until) ->
+                    Text(
+                        stringResource(label),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onPick(until()) }.padding(vertical = 12.dp, horizontal = 8.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+// ============================================================================ Messaggio fissato
+
+@Composable
+fun PinnedBar(text: String, onClick: () -> Unit, onRemove: (() -> Unit)?) {
+    Surface(color = Bar) {
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.width(3.dp).height(32.dp).background(Accent))
+            Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Pin, null, 14.dp)
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.pinned_label), color = Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                }
+                Text(text, color = TextPrimary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (onRemove != null) {
+                IconButton(onClick = onRemove) {
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.pinned_remove), tint = TextSecondary)
+                }
+            }
+        }
+    }
+}
+
+// ============================================================================ Ricerca nella chat
+
+@Composable
+fun ChatSearchBar(
+    query: String,
+    onQuery: (String) -> Unit,
+    position: Int,
+    total: Int,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    Surface(color = Bar) {
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
+            TextField(
+                value = query,
+                onValueChange = { onQuery(it.take(100)) },
+                placeholder = { Text(stringResource(R.string.search_hint), color = TextSecondary) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    cursorColor = Accent,
+                ),
+                modifier = Modifier.weight(1f).focusRequester(focus),
+            )
+            if (query.isNotBlank()) {
+                Text(
+                    if (total == 0) stringResource(R.string.search_none) else stringResource(R.string.search_count, position + 1, total),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TextSecondary,
+                )
+            }
+            // Risultati dal più recente: ▲ va indietro nel tempo, ▼ avanti.
+            TextButton(onClick = onPrev, enabled = total > 0) { Text("▲") }
+            TextButton(onClick = onNext, enabled = total > 0) { Text("▼") }
+        }
+    }
+}
+
+// ============================================================================ Sondaggi
+
+@Composable
+fun PollDialog(onSend: (String, List<String>, Boolean) -> Unit, onDismiss: () -> Unit) {
+    var question by rememberSaveable { mutableStateOf("") }
+    val options = remember { mutableStateListOf("", "") }
+    var multi by rememberSaveable { mutableStateOf(false) }
+    val valid = question.isNotBlank() && options.count { it.isNotBlank() } >= Polls.MIN_OPTIONS
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.poll_title)) },
+        text = {
+            SecureDialogWindow()
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(
+                    value = question,
+                    onValueChange = { question = it.replace('\n', ' ').take(Polls.MAX_QUESTION) },
+                    label = { Text(stringResource(R.string.poll_question)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                options.forEachIndexed { i, opt ->
+                    OutlinedTextField(
+                        value = opt,
+                        onValueChange = { options[i] = it.replace('\n', ' ').take(Polls.MAX_OPTION) },
+                        label = { Text(stringResource(R.string.poll_option, i + 1)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (options.size < Polls.MAX_OPTIONS) {
+                    TextButton(onClick = { options.add("") }) { Text(stringResource(R.string.poll_add_option)) }
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { multi = !multi },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = multi, onCheckedChange = { multi = it })
+                    Text(stringResource(R.string.poll_multi))
+                }
+                Text(stringResource(R.string.poll_note), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = valid, onClick = { onSend(question, options.toList(), multi) }) { Text(stringResource(R.string.poll_send)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** Sondaggio nella bolla: domanda, opzioni con barra dei voti e chi ha votato. Tocca per votare. */
+@Composable
+fun PollContent(view: PollView, you: String, canVote: Boolean, onVote: (Set<Int>) -> Unit) {
+    val poll = view.poll
+    Column(Modifier.widthIn(min = 230.dp, max = 300.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("📊 " + poll.question, color = TextPrimary, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+        Text(
+            stringResource(if (poll.multi) R.string.poll_hint_multi else R.string.poll_hint_single),
+            color = TextPrimary.copy(alpha = 0.6f),
+            style = MaterialTheme.typography.labelSmall,
+        )
+        val max = (0 until poll.options.size).maxOfOrNull { count(view, it) }?.coerceAtLeast(1) ?: 1
+        poll.options.forEachIndexed { i, option ->
+            val chosen = i in view.mine
+            val n = count(view, i)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(enabled = canVote) {
+                        val next = when {
+                            poll.multi && chosen -> view.mine - i
+                            poll.multi -> view.mine + i
+                            chosen -> emptySet() // un secondo tocco toglie il voto
+                            else -> setOf(i)
+                        }
+                        onVote(next)
+                    }
+                    .padding(vertical = 4.dp, horizontal = 2.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        when {
+                            poll.multi -> if (chosen) "☑" else "☐"
+                            else -> if (chosen) "◉" else "○"
+                        },
+                        color = if (chosen) Accent else TextPrimary.copy(alpha = 0.7f),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(option, color = TextPrimary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text("$n", color = TextPrimary.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+                }
+                LinearProgressIndicator(
+                    progress = { n.toFloat() / max },
+                    color = Accent,
+                    trackColor = Color.Black.copy(alpha = 0.25f),
+                    modifier = Modifier.fillMaxWidth().padding(start = 26.dp, top = 3.dp).height(4.dp),
+                )
+                val names = (if (chosen) listOf(you) else emptyList()) + view.voters[i]
+                if (names.isNotEmpty()) {
+                    Text(
+                        names.joinToString(", "),
+                        color = TextPrimary.copy(alpha = 0.6f),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 26.dp, top = 2.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            pluralStringResource(R.plurals.poll_votes, view.totalVoters, view.totalVoters),
+            color = TextPrimary.copy(alpha = 0.6f),
+            style = MaterialTheme.typography.labelSmall,
+        )
+    }
+}
+
+private fun count(view: PollView, i: Int) = view.voters[i].size + if (i in view.mine) 1 else 0
+
+// ============================================================================ Info messaggio (gruppi)
+
+@Composable
+fun MessageInfoDialog(load: suspend () -> List<GroupManager.DeliveryInfo>, onDismiss: () -> Unit) {
+    val rows by produceState<List<GroupManager.DeliveryInfo>?>(null) { value = load() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.msg_info_title)) },
+        text = {
+            val list = rows
+            if (list == null) {
+                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
+            } else {
+                Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val sections = listOf(
+                        R.string.msg_info_read to list.filter { it.state == MessageState.READ },
+                        R.string.msg_info_delivered to list.filter { it.state == MessageState.DELIVERED },
+                        R.string.msg_info_sent to list.filter { it.state == MessageState.SENT },
+                        R.string.msg_info_waiting to list.filter { it.state == MessageState.QUEUED },
+                    )
+                    sections.filter { it.second.isNotEmpty() }.forEach { (title, people) ->
+                        Column {
+                            Text(stringResource(title), color = Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                            people.forEach { Text(it.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp, top = 2.dp)) }
+                        }
+                    }
+                    Text(stringResource(R.string.msg_info_note), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
+}
+
+// ============================================================================ Visualizza una volta
+
+/**
+ * Foto/video "visualizza una volta" nella bolla: nessuna anteprima. Chi lo riceve lo apre una
+ * volta (dentro Kumo, senza salva/inoltra/apri con); chi lo ha inviato non può riaprirlo.
+ * Una volta visto resta solo l'indicazione "visualizzata · rimossa dalla chat": a chi l'ha
+ * inviato si ricorda che l'originale sul suo telefono non è stato toccato.
+ * [state] = Message.viewOnce (1 da aprire, 2 rimosso, 3 mio e visto da chi l'ha ricevuto).
+ */
+@Composable
+fun ViewOnceCard(video: Boolean, outgoing: Boolean, state: Int, ready: Boolean, onOpen: () -> Unit) {
+    val removed = state != 1
+    val enabled = !outgoing && !removed && ready
+    val title = when {
+        !removed -> stringResource(if (video) R.string.view_once_video else R.string.view_once_photo)
+        // Mio, scaduto senza conferma di apertura (chi l'ha ricevuto ha spento le conferme di lettura).
+        outgoing && state == 2 -> stringResource(R.string.view_once_gone)
+        else -> stringResource(if (video) R.string.view_once_viewed_video else R.string.view_once_viewed_photo)
+    }
+    val subtitle = when {
+        !removed -> stringResource(if (outgoing) R.string.view_once_sent else R.string.view_once_tap)
+        outgoing -> stringResource(R.string.view_once_original_kept)
+        else -> null
+    }
+    if (outgoing) {
+        // Chi l'ha inviato: solo una riga piccola con il simbolo "una volta" (①), niente anteprima.
+        Row(Modifier.widthIn(max = 260.dp).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.example.tuio.ui.components.KumoIcon(
+                com.example.tuio.ui.components.KumoIcons.ViewOnce, null, 22.dp,
+                Modifier.graphicsLayer { alpha = if (removed) 0.45f else 1f },
+            )
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Text(
+                    title.removePrefix("👁 "),
+                    color = TextPrimary.copy(alpha = if (removed) 0.75f else 0.9f),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                )
+                if (removed && subtitle != null) {
+                    Text(subtitle, color = TextPrimary.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+        return
+    }
+    Surface(
+        color = Color.Black.copy(alpha = 0.25f),
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.width(250.dp).clip(RoundedCornerShape(10.dp)).clickable(enabled = enabled, onClick = onOpen),
+    ) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.example.tuio.ui.components.KumoIcon(
+                if (removed) com.example.tuio.ui.components.KumoIcons.Check
+                else if (video) com.example.tuio.ui.components.KumoIcons.Video
+                else com.example.tuio.ui.components.KumoIcons.ViewOnce,
+                null, 40.dp,
+                Modifier.graphicsLayer { alpha = if (enabled || removed) 1f else 0.5f },
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    color = if (removed) TextPrimary.copy(alpha = 0.75f) else TextPrimary,
+                    fontWeight = FontWeight.Medium,
+                    fontStyle = if (removed) androidx.compose.ui.text.font.FontStyle.Italic else null,
+                )
+                if (subtitle != null) {
+                    Text(subtitle, color = TextPrimary.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+}
+

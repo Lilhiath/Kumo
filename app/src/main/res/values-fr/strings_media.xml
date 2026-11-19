@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gev_photo_me">Tu as changé la photo du groupe</string>
+    <string name="gev_photo">%1$s a changé la photo du groupe</string>
+    <string name="gev_photo_removed_me">Tu as retiré la photo du groupe</string>
+    <string name="gev_photo_removed">%1$s a retiré la photo du groupe</string>
+    <string name="gev_name_me">Tu as renommé le groupe en « %1$s »</string>
+    <string name="gev_name">%1$s a renommé le groupe en « %2$s »</string>
+    <string name="gev_joined">%1$s a rejoint le groupe</string>
+    <string name="gev_left_me">Tu as quitté le groupe</string>
+    <string name="gev_left">%1$s a quitté le groupe</string>
+    <string name="gev_removed_me">Tu as retiré %1$s</string>
+    <string name="gev_removed">%1$s ne fait plus partie du groupe</string>
+
+    <string name="send_quality_title">📶 Qualité des photos et vidéos</string>
+    <string name="send_quality_normal">⚡ Normale · rapide</string>
+    <string name="send_quality_hd">🖼️ HD par défaut</string>
+    <string name="send_quality_text">Chaque fois que tu envoies une photo ou une vidéo, tu peux cocher HD pour envoyer l’original. Sans HD, les photos sont réduites à 1600 px et les vidéos à 720p : elles restent très belles sur un téléphone et arrivent bien plus vite via Tor. Cette option décide seulement si HD est déjà coché. Les documents ne sont jamais modifiés.</string>
+    <string name="send_media_photo">Envoyer la photo</string>
+    <string name="send_media_video">Envoyer la vidéo</string>
+    <string name="send_media_hd">HD · qualité originale</string>
+    <string name="send_media_hd_hint">Sans HD, Kumo envoie une copie plus légère (photos 1600 px, vidéos 720p) qui arrive bien plus vite via Tor. Avec HD, il envoie le fichier original, ce qui peut prendre des minutes.</string>
+    <string name="chat_preparing_video">Préparation de la vidéo…</string>
+
+    <string name="attach_source_title">Choisir depuis</string>
+    <string name="attach_from_phone">📱 Le téléphone</string>
+    <string name="attach_from_kumo">🔒 Kumo</string>
+    <string name="attach_from_kumo_note">Les fichiers déjà dans Kumo sont renvoyés sans quitter le stockage chiffré.</string>
+    <string name="kumo_files_title">Fichiers dans Kumo</string>
+    <string name="kumo_files_empty">Aucun document dans Kumo pour l\'instant.</string>
+
+    <string name="avatar_take_photo">📷 Prendre une photo</string>
+    <string name="avatar_crop_title">Recadrer la photo</string>
+    <string name="avatar_crop_hint">Fais glisser pour déplacer, écarte deux doigts pour agrandir. Ce qui est dans le cercle devient la photo.</string>
+    <string name="avatar_crop_done">Utiliser la photo</string>
+    <string name="group_photo_title">Photo du groupe</string>
+    <string name="group_photo_note">La photo du groupe est vue par tous les membres (chiffrée, uniquement dans le groupe).</string>
+</resources>

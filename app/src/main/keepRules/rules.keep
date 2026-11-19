@@ -1,0 +1,12 @@
+# Regole R8 per la build di release.
+# AGP combina tutti i file in src/main/keepRules.
+
+# tor-android: il codice nativo (JNI) legge/scrive campi e chiama metodi per nome.
+-keep class org.torproject.jni.TorService { *; }
+-keep class org.torproject.jni.TorService$* { *; }
+
+# jtorctl: usato dal TorService via riflessione/nomi di metodo.
+-keep class net.freehaven.tor.control.** { *; }
+
+# SQLCipher: classi richiamate dal codice nativo.
+-keep class net.zetetic.database.** { *; }

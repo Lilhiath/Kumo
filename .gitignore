@@ -1,0 +1,37 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+.kotlin/
+
+# ---- Kumo: mai sul repository ----
+# Chiavi di firma e relative password (vanno solo nel gestore di password / copia offline).
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+signing.properties
+
+# Build pubblicate: AAB/APK e mapping di R8 (si rigenerano a ogni versione).
+/app/release/
+*.aab
+*.apk
+
+# Materiale pesante per il Play Store: video e archivi (GitHub rifiuta file oltre 100 MB).
+/store/**/*.mp4
+/store/**/*.mov
+/store/**/*.webm
+/store/**/*.mkv
+*.zip

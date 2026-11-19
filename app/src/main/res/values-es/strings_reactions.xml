@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reactions_title">Reacciones</string>
+    <string name="reactions_you">Tú</string>
+    <string name="reactions_none">Sin reacciones</string>
+    <string name="reactions_hint">Mantén pulsado el mensaje para cambiar o quitar tu reacción.</string>
+</resources>

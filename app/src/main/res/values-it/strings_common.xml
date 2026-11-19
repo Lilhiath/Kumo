@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_skip">Salta</string>
+    <string name="action_close">Chiudi</string>
+    <string name="action_back">Indietro</string>
+    <string name="action_next">Avanti</string>
+    <string name="action_got_it">Ho capito</string>
+    <string name="action_cancel">Annulla</string>
+    <string name="action_ok">OK</string>
+    <string name="action_delete">Elimina</string>
+    <string name="action_save">Salva</string>
+    <string name="action_open">Apri</string>
+    <string name="action_accept">Accetta</string>
+    <string name="action_reject">Rifiuta</string>
+
+    <string name="setup_create_identity">Crea la mia identità sicura</string>
+    <string name="setup_title">Crea la tua identità</string>
+    <string name="setup_intro">Il nome è visibile solo ai contatti che aggiungi e resta cifrato su questo telefono. Non serve il numero di telefono né un\'email.</string>
+    <string name="setup_name_label">Il tuo nome o soprannome</string>
+    <string name="setup_keys_note">Toccando il pulsante, Kumo genera le tue chiavi crittografiche e le chiude nel chip di sicurezza del telefono.</string>
+
+    <string name="language_title">Lingua</string>
+    <string name="language_system">Lingua del telefono</string>
+
+    <string name="qr_invite_description">QR code d\'invito</string>
+    <string name="mode_fast">⚡ Veloce</string>
+    <string name="mode_hidden">🕶️ Invisibile</string>
+    <string name="mode_fast_option_title">⚡ Veloce (consigliata)</string>
+    <string name="mode_fast_option_body">Quando possibile i telefoni si collegano direttamente: messaggi istantanei e poca batteria. In quel caso il contatto può vedere il tuo indirizzo IP (posizione approssimativa); altrimenti si passa da Tor. Il contenuto è sempre cifrato.</string>
+    <string name="mode_hidden_option_title">🕶️ Invisibile (Tor)</string>
+    <string name="mode_hidden_option_body">Anonimato completo: nessuno, nemmeno il contatto, vede il tuo IP o sa con chi parli. Più lenta e consuma più batteria.</string>
+    <string name="date_today">Oggi</string>
+    <string name="date_yesterday">Ieri</string>
+</resources>

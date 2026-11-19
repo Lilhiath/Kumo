@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_error_file_too_big">Fichier trop volumineux (max 100 Mo)</string>
+    <string name="chat_error_file_read">Impossible de lire le fichier</string>
+    <string name="chat_error_voice_send">Impossible d\'envoyer le message vocal</string>
+    <string name="chat_error_video_too_big">Vidéo trop volumineuse (max 100 Mo)</string>
+    <string name="chat_error_capture_send">Impossible d\'envoyer la prise de vue</string>
+    <string name="chat_error_mic">Impossible d\'utiliser le micro</string>
+    <string name="chat_error_mic_permission">L\'autorisation du micro est nécessaire pour les messages vocaux</string>
+    <string name="chat_voice_too_short">Message vocal trop court</string>
+    <string name="chat_error_no_camera_app">Aucune application d\'appareil photo disponible</string>
+    <string name="chat_error_camera_permission">L\'autorisation de l\'appareil photo est nécessaire</string>
+    <string name="chat_file_saved">Fichier enregistré</string>
+    <string name="chat_error_save">Échec de l\'enregistrement</string>
+    <string name="chat_error_no_app">Aucune application ne peut ouvrir ce fichier</string>
+    <string name="chat_error_open">Impossible d\'ouvrir le fichier</string>
+    <string name="chat_save_title">Le fichier va sortir de Kumo</string>
+    <string name="chat_save_text">Une copie NON chiffrée sera enregistrée dans le dossier que tu choisiras (ex. Téléchargements), hors de la protection de Kumo : d\'autres applications, des sauvegardes dans le cloud ou toute personne ayant accès au téléphone pourraient la voir. Dans Kumo, le fichier reste chiffré.</string>
+    <string name="chat_save_anyway">Enregistrer quand même</string>
+    <plurals name="chat_delete_title">
+        <item quantity="one">Supprimer %1$d message ?</item>
+        <item quantity="many">Supprimer %1$d messages ?</item>
+        <item quantity="other">Supprimer %1$d messages ?</item>
+    </plurals>
+    <string name="chat_delete_text">Ils seront définitivement effacés de ce téléphone, avec les photos, vidéos et fichiers. Ils ne sont pas effacés du téléphone de %1$s.</string>
+    <string name="chat_voice_cancel">Annuler le message vocal</string>
+    <string name="chat_recording">Enregistrement…</string>
+    <string name="chat_input_hint">Message</string>
+    <string name="chat_attach_photo">📷  Prendre une photo</string>
+    <string name="chat_attach_video">🎥  Filmer une vidéo</string>
+    <string name="chat_attach_gallery">🖼️  Galerie</string>
+    <string name="chat_attach_document">📄  Document</string>
+    <string name="chat_send">Envoyer</string>
+    <string name="chat_auto_title">Recevoir automatiquement ?</string>
+    <string name="chat_auto_text">Veux-tu recevoir les prochains messages et fichiers de %1$s sans confirmation ? Tu pourras le désactiver quand tu veux depuis la fiche du contact.</string>
+    <string name="chat_auto_always">Toujours accepter</string>
+    <string name="chat_auto_ask">Demander à chaque fois</string>
+    <string name="chat_refused_title">⛔ %1$s n\'accepte plus tes messages</string>
+    <string name="chat_unreachable_title">⚠️ Messages non distribués depuis plus de 2 jours</string>
+    <string name="chat_refused_text">Son téléphone est joignable mais refuse la connexion : il t\'a probablement supprimé de ses contacts ou a réinitialisé Kumo. Les messages en attente ne seront pas distribués. Contacte-le autrement et, s\'il le souhaite, reconnectez-vous.</string>
+    <string name="chat_unreachable_text">%1$s n\'est plus joignable : il est peut-être hors ligne depuis longtemps, a changé de téléphone ou a désinstallé Kumo. Contacte-le autrement : s\'il a réinstallé l\'application, supprimez le contact et reconnectez-vous avec une nouvelle invitation.</string>
+    <string name="chat_reconnect">🔄 Se reconnecter</string>
+    <string name="chat_cancel_selection">Annuler la sélection</string>
+    <string name="chat_online">en ligne</string>
+    <string name="chat_waiting_first">en attente de la première connexion</string>
+    <string name="chat_security_notice">🔒 Les messages et fichiers sont chiffrés de bout en bout et voyagent directement entre vos téléphones, sans serveur.</string>
+    <string name="chat_security_verified">Contact vérifié.</string>
+    <string name="chat_security_tap_verify">Appuie pour vérifier le code de sécurité.</string>
+    <string name="chat_pending_file">📎 Nouveau fichier de %1$s</string>
+    <string name="chat_pending_message">📨 Nouveau message de %1$s</string>
+    <string name="chat_pending_file_hidden">%1$s · masqué jusqu\'à ce que tu l\'acceptes</string>
+    <string name="chat_pending_hidden">Le contenu est masqué jusqu\'à ce que tu l\'acceptes</string>
+    <string name="chat_kind_photo">🖼️ Photo</string>
+    <string name="chat_kind_video">🎥 Vidéo</string>
+    <string name="chat_kind_voice">🎤 Vocal</string>
+    <string name="chat_download">⬇ Télécharger</string>
+    <string name="chat_no_space">⚠️ Espace insuffisant sur le téléphone. Libère de l\'espace (Paramètres → Espace utilisé) et réessaie.</string>
+    <string name="chat_retry">⬇ Réessayer</string>
+    <string name="chat_waiting_for">En attente de %1$s…</string>
+    <string name="video_fullscreen">En plein écran…</string>
+    <string name="video_tap_to_close">Appuie pour fermer</string>
+    <string name="video_error_unsupported">Impossible de lire cette vidéo sur ce téléphone</string>
+    <string name="video_error_damaged">Vidéo endommagée ou illisible</string>
+    <string name="voice_error_play">Impossible de lire le message vocal</string>
+    <string name="last_seen_never">jamais connecté</string>
+    <string name="last_seen_now">vu à l\'instant</string>
+    <plurals name="last_seen_minutes">
+        <item quantity="one">vu il y a %1$d minute</item>
+        <item quantity="many">vu il y a %1$d minutes</item>
+        <item quantity="other">vu il y a %1$d minutes</item>
+    </plurals>
+    <plurals name="last_seen_hours">
+        <item quantity="one">vu il y a %1$d heure</item>
+        <item quantity="many">vu il y a %1$d heures</item>
+        <item quantity="other">vu il y a %1$d heures</item>
+    </plurals>
+    <plurals name="last_seen_days">
+        <item quantity="one">vu il y a %1$d jour</item>
+        <item quantity="many">vu il y a %1$d jours</item>
+        <item quantity="other">vu il y a %1$d jours</item>
+    </plurals>
+</resources>

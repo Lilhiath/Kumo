@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bg_title">Empfang im Hintergrund</string>
+    <string name="bg_ok_all">Alles in Ordnung: Kumo kann Nachrichten auch bei ausgeschaltetem Bildschirm empfangen.</string>
+    <string name="bg_battery_title">Akku-Optimierung</string>
+    <string name="bg_battery_ok">Kumo ist von der Akku-Optimierung ausgenommen.</string>
+    <string name="bg_battery_bad">Android kann Kumo bei ausgeschaltetem Bildschirm anhalten: Nachrichten kämen erst beim Öffnen der App an.</string>
+    <string name="bg_restricted_title">Hintergrundaktivität</string>
+    <string name="bg_restricted_ok">Kumo darf im Hintergrund laufen.</string>
+    <string name="bg_restricted_bad">Die Hintergrundaktivität von Kumo ist eingeschränkt. Öffne die App-Info → Akku und wähle \"Uneingeschränkt\".</string>
+    <string name="bg_notif_title">Benachrichtigungen</string>
+    <string name="bg_notif_ok">Benachrichtigungen sind eingeschaltet.</string>
+    <string name="bg_notif_bad">Die Benachrichtigungen von Kumo sind ausgeschaltet: Du würdest nicht merken, wenn eine Nachricht ankommt.</string>
+    <string name="bg_maker_title">Energiesparen von %1$s</string>
+    <string name="bg_maker_body">%1$s-Handys haben ein zusätzliches Energiesparen, das Apps im Hintergrund schließen kann. Öffne die Einstellung, erlaube Kumo den Autostart und die Hintergrundaktivität (\"Uneingeschränkt\", \"Nicht optimieren\" oder \"Nie in den Ruhezustand\") und tippe dann auf Fertig.</string>
+    <string name="bg_maker_ok">Fertig: Kumo ist vom Energiesparen von %1$s ausgenommen.</string>
+    <string name="bg_fix">Beheben</string>
+    <string name="bg_open">Öffnen</string>
+    <string name="bg_done">Fertig</string>
+    <string name="bg_banner">Kumo empfängt Nachrichten im Hintergrund möglicherweise nicht. Tippe zum Beheben.</string>
+    <string name="bg_note">Kumo funktioniert ohne Server und muss deshalb aktiv bleiben, um Nachrichten zu empfangen. Es verbraucht wenig: Die Verbindung wartet ohne Datenverkehr, bis etwas ankommt.</string>
+</resources>

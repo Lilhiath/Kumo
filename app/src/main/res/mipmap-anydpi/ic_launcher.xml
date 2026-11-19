@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icona da immagine_logo_aggiornata.jfif: la K occupa 52dp su 108dp, così resta intera
+     dentro qualunque maschera (cerchio, squircle, quadrato arrotondato). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_bg" />
+    <foreground android:drawable="@mipmap/ic_launcher_art" />
+</adaptive-icon>

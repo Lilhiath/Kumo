@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_more">Mais opções</string>
+    <string name="chat_action_info">👤 Dados do contato</string>
+    <string name="chat_action_archive">🗄️ Arquivar conversa</string>
+    <string name="chat_action_unarchive">📤 Desarquivar conversa</string>
+    <string name="chat_action_block">🚫 Bloquear</string>
+    <string name="chat_action_unblock">✅ Desbloquear</string>
+    <string name="chat_action_clear">🧹 Limpar conversa</string>
+    <string name="chat_action_delete">🗑 Excluir conversa e contato</string>
+    <string name="chat_archived_toast">Conversa arquivada: você a encontra em Configurações → Conversas arquivadas</string>
+    <string name="chat_unarchived_toast">Conversa de volta à lista</string>
+
+    <string name="block_title">Bloquear %1$s?</string>
+    <string name="block_text">%1$s não poderá mais enviar mensagens ou arquivos para você, nem ver quando você está online. Não receberá nenhum aviso: só verá que as mensagens não são entregues, como se você o tivesse excluído. Você pode desbloquear quando quiser em Configurações → Usuários bloqueados.</string>
+    <string name="block_keep">Só bloquear</string>
+    <string name="block_keep_desc">A conversa continua na lista.</string>
+    <string name="block_archive">Bloquear e arquivar</string>
+    <string name="block_archive_desc">A conversa some da lista (você a encontra em Configurações → Conversas arquivadas).</string>
+    <string name="block_delete">Bloquear e excluir a conversa</string>
+    <string name="block_delete_desc">Mensagens, fotos, vídeos e arquivos são apagados definitivamente deste telefone.</string>
+    <string name="block_confirm">Bloquear</string>
+    <string name="block_done">Contato bloqueado</string>
+    <string name="unblock_title">Desbloquear %1$s?</string>
+    <string name="unblock_text">%1$s poderá escrever para você de novo e ver quando você está online. As mensagens ainda aguardando envio serão entregues.</string>
+    <string name="unblock_confirm">Desbloquear</string>
+    <string name="chat_blocked_banner">🚫 Você bloqueou %1$s: não receberá as mensagens dele e ele não poderá ver quando você está online.</string>
+    <string name="home_blocked_preview">🚫 Bloqueado</string>
+
+    <string name="settings_blocked">🚫 Usuários bloqueados (%1$d)</string>
+    <string name="settings_archived">🗄️ Conversas arquivadas (%1$d)</string>
+    <string name="blocked_title">Usuários bloqueados</string>
+    <string name="blocked_info">Usuários bloqueados não podem enviar mensagens ou arquivos para você e não veem quando você está online. Para bloquear alguém, toque e segure a conversa na lista ou use o menu ⋮ dentro da conversa.</string>
+    <string name="blocked_empty">Nenhum usuário bloqueado.</string>
+    <string name="archived_title">Conversas arquivadas</string>
+    <string name="archived_info">As conversas arquivadas não aparecem na lista principal. Se um contato não bloqueado escrever para você, a conversa volta sozinha para a lista. Toque e segure uma conversa para desarquivá-la.</string>
+    <string name="archived_empty">Nenhuma conversa arquivada.</string>
+
+    <string name="settings_invites">🎟️ Convites não usados: %1$d</string>
+    <string name="settings_invites_info">Quem tiver um deles ainda pode adicionar você (uma só vez). O QR presencial expira após 15 minutos; o convite a distância, após 48 horas. Ao cancelá-los, as conversas pendentes também são apagadas.</string>
+    <string name="settings_invites_revoke">Cancelar todos</string>
+    <string name="settings_invites_revoked">Convites cancelados: ninguém poderá mais usá-los</string>
+
+    <string name="chat_emoji">Emoji</string>
+    <string name="chat_keyboard">Teclado</string>
+</resources>

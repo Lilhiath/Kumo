@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_menu">Menu</string>
+    <string name="home_new_contact">New contact</string>
+    <string name="home_guide">Guide and security</string>
+    <string name="home_settings">Settings</string>
+    <string name="home_status_online">● Reachable · no servers</string>
+    <string name="home_status_starting">Connecting to Tor %1$d%%…</string>
+    <string name="home_status_error">Not connected: Tor stopped</string>
+    <string name="home_status_off">Starting…</string>
+    <string name="home_refused">No longer accepts your messages</string>
+    <string name="home_unreachable">Messages undelivered for over 2 days</string>
+    <string name="home_preview_pending">New message to accept</string>
+    <string name="home_preview_waiting">Waiting for the first connection…</string>
+    <string name="home_preview_empty">Tap to write</string>
+    <string name="home_preview_receiving">Receiving file…</string>
+    <string name="home_preview_photo">📷 Photo</string>
+    <string name="home_preview_video">🎥 Video</string>
+    <string name="home_preview_voice">🎤 Voice message</string>
+    <string name="home_low_space_title">💾 Phone storage almost full</string>
+    <string name="home_low_space_text">Only %1$s left: larger photos, videos and files won\'t be downloaded until you free up space. Text messages keep arriving.</string>
+    <string name="home_low_space_button">Manage storage</string>
+    <string name="home_notif_off_title">🔕 You won\'t be alerted about new messages</string>
+    <string name="home_notif_off_text">Kumo notifications are off or silent. Turn notifications on and, in the \"Messages\" channel, enable sound and pop-up notifications (on some phones called \"floating notifications\" or \"banners\"). Notifications never show message content.</string>
+    <string name="home_notif_off_button">Turn on notifications</string>
+    <string name="home_empty_title">No chats</string>
+    <string name="home_empty_text">Add your first contact: in person with the QR code (the most secure way) or by inviting them remotely.</string>
+    <string name="home_add_contact">Add contact</string>
+</resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_photos">Photos</string>
+    <string name="media_videos">Vidéos</string>
+    <string name="media_voice">Messages vocaux</string>
+    <string name="media_files">Fichiers</string>
+
+    <string name="storage_title">Espace utilisé</string>
+    <string name="storage_used">Kumo occupe %1$s</string>
+    <string name="storage_free">Espace libre sur le téléphone : %1$s sur %2$s</string>
+    <string name="storage_database">💬 Messages et contacts : %1$s</string>
+    <string name="storage_low_warning">⚠️ Le téléphone est presque plein : Kumo ne télécharge un fichier que s\'il reste ensuite au moins 200 Mo libres, pour que le téléphone ne se bloque pas. Libère de l\'espace pour recevoir les fichiers plus volumineux.</string>
+    <string name="storage_cleanup_title">Libérer de l\'espace</string>
+    <string name="storage_what">Quoi :</string>
+    <string name="storage_which">Lesquels :</string>
+    <string name="storage_everything">Tout</string>
+    <string name="storage_everything_long">photos, vidéos, messages vocaux et fichiers</string>
+    <string name="storage_age_all">Tous</string>
+    <string name="storage_age_month">Plus de 1 mois</string>
+    <string name="storage_age_quarter">Plus de 3 mois</string>
+    <string name="storage_age_year">Plus de 1 an</string>
+    <string name="storage_when_all">tous</string>
+    <string name="storage_when_month">datant de plus de 1 mois</string>
+    <string name="storage_when_quarter">datant de plus de 3 mois</string>
+    <string name="storage_when_year">datant de plus de 1 an</string>
+    <string name="storage_delete_all_chats">Supprimer de toutes les discussions</string>
+    <string name="storage_per_chat">Par discussion</string>
+    <string name="storage_deleted_contact">Contact supprimé</string>
+    <string name="storage_delete_this_chat">Supprimer de cette discussion (selon les filtres)</string>
+    <string name="storage_no_attachments">Aucune pièce jointe enregistrée.</string>
+    <string name="storage_where_chat">dans la discussion avec %1$s</string>
+    <string name="storage_where_all">dans toutes les discussions</string>
+    <string name="storage_confirm_title">Libérer de l\'espace ?</string>
+    <string name="storage_confirm_text">Quoi : %1$s\nOù : %2$s\nLesquels : %3$s\n\nIls seront supprimés avec leurs messages.\n\n⚠️ Attention : tu ne pourras pas les récupérer. Les messages texte sont conservés.</string>
+    <string name="storage_freed_title">✅ Espace libéré</string>
+    <plurals name="storage_freed_text">
+        <item quantity="one">%1$d pièce jointe supprimée : %2$s libérés.</item>
+        <item quantity="many">%1$d pièces jointes supprimées : %2$s libérés.</item>
+        <item quantity="other">%1$d pièces jointes supprimées : %2$s libérés.</item>
+    </plurals>
+    <string name="storage_nothing_title">Rien à supprimer</string>
+    <string name="storage_nothing_text">Aucune pièce jointe ne correspond aux filtres choisis.</string>
+</resources>

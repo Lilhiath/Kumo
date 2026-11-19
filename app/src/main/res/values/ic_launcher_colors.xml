@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Viola notte dello sfondo del logo (immagine_logo_aggiornata.jfif), uguale al sito -->
+    <color name="ic_launcher_bg">#0B0620</color>
+</resources>

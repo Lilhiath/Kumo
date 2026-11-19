@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_your_name">Dein Name</string>
+    <string name="settings_name_updated">Name aktualisiert</string>
+    <string name="settings_name_note">Er wird nur an deine Kontakte gesendet, im verschlüsselten Kanal, bei der nächsten Verbindung.</string>
+    <string name="settings_lock_title">🔒 App-Sperre</string>
+    <string name="settings_lock_body">Fragt beim Öffnen und nach 30 Sekunden im Hintergrund nach Fingerabdruck, Gesicht oder PIN.</string>
+    <string name="settings_lock_unavailable">Richte zuerst eine Displaysperre auf dem Telefon ein</string>
+    <string name="settings_lock_enable">Sperre einschalten</string>
+    <string name="settings_lock_disable">Sperre ausschalten</string>
+    <string name="settings_autodl_title">⬇ Automatischer Download</string>
+    <string name="settings_autodl_body">Wenn ausgeschaltet, siehst du bei einem empfangenen Foto oder Video nur die Größe und die Schaltfläche „Herunterladen“: Nichts wird übertragen (und kein Datenvolumen verbraucht), bis du darauf tippst.</string>
+    <string name="settings_autodl_images">🖼️ Bilder</string>
+    <string name="settings_autodl_videos">🎥 Videos</string>
+    <string name="settings_receipts_title">✓✓ Lesebestätigungen</string>
+    <string name="settings_receipts_body">Wenn aktiv, sehen deine Kontakte die blauen Doppelhaken, wenn du ihre Nachrichten liest. Wenn du sie ausschaltest, wissen sie nicht, ob und wann du sie gelesen hast.</string>
+    <string name="settings_storage">📊 Belegter Speicher</string>
+    <string name="settings_identities_show">🔑 Deine Identitäten anzeigen</string>
+    <string name="settings_identities_title">Deine Identitäten</string>
+    <string name="settings_identities_info">Du hast zwei getrennte Identitäten: eine für Schnell-Kontakte und eine für Unsichtbar-Kontakte, damit niemand sie miteinander verknüpfen kann. Die privaten Schlüssel bleiben im Sicherheitschip des Telefons und verlassen ihn nur in der verschlüsselten Sicherung, wenn du eine erstellst.</string>
+    <string name="settings_footer">Kumo · ohne Server · Tor %1$s · Noise IK · SQLCipher</string>
+
+    <string name="lock_title">Kumo ist gesperrt</string>
+    <string name="lock_text">Deine Nachrichten bleiben verschlüsselt, bis du dich identifizierst.</string>
+    <string name="lock_unlock">Entsperren</string>
+    <string name="lock_prompt_title">Kumo entsperren</string>
+    <string name="lock_prompt_subtitle">Fingerabdruck, Gesicht oder PIN des Telefons verwenden</string>
+
+    <string name="notif_channel_service">Hintergrunddienst</string>
+    <string name="notif_channel_service_desc">Hält Kumo immer empfangsbereit. Du kannst sie schließen oder ausschalten: Kumo empfängt und sendet weiterhin Nachrichten.</string>
+    <string name="notif_channel_messages">Nachrichten</string>
+    <string name="notif_channel_messages_desc">Neue Nachrichten und Dateien: Ton, Vibration und Banner (nie der Inhalt)</string>
+    <string name="notif_service_title">Kumo ist im Hintergrund aktiv</string>
+    <string name="notif_service_hint_swipe">Du kannst diesen Hinweis mit dem Finger wegwischen: Kumo empfängt weiterhin Nachrichten.</string>
+    <string name="notif_service_hint_settings">Du kannst ihn in den Benachrichtigungseinstellungen von Kumo ausblenden: Die App empfängt weiterhin Nachrichten.</string>
+    <string name="notif_message_pending">Neue Nachricht: Tippe, um sie anzunehmen oder abzulehnen</string>
+    <plurals name="notif_new_messages">
+        <item quantity="one">Neue Nachricht</item>
+        <item quantity="other">%1$d neue Nachrichten</item>
+    </plurals>
+</resources>

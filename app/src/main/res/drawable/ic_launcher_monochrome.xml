@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icona a tema (Android 13+): la stessa sagoma del ragnetto Kumo, a un solo colore. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M54,22V44
+            M43,51L34,42L28,48
+            M41,56L30,52L24,58
+            M41,61L30,64L25,72
+            M44,67L36,74L34,81
+            M65,51L74,42L80,48
+            M67,56L78,52L84,58
+            M67,61L78,64L83,72
+            M64,67L72,74L74,81"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+    <!-- Corpo con gli occhi "bucati" -->
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M54,58m-15,0a15,15 0,1 1,30 0a15,15 0,1 1,-30 0Z
+            M49.5,57.5m-3,0a3,3 0,1 0,6 0a3,3 0,1 0,-6 0Z
+            M58.5,57.5m-3,0a3,3 0,1 0,6 0a3,3 0,1 0,-6 0Z" />
+</vector>

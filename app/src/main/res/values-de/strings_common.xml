@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_skip">Überspringen</string>
+    <string name="action_close">Schließen</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_next">Weiter</string>
+    <string name="action_got_it">Verstanden</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_ok">OK</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_open">Öffnen</string>
+    <string name="action_accept">Annehmen</string>
+    <string name="action_reject">Ablehnen</string>
+
+    <string name="setup_create_identity">Meine sichere Identität erstellen</string>
+    <string name="setup_title">Erstelle deine Identität</string>
+    <string name="setup_intro">Dein Name ist nur für die Kontakte sichtbar, die du hinzufügst, und bleibt verschlüsselt auf diesem Telefon. Keine Telefonnummer oder E-Mail nötig.</string>
+    <string name="setup_name_label">Dein Name oder Spitzname</string>
+    <string name="setup_keys_note">Wenn du auf die Schaltfläche tippst, erzeugt Kumo deine kryptografischen Schlüssel und verschließt sie im Sicherheitschip des Telefons.</string>
+
+    <string name="language_title">Sprache</string>
+    <string name="language_system">Sprache des Telefons</string>
+
+    <string name="qr_invite_description">QR-Code der Einladung</string>
+    <string name="mode_fast">⚡ Schnell</string>
+    <string name="mode_hidden">🕶️ Unsichtbar</string>
+    <string name="mode_fast_option_title">⚡ Schnell (empfohlen)</string>
+    <string name="mode_fast_option_body">Wenn möglich, verbinden sich die Telefone direkt: sofortige Nachrichten und geringer Akkuverbrauch. In diesem Fall kann der Kontakt deine IP-Adresse (ungefährer Standort) sehen; sonst läuft es über Tor. Der Inhalt ist immer verschlüsselt.</string>
+    <string name="mode_hidden_option_title">🕶️ Unsichtbar (Tor)</string>
+    <string name="mode_hidden_option_body">Völlige Anonymität: Niemand, nicht einmal der Kontakt, sieht deine IP oder weiß, mit wem du sprichst. Langsamer und verbraucht mehr Akku.</string>
+    <string name="date_today">Heute</string>
+    <string name="date_yesterday">Gestern</string>
+</resources>
