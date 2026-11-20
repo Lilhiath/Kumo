@@ -106,7 +106,7 @@
     <string-array name="guide_chatfeat_points">
         <item>↩️ Antworten: Halte eine Nachricht gedrückt und tippe auf ↩️, oder wische die Sprechblase nach rechts. Die zitierte Nachricht erscheint über der Antwort: Tippe darauf, um zum Original zu springen.</item>
         <item>↪️ Leite Nachrichten, Fotos und Dateien an einen anderen Chat, eine Gruppe oder den Tresor weiter, und vom Tresor an deine Chats.</item>
-        <item>🗑 Nachrichten löschen: Wähle im Chatmenü "Nachrichten löschen", markiere die gewünschten (oder "Alle") und bestätige. Sie werden nur auf diesem Handy gelöscht.</item>
+        <item>🗑 Nachrichten löschen: Wähle im Chatmenü "Nachrichten löschen", markiere die gewünschten (oder ⋮ → "Alle auswählen") und bestätige. Sie werden nur auf diesem Handy gelöscht.</item>
         <item>📍 Wenn du einen Chat wieder öffnest, trennt eine Linie gelesene von neuen Nachrichten.</item>
         <item>📞 Sprachnachrichten am Ohr: Halte das Handy ans Ohr, dann kommt der Ton aus der Hörmuschel und der Bildschirm geht aus; nimmst du es weg, kommt er wieder aus dem Lautsprecher.</item>
         <item>📤 Aus jeder App (Galerie, Browser, Dateien…) kannst du Fotos, Videos, Dateien und Links teilen, indem du Kumo wählst: Wähle den Chat, und alles wird verschlüsselt und gesendet.</item>

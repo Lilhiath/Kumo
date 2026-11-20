@@ -106,7 +106,7 @@
     <string-array name="guide_chatfeat_points">
         <item>↩️ Responder: toque e segure uma mensagem e toque em ↩️, ou arraste o balão para a direita. A mensagem citada aparece acima da resposta: toque nela para voltar à original.</item>
         <item>↪️ Encaminhe mensagens, fotos e arquivos para outra conversa, um grupo ou o Cofre, e do Cofre para as conversas.</item>
-        <item>🗑 Apagar mensagens: no menu da conversa escolha "Apagar mensagens", selecione as que quiser (ou "Todas") e confirme. Elas são apagadas só deste telefone.</item>
+        <item>🗑 Apagar mensagens: no menu da conversa escolha "Apagar mensagens", selecione as que quiser (ou ⋮ → "Selecionar todas") e confirme. Elas são apagadas só deste telefone.</item>
         <item>📍 Ao reabrir uma conversa, uma linha separa as mensagens já lidas das novas.</item>
         <item>📞 Áudios no ouvido: aproxime o telefone do ouvido e o som passa para o alto-falante de chamada, com a tela apagada; ao afastá-lo volta ao viva-voz.</item>
         <item>📤 De qualquer app (galeria, navegador, arquivos…) você pode compartilhar fotos, vídeos, arquivos e links escolhendo o Kumo: escolha a conversa e o conteúdo é criptografado e enviado.</item>

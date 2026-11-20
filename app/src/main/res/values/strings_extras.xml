@@ -80,7 +80,7 @@
 
     <!-- Select / delete / forward messages -->
     <string name="chat_action_select_delete">☑️ Delete messages</string>
-    <string name="select_all">All</string>
+    <string name="select_all">Select all</string>
     <string name="select_messages_hint">Select messages</string>
     <string name="forward">Forward</string>
     <string name="forward_title">Forward to…</string>

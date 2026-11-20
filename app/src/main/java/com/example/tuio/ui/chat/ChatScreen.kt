@@ -30,6 +30,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.mutableStateListOf
 import androidx.activity.compose.BackHandler
@@ -148,6 +149,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material.icons.filled.MoreVert
 import com.example.tuio.ui.components.StatusTicks
 import com.example.tuio.ui.components.KumoIcon
+import com.example.tuio.ui.components.BarIcons
 import com.example.tuio.ui.components.KumoIcons
 import com.example.tuio.ui.components.KumoMenuItem
 import com.example.tuio.ui.components.dayLabel
@@ -1422,8 +1424,9 @@ private fun DeliveryWarning(name: String, problem: DeliveryProblem, onReconnect:
 }
 
 /**
- * Barra mostrata durante la selezione: annulla, quanti messaggi, "Tutti", modifica, inoltra,
- * elimina. I pulsanti senza azione (null) non compaiono o restano disattivati.
+ * Barra mostrata durante la selezione: indietro, quanti messaggi, rispondi, ⭐, elimina, inoltra
+ * e menu ⋮ (modifica, fissa, info, copia, …, seleziona tutto). I pulsanti senza azione (null)
+ * non compaiono o restano disattivati.
  */
 @Composable
 private fun SelectionTopBar(
@@ -1441,62 +1444,57 @@ private fun SelectionTopBar(
     more: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     var moreMenu by remember { mutableStateOf(false) }
+    // Nella barra solo le azioni principali (come nelle altre app); il resto va nel menu ⋮:
+    // modifica in cima, "seleziona tutto" in fondo (serve solo per svuotare una chat).
+    val editLabel = stringResource(R.string.chat_edit)
+    val selectAllLabel = stringResource(R.string.select_all)
+    // (testo, icona esplicita o null = ricavata dall'emoji iniziale, azione)
+    val menu = buildList<Triple<String, ImageVector?, () -> Unit>> {
+        if (onEdit != null) add(Triple(editLabel, KumoIcons.Edit, onEdit))
+        more.forEach { (label, action) -> add(Triple(label, null, action)) }
+        add(Triple(selectAllLabel, KumoIcons.Select, onSelectAll))
+    }
+    val iconSize = 26.dp
+    @Composable
+    fun BarButton(icon: ImageVector, label: String, onClick: (() -> Unit)?) {
+        IconButton(onClick = { onClick?.invoke() }, enabled = onClick != null) {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = TextPrimary.copy(alpha = if (onClick != null) 1f else 0.35f),
+                modifier = Modifier.size(iconSize),
+            )
+        }
+    }
     Surface(color = Bar) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onCancel) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.chat_cancel_selection)) }
+            BarButton(BarIcons.Back, stringResource(R.string.chat_cancel_selection), onCancel)
             Text(
                 if (count == 0) stringResource(R.string.select_messages_hint) else "$count",
                 style = if (count == 0) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
                 color = if (count == 0) TextSecondary else TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(start = 12.dp),
             )
-            TextButton(onClick = onSelectAll) { Text(stringResource(R.string.select_all)) }
-            if (onReply != null) {
-                val replyLabel = stringResource(R.string.chat_reply)
-                IconButton(onClick = onReply, modifier = Modifier.semantics { contentDescription = replyLabel }) {
-                    KumoIcon(KumoIcons.Reply, null)
-                }
-            }
-            if (onEdit != null) {
-                IconButton(onClick = onEdit) {
-                    KumoIcon(KumoIcons.Edit, stringResource(R.string.chat_edit))
-                }
-            }
-            val forwardLabel = stringResource(R.string.forward)
-            IconButton(
-                onClick = { onForward?.invoke() },
-                enabled = onForward != null,
-                modifier = Modifier.semantics { contentDescription = forwardLabel },
-            ) {
-                KumoIcon(KumoIcons.Forward, null, modifier = Modifier.graphicsLayer { alpha = if (onForward != null) 1f else 0.35f })
-            }
+            if (onReply != null) BarButton(BarIcons.Reply, stringResource(R.string.chat_reply), onReply)
             if (onStar != null) {
-                val starLabel = stringResource(if (starred) R.string.action_unstar else R.string.action_star)
-                IconButton(onClick = onStar, modifier = Modifier.semantics { contentDescription = starLabel }) {
-                    KumoIcon(if (starred) KumoIcons.StarOutline else KumoIcons.Star, null)
-                }
-            }
-            IconButton(onClick = { onDelete?.invoke() }, enabled = onDelete != null) {
-                KumoIcon(
-                    KumoIcons.Delete,
-                    stringResource(R.string.action_delete),
-                    modifier = Modifier.graphicsLayer { alpha = if (onDelete != null) 1f else 0.35f },
+                BarButton(
+                    if (starred) BarIcons.StarFilled else BarIcons.Star,
+                    stringResource(if (starred) R.string.action_unstar else R.string.action_star),
+                    onStar,
                 )
             }
-            if (more.isNotEmpty()) {
-                Box {
-                    IconButton(onClick = { moreMenu = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more))
-                    }
-                    DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                        more.forEach { (label, action) ->
-                            KumoMenuItem(label, { moreMenu = false; action() })
-                        }
+            BarButton(BarIcons.Delete, stringResource(R.string.action_delete), onDelete)
+            BarButton(BarIcons.Forward, stringResource(R.string.forward), onForward)
+            Box {
+                BarButton(BarIcons.More, stringResource(R.string.action_more)) { moreMenu = true }
+                DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                    menu.forEach { (label, icon, action) ->
+                        KumoMenuItem(label, { moreMenu = false; action() }, icon = icon)
                     }
                 }
             }

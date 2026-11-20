@@ -106,7 +106,7 @@
     <string-array name="guide_chatfeat_points">
         <item>↩️ Rispondi: tieni premuto un messaggio e tocca ↩️, oppure trascina la bolla verso destra. Il messaggio citato compare sopra la risposta: toccalo per tornare all\'originale.</item>
         <item>↪️ Inoltra messaggi, foto e file a un\'altra chat, a un gruppo o alla Cassaforte, e dalla Cassaforte alle chat.</item>
-        <item>🗑 Elimina messaggi: dal menu della chat scegli "Elimina messaggi", seleziona quelli che vuoi (o "Tutti") e conferma. Vengono cancellati solo da questo telefono.</item>
+        <item>🗑 Elimina messaggi: dal menu della chat scegli "Elimina messaggi", seleziona quelli che vuoi (o ⋮ → "Seleziona tutti") e conferma. Vengono cancellati solo da questo telefono.</item>
         <item>📍 Riaprendo una chat, una linea separa i messaggi già letti da quelli nuovi.</item>
         <item>📞 Vocali all\'orecchio: avvicina il telefono all\'orecchio e l\'audio passa alla capsula, con lo schermo spento; allontanandolo torna in vivavoce.</item>
         <item>📤 Da qualsiasi app (galleria, browser, file…) puoi condividere foto, video, file e link scegliendo Kumo: scegli la chat e il contenuto viene cifrato e inviato.</item>

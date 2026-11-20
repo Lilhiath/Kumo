@@ -106,7 +106,7 @@
     <string-array name="guide_chatfeat_points">
         <item>↩️ Responder: mantén pulsado un mensaje y toca ↩️, o desliza la burbuja hacia la derecha. El mensaje citado aparece encima de la respuesta: tócalo para volver al original.</item>
         <item>↪️ Reenvía mensajes, fotos y archivos a otro chat, a un grupo o a la Caja fuerte, y de la Caja fuerte a los chats.</item>
-        <item>🗑 Eliminar mensajes: en el menú del chat elige "Eliminar mensajes", selecciona los que quieras (o "Todos") y confirma. Se borran solo de este teléfono.</item>
+        <item>🗑 Eliminar mensajes: en el menú del chat elige "Eliminar mensajes", selecciona los que quieras (o ⋮ → "Seleccionar todos") y confirma. Se borran solo de este teléfono.</item>
         <item>📍 Al volver a abrir un chat, una línea separa los mensajes ya leídos de los nuevos.</item>
         <item>📞 Audios al oído: acerca el teléfono al oído y el sonido pasa al auricular, con la pantalla apagada; al alejarlo vuelve al altavoz.</item>
         <item>📤 Desde cualquier app (galería, navegador, archivos…) puedes compartir fotos, vídeos, archivos y enlaces eligiendo Kumo: elige el chat y se cifra y envía.</item>

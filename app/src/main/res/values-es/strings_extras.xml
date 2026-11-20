@@ -68,7 +68,7 @@
     <string name="share_done_again">¿No se envió? Envíala de nuevo</string>
 
     <string name="chat_action_select_delete">☑️ Eliminar mensajes</string>
-    <string name="select_all">Todos</string>
+    <string name="select_all">Seleccionar todos</string>
     <string name="select_messages_hint">Selecciona los mensajes</string>
     <string name="forward">Reenviar</string>
     <string name="forward_title">Reenviar a…</string>
