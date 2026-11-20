@@ -16,6 +16,7 @@
         <item>✋ You decide who can write to you: accept or reject messages from a new contact, and block anyone.</item>
         <item>💬 Photos (with no GPS location or hidden data), videos, voice messages and files, replies, reactions, disappearing messages and "view once" photos.</item>
         <item>👥 Groups of up to 20 people, still with no servers, with @mentions.</item>
+        <item>📞 Encrypted voice calls (BETA): because of the encryption and Tor, quality is lower than in traditional apps (a slight delay or small dropouts are normal).</item>
         <item>🔐 The Vault: your private notepad, never sent to anyone.</item>
     </string-array>
 

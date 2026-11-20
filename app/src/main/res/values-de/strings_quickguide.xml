@@ -16,6 +16,7 @@
         <item>✋ Du entscheidest, wer dir schreibt: Nachrichten neuer Kontakte nimmst du an oder lehnst sie ab, und du kannst jeden blockieren.</item>
         <item>💬 Fotos (ohne GPS-Standort und versteckte Daten), Videos, Sprachnachrichten und Dateien, Antworten, Reaktionen, selbstlöschende Nachrichten und Fotos zum einmaligen Ansehen.</item>
         <item>👥 Gruppen mit bis zu 20 Personen, weiterhin ohne Server, mit @-Erwähnungen.</item>
+        <item>📞 Verschlüsselte Sprachanrufe (BETA): Wegen der Verschlüsselung und Tor ist die Qualität geringer als bei herkömmlichen Apps (eine leichte Verzögerung oder kurze Aussetzer sind normal).</item>
         <item>🔐 Der Tresor: dein privater Notizblock, der nie an jemanden gesendet wird.</item>
     </string-array>
 

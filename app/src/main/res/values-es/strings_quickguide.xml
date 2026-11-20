@@ -16,6 +16,7 @@
         <item>✋ Tú decides quién te escribe: aceptas o rechazas los mensajes de un contacto nuevo y puedes bloquear a cualquiera.</item>
         <item>💬 Fotos (sin ubicación GPS ni datos ocultos), vídeos, audios y archivos, respuestas, reacciones, mensajes temporales y fotos "ver una vez".</item>
         <item>👥 Grupos de hasta 20 personas, siempre sin servidores, con menciones @.</item>
+        <item>📞 Llamadas de voz cifradas (BETA): por el cifrado y Tor, la calidad es inferior a la de las apps tradicionales (un ligero retraso o pequeños cortes son normales).</item>
         <item>🔐 La Caja fuerte: tu bloc de notas privado, que nunca se envía a nadie.</item>
     </string-array>
 

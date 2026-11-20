@@ -16,6 +16,7 @@
         <item>✋ Tu décides qui peut t\'écrire : tu acceptes ou refuses les messages d\'un nouveau contact, et tu peux bloquer n\'importe qui.</item>
         <item>💬 Photos (sans position GPS ni données cachées), vidéos, messages vocaux et fichiers, réponses, réactions, messages éphémères et photos à vue unique.</item>
         <item>👥 Des groupes jusqu\'à 20 personnes, toujours sans serveur, avec les mentions @.</item>
+        <item>📞 Appels vocaux chiffrés (BÊTA) : à cause du chiffrement et de Tor, la qualité est inférieure à celle des applis classiques (un léger décalage ou de petites coupures sont normaux).</item>
         <item>🔐 Le Coffre-fort : ton bloc-notes privé, jamais envoyé à personne.</item>
     </string-array>
 
