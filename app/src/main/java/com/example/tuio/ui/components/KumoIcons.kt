@@ -225,11 +225,12 @@ object KumoIcons {
     val Edit: ImageVector get() = BarIcons.Edit
     val Delete: ImageVector get() = BarIcons.Delete
 
+    /** Una semplice "i" stilizzata: puntino, asta con piccolo trattino in alto e base. */
     val Info: ImageVector by lazy {
         icon("Info") {
-            line { circle(12f, 12f, 9f) }
-            fill(Mono) { circle(12f, 7.9f, 1.2f) }
-            line { moveTo(12f, 11f); lineTo(12f, 16.8f) }
+            fill(Mono) { circle(12f, 5.2f, 1.5f) }
+            line { moveTo(10f, 10f); lineTo(12f, 10f); lineTo(12f, 19.5f) }
+            line { moveTo(9.5f, 19.5f); lineTo(14.5f, 19.5f) }
         }
     }
 
@@ -551,6 +552,7 @@ fun splitMenuLabel(label: String): Pair<ImageVector?, String> {
     val space = label.indexOf(' ')
     if (space <= 0 || space > 4) return null to label
     val head = label.substring(0, space)
-    if (head.any { it.isLetterOrDigit() }) return null to label
+    // "ℹ" (info) per Android è una lettera: va comunque trattato come emoji.
+    if (head.any { it.isLetterOrDigit() && it != 'ℹ' }) return null to label
     return KumoIcons.forEmoji(head) to label.substring(space).trimStart()
 }
