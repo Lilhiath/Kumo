@@ -97,10 +97,13 @@ fun AvatarCropDialog(source: Bitmap, onCrop: (Bitmap) -> Unit, onDismiss: () -> 
                     var offset by remember(w, h) {
                         mutableStateOf(androidx.compose.ui.geometry.Offset(cx - bw * minScale / 2, cy - bh * minScale / 2))
                     }
-                    // Il cerchio deve restare sempre coperto dall'immagine.
+                    // Il cerchio deve restare sempre coperto dall'immagine. Se su un asse l'immagine
+                    // è grande quanto il cerchio (foto piccole o quadrate: per arrotondamento il
+                    // minimo può superare il massimo di un soffio) resta centrata: coerceIn con
+                    // limiti invertiti lancerebbe un'eccezione e farebbe chiudere l'app.
                     fun clamp(s: Float, o: androidx.compose.ui.geometry.Offset) = androidx.compose.ui.geometry.Offset(
-                        o.x.coerceIn(cx + d / 2 - bw * s, cx - d / 2),
-                        o.y.coerceIn(cy + d / 2 - bh * s, cy - d / 2),
+                        cropAxis(o.x, cx, d, bw * s),
+                        cropAxis(o.y, cy, d, bh * s),
                     )
                     androidx.compose.foundation.Canvas(
                         Modifier.fillMaxSize().pointerInput(w, h) {
@@ -157,6 +160,17 @@ fun AvatarCropDialog(source: Bitmap, onCrop: (Bitmap) -> Unit, onDismiss: () -> 
 
 /** Ingrandimento massimo nel ritaglio (rispetto all'immagine che riempie il cerchio). */
 private const val MAX_CROP_ZOOM = 6f
+
+/**
+ * Posizione (bordo sinistro o superiore) dell'immagine lunga [len] su un asse, perché copra
+ * sempre il cerchio di diametro [d] centrato in [c]. Se l'immagine non è più grande del cerchio
+ * (anche solo per arrotondamento) resta centrata, invece di chiamare coerceIn con limiti invertiti.
+ */
+internal fun cropAxis(o: Float, c: Float, d: Float, len: Float): Float {
+    val lo = c + d / 2 - len
+    val hi = c - d / 2
+    return if (lo >= hi) (lo + hi) / 2 else o.coerceIn(lo, hi)
+}
 
 /**
  * Scelta della foto di un contatto: da un'immagine già in Kumo o importata dal telefono.
