@@ -25,6 +25,26 @@ class IdentityManager(private val vault: KeyVault) {
         get() = vault.get(K_NAME)?.decodeToString().orEmpty()
         set(value) = vault.put(K_NAME, value.encodeToByteArray())
 
+    // ---------------------------------------------------------------- Foto profilo (facoltativa)
+
+    /**
+     * La mia foto profilo: JPEG già ritagliato nel cerchio e ridotto (null = nessuna). Cifrata nel
+     * KeyVault come il nome, quindi inclusa nel backup cifrato (prefisso "id.").
+     */
+    var profilePhoto: ByteArray?
+        get() = vault.get(K_PHOTO)?.takeIf { it.isNotEmpty() }
+        set(value) = vault.put(K_PHOTO, value ?: ByteArray(0))
+
+    /** Quando ho cambiato foto o scelta di condivisione l'ultima volta (0 = mai): i contatti la confrontano con la loro. */
+    var profilePhotoTs: Long
+        get() = vault.get(K_PHOTO_TS)?.decodeToString()?.toLongOrNull() ?: 0L
+        set(value) = vault.put(K_PHOTO_TS, value.toString().encodeToByteArray())
+
+    /** La foto arriva ai miei contatti (sì di default; spenta resta solo su questo telefono). */
+    var shareProfilePhoto: Boolean
+        get() = vault.get(K_PHOTO_SHARE)?.decodeToString() != "0"
+        set(value) = vault.put(K_PHOTO_SHARE, (if (value) "1" else "0").encodeToByteArray())
+
     /** Crea le chiavi mancanti (primo avvio). Idempotente. */
     fun createIfMissing(name: String) {
         if (name.isNotBlank()) displayName = name
@@ -74,6 +94,9 @@ class IdentityManager(private val vault: KeyVault) {
 
     private companion object {
         const val K_NAME = "id.name"
+        const val K_PHOTO = "id.photo"
+        const val K_PHOTO_TS = "id.photo.ts"
+        const val K_PHOTO_SHARE = "id.photo.share"
         const val K_GSIGN_SEED = "id.group.sign.seed"
         const val K_GSIGN_PUB = "id.group.sign.pub"
     }

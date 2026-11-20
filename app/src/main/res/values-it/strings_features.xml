@@ -64,6 +64,11 @@
     <string name="msg_info_sent">✓ Inviato a</string>
     <string name="msg_info_waiting">🕓 In attesa</string>
     <string name="msg_info_note">Chi ha spento le conferme di lettura risulta solo \"consegnato\".</string>
+    <string name="msg_info_sent_at">✓ Inviato</string>
+    <string name="msg_info_delivered_at">✓✓ Consegnato</string>
+    <string name="msg_info_read_at">✓✓ Letto</string>
+    <string name="msg_info_not_yet">non ancora</string>
+    <string name="msg_info_note_private">\"Letto\" compare solo se %1$s ha le conferme di lettura attive.</string>
 
     <!-- Sondaggi -->
     <string name="poll_create">📊 Sondaggio</string>

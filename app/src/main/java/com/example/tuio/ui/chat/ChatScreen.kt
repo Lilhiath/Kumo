@@ -346,7 +346,16 @@ class ChatViewModel(
     fun sendPoll(question: String, options: List<String>, multi: Boolean) {
         com.example.tuio.data.Polls.encode(question, options, multi)?.let { send(it) }
     }
-    suspend fun deliveryInfo(messageId: Long) = repository.groups.deliveryInfo(messageId)
+    /** Info di un mio messaggio: orari e, nei gruppi, lo stato per ogni membro. */
+    suspend fun messageInfo(m: Message, group: Boolean): MessageInfoData {
+        val t = repository.messageTimes(m.id)
+        return MessageInfoData(
+            sent = t?.sent,
+            delivered = t?.delivered,
+            read = t?.read,
+            members = if (group) repository.groups.deliveryInfo(m.id) else null,
+        )
+    }
     /** "Visualizza una volta" chiuso: il file viene cancellato. */
     fun viewOnceOpened(messageId: Long) = viewModelScope.launch { repository.markViewOnceOpened(messageId, readReceipts.value) }
 
@@ -853,7 +862,9 @@ fun ChatScreen(
                         exitSelection()
                     })
                 }
-                if (target != null && target.outgoing && c.isGroup) {
+                // Info (quando è partito, consegnato, letto; nei gruppi da chi): ogni mio messaggio,
+                // di qualunque tipo. Non nella Cassaforte (non c'è nessun destinatario).
+                if (target != null && target.outgoing && !c.isVault) {
                     add(stringResource(R.string.action_message_info) to { infoFor = target; exitSelection() })
                 }
                 // Copia il testo (le menzioni con i nomi, i sondaggi leggibili).
@@ -1343,7 +1354,11 @@ fun ChatScreen(
         )
     }
     infoFor?.let { m ->
-        MessageInfoDialog(load = { viewModel.deliveryInfo(m.id) }, onDismiss = { infoFor = null })
+        MessageInfoDialog(
+            contactName = if (c.isGroup) null else c.name,
+            load = { viewModel.messageInfo(m, c.isGroup) },
+            onDismiss = { infoFor = null },
+        )
     }
 
     reactionPickerFor?.let { target ->

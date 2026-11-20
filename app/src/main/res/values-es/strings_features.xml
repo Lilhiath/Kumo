@@ -64,6 +64,11 @@
     <string name="msg_info_sent">✓ Enviado a</string>
     <string name="msg_info_waiting">🕓 En espera</string>
     <string name="msg_info_note">Quien desactivó las confirmaciones de lectura solo aparece como \"entregado\".</string>
+    <string name="msg_info_sent_at">✓ Enviado</string>
+    <string name="msg_info_delivered_at">✓✓ Entregado</string>
+    <string name="msg_info_read_at">✓✓ Leído</string>
+    <string name="msg_info_not_yet">todavía no</string>
+    <string name="msg_info_note_private">\"Leído\" solo aparece si %1$s tiene activadas las confirmaciones de lectura.</string>
 
     <!-- Encuestas -->
     <string name="poll_create">📊 Encuesta</string>

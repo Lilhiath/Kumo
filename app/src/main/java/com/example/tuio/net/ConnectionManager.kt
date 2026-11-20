@@ -11,6 +11,7 @@ import com.example.tuio.crypto.SecureChannel
 import com.example.tuio.data.AttachmentStore
 import com.example.tuio.data.ConnectionMode
 import com.example.tuio.data.Contact
+import com.example.tuio.data.ContactStatus
 import com.example.tuio.data.GroupManager
 import com.example.tuio.data.Message
 import com.example.tuio.data.MessageKind
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -134,6 +136,11 @@ class ConnectionManager(
             registerNetworkCallback()
             groups.iAmHub = { hub.isHub.value }
             groups.connectedPeers = { links.keys.toSet() }
+            // Ho cambiato la mia foto profilo: ai contatti già collegati la mando subito (agli altri
+            // al prossimo collegamento: il repository li segna da cercare).
+            launch {
+                repo.myProfileRevision.drop(1).collect { links.values.forEach { it.profileChanged() } }
+            }
             // Da nodo: mi collego a tutti i membri dei miei gruppi (e lo ripeto ogni tanto), così
             // raccolgo e diffondo i messaggi per chi è rimasto indietro. Smettendo, lo dico a chi è collegato.
             launch {
@@ -147,6 +154,23 @@ class ConnectionManager(
                     } else {
                         links.values.forEach { it.resync() }
                     }
+                }
+            }
+
+            // Recupero periodico nei gruppi: dove da un po' non mi confronto con nessun membro, mi
+            // collego a uno (a rotazione) e ci scambiamo i messaggi mancanti in entrambi i sensi.
+            // Così chi era assente li riceve dagli altri membri attivi anche se l'autore è offline.
+            launch {
+                delay(GROUP_RESYNC_FIRST)
+                while (true) {
+                    if (tor.state.value == TorState.Online && networkUsable()) {
+                        runCatching {
+                            val peers = groups.stalePeersForSync(GROUP_RESYNC_INTERVAL)
+                            for (id in peers) links[id]?.resync() ?: syncWanted.add(id)
+                            if (peers.isNotEmpty()) repo.requestWork()
+                        }.onFailure { Log.w(TAG, "Recupero gruppi: ${it.message}") }
+                    }
+                    delay(GROUP_RESYNC_CHECK)
                 }
             }
 
@@ -353,11 +377,32 @@ class ConnectionManager(
         }
     }
 
+    @Volatile private var lastGroupMaintenance = 0L
+
+    /**
+     * Diffusione nei gruppi (al massimo ogni [GROUP_MAINTENANCE_INTERVAL]):
+     * - capofila (nodi, rami dell'albero) in attesa tra un tentativo e l'altro o muti dopo l'invio:
+     *   la rete di sicurezza parte subito per i membri che gli erano affidati;
+     * - membri che non raggiungo da tempo: la consegna è affidata anche a membri attivi.
+     */
+    private suspend fun groupMaintenance(now: Long) {
+        if (now - lastGroupMaintenance < GROUP_MAINTENANCE_INTERVAL) return
+        lastGroupMaintenance = now
+        val waiting = nextAttempt.filterValues { it > now }.keys
+        val released = runCatching { groups.onPeerUnreachable(waiting) + groups.promoteStalledFallbacks() }.getOrDefault(0)
+        val delegated = runCatching { groups.delegateStalled() }.getOrDefault(0)
+        if (com.example.tuio.BuildConfig.DEBUG && (released > 0 || delegated > 0)) {
+            Log.d(TAG, "Gruppi: $released consegne anticipate, $delegated affidate ad altri membri")
+        }
+        if (released > 0 || delegated > 0) repo.requestWork()
+    }
+
     private suspend fun processPending() {
         // L'utente ha appena fatto qualcosa (messaggio, download, accettazione): si riprova subito,
         // senza aspettare l'attesa crescente dei tentativi falliti.
         repo.takeUrgent().forEach { nextAttempt.remove(it) }
         val now = System.currentTimeMillis()
+        groupMaintenance(now)
         val needed = repo.contactsNeedingConnection()
         val sync = syncWanted.filter { id -> needed.none { it.id == id } }.mapNotNull { id ->
             repo.getContact(id)?.takeIf { !it.blocked } ?: run { syncWanted.remove(id); null }
@@ -377,6 +422,9 @@ class ConnectionManager(
                     Log.w(TAG, "Connessione a ${contact.id} fallita: ${e.message}")
                     onConnectFailed()
                     scheduleRetry(contact.id)
+                    // Era un capofila (nodo o ramo) per miei messaggi di gruppo? Allora gli altri
+                    // membri li ricevono subito da me, senza aspettare la rete di sicurezza.
+                    if (runCatching { groups.onPeerUnreachable(listOf(contact.id)) }.getOrDefault(0) > 0) repo.requestWork()
                     // Solo un tentativo di recupero: niente insistenza (batteria). Ci pensa il prossimo evento.
                     syncWanted.remove(contact.id)
                 } finally {
@@ -577,6 +625,9 @@ class ConnectionManager(
         /** Frame di controllo della catena da mandare (HAVE/WANT), già pronti. */
         private val controlQueue = Channel<ByteArray>(Channel.UNLIMITED)
         @Volatile private var haveSent = false
+        /** Foto profilo: versioni già confrontate su questo collegamento / mia foto cambiata da mandare. */
+        @Volatile private var profileHelloSent = false
+        @Volatile private var profileDirty = false
         /** Richieste di sincronizzazione ricevute su questo collegamento (limite anti-abuso). */
         private var syncRequests = 0
         /** Ultimo messaggio di gruppo scambiato: in una conversazione viva il collegamento resta aperto di più. */
@@ -607,6 +658,12 @@ class ConnectionManager(
 
         fun control(frame: ByteArray) {
             controlQueue.trySend(frame)
+            wake()
+        }
+
+        /** Ho cambiato la mia foto (o la scelta di condividerla): la mando subito a questo contatto. */
+        fun profileChanged() {
+            profileDirty = true
             wake()
         }
 
@@ -699,6 +756,19 @@ class ConnectionManager(
                 any = true
             }
             if (outboxSent) groups.cleanup()
+            // Foto profilo (solo tra contatti veri): ci diciamo quale versione abbiamo l'uno dell'altro.
+            if (!profileHelloSent || profileDirty) {
+                val peer = repo.getContact(contactId)?.takeIf { it.status == ContactStatus.ACTIVE && !it.blocked }
+                if (peer != null) {
+                    if (!profileHelloSent) {
+                        ch.send(PeerProtocol.frame(PeerProtocol.PROFILE, JSONObject().put("h", peer.peerPhotoTs)))
+                        repo.profilePushDone(contactId)
+                    }
+                    if (profileDirty) sendMyPhoto()
+                }
+                profileHelloSent = true
+                profileDirty = false
+            }
             // Catena dei gruppi: all'apertura del collegamento ci diciamo quali messaggi abbiamo.
             if (!haveSent) {
                 haveSent = true
@@ -715,7 +785,8 @@ class ConnectionManager(
             // Messaggi di altri che devo passare a questo membro (sono un ramo dell'albero o un nodo).
             for (id in groups.queuedRelays(contactId)) {
                 val peer = peerContact ?: repo.getContact(contactId)?.also { peerContact = it } ?: break
-                val (type, j) = groups.frameFor(id, peer) ?: run { groups.markRelaySent(id, contactId); null } ?: continue
+                // Non può vederlo (entrato dopo) o non è ritrasmissibile: si toglie, non si riprova.
+                val (type, j) = groups.frameFor(id, peer) ?: run { groups.dropRelay(id, contactId); null } ?: continue
                 ch.send(PeerProtocol.frame(type, j))
                 groups.markRelaySent(id, contactId)
                 lastGroupActivity = System.currentTimeMillis()
@@ -932,6 +1003,11 @@ class ConnectionManager(
                             groups.onWant(contact(), PeerProtocol.json(frame)).forEach(::relay)
                         }
                         PeerProtocol.GROUP_KEY -> groups.onGroupKey(contact(), PeerProtocol.json(frame))
+                        PeerProtocol.PROFILE -> onProfile(PeerProtocol.json(frame))
+                        // L'autore mi affida la consegna di suoi messaggi a membri che non raggiunge.
+                        PeerProtocol.GROUP_DELEGATE -> if (++syncRequests <= MAX_SYNC_REQUESTS) {
+                            groups.onDelegate(contact(), PeerProtocol.json(frame))
+                        }
                         PeerProtocol.PEER_REQUEST -> groups.onPeerRequest(contact(), PeerProtocol.json(frame))
                             ?.let { notifier.peerRequest(it.name, it.groupName) }
                         PeerProtocol.PEER_ACCEPT -> groups.onPeerAccept(contact())
@@ -1014,6 +1090,34 @@ class ConnectionManager(
         private fun groupIdOf(j: JSONObject): ByteArray? {
             if (!j.has("g")) return null
             return GroupManager.gidFrom(j) ?: throw IOException("Id gruppo non valido")
+        }
+
+        /** La mia foto profilo (versione e JPEG piccolo, "" = tolta o non condivisa). */
+        private fun sendMyPhoto() {
+            val (ts, jpeg) = repo.myPhotoForSending()
+            if (ts == 0L) return // mai impostata: niente da dire
+            ch.send(PeerProtocol.frame(PeerProtocol.PROFILE, JSONObject().put("t", ts).put("p", jpeg?.let(GroupManager::b64).orEmpty())))
+        }
+
+        /**
+         * Foto profilo dal contatto: la versione che ha della mia ({h}: se è vecchia gli mando quella
+         * nuova) e/o la sua ({t, p}). Solo contatti veri; foto decodificata nel processo isolato.
+         */
+        private suspend fun onProfile(j: JSONObject) {
+            val c = contact()
+            if (c.status != ContactStatus.ACTIVE) return
+            if (j.has("h") && identity.profilePhotoTs > j.optLong("h", 0)) {
+                val (ts, jpeg) = repo.myPhotoForSending()
+                if (ts > 0) control(PeerProtocol.frame(PeerProtocol.PROFILE, JSONObject().put("t", ts).put("p", jpeg?.let(GroupManager::b64).orEmpty())))
+            }
+            if (j.has("t")) {
+                val p = j.optString("p")
+                val bytes = if (p.isEmpty()) null else {
+                    runCatching { android.util.Base64.decode(p, android.util.Base64.NO_WRAP) }.getOrNull()
+                        ?.takeIf { it.size <= TuIoRepository.MAX_GROUP_PHOTO_BYTES } ?: return
+                }
+                repo.incomingProfilePhoto(contactId, j.optLong("t", 0), bytes)
+            }
         }
 
         private suspend fun onAck(j: JSONObject) {
@@ -1299,6 +1403,12 @@ class ConnectionManager(
         /** Da nodo: collegamenti aperti fino a 10 minuti e sincronizzazione con tutti ogni 15. */
         private const val HUB_IDLE_TIMEOUT = 10 * 60_000L
         private const val HUB_SYNC_INTERVAL = 15 * 60_000L
+        /** Controlli sulla diffusione nei gruppi (ripiego dai capofila, deleghe): ogni 20 s al massimo. */
+        private const val GROUP_MAINTENANCE_INTERVAL = 20_000L
+        /** Recupero periodico: primo controllo dopo 10 minuti, poi ogni 5; per gruppo ogni 30 al massimo. */
+        private const val GROUP_RESYNC_FIRST = 10 * 60_000L
+        private const val GROUP_RESYNC_CHECK = 5 * 60_000L
+        private const val GROUP_RESYNC_INTERVAL = 30 * 60_000L
         /** Auto-verifica dei nostri onion: prima dopo 3 minuti, poi ogni 30 (3 se è appena fallita). */
         private const val SELF_CHECK_FIRST = 3 * 60_000L
         private const val SELF_CHECK_INTERVAL = 30 * 60_000L

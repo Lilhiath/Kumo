@@ -64,6 +64,11 @@
     <string name="msg_info_sent">✓ Gesendet an</string>
     <string name="msg_info_waiting">🕓 Wartet</string>
     <string name="msg_info_note">Wer Lesebestätigungen ausgeschaltet hat, erscheint nur als \"zugestellt\".</string>
+    <string name="msg_info_sent_at">✓ Gesendet</string>
+    <string name="msg_info_delivered_at">✓✓ Zugestellt</string>
+    <string name="msg_info_read_at">✓✓ Gelesen</string>
+    <string name="msg_info_not_yet">noch nicht</string>
+    <string name="msg_info_note_private">\"Gelesen\" erscheint nur, wenn %1$s Lesebestätigungen eingeschaltet hat.</string>
 
     <!-- Umfragen -->
     <string name="poll_create">📊 Umfrage</string>

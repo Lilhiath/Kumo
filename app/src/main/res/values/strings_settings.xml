@@ -5,6 +5,11 @@
     <string name="settings_your_name">Your name</string>
     <string name="settings_name_updated">Name updated</string>
     <string name="settings_name_note">It is sent only to your contacts, inside the encrypted channel, at the next connection.</string>
+    <string name="profile_photo_title">Profile photo</string>
+    <string name="profile_photo_note">Optional. Only you can change it; your contacts see it only if you share it.</string>
+    <string name="profile_photo_share">Share my photo with my contacts</string>
+    <string name="profile_photo_share_on">Your contacts see your photo, encrypted and with no servers. Turning this off removes it from their phones.</string>
+    <string name="profile_photo_share_off">Only you see your photo.</string>
     <string name="settings_lock_title">🔒 App lock</string>
     <string name="settings_lock_body">Asks for fingerprint, face or PIN when opening and after 30 seconds in the background.</string>
     <string name="settings_lock_unavailable">First set a screen lock on the phone</string>

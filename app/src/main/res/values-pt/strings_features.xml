@@ -64,6 +64,11 @@
     <string name="msg_info_sent">✓ Enviada a</string>
     <string name="msg_info_waiting">🕓 Aguardando</string>
     <string name="msg_info_note">Quem desligou as confirmações de leitura aparece só como \"entregue\".</string>
+    <string name="msg_info_sent_at">✓ Enviada</string>
+    <string name="msg_info_delivered_at">✓✓ Entregue</string>
+    <string name="msg_info_read_at">✓✓ Lida</string>
+    <string name="msg_info_not_yet">ainda não</string>
+    <string name="msg_info_note_private">\"Lida\" só aparece se %1$s mantém as confirmações de leitura ativadas.</string>
 
     <!-- Enquetes -->
     <string name="poll_create">📊 Enquete</string>

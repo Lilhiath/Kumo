@@ -89,6 +89,8 @@ class Contact(
     val pinnedMessage: String? = null,
     /** Chiamate disattivate per questo contatto: niente pulsante e le sue chiamate vengono rifiutate. */
     val callsDisabled: Boolean = false,
+    /** Versione (ora di modifica) della foto profilo che il contatto mi ha condiviso; 0 = nessuna. */
+    val peerPhotoTs: Long = 0,
 ) {
     /** Si può chiamare: contatto vero, attivo, non bloccato e con le chiamate non disattivate. */
     val canCall get() = status == ContactStatus.ACTIVE && !blocked && !isGroup && !isVault && !isGroupPeer && !callsDisabled
@@ -416,8 +418,9 @@ const val UNREACHABLE_AFTER_MS = 48L * 60 * 60 * 1000
 const val INVITE_VALIDITY_MS = 48L * 60 * 60 * 1000
 
 fun deliveryProblem(contact: Contact, oldestQueuedAt: Long?, now: Long = System.currentTimeMillis()): DeliveryProblem? = when {
-    // Gruppi: un membro offline non rende "irraggiungibile" tutto il gruppo.
-    oldestQueuedAt == null || contact.blocked || contact.isGroup -> null
+    // Gruppi: un membro offline non rende "irraggiungibile" tutto il gruppo. Cassaforte: i messaggi
+    // restano solo su questo telefono, non c'è nessuno a cui consegnarli.
+    oldestQueuedAt == null || contact.blocked || contact.isGroup || contact.isVault -> null
     contact.refusedAt != null -> DeliveryProblem.REFUSED
     now - oldestQueuedAt > UNREACHABLE_AFTER_MS &&
         (contact.lastSeen == null || contact.lastSeen < oldestQueuedAt) -> DeliveryProblem.UNREACHABLE

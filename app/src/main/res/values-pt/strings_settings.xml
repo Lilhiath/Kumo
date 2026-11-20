@@ -4,6 +4,11 @@
     <string name="settings_your_name">Seu nome</string>
     <string name="settings_name_updated">Nome atualizado</string>
     <string name="settings_name_note">É enviado apenas aos seus contatos, dentro do canal criptografado, na próxima conexão.</string>
+    <string name="profile_photo_title">Foto do perfil</string>
+    <string name="profile_photo_note">Opcional. Só você pode mudá-la; seus contatos só a veem se você compartilhar.</string>
+    <string name="profile_photo_share">Compartilhar minha foto com meus contatos</string>
+    <string name="profile_photo_share_on">Seus contatos veem sua foto, criptografada e sem servidores. Desligando, ela é removida dos celulares deles.</string>
+    <string name="profile_photo_share_off">Só você vê sua foto.</string>
     <string name="settings_lock_title">🔒 Bloqueio do app</string>
     <string name="settings_lock_body">Pede impressão digital, rosto ou PIN ao abrir e após 30 segundos em segundo plano.</string>
     <string name="settings_lock_unavailable">Primeiro configure um bloqueio de tela no telefone</string>

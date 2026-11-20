@@ -64,6 +64,11 @@
     <string name="msg_info_sent">✓ Sent to</string>
     <string name="msg_info_waiting">🕓 Waiting</string>
     <string name="msg_info_note">Members who turned off read receipts only show as \"delivered\".</string>
+    <string name="msg_info_sent_at">✓ Sent</string>
+    <string name="msg_info_delivered_at">✓✓ Delivered</string>
+    <string name="msg_info_read_at">✓✓ Read</string>
+    <string name="msg_info_not_yet">not yet</string>
+    <string name="msg_info_note_private">\"Read\" appears only if %1$s keeps read receipts on.</string>
 
     <!-- Polls -->
     <string name="poll_create">📊 Poll</string>

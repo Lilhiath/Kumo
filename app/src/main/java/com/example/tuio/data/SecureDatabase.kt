@@ -130,6 +130,38 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
             )
             createRequestsTable(db)
             createGroupTables(db)
+            ensureV20Columns(db)
+        }
+
+        /**
+         * Versione 20 (aggiunte in coda, controllando che la colonna non ci sia già: funziona da
+         * qualunque versione si parta e anche su un database appena creato):
+         * - quando un messaggio è partito, è stato consegnato e letto (anche per ogni membro di un
+         *   gruppo), per la finestra "Info";
+         * - consegne di gruppo affidate ad altri membri ("delega") quando chi scrive non riesce a
+         *   raggiungere qualcuno per molto tempo.
+         */
+        private fun ensureV20Columns(db: SupportSQLiteDatabase) {
+            addColumn(db, "messages", "sent_at", "INTEGER")
+            addColumn(db, "messages", "delivered_at", "INTEGER")
+            addColumn(db, "messages", "read_at", "INTEGER")
+            addColumn(db, "group_deliveries", "delivered_at", "INTEGER")
+            addColumn(db, "group_deliveries", "read_at", "INTEGER")
+            addColumn(db, "group_deliveries", "delegated_at", "INTEGER")
+            addColumn(db, "group_deliveries", "helpers", "TEXT")
+            // Versione 21: foto profilo condivisa dal contatto (versione che ho) e mia foto da mandargli.
+            addColumn(db, "contacts", "peer_photo_ts", "INTEGER NOT NULL DEFAULT 0")
+            addColumn(db, "contacts", "profile_push", "INTEGER NOT NULL DEFAULT 0")
+        }
+
+        private fun addColumn(db: SupportSQLiteDatabase, table: String, column: String, type: String) {
+            val exists = db.query("PRAGMA table_info($table)").use { c ->
+                val name = c.getColumnIndex("name")
+                var found = false
+                while (c.moveToNext()) if (c.getString(name) == column) found = true
+                found
+            }
+            if (!exists) db.execSQL("ALTER TABLE $table ADD COLUMN $column $type")
         }
 
         /**
@@ -422,12 +454,14 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
                 db.execSQL("ALTER TABLE messages ADD COLUMN edit_history TEXT")
                 db.execSQL("ALTER TABLE messages ADD COLUMN edit_sync INTEGER NOT NULL DEFAULT 0")
             }
+            // Per ultima: a questo punto tutte le tabelle esistono.
+            ensureV20Columns(db)
         }
     }
 
     companion object {
         /** Versione dello schema (anche i backup sono legati a questa versione). */
-        const val SCHEMA_VERSION = 19
+        const val SCHEMA_VERSION = 21
 
         /** Backup più vecchi ripristinabili: le colonne aggiunte dopo prendono il valore predefinito. */
         const val MIN_RESTORABLE_SCHEMA = 5

@@ -4,6 +4,11 @@
     <string name="settings_your_name">Ton nom</string>
     <string name="settings_name_updated">Nom mis à jour</string>
     <string name="settings_name_note">Il est envoyé uniquement à tes contacts, dans le canal chiffré, lors de la prochaine connexion.</string>
+    <string name="profile_photo_title">Photo de profil</string>
+    <string name="profile_photo_note">Facultative. Toi seul peux la changer ; tes contacts ne la voient que si tu la partages.</string>
+    <string name="profile_photo_share">Partager ma photo avec mes contacts</string>
+    <string name="profile_photo_share_on">Tes contacts voient ta photo, chiffrée et sans serveur. En désactivant, elle est retirée de leurs téléphones.</string>
+    <string name="profile_photo_share_off">Toi seul vois ta photo.</string>
     <string name="settings_lock_title">🔒 Verrouillage de l\'app</string>
     <string name="settings_lock_body">Demande l\'empreinte, le visage ou le code PIN à l\'ouverture et après 30 secondes en arrière-plan.</string>
     <string name="settings_lock_unavailable">Configure d\'abord un verrouillage d\'écran sur le téléphone</string>

@@ -354,38 +354,86 @@ fun PollContent(view: PollView, you: String, canVote: Boolean, onVote: (Set<Int>
 
 private fun count(view: PollView, i: Int) = view.voters[i].size + if (i in view.mine) 1 else 0
 
-// ============================================================================ Info messaggio (gruppi)
+// ============================================================================ Info messaggio
 
+/**
+ * Dati della finestra "Info" di un mio messaggio: quando è partito e, in una chat singola, quando
+ * è stato consegnato e letto; in un gruppo, per ogni membro ([members]) stato e ora.
+ */
+class MessageInfoData(
+    val sent: Long?,
+    val delivered: Long?,
+    val read: Long?,
+    val members: List<GroupManager.DeliveryInfo>?,
+)
+
+/** Ora di un evento: solo l'ora se è oggi, altrimenti anche il giorno. */
+private fun infoTime(context: android.content.Context, ms: Long): String =
+    android.text.format.DateUtils.formatDateTime(
+        context, ms,
+        android.text.format.DateUtils.FORMAT_SHOW_TIME or
+            if (android.text.format.DateUtils.isToday(ms)) 0
+            else android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH,
+    )
+
+/**
+ * Info di un mio messaggio (qualunque tipo: testo, foto, video, file, vocale). [contactName] =
+ * nome del contatto in una chat singola (per la nota sulle conferme di lettura).
+ */
 @Composable
-fun MessageInfoDialog(load: suspend () -> List<GroupManager.DeliveryInfo>, onDismiss: () -> Unit) {
-    val rows by produceState<List<GroupManager.DeliveryInfo>?>(null) { value = load() }
+fun MessageInfoDialog(contactName: String?, load: suspend () -> MessageInfoData, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val info by produceState<MessageInfoData?>(null) { value = load() }
+    val notYet = stringResource(R.string.msg_info_not_yet)
+    val time: (Long?) -> String = { ms -> ms?.let { infoTime(context, it) } ?: notYet }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.msg_info_title)) },
         text = {
-            val list = rows
-            if (list == null) {
+            val data = info
+            if (data == null) {
                 Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
             } else {
                 Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val sections = listOf(
-                        R.string.msg_info_read to list.filter { it.state == MessageState.READ },
-                        R.string.msg_info_delivered to list.filter { it.state == MessageState.DELIVERED },
-                        R.string.msg_info_sent to list.filter { it.state == MessageState.SENT },
-                        R.string.msg_info_waiting to list.filter { it.state == MessageState.QUEUED },
-                    )
-                    sections.filter { it.second.isNotEmpty() }.forEach { (title, people) ->
-                        Column {
-                            Text(stringResource(title), color = Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                            people.forEach { Text(it.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp, top = 2.dp)) }
+                    InfoLine(stringResource(R.string.msg_info_sent_at), time(data.sent))
+                    val list = data.members
+                    if (list == null) {
+                        // Chat singola: consegna e lettura con l'ora.
+                        InfoLine(stringResource(R.string.msg_info_delivered_at), time(data.delivered))
+                        InfoLine(stringResource(R.string.msg_info_read_at), time(data.read))
+                        Text(stringResource(R.string.msg_info_note_private, contactName.orEmpty()), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    } else {
+                        // Gruppo: chi l'ha letto, chi l'ha ricevuto (con l'ora), a chi è partito, chi aspetta.
+                        val sections = listOf(
+                            Triple(R.string.msg_info_read, list.filter { it.state == MessageState.READ }) { d: GroupManager.DeliveryInfo -> d.readAt },
+                            Triple(R.string.msg_info_delivered, list.filter { it.state == MessageState.DELIVERED }) { d: GroupManager.DeliveryInfo -> d.deliveredAt },
+                            Triple(R.string.msg_info_sent, list.filter { it.state == MessageState.SENT }) { _: GroupManager.DeliveryInfo -> null },
+                            Triple(R.string.msg_info_waiting, list.filter { it.state == MessageState.QUEUED }) { _: GroupManager.DeliveryInfo -> null },
+                        )
+                        sections.filter { it.second.isNotEmpty() }.forEach { (title, people, at) ->
+                            Column {
+                                Text(stringResource(title), color = Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                people.forEach { d ->
+                                    val whenText = at(d)?.let { " · " + infoTime(context, it) }.orEmpty()
+                                    Text(d.name + whenText, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
+                                }
+                            }
                         }
+                        Text(stringResource(R.string.msg_info_note), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     }
-                    Text(stringResource(R.string.msg_info_note), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
     )
+}
+
+@Composable
+private fun InfoLine(label: String, value: String) {
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 // ============================================================================ Visualizza una volta

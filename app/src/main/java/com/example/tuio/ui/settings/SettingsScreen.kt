@@ -1,7 +1,9 @@
 package com.example.tuio.ui.settings
 
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
@@ -108,6 +110,8 @@ fun SettingsScreen(
         when (section) {
             // ------------------------------------------------ Profilo: nome e identità
             SEC_PROFILE -> {
+                MyPhotoSection(name)
+                SettingsDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SettingsIconBox(SettingsIcons.Person)
                     OutlinedTextField(
@@ -339,7 +343,7 @@ private fun SettingsHome(name: String, onOpen: (String) -> Unit, onBack: () -> U
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            com.example.tuio.ui.components.Avatar(name.ifBlank { "?" }, 56.dp)
+            MyAvatar(name, 56.dp)
             Spacer(Modifier.size(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
@@ -361,6 +365,152 @@ private fun SettingsHome(name: String, onOpen: (String) -> Unit, onBack: () -> U
             style = MaterialTheme.typography.labelSmall,
             color = TextSecondary,
             modifier = Modifier.padding(top = 12.dp),
+        )
+    }
+}
+
+/** La mia foto profilo (o l'iniziale del nome se non c'è); si aggiorna appena la cambio. */
+@Composable
+private fun MyAvatar(name: String, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    val repo = appContainer().repository
+    val revision by repo.myProfileRevision.collectAsStateWithLifecycle()
+    val photo by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, revision) {
+        value = withContext(Dispatchers.IO) { repo.myPhotoBitmap() }?.asImageBitmap()
+    }
+    val p = photo
+    if (p == null) {
+        com.example.tuio.ui.components.Avatar(name.ifBlank { "?" }, size, modifier)
+    } else {
+        androidx.compose.foundation.Image(
+            p, contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape),
+        )
+    }
+}
+
+/**
+ * Foto profilo (facoltativa): la scelgo dalla fotocamera, dal telefono o da Kumo, la ritaglio nel
+ * cerchio e decido se condividerla con i miei contatti. Gli altri non possono cambiarla: la loro
+ * foto la scelgono loro.
+ */
+@Composable
+private fun MyPhotoSection(name: String) {
+    val container = appContainer()
+    val repo = container.repository
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val revision by repo.myProfileRevision.collectAsStateWithLifecycle()
+    val hasPhoto by androidx.compose.runtime.produceState(false, revision) {
+        value = withContext(Dispatchers.IO) { repo.myPhotoBitmap() != null }
+    }
+    val share = remember(revision) { repo.shareMyPhoto }
+    var menu by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var kumoPicker by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var cropSource by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    val photoError = { Toast.makeText(context, R.string.avatar_error, Toast.LENGTH_LONG).show() }
+    val pickFromPhone = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        uri?.let { scope.launch { repo.loadAvatarSourceFromUri(it)?.let { b -> cropSource = b } ?: photoError() } }
+    }
+    // Fotocamera: l'app fotocamera scrive in un file temporaneo di Kumo, cancellato subito dopo.
+    var cameraFile by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = com.example.tuio.ui.chat.CaptureSaver) {
+        mutableStateOf<Pair<java.io.File, android.net.Uri>?>(null)
+    }
+    val takePhoto = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.TakePicture()
+    ) { ok ->
+        val f = cameraFile ?: return@rememberLauncherForActivityResult
+        cameraFile = null
+        scope.launch {
+            val src = if (ok && f.first.length() > 0) repo.loadAvatarSourceFromUri(f.second) else null
+            withContext(Dispatchers.IO) { f.first.delete() }
+            if (src != null) cropSource = src else if (ok) photoError()
+        }
+    }
+    val launchCamera: () -> Unit = {
+        val f = container.attachments.newCameraFile(false)
+        cameraFile = f
+        try {
+            takePhoto.launch(f.second)
+        } catch (_: android.content.ActivityNotFoundException) {
+            cameraFile = null
+            f.first.delete()
+            Toast.makeText(context, R.string.chat_error_no_camera_app, Toast.LENGTH_LONG).show()
+        }
+    }
+    val cameraPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) launchCamera() else Toast.makeText(context, R.string.chat_error_camera_permission, Toast.LENGTH_LONG).show()
+    }
+
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.foundation.layout.Box {
+            MyAvatar(name, 104.dp, Modifier.clickable { menu = true })
+            Text(
+                "📷",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, androidx.compose.foundation.shape.CircleShape)
+                    .clickable { menu = true }
+                    .padding(4.dp),
+            )
+        }
+        Text(
+            stringResource(R.string.profile_photo_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = TextSecondary,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+    SettingSwitchRow(
+        SettingsIcons.Image, stringResource(R.string.profile_photo_share),
+        stringResource(if (share) R.string.profile_photo_share_on else R.string.profile_photo_share_off),
+        checked = share,
+    ) { v -> scope.launch { repo.setShareMyPhoto(v) } }
+
+    if (menu) {
+        com.example.tuio.ui.contacts.AvatarOptionsDialog(
+            hasAvatar = hasPhoto,
+            title = stringResource(R.string.profile_photo_title),
+            note = stringResource(R.string.profile_photo_note),
+            onCamera = {
+                menu = false
+                if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) launchCamera() else cameraPermission.launch(android.Manifest.permission.CAMERA)
+            },
+            onFromKumo = { menu = false; kumoPicker = true },
+            onFromPhone = {
+                menu = false
+                pickFromPhone.launch(
+                    androidx.activity.result.PickVisualMediaRequest(
+                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                    )
+                )
+            },
+            onRemove = { menu = false; scope.launch { repo.removeMyPhoto() } },
+            onDismiss = { menu = false },
+        )
+    }
+    if (kumoPicker) {
+        com.example.tuio.ui.contacts.KumoImagePickerDialog(
+            loadImages = { repo.allImages() },
+            onPick = { m ->
+                kumoPicker = false
+                scope.launch { repo.loadAvatarSourceFromMessage(m.id)?.let { b -> cropSource = b } ?: photoError() }
+            },
+            onDismiss = { kumoPicker = false },
+        )
+    }
+    cropSource?.let { source ->
+        com.example.tuio.ui.contacts.AvatarCropDialog(
+            source = source,
+            onCrop = { bmp -> cropSource = null; scope.launch { if (!repo.setMyPhoto(bmp)) photoError() } },
+            onDismiss = { cropSource = null },
         )
     }
 }

@@ -67,6 +67,16 @@ object PeerProtocol {
     const val CALL_END: Byte = 32      // JSON {id, r}: fine (r = hangup, declined, busy, timeout)
     const val CALL_AUDIO: Byte = 33    // binario: numero di sequenza (2 byte) + audio G.711 μ-law 8 kHz
 
+    // Gruppi, consegna affidata ad altri membri: l'autore non riesce da tempo a raggiungere
+    // qualcuno e chiede a chi ha già il messaggio di consegnarlo lui (appena lo trova online).
+    // Le versioni precedenti lo ignorano.
+    const val GROUP_DELEGATE: Byte = 34 // JSON {g, d:[{id, k:[chiavi dei membri da raggiungere]}]}
+
+    // Foto profilo tra contatti (1:1). All'apertura del collegamento ognuno dice quale versione della
+    // foto dell'altro ha ({h}); chi ne ha una più nuova la manda ({t, p}). p = JPEG base64, "" = tolta
+    // o non condivisa. Le versioni precedenti lo ignorano.
+    const val PROFILE: Byte = 35       // JSON {h} oppure {t, p}
+
     /** Lunghezza massima di una reazione (un'emoji, anche composta: famiglie, bandiere, toni). */
     const val MAX_REACTION_CHARS = 16
 

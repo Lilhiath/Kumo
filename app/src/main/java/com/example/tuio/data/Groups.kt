@@ -511,18 +511,32 @@ class GroupManager internal constructor(
         val uuid = j.optString("id").takeIf(Sanitize::isValidId) ?: return@io
         val messageId = db.query("SELECT id FROM messages WHERE contact_id = ? AND uuid = ? AND outgoing = 1", arrayOf<Any>(groupId, uuid))
             .use { if (it.moveToFirst()) it.getLong(0) else null } ?: return@io
-        // Solo da chi ho scelto io come ramo dell'albero o nodo per QUESTO messaggio, e solo per i
-        // membri che affidavo a lui (rete di sicurezza in attesa). Altrimenti un membro qualsiasi
+        // Ci si fida solo di chi ho scelto io per QUESTO messaggio: un ramo dell'albero o un nodo
+        // (per i membri affidati a lui, la rete di sicurezza in attesa) oppure un membro a cui ho
+        // delegato la consegna a qualcuno (solo per quel qualcuno). Altrimenti un membro qualsiasi
         // potrebbe dirmi "l'hanno ricevuto tutti" e farmi smettere di mandarlo agli altri.
         val reporterRole = db.query("SELECT role FROM group_deliveries WHERE message_id = ? AND peer_id = ?", arrayOf<Any>(messageId, link.id))
             .use { if (it.moveToFirst()) it.getInt(0) else null }
-        if (reporterRole != ROLE_TREE && reporterRole != ROLE_HUB) return@io
+        val leader = reporterRole == ROLE_TREE || reporterRole == ROLE_HUB
         val keys = j.optJSONArray("k") ?: return@io
+        val now = System.currentTimeMillis()
         for (i in 0 until minOf(keys.length(), MAX_GROUP_MEMBERS)) {
             val key = runCatching { Base64.decode(keys.getString(i), Base64.NO_WRAP) }.getOrNull() ?: continue
             val peer = repo.findContactIdByKey(key) ?: continue
-            db.update("group_deliveries", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("state", MessageState.DELIVERED.name) },
-                "message_id = ? AND peer_id = ? AND role = $ROLE_FALLBACK AND state != ?", arrayOf<Any>(messageId, peer, MessageState.READ.name))
+            if (leader) {
+                db.execSQL(
+                    "UPDATE group_deliveries SET state = ?, delivered_at = COALESCE(delivered_at, ?) " +
+                        "WHERE message_id = ? AND peer_id = ? AND role = $ROLE_FALLBACK AND state NOT IN (?, ?)",
+                    arrayOf<Any>(MessageState.DELIVERED.name, now, messageId, peer, MessageState.DELIVERED.name, MessageState.READ.name),
+                )
+            }
+            // Consegna delegata a chi me lo sta dicendo (vedi delegateStalled).
+            db.execSQL(
+                "UPDATE group_deliveries SET state = ?, delivered_at = COALESCE(delivered_at, ?) " +
+                    "WHERE message_id = ? AND peer_id = ? AND state NOT IN (?, ?) AND helpers IS NOT NULL " +
+                    "AND (',' || helpers || ',') LIKE ?",
+                arrayOf<Any>(MessageState.DELIVERED.name, now, messageId, peer, MessageState.DELIVERED.name, MessageState.READ.name, "%,${link.id},%"),
+            )
         }
         recomputeState(messageId)
         repo.notifyChanged()
@@ -567,10 +581,14 @@ class GroupManager internal constructor(
             "SELECT id FROM messages WHERE contact_id = ? AND outgoing = 1 AND uuid IN (${ids.joinToString(",") { "?" }})",
             arrayOf<Any>(groupId, *ids.toTypedArray())
         ).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+        val now = System.currentTimeMillis()
         for (messageId in messageIds) {
             // Letto implica ricevuto: niente più invii (né rete di sicurezza) verso di lui.
-            db.update("group_deliveries", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("state", MessageState.READ.name) },
-                "message_id = ? AND peer_id = ?", arrayOf(messageId, peer.id))
+            db.execSQL(
+                "UPDATE group_deliveries SET state = ?, read_at = COALESCE(read_at, ?), delivered_at = COALESCE(delivered_at, ?) " +
+                    "WHERE message_id = ? AND peer_id = ?",
+                arrayOf<Any>(MessageState.READ.name, now, now, messageId, peer.id),
+            )
             recomputeState(messageId)
         }
         if (messageIds.isNotEmpty()) repo.notifyChanged()
@@ -797,17 +815,27 @@ class GroupManager internal constructor(
 
     // ---------------------------------------------------------------- Info messaggio
 
-    /** Per un mio messaggio del gruppo: ogni membro con lo stato (in coda, inviato, consegnato, letto). */
-    class DeliveryInfo(val name: String, val state: MessageState)
+    /**
+     * Per un mio messaggio del gruppo: ogni membro con lo stato (in coda, inviato, consegnato, letto)
+     * e quando l'ha ricevuto / letto (null = non ancora, o versione che non lo diceva).
+     */
+    class DeliveryInfo(val name: String, val state: MessageState, val deliveredAt: Long? = null, val readAt: Long? = null)
 
     suspend fun deliveryInfo(messageId: Long): List<DeliveryInfo> = repo.io {
         val groupId = repo.loadMessage(messageId)?.takeIf { it.outgoing }?.contactId ?: return@io emptyList()
         val names = loadGroup(groupId)?.members.orEmpty().filter { it.contactId != null }.associate { it.contactId!! to it.name }
-        db.query("SELECT peer_id, state FROM group_deliveries WHERE message_id = ?", arrayOf(messageId)).use { c ->
+        db.query("SELECT peer_id, state, delivered_at, read_at FROM group_deliveries WHERE message_id = ?", arrayOf(messageId)).use { c ->
             buildList {
                 while (c.moveToNext()) {
                     val name = names[c.getLong(0)] ?: repo.loadContact(c.getLong(0))?.name ?: continue
-                    add(DeliveryInfo(name, runCatching { MessageState.valueOf(c.getString(1)) }.getOrDefault(MessageState.QUEUED)))
+                    add(
+                        DeliveryInfo(
+                            name,
+                            runCatching { MessageState.valueOf(c.getString(1)) }.getOrDefault(MessageState.QUEUED),
+                            if (c.isNull(2)) null else c.getLong(2),
+                            if (c.isNull(3)) null else c.getLong(3),
+                        )
+                    )
                 }
             }
         }.sortedBy { it.name.lowercase() }
@@ -841,6 +869,8 @@ class GroupManager internal constructor(
     suspend fun markDeliverySent(messageId: Long, peerId: Long) = repo.io {
         db.update("group_deliveries", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("state", MessageState.SENT.name) },
             "message_id = ? AND peer_id = ? AND state = ?", arrayOf<Any>(messageId, peerId, MessageState.QUEUED.name))
+        // Prima volta che il messaggio parte verso qualcuno (per "Info" e per i tempi di ripiego).
+        db.execSQL("UPDATE messages SET sent_at = COALESCE(sent_at, ?) WHERE id = ?", arrayOf<Any>(System.currentTimeMillis(), messageId))
         recomputeState(messageId)
         repo.notifyChanged()
     }
@@ -853,6 +883,10 @@ class GroupManager internal constructor(
     suspend fun requeueUnconfirmed(peerId: Long?) = repo.io {
         val where = if (peerId != null) "peer_id = ? AND state = ?" else "state = ?"
         val args: Array<Any> = if (peerId != null) arrayOf(peerId, MessageState.SENT.name) else arrayOf(MessageState.SENT.name)
+        // Anche i messaggi di altri che gli stavo passando io: prima restavano "inviati" per sempre
+        // se il collegamento cadeva prima della conferma, e lui non li riceveva più da me.
+        db.update("group_relays", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("state", MessageState.QUEUED.name) },
+            where, args)
         val ids = db.query("SELECT DISTINCT message_id FROM group_deliveries WHERE $where", args)
             .use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
         if (ids.isEmpty()) return@io
@@ -870,8 +904,243 @@ class GroupManager internal constructor(
         ).use { if (it.moveToFirst()) it.getLong(0) else null } ?: return@io
         db.update("group_deliveries", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("state", MessageState.DELIVERED.name) },
             "message_id = ? AND peer_id = ? AND state != ?", arrayOf<Any>(messageId, peerId, MessageState.READ.name))
+        db.execSQL(
+            "UPDATE group_deliveries SET delivered_at = COALESCE(delivered_at, ?) WHERE message_id = ? AND peer_id = ?",
+            arrayOf<Any>(System.currentTimeMillis(), messageId, peerId),
+        )
         recomputeState(messageId)
         repo.notifyChanged()
+    }
+
+    /** Messaggio da passare a un membro che non può vederlo (entrato dopo): non si riprova. */
+    suspend fun dropRelay(messageId: Long, peerId: Long) = repo.io {
+        db.delete("group_relays", "message_id = ? AND peer_id = ?", arrayOf(messageId, peerId))
+    }
+
+    // ---------------------------------------------------------------- Diffusione affidabile
+    //
+    // In un gruppo grande chi scrive manda il messaggio subito solo ad alcuni "capofila" (i nodi in
+    // carica e in Wi-Fi, oppure i primi rami dell'albero), che lo passano agli altri; a chi resta
+    // l'autore lo manda lui solo come rete di sicurezza, dopo [FALLBACK_MS]. Qui:
+    // - un capofila irraggiungibile o muto fa partire SUBITO la rete di sicurezza per i membri che
+    //   gli erano affidati (prima si aspettavano comunque 3 minuti);
+    // - chi non riesco a raggiungere per molto tempo lo affido anche a membri attivi che il
+    //   messaggio ce l'hanno già ("delega"): lo consegnano loro appena torna, anche se io nel
+    //   frattempo sono offline.
+
+    private class Leader(val peerId: Long, val role: Int, val state: String)
+
+    private fun leadersOf(messageId: Long): List<Leader> =
+        db.query(
+            "SELECT peer_id, role, state FROM group_deliveries WHERE message_id = ? AND role IN ($ROLE_TREE, $ROLE_HUB)",
+            arrayOf(messageId)
+        ).use { c -> buildList { while (c.moveToNext()) add(Leader(c.getLong(0), c.getInt(1), c.getString(2))) } }
+
+    private fun confirmed(state: String) = state == MessageState.DELIVERED.name || state == MessageState.READ.name
+
+    /**
+     * Il capofila [leaderId] non ce la fa per questo messaggio: a chi tocca adesso la rete di
+     * sicurezza. null = a tutti (nessun nodo l'ha confermato), lista = i membri del suo ramo.
+     */
+    private fun orphansOf(messageId: Long, groupId: Long, uuid: String, leaderId: Long, role: Int): List<Long>? {
+        val leaders = leadersOf(messageId)
+        return if (role == ROLE_HUB) {
+            // Un altro nodo l'ha già ricevuto: ci pensa lui a tutti.
+            if (leaders.any { it.role == ROLE_HUB && it.peerId != leaderId && confirmed(it.state) }) emptyList() else null
+        } else {
+            val order = treeOrder(groupId, uuid, myKey())
+            val i = order.take(TREE_K).indexOfFirst { repo.findContactIdByKey(it) == leaderId }
+            if (i < 0) emptyList() else order.drop(TREE_K + i * TREE_K).take(TREE_K).mapNotNull { repo.findContactIdByKey(it) }
+        }
+    }
+
+    /** Anticipa la rete di sicurezza ([peers] null = tutti i membri ancora in attesa). */
+    private fun releaseFallbacks(messageId: Long, peers: List<Long>?): Int {
+        if (peers != null && peers.isEmpty()) return 0
+        val now = System.currentTimeMillis()
+        val values = ContentValues().apply { put("not_before", now) }
+        val base = "message_id = ? AND role = $ROLE_FALLBACK AND state = ? AND not_before > ?"
+        return if (peers == null) {
+            db.update("group_deliveries", SQLiteDatabase.CONFLICT_ABORT, values, base, arrayOf<Any>(messageId, MessageState.QUEUED.name, now))
+        } else {
+            peers.sumOf { peer ->
+                db.update("group_deliveries", SQLiteDatabase.CONFLICT_ABORT, values, "$base AND peer_id = ?",
+                    arrayOf<Any>(messageId, MessageState.QUEUED.name, now, peer))
+            }
+        }
+    }
+
+    /**
+     * Non riesco a collegarmi a questo membro (tentativo fallito o in attesa tra un tentativo e
+     * l'altro): se era capofila di miei messaggi, la rete di sicurezza parte subito per i membri
+     * che gli avevo affidato, e smette di contare come nodo. Restituisce quante consegne ha anticipato.
+     */
+    suspend fun onPeerUnreachable(peerIds: Collection<Long>): Int = repo.io {
+        var released = 0
+        for (peerId in peerIds) {
+            repo.loadContact(peerId)?.let { markHub(it, false) }
+            db.query(
+                """
+                SELECT d.message_id, m.contact_id, m.uuid, d.role FROM group_deliveries d JOIN messages m ON m.id = d.message_id
+                WHERE d.peer_id = ? AND d.role IN ($ROLE_TREE, $ROLE_HUB) AND d.state IN (?, ?) AND m.outgoing = 1
+                """.trimIndent(),
+                arrayOf<Any>(peerId, MessageState.QUEUED.name, MessageState.SENT.name)
+            ).use { c -> buildList { while (c.moveToNext()) add(listOf(c.getLong(0), c.getLong(1), c.getString(2), c.getInt(3))) } }
+                .forEach { (messageId, groupId, uuid, role) ->
+                    messageId as Long
+                    released += releaseFallbacks(messageId, orphansOf(messageId, groupId as Long, uuid as String, peerId, role as Int))
+                }
+        }
+        released
+    }
+
+    /**
+     * Capofila a cui il messaggio è partito ma che non l'ha confermato entro [LEADER_ACK_GRACE_MS]
+     * (collegamento morto a metà): rete di sicurezza subito per i membri affidati a lui.
+     */
+    suspend fun promoteStalledFallbacks(): Int = repo.io {
+        val now = System.currentTimeMillis()
+        db.query(
+            """
+            SELECT DISTINCT d.message_id, m.contact_id, m.uuid FROM group_deliveries d JOIN messages m ON m.id = d.message_id
+            WHERE d.role = $ROLE_FALLBACK AND d.state = ? AND d.not_before > ? AND m.outgoing = 1
+              AND m.sent_at IS NOT NULL AND m.sent_at < ?
+            """.trimIndent(),
+            arrayOf<Any>(MessageState.QUEUED.name, now, now - LEADER_ACK_GRACE_MS)
+        ).use { c -> buildList { while (c.moveToNext()) add(Triple(c.getLong(0), c.getLong(1), c.getString(2))) } }
+            .sumOf { (messageId, groupId, uuid) ->
+                leadersOf(messageId).filter { it.state == MessageState.SENT.name }
+                    .sumOf { releaseFallbacks(messageId, orphansOf(messageId, groupId, uuid, it.peerId, it.role)) }
+            }
+    }
+
+    /**
+     * Delega: miei messaggi che da [DELEGATE_AFTER_MS] non riesco a consegnare a qualcuno (è
+     * offline, irraggiungibile). Chiedo a 1-2 membri che li hanno già ricevuti (prima i nodi, poi
+     * chi è collegato, poi chi è stato visto più di recente) di consegnarglieli loro: così arrivano
+     * appena torna, anche se io nel frattempo sono offline. Io continuo comunque a provarci; il
+     * primo che arriva vince, gli altri sono doppioni scartati. Solo messaggi firmati (catena).
+     */
+    suspend fun delegateStalled(): Int = repo.io {
+        val now = System.currentTimeMillis()
+        class Row(val messageId: Long, val peerId: Long, val groupId: Long, val uuid: String)
+        val rows = db.query(
+            """
+            SELECT d.message_id, d.peer_id, m.contact_id, m.uuid FROM group_deliveries d
+            JOIN messages m ON m.id = d.message_id JOIN chat_groups g ON g.contact_id = m.contact_id
+            WHERE m.outgoing = 1 AND g.state = ? AND d.state IN (?, ?) AND d.delegated_at IS NULL AND m.g_meta IS NOT NULL
+              AND m.timestamp > ? AND (CASE WHEN d.not_before > 0 THEN d.not_before ELSE m.timestamp END) < ?
+            LIMIT 500
+            """.trimIndent(),
+            arrayOf<Any>(GroupState.ACTIVE.name, MessageState.QUEUED.name, MessageState.SENT.name, now - DELEGATE_MAX_AGE_MS, now - DELEGATE_AFTER_MS)
+        ).use { c -> buildList { while (c.moveToNext()) add(Row(c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3))) } }
+        if (rows.isEmpty()) return@io 0
+        val connected = connectedPeers()
+        // aiutante -> gruppo -> messaggio -> chiavi dei membri da raggiungere
+        val plan = mutableMapOf<Long, MutableMap<Long, MutableMap<String, MutableList<String>>>>()
+        var delegated = 0
+        for ((messageId, msgRows) in rows.groupBy { it.messageId }) {
+            val first = msgRows.first()
+            val helpers = db.query(
+                "SELECT peer_id FROM group_deliveries WHERE message_id = ? AND state IN (?, ?)",
+                arrayOf<Any>(messageId, MessageState.DELIVERED.name, MessageState.READ.name)
+            ).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+                .mapNotNull(repo::loadContact).filter { !it.blocked }
+                .sortedWith(compareByDescending<Contact> { isHubPeer(it.id) }.thenByDescending { it.id in connected }.thenByDescending { it.lastSeen ?: 0L })
+                .take(DELEGATE_HELPERS)
+            // Nessuno ce l'ha ancora (o sono tutti bloccati): si riprova al prossimo giro.
+            if (helpers.isEmpty()) continue
+            for (r in msgRows) {
+                val target = repo.loadContact(r.peerId)?.takeIf { !it.blocked } ?: continue
+                val targetKey = b64(target.publicKey)
+                helpers.forEach { h ->
+                    plan.getOrPut(h.id) { mutableMapOf() }.getOrPut(first.groupId) { mutableMapOf() }
+                        .getOrPut(first.uuid) { mutableListOf() }.add(targetKey)
+                }
+                db.update("group_deliveries", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
+                    put("delegated_at", now)
+                    put("helpers", helpers.joinToString(",") { it.id.toString() })
+                }, "message_id = ? AND peer_id = ?", arrayOf(messageId, r.peerId))
+                delegated++
+            }
+        }
+        plan.forEach { (helperId, byGroup) ->
+            byGroup.forEach { (groupId, byMessage) ->
+                val gid = gidOf(groupId) ?: return@forEach
+                byMessage.entries.chunked(DELEGATE_CHUNK).forEach { chunk ->
+                    val items = JSONArray()
+                    chunk.forEach { (uuid, keys) -> items.put(JSONObject().put("id", uuid).put("k", JSONArray(keys))) }
+                    enqueue(helperId, PeerProtocol.GROUP_DELEGATE, JSONObject().put("g", b64(gid)).put("d", items))
+                }
+            }
+        }
+        delegated
+    }
+
+    /**
+     * Un membro (l'autore) mi chiede di consegnare dei SUOI messaggi del gruppo ad altri membri che
+     * lui non riesce a raggiungere. Li metto tra quelli da passare: parto appena li trovo online.
+     * Controlli: solo messaggi scritti da chi me lo chiede, firmati (li ritrasmetto come li ha
+     * scritti lui), solo verso membri del gruppo; chi è entrato dopo non li riceve (frameFor).
+     */
+    suspend fun onDelegate(link: Contact, j: JSONObject) = repo.io {
+        if (link.blocked) return@io
+        val gid = gid(j) ?: return@io
+        val groupId = groupIdByGid(gid)?.takeIf(::isActiveGroup) ?: return@io
+        if (memberRow(groupId, link.publicKey) == null) return@io
+        val items = j.optJSONArray("d") ?: return@io
+        val me = myKey()
+        var added = 0
+        for (i in 0 until minOf(items.length(), MAX_DELEGATE_ITEMS)) {
+            val item = items.optJSONObject(i) ?: continue
+            val uuid = item.optString("id").takeIf(Sanitize::isValidId) ?: continue
+            val messageId = db.query(
+                "SELECT id FROM messages WHERE contact_id = ? AND uuid = ? AND sender_id = ? AND outgoing = 0 AND g_meta IS NOT NULL",
+                arrayOf<Any>(groupId, uuid, link.id)
+            ).use { if (it.moveToFirst()) it.getLong(0) else null } ?: continue
+            val keys = item.optJSONArray("k") ?: continue
+            for (n in 0 until minOf(keys.length(), MAX_GROUP_MEMBERS)) {
+                val key = runCatching { Base64.decode(keys.getString(n), Base64.NO_WRAP) }.getOrNull() ?: continue
+                if (key.contentEquals(me) || key.contentEquals(link.publicKey)) continue
+                if (memberRow(groupId, key) == null) continue
+                val peer = repo.findContactIdByKey(key)?.let(repo::loadContact)?.takeIf { !it.blocked } ?: continue
+                val row = db.insert("group_relays", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply {
+                    put("message_id", messageId)
+                    put("peer_id", peer.id)
+                    put("state", MessageState.QUEUED.name)
+                })
+                if (row != -1L) added++
+            }
+        }
+        if (added > 0) repo.requestWork()
+    }
+
+    // ---------------------------------------------------------------- Recupero periodico
+
+    /** Ultimo confronto dei messaggi (GROUP_HAVE) con un membro, per gruppo (solo in memoria). */
+    private val lastSyncAt = java.util.concurrent.ConcurrentHashMap<Long, Long>()
+    private val lastSyncTry = java.util.concurrent.ConcurrentHashMap<Long, Long>()
+    private val syncCursor = java.util.concurrent.ConcurrentHashMap<Long, Int>()
+
+    /**
+     * Gruppi in cui da [olderThan] non mi sono confrontato con nessun membro: per ciascuno UN membro
+     * con cui riprovare, a rotazione tra i visti più di recente (se uno non c'è, la volta dopo si
+     * prova il successivo). Collegandoci ci scambiamo i messaggi mancanti in entrambi i sensi: io
+     * recupero i suoi, lui i miei, anche quelli che l'autore non riusciva a fargli arrivare.
+     */
+    suspend fun stalePeersForSync(olderThan: Long): List<Long> = repo.io {
+        val now = System.currentTimeMillis()
+        db.query("SELECT contact_id FROM chat_groups WHERE state = ?", arrayOf(GroupState.ACTIVE.name))
+            .use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+            .mapNotNull { groupId ->
+                if (now - (lastSyncAt[groupId] ?: 0L) < olderThan || now - (lastSyncTry[groupId] ?: 0L) < olderThan) return@mapNotNull null
+                val candidates = peerIds(groupId).mapNotNull(repo::loadContact).filter { !it.blocked }
+                    .sortedByDescending { it.lastSeen ?: 0L }
+                if (candidates.isEmpty()) return@mapNotNull null
+                lastSyncTry[groupId] = now
+                val i = (syncCursor.merge(groupId, 1, Int::plus) ?: 1) - 1
+                candidates[i % candidates.size].id
+            }.distinct()
     }
 
     class OutboxItem(val id: Long, val type: Byte, val payload: String)
@@ -1340,6 +1609,7 @@ class GroupManager internal constructor(
     suspend fun onHave(peer: Contact, j: JSONObject): SyncReply? = repo.io {
         val groupId = gid(j)?.let(::groupIdByGid)?.takeIf(::isActiveGroup) ?: return@io null
         if (peer.blocked || memberRow(groupId, peer.publicKey) == null) return@io null
+        lastSyncAt[groupId] = System.currentTimeMillis()
         markHub(peer, j.optBoolean("hub"))
         resendInfoIfOld(groupId, peer, j)
         val theirs = ids(j)
@@ -1830,6 +2100,11 @@ class GroupManager internal constructor(
             "DELETE FROM group_deliveries WHERE state = ? $keep AND message_id IN (SELECT id FROM messages WHERE contact_id = ?)",
             arrayOf<Any>(MessageState.QUEUED.name, groupId)
         )
+        // Anche i messaggi di altri che dovevo passare loro (albero, nodo, delega).
+        db.execSQL(
+            "DELETE FROM group_relays WHERE 1 = 1 $keep AND message_id IN (SELECT id FROM messages WHERE contact_id = ?)",
+            arrayOf<Any>(groupId)
+        )
     }
 
     private fun dropAllQueued(groupId: Long) {
@@ -1909,6 +2184,17 @@ class GroupManager internal constructor(
         private const val FALLBACK_MS = 3 * 60_000L
         /** Un membro resta "nodo" per noi per 20 minuti dall'ultimo annuncio. */
         private const val HUB_TTL_MS = 20 * 60_000L
+        /** Capofila a cui il messaggio è partito ma che non lo conferma entro 30 s: si ripiega. */
+        private const val LEADER_ACK_GRACE_MS = 30_000L
+        /** Membro non raggiunto da 10 minuti: lo affido anche ad altri membri attivi. */
+        private const val DELEGATE_AFTER_MS = 10 * 60_000L
+        /** Si delegano solo messaggi dell'ultima settimana. */
+        private const val DELEGATE_MAX_AGE_MS = 7L * 24 * 60 * 60_000L
+        /** Membri a cui affidare ciascuna consegna (ridondanza: se uno è offline c'è l'altro). */
+        private const val DELEGATE_HELPERS = 2
+        /** Messaggi per frame di delega (il frame resta sotto i 64 KB) e accettati per frame. */
+        private const val DELEGATE_CHUNK = 30
+        private const val MAX_DELEGATE_ITEMS = 60
         private const val ROLE_DIRECT = 0
         private const val ROLE_FALLBACK = 1
         private const val ROLE_TREE = 2

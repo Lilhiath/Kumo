@@ -64,6 +64,11 @@
     <string name="msg_info_sent">✓ Envoyé à</string>
     <string name="msg_info_waiting">🕓 En attente</string>
     <string name="msg_info_note">Ceux qui ont désactivé les confirmations de lecture apparaissent seulement comme \"remis\".</string>
+    <string name="msg_info_sent_at">✓ Envoyé</string>
+    <string name="msg_info_delivered_at">✓✓ Remis</string>
+    <string name="msg_info_read_at">✓✓ Lu</string>
+    <string name="msg_info_not_yet">pas encore</string>
+    <string name="msg_info_note_private">\"Lu\" n’apparaît que si %1$s garde les confirmations de lecture activées.</string>
 
     <!-- Sondages -->
     <string name="poll_create">📊 Sondage</string>

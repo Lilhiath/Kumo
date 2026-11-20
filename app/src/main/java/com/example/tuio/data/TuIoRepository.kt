@@ -697,6 +697,7 @@ class TuIoRepository(
                OR EXISTS (SELECT 1 FROM group_deliveries d WHERE d.peer_id = c.id AND d.state = 'QUEUED' AND d.not_before <= ${System.currentTimeMillis()})
                OR EXISTS (SELECT 1 FROM group_relays r WHERE r.peer_id = c.id AND r.state = 'QUEUED')
                OR EXISTS (SELECT 1 FROM group_outbox o WHERE o.peer_id = c.id)
+               OR c.profile_push = 1
                OR EXISTS (SELECT 1 FROM messages m WHERE m.sender_id = c.id AND m.outgoing = 0 AND m.state = 'REQUESTED'))
             """.trimIndent(),
             // Mai le chat "in attesa" (INVITED, chiavi dell'altro ancora sconosciute), la
@@ -817,6 +818,8 @@ class TuIoRepository(
 
     suspend fun markSent(messageId: Long) = io {
         setState(messageId, MessageState.SENT)
+        // Prima partenza (un messaggio rimesso in coda e rispedito tiene l'ora della prima).
+        db.execSQL("UPDATE messages SET sent_at = COALESCE(sent_at, ?) WHERE id = ?", arrayOf<Any>(System.currentTimeMillis(), messageId))
         notifyChanged()
     }
 
@@ -845,7 +848,27 @@ class TuIoRepository(
         db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("state", MessageState.DELIVERED.name)
         }, "contact_id = ? AND uuid = ? AND outgoing = 1 AND state != ?", arrayOf<Any>(contactId, uuid, MessageState.READ.name))
+        // Ora della prima conferma di consegna (per "Info").
+        db.execSQL(
+            "UPDATE messages SET delivered_at = COALESCE(delivered_at, ?) WHERE contact_id = ? AND uuid = ? AND outgoing = 1",
+            arrayOf<Any>(System.currentTimeMillis(), contactId, uuid),
+        )
         notifyChanged()
+    }
+
+    /** Orari di un mio messaggio (null = non ancora / non noto). */
+    class MessageTimes(val created: Long, val sent: Long?, val delivered: Long?, val read: Long?)
+
+    suspend fun messageTimes(messageId: Long): MessageTimes? = io {
+        db.query("SELECT timestamp, sent_at, delivered_at, read_at FROM messages WHERE id = ? AND outgoing = 1", arrayOf(messageId)).use { c ->
+            if (!c.moveToFirst()) null
+            else MessageTimes(
+                c.getLong(0),
+                if (c.isNull(1)) null else c.getLong(1),
+                if (c.isNull(2)) null else c.getLong(2),
+                if (c.isNull(3)) null else c.getLong(3),
+            )
+        }
     }
 
     // ================================================================ Inoltro
@@ -958,7 +981,11 @@ class TuIoRepository(
      */
     internal fun groupPhotoJpeg(contactId: Long): ByteArray? {
         val key = loadContact(contactId)?.avatarKey ?: return null
-        val src = attachments.loadAvatar(key) ?: return null
+        return compactJpeg(attachments.loadAvatar(key) ?: return null)
+    }
+
+    /** Foto ridotta (al massimo 256 px) e ricompressa finché sta comoda in un solo messaggio cifrato. */
+    private fun compactJpeg(src: android.graphics.Bitmap): ByteArray? {
         val bmp = if (src.width > GROUP_PHOTO_PX) android.graphics.Bitmap.createScaledBitmap(src, GROUP_PHOTO_PX, GROUP_PHOTO_PX * src.height / src.width, true) else src
         var quality = 85
         while (true) {
@@ -967,6 +994,86 @@ class TuIoRepository(
             if (out.size() <= MAX_GROUP_PHOTO_BYTES || quality <= 30) return out.toByteArray().takeIf { it.size <= MAX_GROUP_PHOTO_BYTES }
             quality -= 15
         }
+    }
+
+    // ================================================================ Foto profilo
+    //
+    // La mia foto (facoltativa) la scelgo solo io e, se voglio, arriva ai miei contatti; quella di
+    // un contatto la sceglie solo lui. Si confronta la "versione" (ora di modifica): ogni telefono
+    // tiene la più recente, così anche chi era offline la riceve al primo collegamento.
+
+    /** Cambia a ogni modifica della mia foto o della scelta di condividerla (la UI si aggiorna). */
+    val myProfileRevision = kotlinx.coroutines.flow.MutableStateFlow(0L)
+
+    /** La mia foto da mostrare (null = nessuna). È mia: decodificarla qui è sicuro. */
+    fun myPhotoBitmap(): android.graphics.Bitmap? =
+        identity.profilePhoto?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
+
+    val shareMyPhoto: Boolean get() = identity.shareProfilePhoto
+
+    /** Nuova foto (già ritagliata nel cerchio): ridotta, salvata cifrata e mandata ai contatti se condivisa. */
+    suspend fun setMyPhoto(bmp: android.graphics.Bitmap): Boolean = io {
+        val side = minOf(bmp.width, bmp.height)
+        if (side <= 0) return@io false
+        val square = android.graphics.Bitmap.createBitmap(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side)
+        val px = MY_PHOTO_PX
+        val scaled = if (side > px) android.graphics.Bitmap.createScaledBitmap(square, px, px, true) else square
+        val bytes = java.io.ByteArrayOutputStream().also { scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }.toByteArray()
+        identity.profilePhoto = bytes
+        myProfileChanged()
+        true
+    }
+
+    suspend fun removeMyPhoto() = io {
+        identity.profilePhoto = null
+        myProfileChanged()
+    }
+
+    /** Condividere (o no) la mia foto con i contatti: spegnendo, gliela si toglie dal telefono. */
+    suspend fun setShareMyPhoto(on: Boolean) = io {
+        if (identity.shareProfilePhoto == on) return@io
+        identity.shareProfilePhoto = on
+        myProfileChanged()
+    }
+
+    private fun myProfileChanged() {
+        identity.profilePhotoTs = System.currentTimeMillis()
+        // Tutti i miei contatti veri devono avere la versione nuova (anche "tolta" o "non condivisa").
+        db.execSQL("UPDATE contacts SET profile_push = 1 WHERE status = ? AND blocked = 0", arrayOf<Any>(ContactStatus.ACTIVE.name))
+        myProfileRevision.value++
+        notifyChanged()
+        requestWork()
+    }
+
+    /**
+     * La mia foto da mandare ai contatti: versione e JPEG piccolo. Senza foto o non condivisa: la
+     * versione con null ("toglila"). Versione 0 = mai impostata: non si manda nulla.
+     */
+    internal fun myPhotoForSending(): Pair<Long, ByteArray?> {
+        val ts = identity.profilePhotoTs
+        if (ts == 0L || !identity.shareProfilePhoto) return ts to null
+        val src = myPhotoBitmap() ?: return ts to null
+        return ts to compactJpeg(src)
+    }
+
+    /** Il contatto si è collegato: la mia foto la confrontiamo lì, non serve più cercarlo apposta. */
+    internal suspend fun profilePushDone(contactId: Long) = io {
+        db.execSQL("UPDATE contacts SET profile_push = 0 WHERE id = ?", arrayOf<Any>(contactId))
+    }
+
+    /**
+     * Foto profilo condivisa da un contatto ([bytes] null = tolta o non più condivisa). Si applica
+     * solo se più recente di quella che ho, e solo da contatti veri (non membri di gruppo sconosciuti).
+     */
+    suspend fun incomingProfilePhoto(contactId: Long, ts: Long, bytes: ByteArray?) = io {
+        val c = loadContact(contactId) ?: return@io
+        if (c.blocked || c.status != ContactStatus.ACTIVE) return@io
+        val t = ts.coerceAtMost(System.currentTimeMillis())
+        if (t <= c.peerPhotoTs) return@io
+        val ok = if (bytes == null) { clearAvatar(c.id); true } else setAvatarFromBytes(c.id, bytes)
+        if (!ok) return@io
+        db.execSQL("UPDATE contacts SET peer_photo_ts = ? WHERE id = ?", arrayOf<Any>(t, c.id))
+        notifyChanged()
     }
 
     /** Foto del gruppo ricevuta da un admin: decodificata e salvata cifrata (ricodificata da noi). */
@@ -1229,11 +1336,18 @@ class TuIoRepository(
 
     /** Il contatto ha letto questi messaggi: doppia spunta. */
     suspend fun markRead(contactId: Long, uuids: List<String>) = io {
+        val now = System.currentTimeMillis()
         uuids.chunked(200).forEach { chunk ->
             db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
                 put("state", MessageState.READ.name)
             }, "contact_id = ? AND outgoing = 1 AND uuid IN (${chunk.joinToString(",") { "?" }})",
                 arrayOf<Any>(contactId, *chunk.toTypedArray()))
+            // Letto implica consegnato: se la conferma di consegna non era arrivata, stessa ora.
+            db.execSQL(
+                "UPDATE messages SET read_at = COALESCE(read_at, ?), delivered_at = COALESCE(delivered_at, ?) " +
+                    "WHERE contact_id = ? AND outgoing = 1 AND uuid IN (${chunk.joinToString(",") { "?" }})",
+                arrayOf<Any>(now, now, contactId, *chunk.toTypedArray()),
+            )
         }
         notifyChanged()
     }
@@ -1754,6 +1868,7 @@ class TuIoRepository(
         mutedUntil = longOrNull("muted_until"),
         pinnedMessage = strOrNull("pinned_msg"),
         callsDisabled = longOrNull("calls_disabled") == 1L,
+        peerPhotoTs = longOrNull("peer_photo_ts") ?: 0L,
     )
 
     internal fun Cursor.toMessage() = Message(
@@ -1807,6 +1922,8 @@ class TuIoRepository(
         private const val AVATAR_SOURCE_PX = 1024
         /** Foto del gruppo inviata ai membri: lato massimo e peso (sta in un solo messaggio cifrato). */
         private const val GROUP_PHOTO_PX = 256
+        /** La mia foto profilo come la conservo (nitida anche ingrandita); ai contatti va a 256 px. */
+        private const val MY_PHOTO_PX = 512
         internal const val MAX_GROUP_PHOTO_BYTES = 36 * 1024
         /** "Visualizza una volta" inviati: la mia copia resta al massimo 14 giorni (per chi deve ancora scaricarla). */
         private const val VIEW_ONCE_KEEP_MS = 14L * 24 * 60 * 60 * 1000

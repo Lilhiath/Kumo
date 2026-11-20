@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -61,15 +60,8 @@ class ContactViewModel(private val repository: TuIoRepository, private val conta
     fun markVerified() = viewModelScope.launch { repository.markVerified(contactId, VerificationMethod.SAFETY_CODE) }
     fun rename(name: String) = viewModelScope.launch { repository.renameContact(contactId, name) }
 
-    // Foto e info personali: solo su questo telefono, mai inviate al contatto.
-    suspend fun allImages() = repository.allImages()
-    // Prima si carica l'immagine, poi l'utente la ritaglia nel cerchio, poi si salva.
-    suspend fun avatarSourceFromMessage(messageId: Long) = repository.loadAvatarSourceFromMessage(messageId)
-    suspend fun avatarSourceFromUri(uri: android.net.Uri) = repository.loadAvatarSourceFromUri(uri)
-    fun setAvatar(bmp: android.graphics.Bitmap, onFail: () -> Unit) = viewModelScope.launch {
-        if (!repository.setAvatarBitmap(contactId, bmp)) onFail()
-    }
-    fun removeAvatar() = viewModelScope.launch { repository.removeAvatar(contactId) }
+    // Info personali: solo su questo telefono, mai inviate al contatto. (La foto la sceglie il
+    // contatto stesso e la condivide lui: qui si può solo guardare.)
     fun setExtraInfo(fields: List<com.example.tuio.data.ContactField>) = viewModelScope.launch { repository.setExtraInfo(contactId, fields) }
 }
 
@@ -81,21 +73,7 @@ fun ContactDetailScreen(
     onOpenMedia: () -> Unit,
     onSelectMessages: () -> Unit,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
     val contact by viewModel.contact.collectAsStateWithLifecycle()
-    var avatarMenu by rememberSaveable { mutableStateOf(false) }
-    var kumoPicker by rememberSaveable { mutableStateOf(false) }
-    // Immagine scelta, in attesa del ritaglio nel cerchio (solo in memoria).
-    var cropSource by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val avatarError = { android.widget.Toast.makeText(context, R.string.avatar_error, android.widget.Toast.LENGTH_LONG).show() }
-    // Foto dal telefono: il selettore di sistema non richiede permessi; l'immagine viene copiata
-    // cifrata e ridotta, l'originale resta dov'è.
-    val pickFromPhone = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        uri?.let { scope.launch { viewModel.avatarSourceFromUri(it)?.let { b -> cropSource = b } ?: avatarError() } }
-    }
     val c = contact ?: return
     val code = remember(c.publicKey, c.mode) { viewModel.safetyCode(c) }
     var renaming by rememberSaveable { mutableStateOf<String?>(null) }
@@ -106,24 +84,12 @@ fun ContactDetailScreen(
     ScrollScreen(stringResource(R.string.contact_title), onBack) {
         // Intestazione: avatar grande e nome modificabile (anche se preso dalla rubrica).
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            // Tocco sulla foto: la si vede ingrandita (senza foto: la si sceglie). 📷 = cambiarla
-            // (solo per te: il contatto non la vede).
+            // La foto la sceglie (e la condivide) il contatto: tocco = la si vede ingrandita.
             var viewAvatar by remember { mutableStateOf(false) }
-            androidx.compose.foundation.layout.Box {
-                com.example.tuio.ui.components.ContactAvatar(
-                    c, 96.dp,
-                    Modifier.clickable { if (c.avatarKey != null) viewAvatar = true else avatarMenu = true },
-                )
-                Text(
-                    "📷",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .background(MaterialTheme.colorScheme.surfaceVariant, androidx.compose.foundation.shape.CircleShape)
-                        .clickable { avatarMenu = true }
-                        .padding(4.dp),
-                )
-            }
+            com.example.tuio.ui.components.ContactAvatar(
+                c, 96.dp,
+                Modifier.clickable(enabled = c.avatarKey != null) { viewAvatar = true },
+            )
             if (viewAvatar) com.example.tuio.ui.components.AvatarViewer(c) { viewAvatar = false }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -231,40 +197,6 @@ fun ContactDetailScreen(
         OutlinedButton(onClick = { onAction(ChatAction.DELETE, c) }, modifier = Modifier.fillMaxWidth()) {
             com.example.tuio.ui.components.KumoLabel("🗑 " + stringResource(R.string.contact_delete), color = MaterialTheme.colorScheme.error)
         }
-    }
-
-    if (avatarMenu) {
-        AvatarOptionsDialog(
-            hasAvatar = c.avatarKey != null,
-            onFromKumo = { avatarMenu = false; kumoPicker = true },
-            onFromPhone = {
-                avatarMenu = false
-                pickFromPhone.launch(
-                    androidx.activity.result.PickVisualMediaRequest(
-                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
-                    )
-                )
-            },
-            onRemove = { avatarMenu = false; viewModel.removeAvatar() },
-            onDismiss = { avatarMenu = false },
-        )
-    }
-    if (kumoPicker) {
-        KumoImagePickerDialog(
-            loadImages = { viewModel.allImages() },
-            onPick = { m ->
-                kumoPicker = false
-                scope.launch { viewModel.avatarSourceFromMessage(m.id)?.let { b -> cropSource = b } ?: avatarError() }
-            },
-            onDismiss = { kumoPicker = false },
-        )
-    }
-    cropSource?.let { source ->
-        AvatarCropDialog(
-            source = source,
-            onCrop = { bmp -> cropSource = null; viewModel.setAvatar(bmp) { avatarError() } },
-            onDismiss = { cropSource = null },
-        )
     }
 
     if (showCode) {
