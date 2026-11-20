@@ -1,5 +1,7 @@
 package com.example.tuio.ui.contacts
 
+import com.example.tuio.ui.settings.noEmoji
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -160,7 +162,7 @@ fun AddContactScreen(
                 accent = colors.secondary,
             ) {
                 FilledTonalButton(onClick = pasteFromClipboard, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.add_paste_button))
+                    Text(stringResource(R.string.add_paste_button).noEmoji())
                 }
             }
         }
@@ -332,7 +334,7 @@ fun MyQrScreen(
                 )
             }
         }
-        Button(onClick = scan, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.myqr_scan)) }
+        Button(onClick = scan, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.myqr_scan).noEmoji()) }
         InfoBox(stringResource(R.string.myqr_note))
     }
 }
@@ -414,7 +416,7 @@ fun ShareInviteScreen(mode: ConnectionMode, viewModel: InviteViewModel, onBack: 
         ) {
             androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                 Text(
-                    stringResource(R.string.share_pick_contact),
+                    stringResource(R.string.share_pick_contact).noEmoji(),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 )
@@ -471,7 +473,7 @@ fun ShareInviteScreen(mode: ConnectionMode, viewModel: InviteViewModel, onBack: 
                         .onFailure { Toast.makeText(context, R.string.share_no_sms_app, Toast.LENGTH_LONG).show() }
                 }
             },
-        ) { Text(stringResource(R.string.share_send_sms)) }
+        ) { Text(stringResource(R.string.share_send_sms).noEmoji()) }
 
         OutlinedButton(
             enabled = current != null,
@@ -484,7 +486,7 @@ fun ShareInviteScreen(mode: ConnectionMode, viewModel: InviteViewModel, onBack: 
                     launched = true
                 }
             },
-        ) { Text(stringResource(R.string.share_send_link)) }
+        ) { Text(stringResource(R.string.share_send_link).noEmoji()) }
 
         Text(stringResource(R.string.share_after_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         Text(stringResource(R.string.share_after_steps), style = MaterialTheme.typography.bodyMedium)

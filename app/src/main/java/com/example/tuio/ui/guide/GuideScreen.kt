@@ -136,7 +136,7 @@ private fun GuidePageContent(page: GuidePage) {
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(page.icon, fontSize = 64.sp, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
+        GuideIcon(page.icon)
         Text(
             stringResource(page.title),
             style = MaterialTheme.typography.headlineSmall,
@@ -161,7 +161,7 @@ private fun GuidePageContent(page: GuidePage) {
                     ),
                     modifier = Modifier.padding(top = 8.dp),
                 ) {
-                    Text("⚠️  " + stringResource(it), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(it), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
                 }
             }
             page.note?.let {
@@ -189,7 +189,7 @@ private fun SetupPage(name: String, onNameChange: (String) -> Unit) {
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("🔑", fontSize = 64.sp, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
+        GuideIcon(com.example.tuio.ui.settings.SettingsIcons.Key)
         Text(
             stringResource(R.string.setup_title),
             style = MaterialTheme.typography.headlineSmall,
@@ -218,6 +218,21 @@ private fun SetupPage(name: String, onNameChange: (String) -> Unit) {
         Spacer(Modifier.height(16.dp))
         // Nuovo telefono? Si può ripartire da un backup cifrato invece di creare una nuova identità.
         com.example.tuio.ui.settings.RestoreFromBackupButton()
+    }
+}
+
+/** Icona lineare della pagina, in un cerchio tenue con il colore principale. */
+@Composable
+private fun GuideIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Box(
+        Modifier
+            .padding(top = 8.dp, bottom = 16.dp)
+            .size(88.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp))
     }
 }
 

@@ -27,39 +27,29 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Icone di Kumo: forme piene e arrotondate con sfumature vivaci e un riflesso lucido (stile
- * "microfono / graffetta / silenzioso"). Disegnate in vettoriale: nitide a qualsiasi dimensione.
- * Si mostrano con [KumoIcon] (NON con Icon, che le ricolorerebbe di un solo colore).
+ * Icone di Kumo: lineari, a tratto arrotondato e di un solo colore chiaro (stile sobrio e
+ * professionale, come la barra della selezione). Disegnate in vettoriale: nitide a qualsiasi
+ * dimensione. Uniche eccezioni: le spunte di lettura (blu, hanno un significato) e le icone
+ * bianche sui pulsanti tondi colorati (invio, microfono, modalità).
+ * Si mostrano con [KumoIcon].
  */
 object KumoIcons {
-    // ------------------------------------------------------------------ Tavolozza delle sfumature
-    private fun grad(vararg c: Long) = Brush.linearGradient(c.map { Color(it) }, Offset(0f, 0f), Offset(24f, 24f))
-    // Toni sobri e professionali: blu notte, blu acciaio, verde petrolio, indaco. Il rosso (smorzato)
-    // solo per le azioni che cancellano o bloccano; l'oro (attenuato) solo per "importante".
-    private val Teal = grad(0xFF4FA9A6, 0xFF24618F)       // verde petrolio → blu
-    private val Sunset = grad(0xFF6C9CC8, 0xFF2B4A7E)     // blu acciaio → blu notte
-    private val Violet = grad(0xFF7D8BC9, 0xFF3A4885)     // indaco
-    private val Red = grad(0xFFC9706B, 0xFF94403F)        // rosso mattone
-    private val Gold = grad(0xFFDCC07A, 0xFFB08A3E)       // oro antico
-    private val Blue = grad(0xFF5E9AD1, 0xFF274F8A)       // blu
-    private val Pink = grad(0xFF8C9AB3, 0xFF4B5873)       // grigio ardesia
+    // ------------------------------------------------------------------ Colori
+    private val Mono = SolidColor(Color(0xFFE9EDEF))
     private val White = SolidColor(Color.White)
-    private val Gloss = SolidColor(Color.White.copy(alpha = 0.18f))
-    private val Ink = SolidColor(Color(0xFF6B3A00))
+    private const val W = 1.8f   // spessore del tratto
 
     val Mic: ImageVector by lazy {
         icon("Mic") {
-            fill(Teal) { roundRect(8.5f, 2f, 7f, 12f, 3.5f) }
-            fill(Gloss) { roundRect(9.8f, 3.3f, 1.9f, 6f, 0.95f) }
-            line(Teal, 2f) { moveTo(5.5f, 11f); arcTo(6.5f, 6.5f, 0f, false, false, 18.5f, 11f) }
-            line(Teal, 2f) { moveTo(12f, 17.6f); lineTo(12f, 21f) }
-            line(Teal, 2f) { moveTo(8.6f, 21.3f); lineTo(15.4f, 21.3f) }
+            line { roundRect(9f, 3f, 6f, 11f, 3f) }
+            line { moveTo(5.5f, 11f); arcTo(6.5f, 6.5f, 0f, false, false, 18.5f, 11f) }
+            line { moveTo(12f, 17.5f); lineTo(12f, 21f) }
         }
     }
 
     val Attach: ImageVector by lazy {
         icon("Attach") {
-            line(Sunset, 2.3f) {
+            line {
                 moveTo(15.6f, 7f); lineTo(8.6f, 14f)
                 arcToRelative(2f, 2f, 0f, false, false, 2.83f, 2.83f)
                 lineTo(18.6f, 9.6f)
@@ -75,7 +65,9 @@ object KumoIcons {
     val SendPlane: ImageVector by lazy {
         icon("Send") {
             fill(White) { moveTo(3f, 11.2f); lineTo(21f, 3.2f); lineTo(15.4f, 20.8f); lineTo(11.6f, 13.2f); close() }
-            line(SolidColor(Color(0xFF2E7CF6).copy(alpha = 0.55f)), 1.3f) { moveTo(11.6f, 13.2f); lineTo(21f, 3.2f) }
+            path(fill = null, stroke = SolidColor(Color(0xFF2E7CF6).copy(alpha = 0.55f)), strokeLineWidth = 1.3f) {
+                moveTo(11.6f, 13.2f); lineTo(21f, 3.2f)
+            }
         }
     }
 
@@ -90,302 +82,270 @@ object KumoIcons {
 
     val Emoji: ImageVector by lazy {
         icon("Emoji") {
-            fill(Gold) { circle(12f, 12f, 9.5f) }
-            fill(Gloss) { circle(8.6f, 7.4f, 2.4f) }
-            fill(Ink) { circle(9f, 10.2f, 1.3f) }
-            fill(Ink) { circle(15f, 10.2f, 1.3f) }
-            line(Ink, 1.8f) { moveTo(8f, 14.2f); quadTo(12f, 18.4f, 16f, 14.2f) }
+            line { circle(12f, 12f, 9f) }
+            fill(Mono) { circle(9f, 10f, 1.15f) }
+            fill(Mono) { circle(15f, 10f, 1.15f) }
+            line { moveTo(8.2f, 14f); quadTo(12f, 17.8f, 15.8f, 14f) }
         }
     }
 
     val Keyboard: ImageVector by lazy {
         icon("Keyboard") {
-            fill(Violet) { roundRect(2f, 6f, 20f, 12.5f, 3f) }
-            listOf(5.5f, 9f, 12.5f, 16f).forEach { x -> fill(White) { roundRect(x, 8.6f, 2.4f, 2f, 0.6f) } }
-            listOf(7.2f, 10.7f, 14.2f).forEach { x -> fill(White) { roundRect(x, 11.6f, 2.4f, 2f, 0.6f) } }
-            fill(White) { roundRect(7.5f, 14.8f, 9f, 1.8f, 0.9f) }
+            line { roundRect(2.5f, 6f, 19f, 12.5f, 2.5f) }
+            listOf(6.5f, 10f, 13.5f, 17f).forEach { x -> fill(Mono) { circle(x, 9.8f, 0.9f) } }
+            listOf(8.2f, 11.8f, 15.4f).forEach { x -> fill(Mono) { circle(x, 12.6f, 0.9f) } }
+            line { moveTo(8.5f, 15.6f); lineTo(15.5f, 15.6f) }
         }
     }
 
     val Camera: ImageVector by lazy {
         icon("Camera") {
-            fill(Violet) { roundRect(8f, 4f, 8f, 4.5f, 1.6f) }
-            fill(Violet) { roundRect(2.5f, 7f, 19f, 13.5f, 3.6f) }
-            fill(Gloss) { roundRect(4f, 8.3f, 6f, 1.6f, 0.8f) }
-            fill(White) { circle(12f, 13.6f, 4.4f) }
-            fill(Blue) { circle(12f, 13.6f, 2.8f) }
-            fill(White) { circle(18.2f, 10.2f, 0.95f) }
+            line {
+                moveTo(5f, 7f); lineTo(8.3f, 7f); lineTo(9.8f, 4.6f); lineTo(14.2f, 4.6f); lineTo(15.7f, 7f); lineTo(19f, 7f)
+                arcTo(2.5f, 2.5f, 0f, false, true, 21.5f, 9.5f); lineTo(21.5f, 17.5f)
+                arcTo(2.5f, 2.5f, 0f, false, true, 19f, 20f); lineTo(5f, 20f)
+                arcTo(2.5f, 2.5f, 0f, false, true, 2.5f, 17.5f); lineTo(2.5f, 9.5f)
+                arcTo(2.5f, 2.5f, 0f, false, true, 5f, 7f); close()
+            }
+            line { circle(12f, 13.3f, 3.6f) }
         }
     }
 
     val Gallery: ImageVector by lazy {
         icon("Gallery") {
-            fill(Violet) { roundRect(2.5f, 3.5f, 19f, 17f, 4f) }
-            fill(Teal) { moveTo(4.6f, 18.4f); lineTo(9.8f, 11f); lineTo(13.4f, 15.4f); lineTo(15.6f, 12.6f); lineTo(19.4f, 18.4f); close() }
-            fill(White) { circle(16.2f, 8.4f, 1.9f) }
+            line { roundRect(3f, 4f, 18f, 16f, 3f) }
+            line { moveTo(3.5f, 17.5f); lineTo(9f, 12f); lineTo(13f, 16f); lineTo(15.5f, 13.5f); lineTo(20.5f, 18.5f) }
+            line { circle(15.5f, 8.7f, 1.6f) }
         }
     }
 
     val Video: ImageVector by lazy {
         icon("Video") {
-            fill(Red) { roundRect(2.5f, 6.2f, 13.2f, 11.6f, 3.2f) }
-            fill(Gloss) { roundRect(4f, 7.6f, 5f, 1.6f, 0.8f) }
-            fill(Red) { moveTo(16.6f, 10.4f); lineTo(21.5f, 7.6f); lineTo(21.5f, 16.4f); lineTo(16.6f, 13.6f); close() }
+            line { roundRect(2.5f, 6.5f, 13f, 11f, 2.5f) }
+            line { moveTo(15.5f, 10.5f); lineTo(21f, 7.5f); lineTo(21f, 16.5f); lineTo(15.5f, 13.5f) }
         }
     }
 
     val Document: ImageVector by lazy {
         icon("Document") {
-            fill(Blue) {
-                moveTo(6.5f, 2.5f); lineTo(14f, 2.5f); lineTo(19.5f, 8f); lineTo(19.5f, 19.5f)
-                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f); lineTo(6.5f, 21.5f)
-                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f); lineTo(4.5f, 4.5f)
-                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f); close()
+            line {
+                moveTo(14f, 2.8f); lineTo(7f, 2.8f)
+                arcTo(2f, 2f, 0f, false, false, 5f, 4.8f); lineTo(5f, 19.2f)
+                arcTo(2f, 2f, 0f, false, false, 7f, 21.2f); lineTo(17f, 21.2f)
+                arcTo(2f, 2f, 0f, false, false, 19f, 19.2f); lineTo(19f, 7.8f); close()
             }
-            fill(SolidColor(Color.White.copy(alpha = 0.55f))) { moveTo(14f, 2.5f); lineTo(14f, 8f); lineTo(19.5f, 8f); close() }
-            line(White, 1.5f) { moveTo(7.8f, 12.5f); lineTo(16f, 12.5f) }
-            line(White, 1.5f) { moveTo(7.8f, 15.6f); lineTo(16f, 15.6f) }
-            line(White, 1.5f) { moveTo(7.8f, 18.4f); lineTo(12.5f, 18.4f) }
+            line { moveTo(14f, 2.8f); lineTo(14f, 7.8f); lineTo(19f, 7.8f) }
+            line { moveTo(8.5f, 12.5f); lineTo(15.5f, 12.5f) }
+            line { moveTo(8.5f, 16f); lineTo(13.5f, 16f) }
         }
     }
 
     val Search: ImageVector by lazy {
         icon("Search") {
-            fill(SolidColor(Color(0xFF4FC3FF).copy(alpha = 0.18f))) { circle(10.5f, 10.5f, 6.4f) }
-            line(Blue, 2.6f) { circle(10.5f, 10.5f, 6.4f) }
-            fill(Gloss) { circle(8.4f, 8.2f, 1.6f) }
-            line(Violet, 3.3f) { moveTo(15.6f, 15.6f); lineTo(20.6f, 20.6f) }
+            line { circle(10.5f, 10.5f, 6.5f) }
+            line { moveTo(15.3f, 15.3f); lineTo(20.5f, 20.5f) }
         }
     }
 
     val Lock: ImageVector by lazy {
         icon("Lock") {
-            line(Teal, 2.3f) { moveTo(8f, 10.5f); lineTo(8f, 7.5f); arcTo(4f, 4f, 0f, false, true, 16f, 7.5f); lineTo(16f, 10.5f) }
-            fill(Teal) { roundRect(4.5f, 10f, 15f, 11.5f, 3.2f) }
-            fill(Gloss) { roundRect(6f, 11.3f, 5f, 1.5f, 0.75f) }
-            fill(White) { circle(12f, 15.2f, 1.6f) }
-            line(White, 1.5f) { moveTo(12f, 15.4f); lineTo(12f, 18.3f) }
+            line { moveTo(8f, 10.5f); lineTo(8f, 7.5f); arcTo(4f, 4f, 0f, false, true, 16f, 7.5f); lineTo(16f, 10.5f) }
+            line { roundRect(5f, 10.5f, 14f, 10.5f, 2.5f) }
+            line { moveTo(12f, 14.5f); lineTo(12f, 17f) }
         }
     }
 
-    private fun ImageVector.Builder.bell(brush: Brush) {
-        fill(brush) {
-            moveTo(12f, 3f); arcTo(6f, 6f, 0f, false, true, 18f, 9f); lineTo(18f, 13.4f); lineTo(19.9f, 16.6f)
-            lineTo(4.1f, 16.6f); lineTo(6f, 13.4f); lineTo(6f, 9f); arcTo(6f, 6f, 0f, false, true, 12f, 3f); close()
-        }
-        fill(brush) { circle(12f, 18.8f, 1.9f) }
-        fill(Gloss) { roundRect(8f, 6f, 1.8f, 5f, 0.9f) }
+    private fun PathBuilder.bellShape() {
+        moveTo(12f, 3.5f); arcTo(5.8f, 5.8f, 0f, false, true, 17.8f, 9.3f); lineTo(17.8f, 13.4f); lineTo(19.6f, 16.6f)
+        lineTo(4.4f, 16.6f); lineTo(6.2f, 13.4f); lineTo(6.2f, 9.3f); arcTo(5.8f, 5.8f, 0f, false, true, 12f, 3.5f); close()
     }
 
-    val Bell: ImageVector by lazy { icon("Bell") { bell(Gold) } }
+    val Bell: ImageVector by lazy {
+        icon("Bell") {
+            line { bellShape() }
+            line { moveTo(10f, 19.3f); arcTo(2.1f, 2.1f, 0f, false, false, 14f, 19.3f) }
+        }
+    }
 
     val Mute: ImageVector by lazy {
         icon("Mute") {
-            bell(Pink)
-            line(SolidColor(Color(0xFF1B1F2A)), 4.2f) { moveTo(4f, 3.6f); lineTo(20f, 20.4f) }
-            line(Red, 2.4f) { moveTo(4f, 3.6f); lineTo(20f, 20.4f) }
+            line { bellShape() }
+            line { moveTo(10f, 19.3f); arcTo(2.1f, 2.1f, 0f, false, false, 14f, 19.3f) }
+            line { moveTo(4f, 3.5f); lineTo(20f, 20.5f) }
         }
     }
 
     val Timer: ImageVector by lazy {
         icon("Timer") {
-            line(Violet, 2f) { moveTo(10f, 2.6f); lineTo(14f, 2.6f) }
-            fill(Violet) { circle(12f, 13.4f, 8.2f) }
-            fill(Gloss) { circle(8.8f, 9.6f, 2f) }
-            line(White, 2f) { moveTo(12f, 13.4f); lineTo(12f, 8.6f) }
-            line(White, 2f) { moveTo(12f, 13.4f); lineTo(15.2f, 15.4f) }
+            line { moveTo(10f, 2.8f); lineTo(14f, 2.8f) }
+            line { circle(12f, 13.5f, 7.5f) }
+            line { moveTo(12f, 13.5f); lineTo(12f, 9.5f) }
+            line { moveTo(12f, 13.5f); lineTo(14.8f, 15.2f) }
         }
     }
 
     val ViewOnce: ImageVector by lazy {
         icon("ViewOnce") {
-            fill(Sunset) { circle(12f, 12f, 9.5f) }
-            fill(Gloss) { circle(8.6f, 7.6f, 2.2f) }
-            line(White, 2.2f) { moveTo(10.4f, 8.8f); lineTo(12.6f, 7.4f); lineTo(12.6f, 16.6f) }
-            line(White, 2f) { moveTo(10f, 16.6f); lineTo(15f, 16.6f) }
+            line { circle(12f, 12f, 9f) }
+            line { moveTo(10.4f, 9.2f); lineTo(12.6f, 7.8f); lineTo(12.6f, 16.4f) }
         }
     }
 
     val Poll: ImageVector by lazy {
         icon("Poll") {
-            fill(Teal) { roundRect(3.5f, 11.5f, 4.6f, 9f, 1.8f) }
-            fill(Sunset) { roundRect(9.7f, 4f, 4.6f, 16.5f, 1.8f) }
-            fill(Violet) { roundRect(15.9f, 8f, 4.6f, 12.5f, 1.8f) }
+            line(Mono, 2.2f) { moveTo(6f, 20f); lineTo(6f, 12f) }
+            line(Mono, 2.2f) { moveTo(12f, 20f); lineTo(12f, 4.5f) }
+            line(Mono, 2.2f) { moveTo(18f, 20f); lineTo(18f, 9f) }
         }
     }
 
-    val Reply: ImageVector by lazy {
-        icon("Reply") {
-            line(Teal, 2.5f) { moveTo(10f, 5.5f); lineTo(4f, 11.5f); lineTo(10f, 17.5f) }
-            line(Teal, 2.5f) { moveTo(4.6f, 11.5f); lineTo(14f, 11.5f); arcTo(6f, 6f, 0f, false, true, 20f, 17.5f); lineTo(20f, 19f) }
-        }
-    }
-
-    val Forward: ImageVector by lazy {
-        icon("Forward") {
-            line(Teal, 2.5f) { moveTo(14f, 5.5f); lineTo(20f, 11.5f); lineTo(14f, 17.5f) }
-            line(Teal, 2.5f) { moveTo(19.4f, 11.5f); lineTo(10f, 11.5f); arcTo(6f, 6f, 0f, false, false, 4f, 17.5f); lineTo(4f, 19f) }
-        }
-    }
+    val Reply: ImageVector get() = BarIcons.Reply
+    val Forward: ImageVector get() = BarIcons.Forward
 
     private fun PathBuilder.star() {
-        moveTo(12f, 2.6f); lineTo(14.8f, 8.6f); lineTo(21.3f, 9.4f); lineTo(16.5f, 13.9f); lineTo(17.8f, 20.4f)
-        lineTo(12f, 17.2f); lineTo(6.2f, 20.4f); lineTo(7.5f, 13.9f); lineTo(2.7f, 9.4f); lineTo(9.2f, 8.6f); close()
+        moveTo(12f, 3.2f); lineTo(14.6f, 8.6f); lineTo(20.5f, 9.3f); lineTo(16.1f, 13.3f)
+        lineTo(17.3f, 19.2f); lineTo(12f, 16.2f); lineTo(6.7f, 19.2f); lineTo(7.9f, 13.3f)
+        lineTo(3.5f, 9.3f); lineTo(9.4f, 8.6f); close()
     }
 
-    val Star: ImageVector by lazy {
-        icon("Star") {
-            fill(Gold) { star() }
-            fill(Gloss) { moveTo(12f, 5f); lineTo(13.4f, 8.6f); lineTo(10.6f, 8.6f); close() }
-        }
-    }
-
-    val StarOutline: ImageVector by lazy { icon("StarOutline") { line(Gold, 1.8f) { star() } } }
+    /** Stella piena (messaggio importante). */
+    val Star: ImageVector by lazy { icon("Star") { fill(Mono) { star() }; line { star() } } }
+    val StarOutline: ImageVector by lazy { icon("StarOutline") { line { star() } } }
 
     val Pin: ImageVector by lazy {
         icon("Pin") {
-            line(SolidColor(Color(0xFF9AA4B2)), 1.8f) { moveTo(12f, 14f); lineTo(12f, 21.2f) }
-            fill(Red) { moveTo(8.6f, 3f); lineTo(15.4f, 3f); lineTo(14.2f, 8.8f); lineTo(17.8f, 12.4f); lineTo(17.8f, 14.4f); lineTo(6.2f, 14.4f); lineTo(6.2f, 12.4f); lineTo(9.8f, 8.8f); close() }
-            fill(Gloss) { roundRect(10.2f, 4.2f, 1.4f, 4f, 0.7f) }
-        }
-    }
-
-    val Edit: ImageVector by lazy {
-        icon("Edit") {
-            fill(Sunset) {
-                moveTo(4f, 20f); lineTo(4.9f, 16f); lineTo(15.6f, 5.3f)
-                arcToRelative(2f, 2f, 0f, false, true, 2.83f, 0f); lineTo(18.7f, 5.6f)
-                arcToRelative(2f, 2f, 0f, false, true, 0f, 2.83f); lineTo(8f, 19.1f); close()
+            line {
+                moveTo(9f, 3.5f); lineTo(15f, 3.5f); lineTo(14f, 9f); lineTo(17.5f, 12.5f); lineTo(17.5f, 14.2f)
+                lineTo(6.5f, 14.2f); lineTo(6.5f, 12.5f); lineTo(10f, 9f); close()
             }
-            fill(SolidColor(Color(0xFF1E2F55))) { moveTo(4f, 20f); lineTo(4.6f, 17.3f); lineTo(6.7f, 19.4f); close() }
+            line { moveTo(12f, 14.2f); lineTo(12f, 20.8f) }
         }
     }
 
-    val Delete: ImageVector by lazy {
-        icon("Delete") {
-            line(Red, 2.2f) { moveTo(4f, 6.4f); lineTo(20f, 6.4f) }
-            line(Red, 2f) { moveTo(9f, 6.2f); lineTo(9f, 4.6f); arcTo(1.6f, 1.6f, 0f, false, true, 10.6f, 3f); lineTo(13.4f, 3f); arcTo(1.6f, 1.6f, 0f, false, true, 15f, 4.6f); lineTo(15f, 6.2f) }
-            fill(Red) { moveTo(6f, 8.4f); lineTo(18f, 8.4f); lineTo(17f, 19.4f); arcToRelative(2f, 2f, 0f, false, true, -2f, 1.8f); lineTo(9f, 21.2f); arcToRelative(2f, 2f, 0f, false, true, -2f, -1.8f); close() }
-            line(White, 1.4f) { moveTo(10f, 11.4f); lineTo(10.3f, 18f) }
-            line(White, 1.4f) { moveTo(14f, 11.4f); lineTo(13.7f, 18f) }
-        }
-    }
+    val Edit: ImageVector get() = BarIcons.Edit
+    val Delete: ImageVector get() = BarIcons.Delete
 
     val Info: ImageVector by lazy {
         icon("Info") {
-            fill(Blue) { circle(12f, 12f, 9.5f) }
-            fill(Gloss) { circle(8.6f, 7.6f, 2.2f) }
-            fill(White) { circle(12f, 7.6f, 1.4f) }
-            line(White, 2.3f) { moveTo(12f, 11f); lineTo(12f, 17f) }
+            line { circle(12f, 12f, 9f) }
+            fill(Mono) { circle(12f, 7.9f, 1.2f) }
+            line { moveTo(12f, 11f); lineTo(12f, 16.8f) }
         }
     }
 
-    private fun ImageVector.Builder.person(brush: Brush, cx: Float, top: Float, scale: Float) {
-        fill(brush) { circle(cx, top + 4f * scale, 4f * scale) }
-        fill(brush) {
-            moveTo(cx - 8f * scale, top + 16.6f * scale)
-            arcTo(8f * scale, 7f * scale, 0f, false, true, cx + 8f * scale, top + 16.6f * scale); close()
-        }
+    private fun ImageVector.Builder.person(cx: Float) {
+        line { circle(cx, 8f, 3.8f) }
+        line { moveTo(cx - 7.5f, 20.5f); arcTo(7.5f, 6.8f, 0f, false, true, cx + 7.5f, 20.5f) }
     }
 
-    val Person: ImageVector by lazy { icon("Person") { person(Blue, 12f, 3.5f, 1f) } }
+    val Person: ImageVector by lazy { icon("Person") { person(12f) } }
 
     val Group: ImageVector by lazy {
         icon("Group") {
-            person(Violet, 16.5f, 4f, 0.8f)
-            person(Teal, 9.5f, 5f, 0.95f)
+            person(9.5f)
+            line { moveTo(15.2f, 4.6f); arcTo(3.2f, 3.2f, 0f, false, true, 15.2f, 11.2f) }
+            line { moveTo(18.2f, 14.2f); arcTo(6.5f, 6.2f, 0f, false, true, 22f, 20.5f) }
         }
     }
 
-    private fun ImageVector.Builder.plusBadge() {
-        fill(White) { circle(18.5f, 18.5f, 5f) }
-        fill(Sunset) { circle(18.5f, 18.5f, 4.1f) }
-        line(White, 1.8f) { moveTo(18.5f, 16.3f); lineTo(18.5f, 20.7f) }
-        line(White, 1.8f) { moveTo(16.3f, 18.5f); lineTo(20.7f, 18.5f) }
+    private fun ImageVector.Builder.plus(cx: Float, cy: Float, r: Float) {
+        line { moveTo(cx, cy - r); lineTo(cx, cy + r) }
+        line { moveTo(cx - r, cy); lineTo(cx + r, cy) }
     }
 
-    val PersonAdd: ImageVector by lazy { icon("PersonAdd") { person(Blue, 10.5f, 3f, 0.95f); plusBadge() } }
-    val GroupAdd: ImageVector by lazy { icon("GroupAdd") { person(Violet, 15f, 3f, 0.75f); person(Teal, 8.5f, 4f, 0.9f); plusBadge() } }
+    val PersonAdd: ImageVector by lazy { icon("PersonAdd") { person(9.5f); plus(19.5f, 8.5f, 2.7f) } }
+    val GroupAdd: ImageVector by lazy {
+        icon("GroupAdd") {
+            person(8.5f)
+            line { moveTo(14.2f, 4.6f); arcTo(3.2f, 3.2f, 0f, false, true, 14.2f, 11.2f) }
+            line { moveTo(16.8f, 14.6f); arcTo(6.5f, 6.2f, 0f, false, true, 20.5f, 20.5f) }
+            plus(20.2f, 5.5f, 2.3f)
+        }
+    }
 
     val Archive: ImageVector by lazy {
         icon("Archive") {
-            fill(Gold) { roundRect(2.8f, 4f, 18.4f, 5f, 1.6f) }
-            fill(Gold) { moveTo(4.4f, 10f); lineTo(19.6f, 10f); lineTo(19.6f, 18f); arcToRelative(2.5f, 2.5f, 0f, false, true, -2.5f, 2.5f); lineTo(6.9f, 20.5f); arcToRelative(2.5f, 2.5f, 0f, false, true, -2.5f, -2.5f); close() }
-            line(White, 1.8f) { moveTo(10f, 13.6f); lineTo(14f, 13.6f) }
+            line { roundRect(3f, 4.5f, 18f, 4.5f, 1.2f) }
+            line {
+                moveTo(4.5f, 9f); lineTo(4.5f, 18.5f); arcTo(2f, 2f, 0f, false, false, 6.5f, 20.5f)
+                lineTo(17.5f, 20.5f); arcTo(2f, 2f, 0f, false, false, 19.5f, 18.5f); lineTo(19.5f, 9f)
+            }
+            line { moveTo(10f, 13f); lineTo(14f, 13f) }
         }
     }
 
     val Block: ImageVector by lazy {
         icon("Block") {
-            line(Red, 2.6f) { circle(12f, 12f, 8.6f) }
-            line(Red, 2.6f) { moveTo(6f, 6f); lineTo(18f, 18f) }
+            line { circle(12f, 12f, 8.5f) }
+            line { moveTo(6f, 6f); lineTo(18f, 18f) }
         }
     }
 
     val Check: ImageVector by lazy {
         icon("Check") {
-            fill(Teal) { circle(12f, 12f, 9.5f) }
-            fill(Gloss) { circle(8.6f, 7.6f, 2.2f) }
-            line(White, 2.4f) { moveTo(7.5f, 12.5f); lineTo(10.6f, 15.6f); lineTo(16.6f, 9.2f) }
+            line { circle(12f, 12f, 9f) }
+            line { moveTo(7.8f, 12.4f); lineTo(10.7f, 15.3f); lineTo(16.4f, 9.3f) }
         }
     }
 
     val Select: ImageVector by lazy {
         icon("Select") {
-            fill(Violet) { roundRect(3f, 3f, 18f, 18f, 4.5f) }
-            fill(Gloss) { roundRect(5f, 5f, 5f, 1.6f, 0.8f) }
-            line(White, 2.4f) { moveTo(7.5f, 12.4f); lineTo(10.6f, 15.5f); lineTo(16.6f, 9f) }
+            line { roundRect(3.5f, 3.5f, 17f, 17f, 3.5f) }
+            line { moveTo(7.8f, 12.3f); lineTo(10.7f, 15.2f); lineTo(16.4f, 9.2f) }
         }
     }
 
+    /** Scopa stilizzata (svuota chat). */
     val Sparkles: ImageVector by lazy {
         icon("Sparkles") {
-            fill(Sunset) { moveTo(10f, 3f); quadTo(11f, 9f, 17f, 10f); quadTo(11f, 11f, 10f, 17f); quadTo(9f, 11f, 3f, 10f); quadTo(9f, 9f, 10f, 3f); close() }
-            fill(Gold) { moveTo(18f, 13f); quadTo(18.5f, 16.5f, 22f, 17f); quadTo(18.5f, 17.5f, 18f, 21f); quadTo(17.5f, 17.5f, 14f, 17f); quadTo(17.5f, 16.5f, 18f, 13f); close() }
+            line { moveTo(19.5f, 3.5f); lineTo(12.8f, 10.2f) }
+            line {
+                moveTo(10.6f, 9.4f); lineTo(14.6f, 13.4f); lineTo(12.5f, 20.5f)
+                lineTo(3.5f, 11.5f); close()
+            }
+            line { moveTo(7f, 15f); lineTo(9.5f, 12.5f) }
         }
     }
 
     val Exit: ImageVector by lazy {
         icon("Exit") {
-            fill(Red) { roundRect(3.5f, 3f, 10f, 18f, 2.5f) }
-            fill(White) { circle(10.8f, 12f, 1f) }
-            line(Red, 2.3f) { moveTo(13f, 12f); lineTo(21f, 12f) }
-            line(Red, 2.3f) { moveTo(18f, 9f); lineTo(21f, 12f); lineTo(18f, 15f) }
+            line { moveTo(13.5f, 4f); lineTo(6.5f, 4f); arcTo(2f, 2f, 0f, false, false, 4.5f, 6f); lineTo(4.5f, 18f); arcTo(2f, 2f, 0f, false, false, 6.5f, 20f); lineTo(13.5f, 20f) }
+            line { moveTo(10f, 12f); lineTo(20.5f, 12f) }
+            line { moveTo(17f, 8.5f); lineTo(20.5f, 12f); lineTo(17f, 15.5f) }
         }
     }
 
     val Palette: ImageVector by lazy {
         icon("Palette") {
-            fill(Sunset) {
-                moveTo(12f, 2.5f); arcTo(9.5f, 9.5f, 0f, false, false, 12f, 21.5f)
-                arcToRelative(1.8f, 1.8f, 0f, false, false, 1.6f, -2.6f)
-                arcToRelative(1.8f, 1.8f, 0f, false, true, 1.6f, -2.6f); lineTo(17f, 16.3f)
-                arcTo(4.5f, 4.5f, 0f, false, false, 21.5f, 11.8f); arcTo(9.5f, 9.5f, 0f, false, false, 12f, 2.5f); close()
+            line {
+                moveTo(12f, 3f); arcTo(9f, 9f, 0f, false, false, 12f, 21f)
+                arcToRelative(1.7f, 1.7f, 0f, false, false, 1.5f, -2.5f)
+                arcToRelative(1.7f, 1.7f, 0f, false, true, 1.5f, -2.5f); lineTo(16.8f, 16f)
+                arcTo(4.2f, 4.2f, 0f, false, false, 21f, 11.8f); arcTo(9f, 9f, 0f, false, false, 12f, 3f); close()
             }
-            fill(White) { circle(7.5f, 11f, 1.5f) }
-            fill(White) { circle(10f, 7f, 1.5f) }
-            fill(White) { circle(14.6f, 7f, 1.5f) }
-            fill(White) { circle(17.2f, 10.6f, 1.4f) }
+            fill(Mono) { circle(7.8f, 11f, 1.2f) }
+            fill(Mono) { circle(10.2f, 7.3f, 1.2f) }
+            fill(Mono) { circle(14.6f, 7.3f, 1.2f) }
         }
     }
 
     val Settings: ImageVector by lazy {
         icon("Settings") {
+            line { circle(12f, 12f, 3f) }
+            line { circle(12f, 12f, 6.6f) }
             repeat(8) { i ->
-                group(rotate = i * 45f, pivotX = 12f, pivotY = 12f) { fill(Violet) { roundRect(10.3f, 1.8f, 3.4f, 4.6f, 1.2f) } }
+                group(rotate = i * 45f, pivotX = 12f, pivotY = 12f) { line { moveTo(12f, 2.6f); lineTo(12f, 5.4f) } }
             }
-            fill(Violet) { circle(12f, 12f, 7.2f) }
-            fill(Gloss) { circle(9.4f, 8.8f, 1.8f) }
-            fill(White) { circle(12f, 12f, 2.9f) }
         }
     }
 
     val Book: ImageVector by lazy {
         icon("Book") {
-            fill(Blue) { moveTo(2.5f, 5f); quadTo(7f, 3.4f, 11.3f, 5.6f); lineTo(11.3f, 20f); quadTo(7f, 17.8f, 2.5f, 19.4f); close() }
-            fill(Teal) { moveTo(21.5f, 5f); quadTo(17f, 3.4f, 12.7f, 5.6f); lineTo(12.7f, 20f); quadTo(17f, 17.8f, 21.5f, 19.4f); close() }
-            line(White, 1.2f) { moveTo(4.8f, 9f); quadTo(7f, 8.3f, 9.2f, 9.2f) }
-            line(White, 1.2f) { moveTo(14.8f, 9.2f); quadTo(17f, 8.3f, 19.2f, 9f) }
+            line {
+                moveTo(12f, 6f); quadTo(7.5f, 3.8f, 3f, 5f); lineTo(3f, 19f); quadTo(7.5f, 17.8f, 12f, 20f)
+                quadTo(16.5f, 17.8f, 21f, 19f); lineTo(21f, 5f); quadTo(16.5f, 3.8f, 12f, 6f); close()
+            }
+            line { moveTo(12f, 6f); lineTo(12f, 20f) }
         }
     }
 
@@ -408,26 +368,36 @@ object KumoIcons {
 
     val Copy: ImageVector by lazy {
         icon("Copy") {
-            fill(Violet) { roundRect(3f, 3f, 12.5f, 14f, 3f) }
-            fill(Blue) { roundRect(8.5f, 7f, 12.5f, 14f, 3f) }
-            fill(Gloss) { roundRect(10f, 8.4f, 4f, 1.4f, 0.7f) }
-            line(White, 1.4f) { moveTo(11.5f, 12.5f); lineTo(18f, 12.5f) }
-            line(White, 1.4f) { moveTo(11.5f, 15.5f); lineTo(18f, 15.5f) }
+            line { roundRect(9f, 8f, 11.5f, 13f, 2f) }
+            line {
+                moveTo(15f, 8f); lineTo(15f, 5f); arcTo(2f, 2f, 0f, false, false, 13f, 3f); lineTo(5.5f, 3f)
+                arcTo(2f, 2f, 0f, false, false, 3.5f, 5f); lineTo(3.5f, 14f); arcTo(2f, 2f, 0f, false, false, 5.5f, 16f); lineTo(9f, 16f)
+            }
         }
     }
 
     val Download: ImageVector by lazy {
         icon("Download") {
-            fill(Teal) { circle(12f, 12f, 9.5f) }
-            line(White, 2.3f) { moveTo(12f, 6.8f); lineTo(12f, 15f) }
-            line(White, 2.3f) { moveTo(8.5f, 11.8f); lineTo(12f, 15.3f); lineTo(15.5f, 11.8f) }
-            line(White, 2f) { moveTo(8f, 17.6f); lineTo(16f, 17.6f) }
+            line { circle(12f, 12f, 9f) }
+            line { moveTo(12f, 7f); lineTo(12f, 15f) }
+            line { moveTo(8.7f, 11.8f); lineTo(12f, 15.1f); lineTo(15.3f, 11.8f) }
+        }
+    }
+
+    val Phone: ImageVector by lazy {
+        icon("Phone") {
+            line {
+                moveTo(6.6f, 3.5f); lineTo(9.2f, 3.5f); lineTo(10.6f, 7.8f); lineTo(8.6f, 9.4f)
+                quadTo(10.2f, 12.9f, 14.6f, 15.4f); lineTo(16.2f, 13.4f); lineTo(20.5f, 14.8f); lineTo(20.5f, 17.4f)
+                arcTo(2.6f, 2.6f, 0f, false, true, 17.9f, 20f); quadTo(4f, 19f, 4f, 6.1f)
+                arcTo(2.6f, 2.6f, 0f, false, true, 6.6f, 3.5f); close()
+            }
         }
     }
 
     /** Spunte dei messaggi: in coda (orologio), inviato, consegnato, letto (blu). */
     private val TickGray = SolidColor(Color(0xFF9AA7B4))
-    private val TickBlue = grad(0xFF6BB8F0, 0xFF3A78C9)
+    private val TickBlue = Brush.linearGradient(listOf(Color(0xFF6BB8F0), Color(0xFF3A78C9)), Offset(0f, 0f), Offset(24f, 24f))
 
     val TickQueued: ImageVector by lazy {
         icon("TickQueued") {
@@ -454,7 +424,7 @@ object KumoIcons {
 
     private fun ImageVector.Builder.fill(brush: Brush, p: PathBuilder.() -> Unit) = path(fill = brush, pathBuilder = p)
 
-    private fun ImageVector.Builder.line(brush: Brush, width: Float, p: PathBuilder.() -> Unit) = path(
+    private fun ImageVector.Builder.line(brush: Brush = Mono, width: Float = W, p: PathBuilder.() -> Unit) = path(
         fill = null, stroke = brush, strokeLineWidth = width, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round, pathBuilder = p,
     )
 
@@ -475,14 +445,14 @@ object KumoIcons {
     }
 
     /**
-     * Icona da affiancare a una voce di menu che inizia con un'emoji (es. "🔕 Silenzia"): l'emoji
-     * viene sostituita da questa icona. null = nessuna corrispondenza (si lascia il testo com'è).
+     * Icona per una voce di menu che inizia con un'emoji (es. "🔕 Silenzia"): l'emoji non viene
+     * mostrata, al suo posto compare questa icona. null = nessuna icona.
      */
-    fun forEmoji(emoji: String): ImageVector? = when (emoji.trimEnd('️')) {
+    fun forEmoji(emoji: String): ImageVector? = when (emoji.replace("️", "")) {
         "👤" -> Person
         "👥" -> Group
         "🗄", "📤" -> Archive
-        "🚫" -> Block
+        "🚫", "⛔" -> Block
         "✅" -> Check
         "🧹" -> Sparkles
         "🗑" -> Delete
@@ -491,7 +461,7 @@ object KumoIcons {
         "🖼" -> Gallery
         "📄" -> Document
         "📌" -> Pin
-        "🔐" -> Lock
+        "🔐", "🔒" -> Lock
         "☑" -> Select
         "⏱" -> Timer
         "🔕" -> Mute
@@ -505,7 +475,13 @@ object KumoIcons {
         "🎨" -> Palette
         "📋" -> Copy
         "↩" -> Reply
+        "↪" -> Forward
+        "✏" -> Edit
         "📖" -> Book
+        "📞" -> Phone
+        "➕" -> PersonAdd
+        "⬇" -> Download
+        "📱" -> Document
         else -> null
     }
 }
@@ -518,7 +494,8 @@ private fun KumoIconsPreview() {
         listOf(
             Mic, Attach, Mute, Emoji, Keyboard, Camera, Gallery, Video, Document, Search, Lock, Bell, Timer, ViewOnce,
             Poll, Reply, Forward, Star, StarOutline, Pin, Edit, Delete, Info, Person, Group, PersonAdd, GroupAdd,
-            Archive, Block, Check, Select, Sparkles, Exit, Palette, Settings, Book, Download, TickQueued, TickSent, TickDelivered, TickRead,
+            Archive, Block, Check, Select, Sparkles, Exit, Palette, Settings, Book, Copy, Download, Phone,
+            TickQueued, TickSent, TickDelivered, TickRead,
         )
     }
     Column {
@@ -533,8 +510,8 @@ private fun KumoIconsPreview() {
 }
 
 /**
- * Voce di menu con icona di Kumo. Se [icon] è null e il testo inizia con un'emoji conosciuta
- * (es. "🔕 Silenzia"), l'emoji diventa l'icona.
+ * Voce di menu con icona lineare. Se [icon] è null e il testo inizia con un'emoji, l'emoji non
+ * viene mai mostrata nel testo: diventa l'icona (se ne esiste una corrispondente).
  */
 @Composable
 fun KumoMenuItem(label: String, onClick: () -> Unit, icon: ImageVector? = null, color: Color = Color.Unspecified) {
@@ -547,7 +524,7 @@ fun KumoMenuItem(label: String, onClick: () -> Unit, icon: ImageVector? = null, 
     )
 }
 
-/** Testo di un pulsante con l'emoji iniziale trasformata in icona di Kumo (se conosciuta). */
+/** Testo di un pulsante senza l'emoji iniziale, con la relativa icona lineare (se esiste). */
 @Composable
 fun KumoLabel(label: String, color: Color = Color.Unspecified) {
     val (icon, text) = splitMenuLabel(label)
@@ -560,19 +537,20 @@ fun KumoLabel(label: String, color: Color = Color.Unspecified) {
     }
 }
 
-/** Mostra un'icona di Kumo con i suoi colori (sfumature comprese). */
+/** Mostra un'icona di Kumo. */
 @Composable
 fun KumoIcon(icon: ImageVector, contentDescription: String?, size: Dp = 24.dp, modifier: Modifier = Modifier) {
     Image(rememberVectorPainter(icon), contentDescription = contentDescription, modifier = modifier.size(size))
 }
 
 /**
- * Separa l'emoji iniziale di una voce (es. "🔕 Silenzia notifiche") e la trasforma in icona.
- * Restituisce l'icona (o null) e il testo senza emoji.
+ * Separa l'eventuale emoji iniziale di una voce (es. "🔕 Silenzia notifiche"): restituisce
+ * l'icona corrispondente (o null) e il testo SENZA emoji (anche se l'emoji non è conosciuta).
  */
 fun splitMenuLabel(label: String): Pair<ImageVector?, String> {
     val space = label.indexOf(' ')
     if (space <= 0 || space > 4) return null to label
-    val icon = KumoIcons.forEmoji(label.substring(0, space)) ?: return null to label
-    return icon to label.substring(space).trimStart()
+    val head = label.substring(0, space)
+    if (head.any { it.isLetterOrDigit() }) return null to label
+    return KumoIcons.forEmoji(head) to label.substring(space).trimStart()
 }

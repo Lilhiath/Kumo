@@ -68,7 +68,7 @@ fun BackupSection() {
 @Composable
 fun RestoreFromBackupButton(modifier: Modifier = Modifier) {
     val backup = rememberBackupFlows(fromOnboarding = true)
-    TextButton(onClick = backup.startRestore, modifier = modifier) { Text(stringResource(R.string.backup_restore_onboarding)) }
+    TextButton(onClick = backup.startRestore, modifier = modifier) { Text(stringResource(R.string.backup_restore_onboarding).noEmoji()) }
 }
 
 private class BackupFlows(val startCreate: () -> Unit, val startRestore: () -> Unit)

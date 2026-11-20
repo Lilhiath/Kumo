@@ -31,26 +31,26 @@
     <string name="guide_connect_title">Come collegarti in sicurezza</string>
     <string name="guide_connect_intro">Per chattare con qualcuno dovete scambiarvi le chiavi una sola volta. Ci sono tre modi, dal più sicuro al meno sicuro:</string>
     <string-array name="guide_connect_points">
-        <item>📷 DI PERSONA, con il QR code (massima sicurezza). Mostra il tuo QR e scansiona il suo: fatelo entrambi. Nessuno può intromettersi.</item>
-        <item>✉️ A DISTANZA, con un invito via SMS o un link, ideale anche per amici all\'estero. Puoi scegliere il numero dalla rubrica e il nome con cui vederlo: la chat compare subito, in attesa che accetti. Poi verificate il codice di sicurezza (vedi pagina successiva).</item>
-        <item>📨 Hai ricevuto un invito? Tocca il link nel messaggio: Kumo si apre e ti propone di aggiungere il contatto. Se non hai ancora l\'app, il link porta a una pagina da cui installarla da Google Play; poi tocca di nuovo il link. In alternativa copia il messaggio e usa Aggiungi contatto → 📋 Incolla invito. Kumo non legge i tuoi SMS e non chiede alcun permesso per farlo.</item>
-        <item>⚠️ A distanza senza verifica: funziona, ma il contatto resta segnato come \"non verificato\".</item>
+        <item>DI PERSONA, con il QR code (massima sicurezza). Mostra il tuo QR e scansiona il suo: fatelo entrambi. Nessuno può intromettersi.</item>
+        <item>A DISTANZA, con un invito via SMS o un link, ideale anche per amici all\'estero. Puoi scegliere il numero dalla rubrica e il nome con cui vederlo: la chat compare subito, in attesa che accetti. Poi verificate il codice di sicurezza (vedi pagina successiva).</item>
+        <item>Hai ricevuto un invito? Tocca il link nel messaggio: Kumo si apre e ti propone di aggiungere il contatto. Se non hai ancora l\'app, il link porta a una pagina da cui installarla da Google Play; poi tocca di nuovo il link. In alternativa copia il messaggio e usa Aggiungi contatto → Incolla invito. Kumo non legge i tuoi SMS e non chiede alcun permesso per farlo.</item>
+        <item>A distanza senza verifica: funziona, ma il contatto resta segnato come \"non verificato\".</item>
     </string-array>
 
     <string name="guide_code_title">Il codice di sicurezza</string>
-    <string name="guide_code_intro">Ogni chat ha un codice di 6 simboli (es. 🐶 cane · 🚀 razzo · 🍕 pizza …) che è IDENTICO sui due telefoni solo se nessuno ha manomesso le chiavi.</string>
+    <string name="guide_code_intro">Ogni chat ha un codice di 6 simboli, ciascuno con il suo nome (es. cane · razzo · pizza …), che è IDENTICO sui due telefoni solo se nessuno ha manomesso le chiavi.</string>
     <string-array name="guide_code_points">
         <item>Lo trovi nella scheda del contatto: tocca \"Visualizza codice di sicurezza\".</item>
         <item>Contatta come vuoi l\'utente e confrontate i simboli: devono essere uguali e nello stesso ordine.</item>
-        <item>Se coincidono, tocca \"Sono uguali\": il contatto diventa ✅ verificato.</item>
+        <item>Se coincidono, tocca \"Sono uguali\": il contatto diventa verificato.</item>
         <item>Se NON coincidono, non scrivere nulla di importante: qualcuno potrebbe intercettarvi. Rifate il collegamento sicuro.</item>
     </string-array>
 
     <string name="guide_modes_title">Veloce o Invisibile?</string>
     <string name="guide_modes_intro">Kumo usa Tor, una rete che permette ai telefoni di trovarsi senza server. Per ogni contatto scegli come collegarti; puoi avere contatti Veloci e Invisibili contemporaneamente.</string>
     <string-array name="guide_modes_points">
-        <item>⚡ VELOCE: quando possibile i telefoni si collegano direttamente (stessa rete Wi-Fi o IPv6): molto più rapido, ideale per foto e file grandi. In quel caso il contatto può vedere il tuo indirizzo IP. Quando non è possibile, passa da Tor.</item>
-        <item>🕶️ INVISIBILE: sempre e solo Tor. Nessuno, nemmeno il contatto, vede il tuo IP o sa con chi parli. Più lenta, consuma più batteria.</item>
+        <item>VELOCE: quando possibile i telefoni si collegano direttamente (stessa rete Wi-Fi o IPv6): molto più rapido, ideale per foto e file grandi. In quel caso il contatto può vedere il tuo indirizzo IP. Quando non è possibile, passa da Tor.</item>
+        <item>INVISIBILE: sempre e solo Tor. Nessuno, nemmeno il contatto, vede il tuo IP o sa con chi parli. Più lenta, consuma più batteria.</item>
         <item>La modalità la sceglie chi crea il QR o l\'invito.</item>
         <item>Per un contatto Invisibile Kumo non usa mai la connessione diretta: se Tor non è raggiungibile, i messaggi aspettano.</item>
         <item>Hai due identità separate (una per modalità): nessuno può collegare i tuoi contatti Veloci a quelli Invisibili.</item>
@@ -63,8 +63,8 @@
         <item>Al primo messaggio accettato puoi scegliere \"Accetta sempre\" per quel contatto; puoi revocarlo quando vuoi dalla sua scheda.</item>
         <item>Le notifiche non mostrano mai il contenuto, solo chi ti ha scritto.</item>
         <item>Spunte: ✓ inviato ma non ancora letto, ✓✓ blu letto. Puoi disattivare le conferme di lettura da Impostazioni se non vuoi far sapere quando leggi.</item>
-        <item>🚫 Utente sgradito? Tieni premuta la sua chat (o usa ⋮ dentro la chat) → Blocca. Non potrà più inviarti nulla né vedere quando sei online, e non ne verrà avvisato. Puoi sbloccarlo da Impostazioni → Utenti bloccati.</item>
-        <item>🗄️ Archivia una chat per toglierla dall\'elenco senza cancellarla: la trovi in Impostazioni → Chat archiviate. Se quel contatto ti scrive, la chat torna da sola nell\'elenco.</item>
+        <item>Utente sgradito? Tieni premuta la sua chat (o usa ⋮ dentro la chat) → Blocca. Non potrà più inviarti nulla né vedere quando sei online, e non ne verrà avvisato. Puoi sbloccarlo da Impostazioni → Utenti bloccati.</item>
+        <item>Archivia una chat per toglierla dall\'elenco senza cancellarla: la trovi in Impostazioni → Chat archiviate. Se quel contatto ti scrive, la chat torna da sola nell\'elenco.</item>
     </string-array>
 
     <string name="guide_costs_title">Costi</string>
@@ -80,47 +80,47 @@
     <string name="guide_files_intro">Dentro Kumo foto, video e file restano sempre cifrati, anche dopo averli scaricati con \"Scarica\".</string>
     <string-array name="guide_files_points">
         <item>File fino a 100 MB. Puoi inviare dalla fotocamera, dalla galleria o qualsiasi documento.</item>
-        <item>📊 Spazio: Kumo usa la memoria del telefono senza limiti propri. In Impostazioni → Spazio occupato vedi quanto occupa ogni chat e puoi eliminare foto, video o file vecchi. Se il telefono è quasi pieno, i file non vengono scaricati (tocca \"Riprova\" dopo aver liberato spazio).</item>
+        <item>Spazio: Kumo usa la memoria del telefono senza limiti propri. In Impostazioni → Spazio occupato vedi quanto occupa ogni chat e puoi eliminare foto, video o file vecchi. Se il telefono è quasi pieno, i file non vengono scaricati (tocca \"Riprova\" dopo aver liberato spazio).</item>
         <item>I video si guardano direttamente nella chat, anche a schermo intero.</item>
-        <item>🎤 Messaggi vocali: con il campo di testo vuoto tocca il microfono, parla e tocca invia (o 🗑 per annullare). Si ascoltano in chat anche a velocità 1.5x e 2x.</item>
-        <item>Tieni premuto un messaggio per selezionarlo: puoi reagire con un\'emoji, modificarlo con ✏️ se l\'hai scritto tu (resta traccia della versione precedente su entrambi i telefoni) o eliminarlo da questo telefono. Con ⋮ → Media e documenti trovi foto, video e file della chat divisi per tipo. Tieni premuta una chat nella lista (o usa ⋮ dentro la chat) per archiviarla, bloccare il contatto, eliminare i messaggi che vuoi o eliminarla.</item>
+        <item>Messaggi vocali: con il campo di testo vuoto tocca il microfono, parla e tocca invia (o il cestino per annullare). Si ascoltano in chat anche a velocità 1.5x e 2x.</item>
+        <item>Tieni premuto un messaggio per selezionarlo: puoi reagire con un\'emoji, modificarlo se l\'hai scritto tu (resta traccia della versione precedente su entrambi i telefoni) o eliminarlo da questo telefono. Con ⋮ → Media e documenti trovi foto, video e file della chat divisi per tipo. Tieni premuta una chat nella lista (o usa ⋮ dentro la chat) per archiviarla, bloccare il contatto, eliminare i messaggi che vuoi o eliminarla.</item>
     </string-array>
-    <string name="guide_files_warning">⚠️ I file che salvi sul telefono (icona ⬇ Salva) o che apri con un\'altra app ESCONO da Kumo e NON sono più cifrati: altre app, backup nel cloud o chi ha accesso al telefono potrebbero vederli. Kumo te lo ricorda ogni volta. Salva solo ciò che ti serve davvero.</string>
+    <string name="guide_files_warning">I file che salvi sul telefono (icona Salva) o che apri con un\'altra app ESCONO da Kumo e NON sono più cifrati: altre app, backup nel cloud o chi ha accesso al telefono potrebbero vederli. Kumo te lo ricorda ogni volta. Salva solo ciò che ti serve davvero.</string>
 
     <string name="guide_groups_title">Gruppi</string>
     <string name="guide_groups_intro">Gruppi fino a 20 persone, sempre senza server: ogni messaggio è cifrato end-to-end, firmato da chi lo scrive e viaggia solo tramite Tor.</string>
     <string-array name="guide_groups_points">
-        <item>👥 Menu → Nuovo gruppo: scegli un nome e i contatti da invitare. Gli invitati entrano solo se accettano. Chi crea il gruppo ne è l\'amministratore.</item>
-        <item>⭐ Solo gli amministratori aggiungono membri, rinominano il gruppo, nominano altri amministratori o rimuovono qualcuno. Tutti possono uscire. Se esce l\'unico amministratore, il ruolo passa al membro presente da più tempo.</item>
-        <item>🔒 Nel gruppo usi un\'identità separata, sempre tramite Tor: nessun membro vede il tuo indirizzo IP e chi non è tuo contatto non può scriverti in privato. Chi entra non vede i messaggi scritti prima del suo ingresso.</item>
-        <item>⚡ I membri si passano i messaggi a vicenda: arrivano a tutti anche se chi li ha scritti va offline. Tutti li vedono nello stesso ordine, e nessuno può modificare o inventare messaggi di altri.</item>
-        <item>🔌 Quando è in carica e in Wi-Fi, il tuo telefono fa da "nodo" e diffonde i messaggi a tutti più in fretta, senza usare dati mobili né batteria. Non vede nulla in più degli altri membri. Puoi disattivarlo in Impostazioni.</item>
-        <item>📣 Scrivi @ per menzionare un membro: ognuno vede il nome che ha scelto lui per quella persona, e chi viene menzionato riceve una notifica.</item>
-        <item>➕ Un membro che non è tra i tuoi contatti? Toccalo nella scheda del gruppo → Aggiungi ai contatti. Se accetta diventate contatti Invisibili: poi verificate il codice di sicurezza.</item>
+        <item>Menu → Nuovo gruppo: scegli un nome e i contatti da invitare. Gli invitati entrano solo se accettano. Chi crea il gruppo ne è l\'amministratore.</item>
+        <item>Solo gli amministratori aggiungono membri, rinominano il gruppo, nominano altri amministratori o rimuovono qualcuno. Tutti possono uscire. Se esce l\'unico amministratore, il ruolo passa al membro presente da più tempo.</item>
+        <item>Nel gruppo usi un\'identità separata, sempre tramite Tor: nessun membro vede il tuo indirizzo IP e chi non è tuo contatto non può scriverti in privato. Chi entra non vede i messaggi scritti prima del suo ingresso.</item>
+        <item>I membri si passano i messaggi a vicenda: arrivano a tutti anche se chi li ha scritti va offline. Tutti li vedono nello stesso ordine, e nessuno può modificare o inventare messaggi di altri.</item>
+        <item>Quando è in carica e in Wi-Fi, il tuo telefono fa da "nodo" e diffonde i messaggi a tutti più in fretta, senza usare dati mobili né batteria. Non vede nulla in più degli altri membri. Puoi disattivarlo in Impostazioni.</item>
+        <item>Scrivi @ per menzionare un membro: ognuno vede il nome che ha scelto lui per quella persona, e chi viene menzionato riceve una notifica.</item>
+        <item>Un membro che non è tra i tuoi contatti? Toccalo nella scheda del gruppo → Aggiungi ai contatti. Se accetta diventate contatti Invisibili: poi verificate il codice di sicurezza.</item>
         <item>Spunte nei gruppi: ✓ arrivato ad alcuni membri (vedi quanti, es. 3/5), ✓✓ grigie arrivato a tutti, ✓✓ blu letto da tutti. Chi ha spento le conferme di lettura (Impostazioni) non le invia nemmeno nei gruppi. "Sta scrivendo" resta spento per risparmiare batteria.</item>
-        <item>📊 Sondaggi: 📎 → Sondaggio. Domanda e opzioni sono firmate da chi le scrive (nessuno può cambiarle); i voti sono visibili a tutti i membri. Tieni premuto un tuo messaggio → ⋮ → Info messaggio per vedere chi l\'ha ricevuto e letto.</item>
+        <item>Sondaggi: Allega → Sondaggio. Domanda e opzioni sono firmate da chi le scrive (nessuno può cambiarle); i voti sono visibili a tutti i membri. Tieni premuto un tuo messaggio → ⋮ → Info messaggio per vedere chi l\'ha ricevuto e letto.</item>
     </string-array>
 
     <string name="guide_chatfeat_title">Funzioni delle chat</string>
     <string name="guide_chatfeat_intro">Tieni premuto un messaggio per vedere cosa puoi fare. Ecco le funzioni più utili.</string>
     <string-array name="guide_chatfeat_points">
-        <item>↩️ Rispondi: tieni premuto un messaggio e tocca ↩️, oppure trascina la bolla verso destra. Il messaggio citato compare sopra la risposta: toccalo per tornare all\'originale.</item>
-        <item>↪️ Inoltra messaggi, foto e file a un\'altra chat, a un gruppo o alla Cassaforte, e dalla Cassaforte alle chat.</item>
-        <item>🗑 Elimina messaggi: dal menu della chat scegli "Elimina messaggi", seleziona quelli che vuoi (o ⋮ → "Seleziona tutti") e conferma. Vengono cancellati solo da questo telefono.</item>
-        <item>📍 Riaprendo una chat, una linea separa i messaggi già letti da quelli nuovi.</item>
-        <item>📞 Vocali all\'orecchio: avvicina il telefono all\'orecchio e l\'audio passa alla capsula, con lo schermo spento; allontanandolo torna in vivavoce.</item>
-        <item>📤 Da qualsiasi app (galleria, browser, file…) puoi condividere foto, video, file e link scegliendo Kumo: scegli la chat e il contenuto viene cifrato e inviato.</item>
-        <item>🖼️ Foto profilo (facoltativa): in Impostazioni → Profilo puoi mettere la tua foto e decidere se condividerla con i tuoi contatti. Viaggia cifrata e senza server; se disattivi la condivisione o la rimuovi, sparisce anche dai loro telefoni. Ognuno può cambiare solo la propria foto; nome e foto di un gruppo li sceglie un amministratore e li vedono tutti i membri. Nella scheda di un contatto puoi aggiungere le tue informazioni personali: restano solo su questo telefono e non vengono mai inviate.</item>
-        <item>📞 Chiamate vocali (BETA): tocca 📞 in alto in una chat. Sono cifrate end-to-end e senza server, anche via Tor. Proprio per la cifratura e il passaggio nella rete Tor, la qualità è inferiore a quella delle app tradizionali: un leggero ritardo e qualche piccola interruzione sono normali. Con la connessione ⚡ Veloce va molto meglio. Puoi disattivare le chiamate per un singolo contatto dalla sua scheda.</item>
-        <item>⌨️ Dentro Kumo la tastiera è in incognito: non impara e non salva ciò che scrivi. Le app che si spacciano per servizi di accessibilità non possono leggere le chat (Android 14 e successivi).</item>
-        <item>🤝 Se tu e un amico vi invitate a vicenda nello stesso momento, Kumo unisce le due chat: ne resta una sola per persona.</item>
-        <item>⏱ Messaggi a tempo: menu ⋮ → Messaggi a tempo (1 ora, 1 giorno, 1 settimana o 4 settimane). I nuovi messaggi spariscono da tutti i telefoni della chat, allegati compresi.</item>
-        <item>👁 Visualizza una volta: 📎 → Visualizza una volta. La foto o il video si apre una sola volta, dentro Kumo, senza salva, inoltra o apri con; poi il file viene cancellato.</item>
-        <item>🧹 Prima di inviare foto e video, Kumo toglie i dati nascosti che potrebbero rivelare chi sei o dove sei: posizione GPS, modello del telefono, data dello scatto, commenti.</item>
-        <item>🔍 Cerca: dall\'elenco chat (🔍) in tutte le chat, oppure dentro una chat (⋮ → Cerca nella chat). La ricerca avviene solo sul telefono.</item>
-        <item>⭐ Importanti e 📌 fissati: tieni premuto un messaggio e tocca ⭐ per ritrovarlo in Menu → Messaggi importanti (solo su questo telefono), oppure ⋮ → Fissa in cima alla chat (lo vedono tutti nella chat).</item>
-        <item>🔕 Silenzia: menu ⋮ → Silenzia notifiche per 8 ore, 1 settimana o sempre. Nei gruppi le menzioni @ ti avvisano comunque.</item>
-        <item>🎨 Sfondi: in una chat ⋮ → Sfondo, poi scegli se usarlo solo lì o in tutte le chat. In Impostazioni puoi cambiare anche lo sfondo dell\'elenco chat. Scegli tra i nostri, una foto del telefono o un\'immagine già in Kumo: resta solo su questo telefono.</item>
+        <item>Rispondi: tieni premuto un messaggio e tocca la freccia di risposta, oppure trascina la bolla verso destra. Il messaggio citato compare sopra la risposta: toccalo per tornare all\'originale.</item>
+        <item>Inoltra messaggi, foto e file a un\'altra chat, a un gruppo o alla Cassaforte, e dalla Cassaforte alle chat.</item>
+        <item>Elimina messaggi: dal menu della chat scegli "Elimina messaggi", seleziona quelli che vuoi (o ⋮ → "Seleziona tutti") e conferma. Vengono cancellati solo da questo telefono.</item>
+        <item>Riaprendo una chat, una linea separa i messaggi già letti da quelli nuovi.</item>
+        <item>Vocali all\'orecchio: avvicina il telefono all\'orecchio e l\'audio passa alla capsula, con lo schermo spento; allontanandolo torna in vivavoce.</item>
+        <item>Da qualsiasi app (galleria, browser, file…) puoi condividere foto, video, file e link scegliendo Kumo: scegli la chat e il contenuto viene cifrato e inviato.</item>
+        <item>Foto profilo (facoltativa): in Impostazioni → Profilo puoi mettere la tua foto e decidere se condividerla con i tuoi contatti. Viaggia cifrata e senza server; se disattivi la condivisione o la rimuovi, sparisce anche dai loro telefoni. Ognuno può cambiare solo la propria foto; nome e foto di un gruppo li sceglie un amministratore e li vedono tutti i membri. Nella scheda di un contatto puoi aggiungere le tue informazioni personali: restano solo su questo telefono e non vengono mai inviate.</item>
+        <item>Chiamate vocali (BETA): tocca l\'icona del telefono in alto in una chat. Sono cifrate end-to-end e senza server, anche via Tor. Proprio per la cifratura e il passaggio nella rete Tor, la qualità è inferiore a quella delle app tradizionali: un leggero ritardo e qualche piccola interruzione sono normali. Con la connessione Veloce va molto meglio. Puoi disattivare le chiamate per un singolo contatto dalla sua scheda.</item>
+        <item>Dentro Kumo la tastiera è in incognito: non impara e non salva ciò che scrivi. Le app che si spacciano per servizi di accessibilità non possono leggere le chat (Android 14 e successivi).</item>
+        <item>Se tu e un amico vi invitate a vicenda nello stesso momento, Kumo unisce le due chat: ne resta una sola per persona.</item>
+        <item>Messaggi a tempo: menu ⋮ → Messaggi a tempo (1 ora, 1 giorno, 1 settimana o 4 settimane). I nuovi messaggi spariscono da tutti i telefoni della chat, allegati compresi.</item>
+        <item>Visualizza una volta: Allega → Visualizza una volta. La foto o il video si apre una sola volta, dentro Kumo, senza salva, inoltra o apri con; poi il file viene cancellato.</item>
+        <item>Prima di inviare foto e video, Kumo toglie i dati nascosti che potrebbero rivelare chi sei o dove sei: posizione GPS, modello del telefono, data dello scatto, commenti.</item>
+        <item>Cerca: dall\'elenco chat (icona di ricerca) in tutte le chat, oppure dentro una chat (⋮ → Cerca nella chat). La ricerca avviene solo sul telefono.</item>
+        <item>Importanti e fissati: tieni premuto un messaggio e tocca la stella per ritrovarlo in Menu → Messaggi importanti (solo su questo telefono), oppure ⋮ → Fissa in cima alla chat (lo vedono tutti nella chat).</item>
+        <item>Silenzia: menu ⋮ → Silenzia notifiche per 8 ore, 1 settimana o sempre. Nei gruppi le menzioni @ ti avvisano comunque.</item>
+        <item>Sfondi: in una chat ⋮ → Sfondo, poi scegli se usarlo solo lì o in tutte le chat. In Impostazioni puoi cambiare anche lo sfondo dell\'elenco chat. Scegli tra i nostri, una foto del telefono o un\'immagine già in Kumo: resta solo su questo telefono.</item>
     </string-array>
 
     <string name="guide_backup_title">Backup: solo per emergenze</string>
@@ -143,10 +143,10 @@
         <item>Per ricevere anche a schermo spento, escludi Kumo dall\'ottimizzazione batteria (Impostazioni).</item>
         <item>All\'avvio Kumo si collega a Tor (da pochi secondi a un minuto). Il primo collegamento con un nuovo contatto può richiedere un paio di minuti.</item>
         <item>L\'invito è monouso e scade dopo 48 ore: puoi cancellare il messaggio d\'invito appena il contatto è aggiunto.</item>
-        <item>🔗 I link nei messaggi si aprono nel browser, che NON passa da Tor: il sito vedrà il tuo indirizzo IP. Prima di aprirli Kumo ti avvisa (puoi disattivare l\'avviso in Impostazioni). Tieni premuto su un link per copiarlo senza aprirlo.</item>
+        <item>I link nei messaggi si aprono nel browser, che NON passa da Tor: il sito vedrà il tuo indirizzo IP. Prima di aprirli Kumo ti avvisa (puoi disattivare l\'avviso in Impostazioni). Tieni premuto su un link per copiarlo senza aprirlo.</item>
         <item>Puoi cambiare la lingua dell\'app in Impostazioni → Lingua.</item>
-        <item>📌 Tieni premuta una chat (o usa ⋮ dentro la chat) per fissarla in cima alla lista: fino a 4 chat.</item>
-        <item>🔐 La Cassaforte (icona 🔐 in alto nella lista chat) è il tuo blocco note privato: testi, foto, video e file restano cifrati solo su questo telefono e non vengono mai inviati a nessuno.</item>
+        <item>Tieni premuta una chat (o usa ⋮ dentro la chat) per fissarla in cima alla lista: fino a 4 chat.</item>
+        <item>La Cassaforte (icona del lucchetto in alto nella lista chat) è il tuo blocco note privato: testi, foto, video e file restano cifrati solo su questo telefono e non vengono mai inviati a nessuno.</item>
         <item>Puoi rileggere questa guida quando vuoi da Menu → Guida e sicurezza.</item>
     </string-array>
 </resources>

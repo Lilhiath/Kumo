@@ -1,5 +1,7 @@
 package com.example.tuio.ui.groups
 
+import com.example.tuio.ui.settings.noEmoji
+
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -403,11 +405,11 @@ fun GroupInfoScreen(
                                 viewModel.requestContact(m)
                                 memberMenu = null
                                 Toast.makeText(context, context.getString(R.string.peer_request_sent, m.name), Toast.LENGTH_LONG).show()
-                            }) { Text(stringResource(R.string.peer_request_button)) }
+                            }) { Text(stringResource(R.string.peer_request_button).noEmoji()) }
                         }
                     }
                     if (g.iAmAdmin && !m.admin) {
-                        TextButton(onClick = { viewModel.makeAdmin(m); memberMenu = null }) { Text(stringResource(R.string.group_make_admin)) }
+                        TextButton(onClick = { viewModel.makeAdmin(m); memberMenu = null }) { Text(stringResource(R.string.group_make_admin).noEmoji()) }
                     }
                     if (g.iAmAdmin) {
                         TextButton(onClick = { viewModel.remove(m); memberMenu = null }) {
@@ -455,7 +457,7 @@ fun GroupInfoScreen(
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.leave(); confirmLeave = false }) {
-                    Text(stringResource(R.string.group_leave), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.group_leave).noEmoji(), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.action_cancel)) } },

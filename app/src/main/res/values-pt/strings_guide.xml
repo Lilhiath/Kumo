@@ -31,26 +31,26 @@
     <string name="guide_connect_title">Como se conectar com segurança</string>
     <string name="guide_connect_intro">Para conversar com alguém, vocês trocam as chaves uma única vez. Há três formas, da mais à menos segura:</string>
     <string-array name="guide_connect_points">
-        <item>📷 PESSOALMENTE, com o QR code (segurança máxima). Mostre seu QR e escaneie o dele: os dois. Ninguém pode se intrometer.</item>
-        <item>✉️ A DISTÂNCIA, com um convite por SMS ou link, ótimo também para amigos no exterior. Você pode escolher o número na agenda e o nome com que vai vê-lo: a conversa aparece na hora, aguardando que ele aceite. Depois verifique o código de segurança (veja a próxima página).</item>
-        <item>📨 Recebeu um convite? Toque no link da mensagem: o Kumo abre e propõe adicionar o contato. Se ainda não tiver o app, o link abre uma página para instalá-lo pelo Google Play; depois toque no link de novo. Ou copie a mensagem e use Adicionar contato → 📋 Colar convite. O Kumo não lê seus SMS e não precisa de permissão para isso.</item>
-        <item>⚠️ A distância sem verificação: funciona, mas o contato fica marcado como \"não verificado\".</item>
+        <item>PESSOALMENTE, com o QR code (segurança máxima). Mostre seu QR e escaneie o dele: os dois. Ninguém pode se intrometer.</item>
+        <item>A DISTÂNCIA, com um convite por SMS ou link, ótimo também para amigos no exterior. Você pode escolher o número na agenda e o nome com que vai vê-lo: a conversa aparece na hora, aguardando que ele aceite. Depois verifique o código de segurança (veja a próxima página).</item>
+        <item>Recebeu um convite? Toque no link da mensagem: o Kumo abre e propõe adicionar o contato. Se ainda não tiver o app, o link abre uma página para instalá-lo pelo Google Play; depois toque no link de novo. Ou copie a mensagem e use Adicionar contato → Colar convite. O Kumo não lê seus SMS e não precisa de permissão para isso.</item>
+        <item>A distância sem verificação: funciona, mas o contato fica marcado como \"não verificado\".</item>
     </string-array>
 
     <string name="guide_code_title">O código de segurança</string>
-    <string name="guide_code_intro">Cada conversa tem um código de 6 símbolos (por ex. 🐶 cachorro · 🚀 foguete · 🍕 pizza …) que é IDÊNTICO nos dois telefones somente se ninguém adulterou as chaves.</string>
+    <string name="guide_code_intro">Cada conversa tem um código de 6 símbolos, cada um com seu nome (por ex. cachorro · foguete · pizza …), que é IDÊNTICO nos dois telefones somente se ninguém adulterou as chaves.</string>
     <string-array name="guide_code_points">
         <item>Você o encontra na ficha do contato: toque em \"Ver código de segurança\".</item>
         <item>Fale com a pessoa como preferir e comparem os símbolos: devem ser iguais e na mesma ordem.</item>
-        <item>Se forem iguais, toque em \"São iguais\": o contato passa a ✅ verificado.</item>
+        <item>Se forem iguais, toque em \"São iguais\": o contato passa a verificado.</item>
         <item>Se NÃO forem iguais, não escreva nada importante: alguém pode estar interceptando vocês. Refaçam a conexão segura.</item>
     </string-array>
 
     <string name="guide_modes_title">Rápido ou Invisível?</string>
     <string name="guide_modes_intro">O Kumo usa o Tor, uma rede que permite que os telefones se encontrem sem servidores. Para cada contato você escolhe como se conectar; pode ter contatos Rápidos e Invisíveis ao mesmo tempo.</string>
     <string-array name="guide_modes_points">
-        <item>⚡ RÁPIDO: quando possível os telefones se conectam diretamente (mesma rede Wi-Fi ou IPv6): muito mais rápido, ideal para fotos e arquivos grandes. Nesse caso o contato pode ver seu endereço IP. Quando não é possível, passa pelo Tor.</item>
-        <item>🕶️ INVISÍVEL: sempre e somente Tor. Ninguém, nem mesmo o contato, vê seu IP ou sabe com quem você fala. Mais lento e consome mais bateria.</item>
+        <item>RÁPIDO: quando possível os telefones se conectam diretamente (mesma rede Wi-Fi ou IPv6): muito mais rápido, ideal para fotos e arquivos grandes. Nesse caso o contato pode ver seu endereço IP. Quando não é possível, passa pelo Tor.</item>
+        <item>INVISÍVEL: sempre e somente Tor. Ninguém, nem mesmo o contato, vê seu IP ou sabe com quem você fala. Mais lento e consome mais bateria.</item>
         <item>O modo é escolhido por quem cria o QR code ou o convite.</item>
         <item>Com um contato Invisível, o Kumo nunca usa a conexão direta: se o Tor não estiver acessível, as mensagens esperam.</item>
         <item>Você tem duas identidades separadas (uma por modo): ninguém pode relacionar seus contatos Rápidos aos Invisíveis.</item>
@@ -63,8 +63,8 @@
         <item>Na primeira mensagem aceita você pode escolher \"Aceitar sempre\" para esse contato; pode revogar quando quiser na ficha dele.</item>
         <item>As notificações nunca mostram o conteúdo, só quem escreveu.</item>
         <item>Vistos: ✓ enviado mas ainda não lido, ✓✓ azul lido. Você pode desativar as confirmações de leitura nas Configurações se não quiser que os outros saibam quando você lê.</item>
-        <item>🚫 Usuário indesejado? Toque e segure a conversa (ou use ⋮ dentro da conversa) → Bloquear. Ele não poderá mais enviar nada nem ver quando você está online, e não será avisado. Você pode desbloquear em Configurações → Usuários bloqueados.</item>
-        <item>🗄️ Arquive uma conversa para tirá-la da lista sem apagá-la: você a encontra em Configurações → Conversas arquivadas. Se esse contato escrever, a conversa volta sozinha para a lista.</item>
+        <item>Usuário indesejado? Toque e segure a conversa (ou use ⋮ dentro da conversa) → Bloquear. Ele não poderá mais enviar nada nem ver quando você está online, e não será avisado. Você pode desbloquear em Configurações → Usuários bloqueados.</item>
+        <item>Arquive uma conversa para tirá-la da lista sem apagá-la: você a encontra em Configurações → Conversas arquivadas. Se esse contato escrever, a conversa volta sozinha para a lista.</item>
     </string-array>
 
     <string name="guide_costs_title">Custos</string>
@@ -80,47 +80,47 @@
     <string name="guide_files_intro">Dentro do Kumo fotos, vídeos e arquivos continuam sempre criptografados, mesmo depois de baixados com \"Baixar\".</string>
     <string-array name="guide_files_points">
         <item>Arquivos de até 100 MB. Você pode enviar da câmera, da galeria ou qualquer documento.</item>
-        <item>📊 Espaço: o Kumo usa a memória do telefone sem limite próprio. Em Configurações → Espaço ocupado você vê quanto cada conversa ocupa e pode apagar fotos, vídeos ou arquivos antigos. Se o telefone estiver quase cheio, os arquivos não são baixados (toque em \"Tentar de novo\" depois de liberar espaço).</item>
+        <item>Espaço: o Kumo usa a memória do telefone sem limite próprio. Em Configurações → Espaço ocupado você vê quanto cada conversa ocupa e pode apagar fotos, vídeos ou arquivos antigos. Se o telefone estiver quase cheio, os arquivos não são baixados (toque em \"Tentar de novo\" depois de liberar espaço).</item>
         <item>Os vídeos são reproduzidos direto na conversa, também em tela cheia.</item>
-        <item>🎤 Mensagens de voz: com o campo de texto vazio toque no microfone, fale e toque em enviar (ou 🗑 para cancelar). Na conversa você pode ouvi-las também em 1,5x e 2x.</item>
-        <item>Toque e segure uma mensagem para selecioná-la: você pode reagir com um emoji, editá-la com ✏️ se foi você que escreveu (a versão anterior continua visível nos dois telefones) ou apagá-la deste telefone. Em ⋮ → Mídia e documentos você encontra as fotos, vídeos e arquivos da conversa por tipo. Toque e segure uma conversa na lista (ou use ⋮ dentro da conversa) para arquivá-la, bloquear o contato, apagar as mensagens que quiser ou excluí-la.</item>
+        <item>Mensagens de voz: com o campo de texto vazio toque no microfone, fale e toque em enviar (ou na lixeira para cancelar). Na conversa você pode ouvi-las também em 1,5x e 2x.</item>
+        <item>Toque e segure uma mensagem para selecioná-la: você pode reagir com um emoji, editá-la se foi você que escreveu (a versão anterior continua visível nos dois telefones) ou apagá-la deste telefone. Em ⋮ → Mídia e documentos você encontra as fotos, vídeos e arquivos da conversa por tipo. Toque e segure uma conversa na lista (ou use ⋮ dentro da conversa) para arquivá-la, bloquear o contato, apagar as mensagens que quiser ou excluí-la.</item>
     </string-array>
-    <string name="guide_files_warning">⚠️ Os arquivos que você salva no telefone (ícone ⬇ Salvar) ou abre com outro app SAEM do Kumo e NÃO estão mais criptografados: outros apps, backups na nuvem ou quem tiver acesso ao telefone poderiam vê-los. O Kumo lembra você toda vez. Salve só o que realmente precisar.</string>
+    <string name="guide_files_warning">Os arquivos que você salva no telefone (ícone Salvar) ou abre com outro app SAEM do Kumo e NÃO estão mais criptografados: outros apps, backups na nuvem ou quem tiver acesso ao telefone poderiam vê-los. O Kumo lembra você toda vez. Salve só o que realmente precisar.</string>
 
     <string name="guide_groups_title">Grupos</string>
     <string name="guide_groups_intro">Grupos de até 20 pessoas, sempre sem servidores: cada mensagem é criptografada de ponta a ponta, assinada por quem a escreve e viaja apenas pelo Tor.</string>
     <string-array name="guide_groups_points">
-        <item>👥 Menu → Novo grupo: escolha um nome e os contatos a convidar. Os convidados só entram se aceitarem. Quem cria o grupo é o administrador.</item>
-        <item>⭐ Só os administradores adicionam membros, renomeiam o grupo, nomeiam outros administradores ou removem alguém. Todos podem sair. Se o único administrador sair, o papel passa ao membro mais antigo.</item>
-        <item>🔒 No grupo você usa uma identidade separada, sempre pelo Tor: nenhum membro vê seu endereço IP e quem não é seu contato não pode falar com você no privado. Quem entra não vê as mensagens escritas antes da sua entrada.</item>
-        <item>⚡ Os membros repassam as mensagens entre si: elas chegam a todos mesmo se quem escreveu ficar offline. Todos as veem na mesma ordem, e ninguém pode alterar ou inventar mensagens de outros.</item>
-        <item>🔌 Quando está carregando e no Wi-Fi, seu telefone funciona como "nó" e distribui as mensagens a todos mais rápido, sem usar dados móveis nem bateria. Ele não vê nada além do que os outros membros veem. Você pode desativar isso nas Configurações.</item>
-        <item>📣 Digite @ para mencionar um membro: cada um vê o nome que escolheu para essa pessoa, e quem é mencionado recebe uma notificação.</item>
-        <item>➕ Um membro que não está nos seus contatos? Toque nele nas informações do grupo → Adicionar aos contatos. Se ele aceitar, vocês viram contatos Invisíveis: depois comparem o código de segurança.</item>
+        <item>Menu → Novo grupo: escolha um nome e os contatos a convidar. Os convidados só entram se aceitarem. Quem cria o grupo é o administrador.</item>
+        <item>Só os administradores adicionam membros, renomeiam o grupo, nomeiam outros administradores ou removem alguém. Todos podem sair. Se o único administrador sair, o papel passa ao membro mais antigo.</item>
+        <item>No grupo você usa uma identidade separada, sempre pelo Tor: nenhum membro vê seu endereço IP e quem não é seu contato não pode falar com você no privado. Quem entra não vê as mensagens escritas antes da sua entrada.</item>
+        <item>Os membros repassam as mensagens entre si: elas chegam a todos mesmo se quem escreveu ficar offline. Todos as veem na mesma ordem, e ninguém pode alterar ou inventar mensagens de outros.</item>
+        <item>Quando está carregando e no Wi-Fi, seu telefone funciona como "nó" e distribui as mensagens a todos mais rápido, sem usar dados móveis nem bateria. Ele não vê nada além do que os outros membros veem. Você pode desativar isso nas Configurações.</item>
+        <item>Digite @ para mencionar um membro: cada um vê o nome que escolheu para essa pessoa, e quem é mencionado recebe uma notificação.</item>
+        <item>Um membro que não está nos seus contatos? Toque nele nas informações do grupo → Adicionar aos contatos. Se ele aceitar, vocês viram contatos Invisíveis: depois comparem o código de segurança.</item>
         <item>Tiques nos grupos: ✓ entregue a alguns membros (você vê a quantos, ex. 3/5), ✓✓ cinza entregue a todos, ✓✓ azul lida por todos. Quem desligou as confirmações de leitura (Configurações) também não as envia nos grupos. "Digitando" continua desligado para economizar bateria.</item>
-        <item>📊 Enquetes: 📎 → Enquete. A pergunta e as opções são assinadas por quem as escreve (ninguém pode alterá-las); os votos são visíveis para todos os membros. Toque e segure uma mensagem sua → ⋮ → Dados da mensagem para ver quem recebeu e leu.</item>
+        <item>Enquetes: Anexar → Enquete. A pergunta e as opções são assinadas por quem as escreve (ninguém pode alterá-las); os votos são visíveis para todos os membros. Toque e segure uma mensagem sua → ⋮ → Dados da mensagem para ver quem recebeu e leu.</item>
     </string-array>
 
     <string name="guide_chatfeat_title">Funções das conversas</string>
     <string name="guide_chatfeat_intro">Toque e segure uma mensagem para ver o que você pode fazer. Estas são as funções mais úteis.</string>
     <string-array name="guide_chatfeat_points">
-        <item>↩️ Responder: toque e segure uma mensagem e toque em ↩️, ou arraste o balão para a direita. A mensagem citada aparece acima da resposta: toque nela para voltar à original.</item>
-        <item>↪️ Encaminhe mensagens, fotos e arquivos para outra conversa, um grupo ou o Cofre, e do Cofre para as conversas.</item>
-        <item>🗑 Apagar mensagens: no menu da conversa escolha "Apagar mensagens", selecione as que quiser (ou ⋮ → "Selecionar todas") e confirme. Elas são apagadas só deste telefone.</item>
-        <item>📍 Ao reabrir uma conversa, uma linha separa as mensagens já lidas das novas.</item>
-        <item>📞 Áudios no ouvido: aproxime o telefone do ouvido e o som passa para o alto-falante de chamada, com a tela apagada; ao afastá-lo volta ao viva-voz.</item>
-        <item>📤 De qualquer app (galeria, navegador, arquivos…) você pode compartilhar fotos, vídeos, arquivos e links escolhendo o Kumo: escolha a conversa e o conteúdo é criptografado e enviado.</item>
-        <item>🖼️ Foto de perfil (opcional): em Configurações → Perfil você pode colocar sua própria foto e decidir se a compartilha com seus contatos. Ela viaja criptografada e sem servidores; se você desativar o compartilhamento ou removê-la, ela some também dos telefones deles. Cada um só pode mudar a própria foto; o nome e a foto de um grupo são escolhidos por um administrador e todos os membros os veem. Nas informações de um contato você pode adicionar suas próprias anotações: elas ficam só neste telefone e nunca são enviadas.</item>
-        <item>📞 Chamadas de voz (BETA): toque em 📞 no topo de uma conversa. Elas são criptografadas de ponta a ponta e sem servidores, também via Tor. Justamente por causa da criptografia e da passagem pela rede Tor, a qualidade é inferior à dos apps tradicionais: um leve atraso e pequenas interrupções ocasionais são normais. Com a conexão ⚡ Rápida fica muito melhor. Você pode desativar as chamadas de um contato específico nas informações dele.</item>
-        <item>⌨️ Dentro do Kumo o teclado fica em modo anônimo: não aprende nem salva o que você digita. Apps que fingem ser serviços de acessibilidade não conseguem ler suas conversas (Android 14 ou mais recente).</item>
-        <item>🤝 Se você e um amigo se convidarem ao mesmo tempo, o Kumo junta as duas conversas: fica só uma por pessoa.</item>
-        <item>⏱ Mensagens temporárias: menu ⋮ → Mensagens temporárias (1 hora, 1 dia, 1 semana ou 4 semanas). As novas mensagens desaparecem de todos os telefones da conversa, anexos incluídos.</item>
-        <item>👁 Visualização única: 📎 → Visualização única. A foto ou o vídeo abre uma só vez, dentro do Kumo, sem salvar, encaminhar ou abrir com; depois o arquivo é apagado.</item>
-        <item>🧹 Antes de enviar fotos e vídeos, o Kumo remove os dados ocultos que poderiam revelar quem você é ou onde está: localização GPS, modelo do telefone, data da captura, comentários.</item>
-        <item>🔍 Buscar: na lista de conversas (🔍) em todas as conversas, ou dentro de uma conversa (⋮ → Buscar na conversa). A busca acontece só no telefone.</item>
-        <item>⭐ Favoritas e 📌 fixadas: toque e segure uma mensagem e toque em ⭐ para encontrá-la em Menu → Mensagens favoritas (só neste telefone), ou ⋮ → Fixar no topo da conversa (todos na conversa veem).</item>
-        <item>🔕 Silenciar: menu ⋮ → Silenciar notificações por 8 horas, 1 semana ou sempre. Nos grupos, as menções @ avisam você mesmo assim.</item>
-        <item>🎨 Planos de fundo: em uma conversa ⋮ → Plano de fundo, e escolha se usar só ali ou em todas as conversas. Nas Configurações você também pode mudar o plano de fundo da lista de conversas. Escolha um dos nossos, uma foto do telefone ou uma imagem já no Kumo: fica só neste telefone.</item>
+        <item>Responder: toque e segure uma mensagem e toque na seta de resposta, ou arraste o balão para a direita. A mensagem citada aparece acima da resposta: toque nela para voltar à original.</item>
+        <item>Encaminhe mensagens, fotos e arquivos para outra conversa, um grupo ou o Cofre, e do Cofre para as conversas.</item>
+        <item>Apagar mensagens: no menu da conversa escolha "Apagar mensagens", selecione as que quiser (ou ⋮ → "Selecionar todas") e confirme. Elas são apagadas só deste telefone.</item>
+        <item>Ao reabrir uma conversa, uma linha separa as mensagens já lidas das novas.</item>
+        <item>Áudios no ouvido: aproxime o telefone do ouvido e o som passa para o alto-falante de chamada, com a tela apagada; ao afastá-lo volta ao viva-voz.</item>
+        <item>De qualquer app (galeria, navegador, arquivos…) você pode compartilhar fotos, vídeos, arquivos e links escolhendo o Kumo: escolha a conversa e o conteúdo é criptografado e enviado.</item>
+        <item>Foto de perfil (opcional): em Configurações → Perfil você pode colocar sua própria foto e decidir se a compartilha com seus contatos. Ela viaja criptografada e sem servidores; se você desativar o compartilhamento ou removê-la, ela some também dos telefones deles. Cada um só pode mudar a própria foto; o nome e a foto de um grupo são escolhidos por um administrador e todos os membros os veem. Nas informações de um contato você pode adicionar suas próprias anotações: elas ficam só neste telefone e nunca são enviadas.</item>
+        <item>Chamadas de voz (BETA): toque no ícone do telefone no topo de uma conversa. Elas são criptografadas de ponta a ponta e sem servidores, também via Tor. Justamente por causa da criptografia e da passagem pela rede Tor, a qualidade é inferior à dos apps tradicionais: um leve atraso e pequenas interrupções ocasionais são normais. Com a conexão Rápida fica muito melhor. Você pode desativar as chamadas de um contato específico nas informações dele.</item>
+        <item>Dentro do Kumo o teclado fica em modo anônimo: não aprende nem salva o que você digita. Apps que fingem ser serviços de acessibilidade não conseguem ler suas conversas (Android 14 ou mais recente).</item>
+        <item>Se você e um amigo se convidarem ao mesmo tempo, o Kumo junta as duas conversas: fica só uma por pessoa.</item>
+        <item>Mensagens temporárias: menu ⋮ → Mensagens temporárias (1 hora, 1 dia, 1 semana ou 4 semanas). As novas mensagens desaparecem de todos os telefones da conversa, anexos incluídos.</item>
+        <item>Visualização única: Anexar → Visualização única. A foto ou o vídeo abre uma só vez, dentro do Kumo, sem salvar, encaminhar ou abrir com; depois o arquivo é apagado.</item>
+        <item>Antes de enviar fotos e vídeos, o Kumo remove os dados ocultos que poderiam revelar quem você é ou onde está: localização GPS, modelo do telefone, data da captura, comentários.</item>
+        <item>Buscar: na lista de conversas (ícone de busca) em todas as conversas, ou dentro de uma conversa (⋮ → Buscar na conversa). A busca acontece só no telefone.</item>
+        <item>Favoritas e fixadas: toque e segure uma mensagem e toque na estrela para encontrá-la em Menu → Mensagens favoritas (só neste telefone), ou ⋮ → Fixar no topo da conversa (todos na conversa veem).</item>
+        <item>Silenciar: menu ⋮ → Silenciar notificações por 8 horas, 1 semana ou sempre. Nos grupos, as menções @ avisam você mesmo assim.</item>
+        <item>Planos de fundo: em uma conversa ⋮ → Plano de fundo, e escolha se usar só ali ou em todas as conversas. Nas Configurações você também pode mudar o plano de fundo da lista de conversas. Escolha um dos nossos, uma foto do telefone ou uma imagem já no Kumo: fica só neste telefone.</item>
     </string-array>
 
     <string name="guide_backup_title">Backup: só para emergências</string>
@@ -143,10 +143,10 @@
         <item>Para receber também com a tela desligada, exclua o Kumo da otimização de bateria (Configurações).</item>
         <item>Ao iniciar, o Kumo se conecta ao Tor (de alguns segundos a um minuto). A primeira conexão com um novo contato pode levar alguns minutos.</item>
         <item>O convite é de uso único e expira em 48 horas: você pode apagar a mensagem do convite assim que o contato for adicionado.</item>
-        <item>🔗 Os links nas mensagens abrem no navegador, que NÃO passa pelo Tor: o site verá seu endereço IP. O Kumo avisa antes de abri-los (você pode desativar o aviso nas Configurações). Toque e segure um link para copiá-lo sem abrir.</item>
+        <item>Os links nas mensagens abrem no navegador, que NÃO passa pelo Tor: o site verá seu endereço IP. O Kumo avisa antes de abri-los (você pode desativar o aviso nas Configurações). Toque e segure um link para copiá-lo sem abrir.</item>
         <item>Você pode mudar o idioma do app em Configurações → Idioma.</item>
-        <item>📌 Toque e segure uma conversa (ou use ⋮ dentro dela) para fixá-la no topo da lista: até 4 conversas.</item>
-        <item>🔐 O Cofre (ícone 🔐 no topo da lista de conversas) é o seu bloco de notas privado: textos, fotos, vídeos e arquivos ficam criptografados só neste telefone e nunca são enviados a ninguém.</item>
+        <item>Toque e segure uma conversa (ou use ⋮ dentro dela) para fixá-la no topo da lista: até 4 conversas.</item>
+        <item>O Cofre (ícone do cadeado no topo da lista de conversas) é o seu bloco de notas privado: textos, fotos, vídeos e arquivos ficam criptografados só neste telefone e nunca são enviados a ninguém.</item>
         <item>Você pode reler este guia quando quiser em Menu → Guia e segurança.</item>
     </string-array>
 </resources>

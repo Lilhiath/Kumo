@@ -150,6 +150,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import com.example.tuio.ui.components.StatusTicks
 import com.example.tuio.ui.components.KumoIcon
 import com.example.tuio.ui.components.BarIcons
+import com.example.tuio.ui.settings.noEmoji
 import com.example.tuio.ui.components.KumoIcons
 import com.example.tuio.ui.components.KumoMenuItem
 import com.example.tuio.ui.components.dayLabel
@@ -1418,7 +1419,7 @@ private fun DeliveryWarning(name: String, problem: DeliveryProblem, onReconnect:
                 style = MaterialTheme.typography.bodySmall,
                 color = TextPrimary.copy(alpha = 0.85f),
             )
-            OutlinedButton(onClick = onReconnect) { Text(stringResource(R.string.chat_reconnect)) }
+            OutlinedButton(onClick = onReconnect) { Text(stringResource(R.string.chat_reconnect).noEmoji()) }
         }
     }
 }
@@ -2305,7 +2306,7 @@ private fun FileContent(
                 )
                 Spacer(Modifier.size(8.dp))
                 if (m.state == MessageState.OFFERED) {
-                    Button(onClick = onDownload) { Text(stringResource(R.string.chat_download)) }
+                    Button(onClick = onDownload) { Text(stringResource(R.string.chat_download).noEmoji()) }
                 } else if (m.state == MessageState.NO_SPACE) {
                     Text(
                         stringResource(R.string.chat_no_space),
@@ -2313,7 +2314,7 @@ private fun FileContent(
                         color = MaterialTheme.colorScheme.error,
                     )
                     Spacer(Modifier.size(6.dp))
-                    Button(onClick = onDownload) { Text(stringResource(R.string.chat_retry)) }
+                    Button(onClick = onDownload) { Text(stringResource(R.string.chat_retry).noEmoji()) }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(color = Accent, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)

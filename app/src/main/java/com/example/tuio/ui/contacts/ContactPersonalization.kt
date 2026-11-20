@@ -1,5 +1,7 @@
 package com.example.tuio.ui.contacts
 
+import com.example.tuio.ui.settings.noEmoji
+
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -182,14 +184,14 @@ fun AvatarOptionsDialog(
                 Text(note ?: stringResource(R.string.avatar_private_note), style = MaterialTheme.typography.bodySmall)
                 if (onCamera != null) {
                     OutlinedButton(onClick = onCamera, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.avatar_take_photo))
+                        Text(stringResource(R.string.avatar_take_photo).noEmoji())
                     }
                 }
                 OutlinedButton(onClick = onFromKumo, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.avatar_from_kumo))
+                    Text(stringResource(R.string.avatar_from_kumo).noEmoji())
                 }
                 OutlinedButton(onClick = onFromPhone, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.avatar_from_phone))
+                    Text(stringResource(R.string.avatar_from_phone).noEmoji())
                 }
                 if (hasAvatar) {
                     TextButton(onClick = onRemove, modifier = Modifier.fillMaxWidth()) {
@@ -213,7 +215,7 @@ fun KumoImagePickerDialog(
     val images by produceState<List<Message>?>(null) { value = loadImages() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.avatar_from_kumo)) },
+        title = { Text(stringResource(R.string.avatar_from_kumo).noEmoji()) },
         text = {
             val list = images
             when {

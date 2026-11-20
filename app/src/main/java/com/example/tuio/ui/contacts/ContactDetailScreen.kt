@@ -1,5 +1,7 @@
 package com.example.tuio.ui.contacts
 
+import com.example.tuio.ui.settings.noEmoji
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -218,7 +220,7 @@ fun ContactDetailScreen(
             },
             confirmButton = {
                 if (c.verification == VerificationMethod.NONE) {
-                    TextButton(onClick = { viewModel.markVerified(); showCode = false }) { Text(stringResource(R.string.code_match)) }
+                    TextButton(onClick = { viewModel.markVerified(); showCode = false }) { Text(stringResource(R.string.code_match).noEmoji()) }
                 } else {
                     TextButton(onClick = { showCode = false }) { Text(stringResource(R.string.action_close)) }
                 }

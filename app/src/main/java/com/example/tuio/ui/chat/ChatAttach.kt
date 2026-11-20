@@ -1,5 +1,7 @@
 package com.example.tuio.ui.chat
 
+import com.example.tuio.ui.settings.noEmoji
+
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.background
@@ -240,10 +242,10 @@ fun AttachSourceFlow(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(onClick = { close(); onFromPhone(kind) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.attach_from_phone))
+                        Text(stringResource(R.string.attach_from_phone).noEmoji())
                     }
                     OutlinedButton(onClick = { fromKumo = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.attach_from_kumo))
+                        Text(stringResource(R.string.attach_from_kumo).noEmoji())
                     }
                     Text(stringResource(R.string.attach_from_kumo_note), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 }
