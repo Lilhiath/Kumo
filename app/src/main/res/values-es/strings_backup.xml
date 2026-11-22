@@ -9,7 +9,7 @@
     <string name="backup_previous_deleted">La copia anterior se ha borrado automáticamente.</string>
     <string name="backup_previous_not_deleted">⚠️ No se ha podido borrar la copia anterior (quizá se movió o se renombró): bórrala tú.</string>
     <string name="backup_created_title">Copia creada</string>
-    <string name="backup_created_text">Guárdala en un lugar seguro (p. ej. un pendrive o el ordenador) y recuerda la contraseña: sin ella la copia NO se puede recuperar, ni siquiera nosotros. Úsala solo en emergencias y bórrala en cuanto hayas restaurado.</string>
+    <string name="backup_created_text">Guárdala en un lugar seguro (p. ej. un pendrive o el ordenador) y recuerda la contraseña: sin ella la copia NO se puede recuperar, ni siquiera por nuestra parte. Úsala solo en emergencias y bórrala en cuanto hayas restaurado.</string>
     <string name="backup_restored_title">Restauración completada</string>
     <string name="backup_restored_text">Se han restaurado la identidad, los contactos y los chats.\n\n⚠️ Ahora BORRA el archivo de copia: ya no hace falta y, si alguien lo encontrara junto con la contraseña, podría leer tus chats y hacerse pasar por ti.</string>
     <string name="backup_wait">Espera…</string>

@@ -52,7 +52,7 @@
     <string name="action_unstar">Markierung entfernen</string>
     <string name="action_more">Mehr</string>
     <string name="action_pin_message">📌 Oben im Chat anheften</string>
-    <string name="action_unpin_message">📌 Loslösen</string>
+    <string name="action_unpin_message">📌 Nicht mehr anheften</string>
     <string name="pinned_label">Angeheftete Nachricht</string>
     <string name="pinned_remove">Angeheftete Nachricht entfernen</string>
 

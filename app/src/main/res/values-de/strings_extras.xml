@@ -52,7 +52,7 @@
 
     <string name="chat_action_pin">📌 Oben anheften</string>
     <string name="chat_action_unpin">📌 Nicht mehr anheften</string>
-    <string name="pin_limit">Du kannst höchstens %1$d Chats anheften: Löse zuerst einen</string>
+    <string name="pin_limit">Du kannst höchstens %1$d Chats anheften: Löse zuerst einen davon.</string>
 
     <string name="vault_name">Tresor</string>
     <string name="vault_open">Tresor öffnen</string>
@@ -72,7 +72,7 @@
     <string name="select_messages_hint">Nachrichten auswählen</string>
     <string name="forward">Weiterleiten</string>
     <string name="forward_title">Weiterleiten an…</string>
-    <string name="forward_no_contacts">Noch keine Kontakte: füge zuerst jemanden hinzu.</string>
+    <string name="forward_no_contacts">Noch keine Kontakte: Füge zuerst jemanden hinzu.</string>
     <string name="forward_done">An %1$s weitergeleitet</string>
     <string name="forward_nothing">Nichts zum Weiterleiten (noch nicht heruntergeladene Dateien können nicht weitergeleitet werden)</string>
 

@@ -33,7 +33,7 @@
     <string name="lock_prompt_subtitle">Usa la huella, el rostro o el PIN del teléfono</string>
 
     <string name="notif_channel_service">Servicio en segundo plano</string>
-    <string name="notif_channel_service_desc">Mantiene Kumo siempre listo para recibir. Puedes cerrarla o desactivarla: Kumo seguirá recibiendo y enviando mensajes.</string>
+    <string name="notif_channel_service_desc">Mantiene Kumo siempre listo para recibir. Puedes cerrar la notificación o desactivarla: Kumo seguirá recibiendo y enviando mensajes.</string>
     <string name="notif_channel_messages">Mensajes</string>
     <string name="notif_channel_messages_desc">Nuevos mensajes y archivos: sonido, vibración y banner (nunca el contenido)</string>
     <string name="notif_service_title">Kumo está activo en segundo plano</string>

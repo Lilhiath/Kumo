@@ -7,7 +7,7 @@
     <string name="profile_photo_title">Photo de profil</string>
     <string name="profile_photo_note">Facultative. Toi seul peux la changer ; tes contacts ne la voient que si tu la partages.</string>
     <string name="profile_photo_share">Partager ma photo avec mes contacts</string>
-    <string name="profile_photo_share_on">Tes contacts voient ta photo, chiffrée et sans serveur. En désactivant, elle est retirée de leurs téléphones.</string>
+    <string name="profile_photo_share_on">Tes contacts voient ta photo, chiffrée et sans serveur. Si tu le désactives, elle est retirée de leurs téléphones.</string>
     <string name="profile_photo_share_off">Toi seul vois ta photo.</string>
     <string name="settings_lock_title">🔒 Verrouillage de l\'app</string>
     <string name="settings_lock_body">Demande l\'empreinte, le visage ou le code PIN à l\'ouverture et après 30 secondes en arrière-plan.</string>
@@ -18,8 +18,8 @@
     <string name="settings_autodl_body">S\'il est désactivé, quand tu reçois une photo ou une vidéo, tu ne verras que sa taille et le bouton « Télécharger » : rien n\'est transféré (ni aucune donnée consommée) tant que tu n\'appuies pas dessus.</string>
     <string name="settings_autodl_images">🖼️ Images</string>
     <string name="settings_autodl_videos">🎥 Vidéos</string>
-    <string name="settings_receipts_title">✓✓ Accusés de lecture</string>
-    <string name="settings_receipts_body">S\'ils sont activés, tes contacts voient la double coche bleue quand tu lis leurs messages. Si tu les désactives, ils ne sauront pas si ni quand tu les as lus.</string>
+    <string name="settings_receipts_title">✓✓ Confirmations de lecture</string>
+    <string name="settings_receipts_body">Si elles sont activées, tes contacts voient la double coche bleue quand tu lis leurs messages. Si tu les désactives, ils ne sauront pas si ni quand tu les as lus.</string>
     <string name="settings_storage">📊 Espace utilisé</string>
     <string name="settings_identities_show">🔑 Voir tes identités</string>
     <string name="settings_identities_title">Tes identités</string>
@@ -33,7 +33,7 @@
     <string name="lock_prompt_subtitle">Utilise l\'empreinte, le visage ou le code PIN du téléphone</string>
 
     <string name="notif_channel_service">Service en arrière-plan</string>
-    <string name="notif_channel_service_desc">Garde Kumo toujours prêt à recevoir. Tu peux la fermer ou la désactiver : Kumo continuera de recevoir et d\'envoyer les messages.</string>
+    <string name="notif_channel_service_desc">Garde Kumo toujours prêt à recevoir. Tu peux fermer la notification ou la désactiver : Kumo continuera de recevoir et d\'envoyer les messages.</string>
     <string name="notif_channel_messages">Messages</string>
     <string name="notif_channel_messages_desc">Nouveaux messages et fichiers : son, vibration et bannière (jamais le contenu)</string>
     <string name="notif_service_title">Kumo est actif en arrière-plan</string>

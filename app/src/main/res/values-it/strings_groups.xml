@@ -58,6 +58,7 @@
 
     <plurals name="chat_unread_divider">
         <item quantity="one">%d messaggio non letto</item>
+        <item quantity="many">%d messaggi non letti</item>
         <item quantity="other">%d messaggi non letti</item>
     </plurals>
 
@@ -72,6 +73,7 @@
     <string name="share_target_failed">%1$d elementi non inviati (troppo grandi o illeggibili).</string>
     <plurals name="share_target_files">
         <item quantity="one">%d file</item>
+        <item quantity="many">%d file</item>
         <item quantity="other">%d file</item>
     </plurals>
 

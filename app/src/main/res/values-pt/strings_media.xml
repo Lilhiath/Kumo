@@ -15,7 +15,7 @@
     <string name="send_quality_title">📶 Qualidade de fotos e vídeos</string>
     <string name="send_quality_normal">⚡ Normal · rápida</string>
     <string name="send_quality_hd">🖼️ HD por padrão</string>
-    <string name="send_quality_text">Sempre que você enviar uma foto ou vídeo, pode marcar HD para enviar o original. Sem HD, as fotos são reduzidas para 1600 px e os vídeos para 720p: ficam ótimos no celular e chegam muitas vezes mais rápido pelo Tor. Esta opção só decide se o HD já vem marcado. Documentos nunca são alterados.</string>
+    <string name="send_quality_text">Sempre que você enviar uma foto ou vídeo, pode marcar HD para enviar o original. Sem HD, as fotos são reduzidas para 1600 px e os vídeos para 720p: ficam ótimos no telefone e chegam muitas vezes mais rápido pelo Tor. Esta opção só decide se o HD já vem marcado. Documentos nunca são alterados.</string>
     <string name="send_media_photo">Enviar foto</string>
     <string name="send_media_video">Enviar vídeo</string>
     <string name="send_media_hd">HD · qualidade original</string>
@@ -23,7 +23,7 @@
     <string name="chat_preparing_video">Preparando o vídeo…</string>
 
     <string name="attach_source_title">Escolher de</string>
-    <string name="attach_from_phone">📱 Do celular</string>
+    <string name="attach_from_phone">📱 Do telefone</string>
     <string name="attach_from_kumo">🔒 Do Kumo</string>
     <string name="attach_from_kumo_note">Arquivos que já estão no Kumo são enviados de novo sem sair do armazenamento criptografado.</string>
     <string name="kumo_files_title">Arquivos no Kumo</string>

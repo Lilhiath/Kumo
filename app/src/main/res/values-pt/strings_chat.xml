@@ -63,7 +63,7 @@
     <string name="video_error_damaged">Vídeo danificado ou ilegível</string>
     <string name="voice_error_play">Não foi possível reproduzir a mensagem de voz</string>
     <string name="last_seen_never">nunca conectado</string>
-    <string name="last_seen_now">visto agora há pouco</string>
+    <string name="last_seen_now">visto há pouco</string>
     <plurals name="last_seen_minutes">
         <item quantity="one">visto há %1$d minuto</item>
         <item quantity="many">visto há %1$d minutos</item>

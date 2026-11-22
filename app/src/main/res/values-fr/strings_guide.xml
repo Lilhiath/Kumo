@@ -64,7 +64,7 @@
         <item>Quand un contact t\'écrit pour la première fois, tu peux accepter ou refuser chaque message ou fichier, en voyant d\'abord qui l\'envoie.</item>
         <item>Au premier message accepté, tu peux choisir « Toujours accepter » pour ce contact ; tu peux le révoquer quand tu veux depuis sa fiche.</item>
         <item>Les notifications n\'affichent jamais le contenu, seulement qui t\'a écrit.</item>
-        <item>Coches : ✓ envoyé mais pas encore lu, ✓✓ bleu lu. Tu peux désactiver les accusés de lecture dans les Paramètres si tu ne veux pas que les autres sachent quand tu lis.</item>
+        <item>Coches : ✓ envoyé mais pas encore lu, ✓✓ bleu lu. Tu peux désactiver les confirmations de lecture dans les Paramètres si tu ne veux pas que les autres sachent quand tu lis.</item>
         <item>Utilisateur indésirable ? Appui long sur sa discussion (ou menu ⋮ dans la discussion) → Bloquer. Il ne pourra plus rien t\'envoyer ni voir quand tu es en ligne, et il n\'en sera pas averti. Tu peux le débloquer dans Paramètres → Utilisateurs bloqués.</item>
         <item>Archive une discussion pour la retirer de la liste sans la supprimer : tu la retrouves dans Paramètres → Discussions archivées. Si ce contact t\'écrit, la discussion revient toute seule.</item>
     </string-array>

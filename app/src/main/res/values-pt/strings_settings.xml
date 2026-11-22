@@ -7,7 +7,7 @@
     <string name="profile_photo_title">Foto do perfil</string>
     <string name="profile_photo_note">Opcional. Só você pode mudá-la; seus contatos só a veem se você compartilhar.</string>
     <string name="profile_photo_share">Compartilhar minha foto com meus contatos</string>
-    <string name="profile_photo_share_on">Seus contatos veem sua foto, criptografada e sem servidores. Desligando, ela é removida dos celulares deles.</string>
+    <string name="profile_photo_share_on">Seus contatos veem sua foto, criptografada e sem servidores. Se você desligar, ela é removida dos telefones deles.</string>
     <string name="profile_photo_share_off">Só você vê sua foto.</string>
     <string name="settings_lock_title">🔒 Bloqueio do app</string>
     <string name="settings_lock_body">Pede impressão digital, rosto ou PIN ao abrir e após 30 segundos em segundo plano.</string>
@@ -33,7 +33,7 @@
     <string name="lock_prompt_subtitle">Use a impressão digital, o rosto ou o PIN do telefone</string>
 
     <string name="notif_channel_service">Serviço em segundo plano</string>
-    <string name="notif_channel_service_desc">Mantém o Kumo sempre pronto para receber. Você pode fechá-la ou desativá-la: o Kumo continuará recebendo e enviando mensagens.</string>
+    <string name="notif_channel_service_desc">Mantém o Kumo sempre pronto para receber. Você pode fechar a notificação ou desativá-la: o Kumo continuará recebendo e enviando mensagens.</string>
     <string name="notif_channel_messages">Mensagens</string>
     <string name="notif_channel_messages_desc">Novas mensagens e arquivos: som, vibração e banner (nunca o conteúdo)</string>
     <string name="notif_service_title">O Kumo está ativo em segundo plano</string>

@@ -5,7 +5,7 @@
     <string name="settings_name_updated">Name aktualisiert</string>
     <string name="settings_name_note">Er wird nur an deine Kontakte gesendet, im verschlüsselten Kanal, bei der nächsten Verbindung.</string>
     <string name="profile_photo_title">Profilfoto</string>
-    <string name="profile_photo_note">Freiwillig. Nur du kannst es ändern; deine Kontakte sehen es nur, wenn du es teilst.</string>
+    <string name="profile_photo_note">Optional. Nur du kannst es ändern; deine Kontakte sehen es nur, wenn du es teilst.</string>
     <string name="profile_photo_share">Mein Foto mit meinen Kontakten teilen</string>
     <string name="profile_photo_share_on">Deine Kontakte sehen dein Foto, verschlüsselt und ohne Server. Wenn du es ausschaltest, wird es von ihren Handys entfernt.</string>
     <string name="profile_photo_share_off">Nur du siehst dein Foto.</string>
@@ -33,7 +33,7 @@
     <string name="lock_prompt_subtitle">Fingerabdruck, Gesicht oder PIN des Telefons verwenden</string>
 
     <string name="notif_channel_service">Hintergrunddienst</string>
-    <string name="notif_channel_service_desc">Hält Kumo immer empfangsbereit. Du kannst sie schließen oder ausschalten: Kumo empfängt und sendet weiterhin Nachrichten.</string>
+    <string name="notif_channel_service_desc">Hält Kumo immer empfangsbereit. Du kannst die Benachrichtigung schließen oder ausschalten: Kumo empfängt und sendet weiterhin Nachrichten.</string>
     <string name="notif_channel_messages">Nachrichten</string>
     <string name="notif_channel_messages_desc">Neue Nachrichten und Dateien: Ton, Vibration und Banner (nie der Inhalt)</string>
     <string name="notif_service_title">Kumo ist im Hintergrund aktiv</string>

@@ -62,7 +62,7 @@
     <string name="video_error_damaged">Video beschädigt oder unlesbar</string>
     <string name="voice_error_play">Sprachnachricht kann nicht abgespielt werden</string>
     <string name="last_seen_never">nie verbunden</string>
-    <string name="last_seen_now">gerade eben zuletzt online</string>
+    <string name="last_seen_now">zuletzt online: gerade eben</string>
     <plurals name="last_seen_minutes">
         <item quantity="one">zuletzt online vor %1$d Minute</item>
         <item quantity="other">zuletzt online vor %1$d Minuten</item>

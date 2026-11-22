@@ -7,7 +7,7 @@
     <string name="settings_sec_chats">Conversas</string>
     <string name="settings_sec_chats_sub">Planos de fundo, conversas arquivadas</string>
     <string name="settings_sec_data">Armazenamento e dados</string>
-    <string name="settings_sec_data_sub">Espaço usado, download automático</string>
+    <string name="settings_sec_data_sub">Espaço ocupado, download automático</string>
     <string name="settings_sec_groups">Grupos</string>
     <string name="settings_sec_groups_sub">Nó dos grupos carregando no Wi-Fi</string>
     <string name="settings_sec_battery">Notificações e bateria</string>

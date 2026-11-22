@@ -69,7 +69,7 @@
     <string name="share_target_search">Search chat</string>
     <string name="share_target_nothing">Nothing to share.</string>
     <string name="share_target_note">It will be encrypted and sent like any other message. The original stays where it is.</string>
-    <string name="share_target_failed">%1$d item(s) could not be sent (too large or unreadable).</string>
+    <string name="share_target_failed">Could not send %1$d (too large or unreadable).</string>
     <plurals name="share_target_files">
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>

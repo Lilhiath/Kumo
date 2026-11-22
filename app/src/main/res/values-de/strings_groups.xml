@@ -24,7 +24,7 @@
 
     <string name="group_new_title">Neue Gruppe</string>
     <string name="group_name">Gruppenname</string>
-    <string name="group_new_info">Du bist der Admin. Die ausgewählten Personen erhalten eine Einladung und treten bei, wenn sie sie annehmen.</string>
+    <string name="group_new_info">Du bist der Admin. Die ausgewählten Personen erhalten eine Einladung und treten bei, sobald sie die Einladung annehmen.</string>
     <string name="group_pick_members">Einladen (%1$d von %2$d)</string>
     <string name="group_no_candidates">Keine Kontakte zum Einladen. Du kannst Personen einladen, mit denen du dich schon mindestens einmal verbunden hast.</string>
     <string name="group_create">Gruppe erstellen und %1$d einladen</string>

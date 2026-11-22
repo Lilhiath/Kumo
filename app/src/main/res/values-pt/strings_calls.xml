@@ -33,7 +33,7 @@
     <string name="notif_channel_call_ongoing">Chamada em andamento</string>
     <string name="notif_call_ongoing">📞 Chamada em andamento</string>
     <string name="calls_fullscreen_title">Mostrar chamadas em tela cheia</string>
-    <string name="calls_fullscreen_text">O Android ainda não permite: sem esta permissão, com o celular bloqueado as chamadas chegam só como notificação. Toque para permitir.</string>
+    <string name="calls_fullscreen_text">O Android ainda não permite: sem esta permissão, com o telefone bloqueado as chamadas chegam só como notificação. Toque para permitir.</string>
 
     <string name="contact_calls_title">📞 Chamadas de voz</string>
     <string name="contact_calls_on">Vocês podem se ligar e receber chamadas.</string>
@@ -41,5 +41,5 @@
 
     <string name="settings_experimental">🧪 Experimental</string>
     <string name="calls_setting_title">📞 Chamadas de voz (beta)</string>
-    <string name="calls_setting_text">Chamadas entre contatos, criptografadas de ponta a ponta e sem servidores: diretas quando os celulares se alcançam, senão pelo Tor (a voz pode chegar com cerca de um segundo de atraso). Os dois precisam ativá-las.</string>
+    <string name="calls_setting_text">Chamadas entre contatos, criptografadas de ponta a ponta e sem servidores: diretas quando os telefones se alcançam, senão pelo Tor (a voz pode chegar com cerca de um segundo de atraso). Os dois precisam ativá-las.</string>
 </resources>

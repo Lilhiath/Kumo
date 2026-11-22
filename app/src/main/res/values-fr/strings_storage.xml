@@ -16,13 +16,13 @@
     <string name="storage_everything">Tout</string>
     <string name="storage_everything_long">photos, vidéos, messages vocaux et fichiers</string>
     <string name="storage_age_all">Tous</string>
-    <string name="storage_age_month">Plus de 1 mois</string>
+    <string name="storage_age_month">Plus d\'un mois</string>
     <string name="storage_age_quarter">Plus de 3 mois</string>
-    <string name="storage_age_year">Plus de 1 an</string>
+    <string name="storage_age_year">Plus d\'un an</string>
     <string name="storage_when_all">tous</string>
-    <string name="storage_when_month">datant de plus de 1 mois</string>
+    <string name="storage_when_month">datant de plus d\'un mois</string>
     <string name="storage_when_quarter">datant de plus de 3 mois</string>
-    <string name="storage_when_year">datant de plus de 1 an</string>
+    <string name="storage_when_year">datant de plus d\'un an</string>
     <string name="storage_delete_all_chats">Supprimer de toutes les discussions</string>
     <string name="storage_per_chat">Par discussion</string>
     <string name="storage_deleted_contact">Contact supprimé</string>

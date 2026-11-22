@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_body">Speichert Identität, Kontakte, Chats, Fotos, Videos und Dateien in einer einzigen, mit deinem Passwort verschlüsselten Datei, um alles auf einem neuen Telefon wiederherzustellen, ohne dich neu mit deinen Kontakten zu verbinden.</string>
-    <string name="backup_warning">⚠️ Sie ist NICHT verpflichtend. Erstelle sie NUR bei Bedarf, z. B. beim Telefonwechsel, und LÖSCHE die Datei SOFORT nach der Wiederherstellung.\nRegelmäßige Sicherungen, um Chats „aufzubewahren“, sind nicht empfohlen: Jede Kopie ist ein zusätzliches Risiko. Es gibt immer höchstens eine Sicherung: Eine neue löscht die vorherige.</string>
+    <string name="backup_warning">⚠️ Die Sicherung ist NICHT verpflichtend. Erstelle sie NUR bei Bedarf, z. B. beim Telefonwechsel, und LÖSCHE die Datei SOFORT nach der Wiederherstellung.\nRegelmäßige Sicherungen, um Chats „aufzubewahren“, sind nicht empfohlen: Jede Kopie ist ein zusätzliches Risiko. Es gibt immer höchstens eine Sicherung: Eine neue löscht die vorherige.</string>
     <string name="backup_create">Sicherung erstellen</string>
     <string name="backup_restore">Wiederherstellen</string>
     <string name="backup_restore_onboarding">💾 Hast du eine Sicherung? Wiederherstellen</string>

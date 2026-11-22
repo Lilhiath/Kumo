@@ -83,6 +83,7 @@
     <string name="poll_note">I voti sono visibili a tutti i membri del gruppo.</string>
     <plurals name="poll_votes">
         <item quantity="one">%d voto</item>
+        <item quantity="many">%d voti</item>
         <item quantity="other">%d voti</item>
     </plurals>
 

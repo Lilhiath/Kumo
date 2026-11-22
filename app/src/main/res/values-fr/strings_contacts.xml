@@ -29,7 +29,7 @@
     <string name="myqr_note">Montre ce QR uniquement en personne. Le code ne contient que des données publiques, mais l\'échange en face à face garantit que personne ne s\'est interposé. Le code est à usage unique et expire après 15 minutes.</string>
 
     <string name="share_title">Envoyer une invitation · %1$s</string>
-    <string name="share_cost_warning">💶 L\'invitation par SMS occupe généralement 2 SMS (elle contient le lien d\'invitation), une seule fois pour ce contact. C\'est généralement inclus dans ton forfait, mais vers des numéros étrangers ou avec certaines offres, ils pourraient t\'être facturés. Les messages suivants n\'utiliseront JAMAIS de SMS. Tu peux aussi l\'envoyer gratuitement avec une autre app (ci-dessous).</string>
+    <string name="share_cost_warning">💶 L\'invitation par SMS occupe généralement 2 SMS (elle contient le lien d\'invitation), une seule fois pour ce contact. Ils sont généralement inclus dans ton forfait, mais vers des numéros étrangers ou avec certaines offres, ils pourraient t\'être facturés. Les messages suivants n\'utiliseront JAMAIS de SMS. Tu peux aussi l\'envoyer gratuitement avec une autre app (ci-dessous).</string>
     <string name="share_no_contacts">Répertoire indisponible</string>
     <string name="share_pick_contact">📇 Choisir dans le répertoire</string>
     <string name="share_number">Numéro</string>
