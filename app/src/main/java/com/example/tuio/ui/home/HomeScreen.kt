@@ -90,7 +90,8 @@ import com.example.tuio.ui.components.StatusTicks
 import com.example.tuio.ui.components.KumoIcon
 import com.example.tuio.ui.components.KumoIcons
 import com.example.tuio.ui.components.KumoMenuItem
-import com.example.tuio.ui.components.label
+import com.example.tuio.ui.components.SecureBadge
+import com.example.tuio.ui.components.isTorOnly
 import com.example.tuio.ui.components.listTime
 import com.example.tuio.ui.theme.Accent
 import com.example.tuio.ui.theme.TextSecondary
@@ -371,14 +372,22 @@ fun ChatRow(
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    (if (problem != null) "⚠️ " else "") + c.name + if (c.isVerified) " ✓" else "",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (problem != null) problemColor else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+                // Nome e, per le chat solo Tor, lo scudo verde subito dopo (il nome si accorcia
+                // con "…" se serve, lo scudo resta sempre visibile).
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        (if (problem != null) "⚠️ " else "") + c.name + if (c.isVerified) " ✓" else "",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (problem != null) problemColor else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (c.isTorOnly) {
+                        Spacer(Modifier.width(5.dp))
+                        SecureBadge(15.dp)
+                    }
+                }
                 if (c.isMuted()) {
                     KumoIcon(KumoIcons.Mute, null, 16.dp, Modifier.padding(end = 4.dp))
                 }
@@ -426,8 +435,6 @@ fun ChatRow(
                             fontWeight = FontWeight.Bold,
                         )
                     }
-                } else if (!c.isGroup) {
-                    Text(c.mode.label().take(2), style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

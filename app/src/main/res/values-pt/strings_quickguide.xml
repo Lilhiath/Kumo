@@ -16,6 +16,7 @@
         <item>Você decide quem pode falar com você: aceita ou recusa as mensagens de um contato novo e pode bloquear qualquer um.</item>
         <item>Fotos (sem localização GPS nem dados ocultos), vídeos, áudios e arquivos, respostas, reações, mensagens temporárias e fotos de visualização única.</item>
         <item>Grupos de até 20 pessoas, sempre sem servidores, com menções @.</item>
+        <item>O escudo verde ao lado de um nome indica uma conversa segura: mensagens, arquivos e chamadas passam só pelo Tor, assim ninguém vê seu IP nem sabe com quem você fala.</item>
         <item>Chamadas de voz criptografadas (BETA): por causa da criptografia e do Tor, a qualidade é inferior à dos apps tradicionais (um leve atraso ou pequenas interrupções são normais).</item>
         <item>O Cofre: seu bloco de notas privado, que nunca é enviado a ninguém.</item>
     </string-array>

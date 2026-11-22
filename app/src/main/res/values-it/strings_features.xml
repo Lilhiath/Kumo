@@ -114,4 +114,6 @@
     <string name="wall_from_phone">Dal telefono</string>
     <string name="wall_from_kumo">Da Kumo</string>
     <string name="wall_note">Lo sfondo resta solo su questo telefono. Le immagini scelte vengono copiate cifrate in Kumo: l\'originale non viene toccato.</string>
+    <string name="secure_badge_desc">Chat sicura: solo Tor</string>
+    <string name="secure_chat_subtitle">Invisibile, solo Tor</string>
 </resources>

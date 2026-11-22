@@ -54,6 +54,8 @@
         <item>Le mode est choisi par celui qui crée le QR code ou l\'invitation.</item>
         <item>Pour un contact Invisible, Kumo n\'utilise jamais la connexion directe : si Tor n\'est pas joignable, les messages attendent.</item>
         <item>Tu as deux identités séparées (une par mode) : personne ne peut relier tes contacts Rapides à tes contacts Invisibles.</item>
+        <item>Les discussions Invisibles et les groupes affichent un bouclier vert à côté du nom : tout ce qui y passe (messages, fichiers et appels) voyage uniquement par Tor.</item>
+        <item>Tu peux avoir deux discussions avec la même personne, une Rapide et une Invisible : il suffit d\'échanger deux invitations ou deux QR codes, un par mode. Elles utilisent des identités séparées, elles restent donc deux discussions distinctes et personne ne peut relier l\'une à l\'autre. Utilise celle avec le bouclier quand tu veux un maximum de confidentialité.</item>
     </string-array>
 
     <string name="guide_decide_title">C\'est toi qui décides qui t\'écrit</string>

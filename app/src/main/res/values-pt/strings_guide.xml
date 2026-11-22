@@ -54,6 +54,8 @@
         <item>O modo é escolhido por quem cria o QR code ou o convite.</item>
         <item>Com um contato Invisível, o Kumo nunca usa a conexão direta: se o Tor não estiver acessível, as mensagens esperam.</item>
         <item>Você tem duas identidades separadas (uma por modo): ninguém pode relacionar seus contatos Rápidos aos Invisíveis.</item>
+        <item>As conversas Invisíveis e os grupos mostram um escudo verde ao lado do nome: tudo o que passa por elas (mensagens, arquivos e chamadas) viaja só pelo Tor.</item>
+        <item>Você pode ter duas conversas com a mesma pessoa, uma Rápida e uma Invisível: basta trocar dois convites ou dois QR codes, um por modo. Elas usam identidades separadas, então continuam sendo duas conversas distintas e ninguém pode relacionar uma à outra. Use a do escudo quando quiser o máximo de privacidade.</item>
     </string-array>
 
     <string name="guide_decide_title">Você decide quem escreve para você</string>

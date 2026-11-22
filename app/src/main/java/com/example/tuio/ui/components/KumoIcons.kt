@@ -396,6 +396,19 @@ object KumoIcons {
         }
     }
 
+    /** Scudo con lucchetto: chat sicura, solo Tor (si mostra verde con [SecureBadge]). */
+    val Shield: ImageVector by lazy {
+        icon("Shield") {
+            line(Mono, 2f) {
+                moveTo(12f, 2.5f); lineTo(20f, 5.5f); lineTo(20f, 11.5f)
+                curveTo(20f, 16.5f, 16.5f, 20f, 12f, 21.5f)
+                curveTo(7.5f, 20f, 4f, 16.5f, 4f, 11.5f); lineTo(4f, 5.5f); close()
+            }
+            line { moveTo(9.8f, 11f); lineTo(9.8f, 9.6f); arcTo(2.2f, 2.2f, 0f, false, true, 14.2f, 9.6f); lineTo(14.2f, 11f) }
+            fill(Mono) { moveTo(9f, 11f); lineTo(15f, 11f); lineTo(15f, 15.6f); lineTo(9f, 15.6f); close() }
+        }
+    }
+
     /** Spunte dei messaggi: in coda (orologio), inviato, consegnato, letto (blu). */
     private val TickGray = SolidColor(Color(0xFF9AA7B4))
     private val TickBlue = Brush.linearGradient(listOf(Color(0xFF6BB8F0), Color(0xFF3A78C9)), Offset(0f, 0f), Offset(24f, 24f))

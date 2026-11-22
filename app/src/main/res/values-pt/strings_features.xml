@@ -115,4 +115,6 @@
     <string name="wall_from_phone">Do telefone</string>
     <string name="wall_from_kumo">Do Kumo</string>
     <string name="wall_note">O plano de fundo fica só neste telefone. As imagens escolhidas são copiadas criptografadas no Kumo: o original não é alterado.</string>
+    <string name="secure_badge_desc">Conversa segura: só Tor</string>
+    <string name="secure_chat_subtitle">Invisível, só Tor</string>
 </resources>

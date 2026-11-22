@@ -1,6 +1,7 @@
 package com.example.tuio.ui.contacts
 
 import com.example.tuio.ui.settings.noEmoji
+import com.example.tuio.ui.components.isTorOnly
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -98,6 +99,9 @@ fun ContactDetailScreen(
                 modifier = Modifier.padding(top = 12.dp).clickable { renaming = c.name },
             ) {
                 Text(c.name, style = MaterialTheme.typography.headlineSmall)
+                if (c.isTorOnly) {
+                    com.example.tuio.ui.components.SecureBadge(20.dp, Modifier.padding(start = 8.dp))
+                }
                 Icon(
                     Icons.Default.Edit,
                     contentDescription = stringResource(R.string.contact_rename),
@@ -108,7 +112,7 @@ fun ContactDetailScreen(
             c.phone?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         Text(
-            stringResource(R.string.contact_connection, c.mode.label()) + "  ·  " + when {
+            stringResource(R.string.contact_connection, c.mode.label().noEmoji()) + "  ·  " + when {
                 c.inviteExpired() -> stringResource(R.string.chat_status_invite_expired)
                 c.isInvited -> stringResource(R.string.chat_status_invited)
                 c.status == ContactStatus.ACTIVE -> lastSeenText(c.lastSeen)

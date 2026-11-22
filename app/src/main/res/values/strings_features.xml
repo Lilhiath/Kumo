@@ -114,4 +114,6 @@
     <string name="wall_from_phone">From phone</string>
     <string name="wall_from_kumo">From Kumo</string>
     <string name="wall_note">The wallpaper stays only on this phone. Chosen images are copied encrypted into Kumo: the original is not touched.</string>
+    <string name="secure_badge_desc">Secure chat: Tor only</string>
+    <string name="secure_chat_subtitle">Invisible, Tor only</string>
 </resources>

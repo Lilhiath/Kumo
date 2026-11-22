@@ -150,11 +150,12 @@ import androidx.compose.material.icons.filled.MoreVert
 import com.example.tuio.ui.components.StatusTicks
 import com.example.tuio.ui.components.KumoIcon
 import com.example.tuio.ui.components.BarIcons
+import com.example.tuio.ui.components.SecureBadge
+import com.example.tuio.ui.components.isTorOnly
 import com.example.tuio.ui.settings.noEmoji
 import com.example.tuio.ui.components.KumoIcons
 import com.example.tuio.ui.components.KumoMenuItem
 import com.example.tuio.ui.components.dayLabel
-import com.example.tuio.ui.components.label
 import com.example.tuio.ui.components.sameDay
 import com.example.tuio.ui.theme.Accent
 import com.example.tuio.ui.theme.AccentDark
@@ -1667,7 +1668,18 @@ private fun ChatTopBar(
                 Spacer(Modifier.width(10.dp))
                 if (c.isGroup) Column {
                     // Gruppo: nome e membri (chi è "online" non ha senso: ognuno si collega per conto suo).
-                    Text(c.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // I gruppi passano sempre e solo da Tor: scudo verde dopo il nome.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            c.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        SecureBadge(16.dp)
+                    }
                     val you = stringResource(R.string.group_you)
                     Text(
                         when {
@@ -1681,12 +1693,19 @@ private fun ChatTopBar(
                         overflow = TextOverflow.Ellipsis,
                     )
                 } else Column {
-                    Text(
-                        c.name + if (c.isVerified) " ✓" else "",
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            c.name + if (c.isVerified) " ✓" else "",
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (c.isTorOnly) {
+                            Spacer(Modifier.width(6.dp))
+                            SecureBadge(16.dp)
+                        }
+                    }
                     Text(
                         when {
                             c.blocked -> stringResource(R.string.home_blocked_preview)
@@ -1695,7 +1714,7 @@ private fun ChatTopBar(
                             online -> stringResource(R.string.chat_online)
                             c.status == ContactStatus.PENDING_HANDSHAKE -> stringResource(R.string.chat_waiting_first)
                             else -> lastSeenText(c.lastSeen)
-                        } + "  ·  " + c.mode.label(),
+                        } + if (c.isTorOnly) "  ·  " + stringResource(R.string.secure_chat_subtitle) else "",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (online && !c.blocked) Accent else TextSecondary,
                         maxLines = 1,
@@ -1706,7 +1725,7 @@ private fun ChatTopBar(
             if (onCall != null) {
                 val callLabel = stringResource(R.string.call_action)
                 IconButton(onClick = onCall, modifier = Modifier.semantics { contentDescription = callLabel }) {
-                    Text("📞", style = MaterialTheme.typography.titleLarge)
+                    KumoIcon(KumoIcons.Phone, null, 24.dp)
                 }
             }
             Box {

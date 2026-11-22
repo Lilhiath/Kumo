@@ -307,6 +307,8 @@ fun GroupInfoScreen(
                 modifier = Modifier.padding(top = 12.dp).clickable(enabled = g.iAmAdmin) { renaming = c.name },
             ) {
                 Text(c.name, style = MaterialTheme.typography.headlineSmall)
+                // I gruppi passano sempre e solo da Tor.
+                com.example.tuio.ui.components.SecureBadge(20.dp, Modifier.padding(start = 8.dp))
                 if (g.iAmAdmin) {
                     Icon(
                         Icons.Default.Edit,
