@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_action_secure_twin">🔒 Crea chat sicura</string>
+    <string name="chat_action_open_secure_twin">🔒 Apri chat sicura</string>
+    <string name="secure_twin_title">Chat sicura</string>
+    <string name="secure_twin_text">Kumo crea una seconda chat con %1$s che viaggia solo via Tor (Invisibile): nessuno, nemmeno %1$s, può vedere il tuo indirizzo IP. Non serve nessun SMS: l\'invito viaggia cifrato dentro questa chat e il suo telefono lo accetta da solo appena è raggiungibile. La chat sicura ha la barra rossa e la stessa verifica del codice di questa.</string>
+    <string name="secure_twin_create">Crea</string>
+    <string name="gev_secure_twin_me">Hai creato una chat sicura con questa persona (barra rossa, solo Tor)</string>
+    <string name="gev_secure_twin">%1$s ha creato una chat sicura con te (barra rossa, solo Tor)</string>
+</resources>

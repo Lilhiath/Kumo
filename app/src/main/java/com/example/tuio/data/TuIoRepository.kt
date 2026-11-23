@@ -80,11 +80,11 @@ class TuIoRepository(
      * [QR_VALIDITY_MINUTES] (si usa subito); l'invito a distanza dopo [INVITE_VALIDITY_HOURS]
      * (l'altro deve avere il tempo di installare l'app). Un invito usato non vale più.
      */
-    suspend fun createInvite(mode: ConnectionMode, inPerson: Boolean): Invite = io {
+    suspend fun createInvite(mode: ConnectionMode, inPerson: Boolean, validityMs: Long? = null): Invite = io {
         purgeExpiredInvites()
         val token = ByteArray(Invite.TOKEN_LEN).also(random::nextBytes)
         val now = System.currentTimeMillis()
-        val validity = if (inPerson) TimeUnit.MINUTES.toMillis(QR_VALIDITY_MINUTES)
+        val validity = validityMs ?: if (inPerson) TimeUnit.MINUTES.toMillis(QR_VALIDITY_MINUTES)
         else TimeUnit.HOURS.toMillis(INVITE_VALIDITY_HOURS)
         db.insert("invites", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("token", token)
@@ -232,6 +232,59 @@ class TuIoRepository(
         notifyChanged()
         requestWork(id)
         id
+    }
+
+    // ================================================================ Chat sicura dalla chat Veloce
+
+    /**
+     * Dalla chat Veloce con una persona crea la chat sicura (Invisibile, solo Tor) con la stessa
+     * persona, senza SMS: l'invito Invisibile monouso viaggia DENTRO il collegamento cifrato e
+     * autenticato della chat Veloce, e il telefono dell'altro lo accetta da solo. Chi presenta il
+     * token non può che essere lui, quindi la nuova chat eredita la verifica del codice e la
+     * ricezione automatica. Restituisce l'id della chat sicura (quella esistente, se c'è già).
+     */
+    suspend fun createSecureTwin(fastId: Long): Long? {
+        val c = getContact(fastId) ?: return null
+        if (c.mode != ConnectionMode.FAST || c.status != ContactStatus.ACTIVE || c.blocked) return null
+        c.twinId?.let { id -> if (getContact(id) != null) return id }
+        val invite = createInvite(ConnectionMode.HIDDEN, inPerson = false, validityMs = TWIN_INVITE_VALIDITY_MS)
+        labelInvite(invite.token, c.name, c.phone, c.name)
+        val id = createInvitedContact(invite.token, ConnectionMode.HIDDEN, c.name, c.phone, c.name) ?: return null
+        io {
+            db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
+                put("verification", c.verification.name)
+                put("auto_accept", if (c.autoAccept) 1 else 0)
+                put("twin_id", fastId)
+            }, "id = ?", arrayOf(id))
+            db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("twin_id", id) }, "id = ?", arrayOf(fastId))
+            insertGroupEvent(fastId, GroupEvent.SECURE_TWIN, null)
+            groups.enqueueControl(fastId, com.example.tuio.net.PeerProtocol.SECURE_INVITE, org.json.JSONObject().put("i", invite.encode()))
+            notifyChanged()
+        }
+        requestWork(fastId)
+        return id
+    }
+
+    /**
+     * Il contatto Veloce mi manda il suo invito Invisibile (dalla nostra chat cifrata): creo la
+     * chat sicura con lui e il telefono si collega da solo via Tor. Solo inviti Invisibili, solo da
+     * un contatto Veloce attivo e non bloccato.
+     */
+    suspend fun incomingSecureInvite(contact: Contact, encoded: String) {
+        if (contact.blocked || contact.mode != ConnectionMode.FAST || contact.status != ContactStatus.ACTIVE) return
+        val invite = Invite.parse(Invite.SCHEME_PREFIX + encoded)?.takeIf { it.mode == ConnectionMode.HIDDEN } ?: return
+        val existing = io { findContactIdByKey(invite.publicKey) }
+        val id = existing ?: addContactFromInvite(invite, contact.name, contact.phone, contact.verification)
+        io {
+            db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
+                put("twin_id", contact.id)
+                if (existing == null) put("auto_accept", if (contact.autoAccept) 1 else 0)
+            }, "id = ?", arrayOf(id))
+            db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("twin_id", id) }, "id = ?", arrayOf(contact.id))
+            if (existing == null) insertGroupEvent(contact.id, GroupEvent.SECURE_TWIN, contact.name)
+            notifyChanged()
+        }
+        requestWork(id)
     }
 
     /** Chat "in attesa" (inviti che ho mandato e che nessuno ha ancora accettato). */
@@ -2001,6 +2054,7 @@ class TuIoRepository(
         pinnedMessage = strOrNull("pinned_msg"),
         callsDisabled = longOrNull("calls_disabled") == 1L,
         peerPhotoTs = longOrNull("peer_photo_ts") ?: 0L,
+        twinId = longOrNull("twin_id"),
     )
 
     internal fun Cursor.toMessage() = Message(
@@ -2032,6 +2086,8 @@ class TuIoRepository(
 
     companion object {
         const val INVITE_VALIDITY_HOURS = 48L
+        /** Invito della chat sicura mandato dentro la chat Veloce: l'altro lo riceve appena è raggiungibile. */
+        const val TWIN_INVITE_VALIDITY_MS = 30L * 24 * 60 * 60 * 1000
         const val QR_VALIDITY_MINUTES = 15L
         const val MAX_FILE_SIZE = 100L * 1024 * 1024 // 100 MB
         /** Testo massimo per messaggio: sta sempre in un singolo frame cifrato (64 KB). */

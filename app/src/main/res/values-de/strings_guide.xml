@@ -54,8 +54,8 @@
         <item>Den Modus wählt, wer den QR-Code oder die Einladung erstellt.</item>
         <item>Bei einem Unsichtbar-Kontakt nutzt Kumo nie eine direkte Verbindung: Ist Tor nicht erreichbar, warten die Nachrichten.</item>
         <item>Du hast zwei getrennte Identitäten (eine pro Modus): Niemand kann deine Schnell-Kontakte mit deinen Unsichtbar-Kontakten verknüpfen.</item>
-        <item>Unsichtbare Chats und Gruppen zeigen ein grünes Schild neben dem Namen: Alles darin (Nachrichten, Dateien und Anrufe) läuft nur über Tor.</item>
-        <item>Du kannst mit derselben Person zwei Chats haben, einen Schnell und einen Unsichtbar: Tauscht einfach zwei Einladungen oder QR-Codes aus, einen pro Modus. Sie nutzen getrennte Identitäten, bleiben also zwei getrennte Chats, und niemand kann den einen mit dem anderen verknüpfen. Nutze den mit dem Schild, wenn du maximale Privatsphäre willst.</item>
+        <item>Unsichtbare Chats und Gruppen zeigen ein Schild neben dem Namen und, wenn sie geöffnet sind, eine dunkelrote obere Leiste, damit du sie auf einen Blick erkennst: Alles darin (Nachrichten, Dateien und Anrufe) läuft nur über Tor.</item>
+        <item>Du kannst mit derselben Person zwei Chats haben, einen Schnell und einen Unsichtbar: Tauscht einfach zwei Einladungen oder QR-Codes aus, einen pro Modus. Sie nutzen getrennte Identitäten, bleiben also zwei getrennte Chats, und niemand kann den einen mit dem anderen verknüpfen. Nutze den mit dem Schild, wenn du maximale Privatsphäre willst. Am schnellsten: im Schnell-Chat Menü ⋮ → Sicheren Chat erstellen. Keine SMS: Die Einladung reist verschlüsselt im Schnell-Chat, das andere Handy nimmt sie von selbst an, und der neue Chat behält die Code-Verifizierung.</item>
     </string-array>
 
     <string name="guide_decide_title">Du entscheidest, wer dir schreibt</string>

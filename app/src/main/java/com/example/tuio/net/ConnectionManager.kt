@@ -980,6 +980,8 @@ class ConnectionManager(
                         PeerProtocol.READ -> onRead(PeerProtocol.json(frame))
                         PeerProtocol.REACTION -> onReaction(PeerProtocol.json(frame))
                         PeerProtocol.EDIT -> onEdit(PeerProtocol.json(frame))
+                        PeerProtocol.SECURE_INVITE -> PeerProtocol.json(frame).optString("i").takeIf { it.length in 90..200 }
+                            ?.let { repo.incomingSecureInvite(contact(), it) }
                         PeerProtocol.DELETE -> PeerProtocol.json(frame).let { j ->
                             val gid = groupIdOf(j)
                             if (gid != null) groups.incomingDelete(contact(), gid, remoteId(j)) else repo.incomingDelete(contact(), remoteId(j))

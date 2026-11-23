@@ -152,6 +152,8 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
             // Versione 21: foto profilo condivisa dal contatto (versione che ho) e mia foto da mandargli.
             addColumn(db, "contacts", "peer_photo_ts", "INTEGER NOT NULL DEFAULT 0")
             addColumn(db, "contacts", "profile_push", "INTEGER NOT NULL DEFAULT 0")
+            // Versione 22: chat sicura creata da una chat Veloce (e viceversa), con la stessa persona.
+            addColumn(db, "contacts", "twin_id", "INTEGER")
         }
 
         private fun addColumn(db: SupportSQLiteDatabase, table: String, column: String, type: String) {
@@ -461,7 +463,7 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
 
     companion object {
         /** Versione dello schema (anche i backup sono legati a questa versione). */
-        const val SCHEMA_VERSION = 21
+        const val SCHEMA_VERSION = 22
 
         /** Backup più vecchi ripristinabili: le colonne aggiunte dopo prendono il valore predefinito. */
         const val MIN_RESTORABLE_SCHEMA = 5

@@ -54,8 +54,8 @@
         <item>The mode is chosen by whoever creates the QR code or the invite.</item>
         <item>For an Invisible contact Kumo never uses a direct connection: if Tor isn\'t reachable, messages wait.</item>
         <item>You have two separate identities (one per mode): nobody can link your Fast contacts to your Invisible ones.</item>
-        <item>Invisible chats and groups show a green shield next to the name: everything in them (messages, files and calls) travels only through Tor.</item>
-        <item>You can have two chats with the same person, one Fast and one Invisible: just exchange two invites or QR codes, one per mode. They use separate identities, so they stay two distinct chats and nobody can link one to the other. Use the one with the shield when you want maximum privacy.</item>
+        <item>Invisible chats and groups show a shield next to the name and, once open, a dark red top bar, so you recognise them at a glance: everything in them (messages, files and calls) travels only through Tor.</item>
+        <item>You can have two chats with the same person, one Fast and one Invisible: just exchange two invites or QR codes, one per mode. They use separate identities, so they stay two distinct chats and nobody can link one to the other. Use the one with the shield when you want maximum privacy. Quickest way: in the Fast chat, menu ⋮ → Create secure chat. No SMS: the invite travels encrypted inside the Fast chat, the other phone accepts it by itself, and the new chat keeps the code verification.</item>
     </string-array>
 
     <string name="guide_decide_title">You decide who writes to you</string>

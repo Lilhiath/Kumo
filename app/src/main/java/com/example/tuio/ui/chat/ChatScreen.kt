@@ -317,6 +317,10 @@ class ChatViewModel(
     fun delete(ids: Collection<Long>) = viewModelScope.launch { repository.deleteMessages(contactId, ids) }
     /** Solo miei messaggi: spariscono anche dai telefoni degli altri (resta un avviso). */
     fun deleteForEveryone(ids: Collection<Long>) = viewModelScope.launch { repository.deleteForEveryone(contactId, ids) }
+    /** Chat sicura (Invisibile) con la stessa persona, senza SMS: [opened] riceve l'id della chat. */
+    fun createSecureTwin(opened: (Long) -> Unit) = viewModelScope.launch {
+        runCatching { repository.createSecureTwin(contactId) }.getOrNull()?.let(opened)
+    }
     fun reject(id: Long) = viewModelScope.launch { repository.rejectMessage(id) }
     fun acceptAlways() = viewModelScope.launch { repository.approveAllAndTrust(contactId, autoDownload) }
 
@@ -752,6 +756,7 @@ fun ChatScreen(
     BackHandler(enabled = searching) { searching = false; searchQuery = "" }
 
     var confirmDelete by remember { mutableStateOf(false) }
+    var secureTwinDialog by remember { mutableStateOf(false) }
     var forwardIds by remember { mutableStateOf<List<Long>?>(null) }
     val toggle: (Message) -> Unit = { m ->
         // I file in fase di ricezione non si possono eliminare finché il trasferimento è in corso.
@@ -777,6 +782,21 @@ fun ChatScreen(
                 }) { Text(stringResource(R.string.chat_save_anyway)) }
             },
             dismissButton = { TextButton(onClick = { confirmSave = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+
+    if (secureTwinDialog) {
+        AlertDialog(
+            onDismissRequest = { secureTwinDialog = false },
+            title = { Text(stringResource(R.string.secure_twin_title)) },
+            text = { Text(stringResource(R.string.secure_twin_text, c.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    secureTwinDialog = false
+                    viewModel.createSecureTwin { id -> onOpenChat(id, "") }
+                }) { Text(stringResource(R.string.secure_twin_create)) }
+            },
+            dismissButton = { TextButton(onClick = { secureTwinDialog = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 
@@ -967,6 +987,11 @@ fun ChatScreen(
                 onMute = { if (c.isMuted()) viewModel.setMuted(null) else muteDialog = true },
                 onWallpaper = { wallPicker = true },
                 onCall = if (c.canCall) startCall else null,
+                // Chat Veloce: la chat sicura con la stessa persona (creata senza SMS) o, se c'è già, aprirla.
+                onSecureTwin = if (c.mode == com.example.tuio.data.ConnectionMode.FAST && c.status == ContactStatus.ACTIVE && !c.blocked && !c.isVault && !c.isGroup) ({
+                    val twin = c.twinId
+                    if (twin != null) onOpenChat(twin, "") else secureTwinDialog = true
+                }) else null,
             ) { onAction(it, c) }
         }
         // Sotto la barra: messaggi a tempo attivi e messaggio fissato (tocca per andarci).
@@ -1673,6 +1698,8 @@ private fun ChatTopBar(
     onWallpaper: () -> Unit = {},
     /** Chiamata vocale (null = non disponibile: gruppi, Cassaforte, chiamate non attivate). */
     onCall: (() -> Unit)? = null,
+    /** Chat sicura con la stessa persona (solo dalle chat Veloci). */
+    onSecureTwin: (() -> Unit)? = null,
     onAction: (ChatAction) -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
@@ -1783,6 +1810,12 @@ private fun ChatTopBar(
                     KumoMenuItem(stringResource(R.string.chat_media), { menu = false; onOpenMedia() })
                     KumoMenuItem(stringResource(R.string.chat_action_search), { menu = false; onSearch() })
                     KumoMenuItem(stringResource(R.string.chat_action_wallpaper), { menu = false; onWallpaper() })
+                    if (onSecureTwin != null) {
+                        KumoMenuItem(
+                            stringResource(if (c.twinId != null) R.string.chat_action_open_secure_twin else R.string.chat_action_secure_twin),
+                            { menu = false; onSecureTwin() },
+                        )
+                    }
                     if (onTimer != null) {
                         KumoMenuItem(stringResource(R.string.chat_action_timer), { menu = false; onTimer() })
                     }

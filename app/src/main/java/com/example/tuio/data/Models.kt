@@ -91,6 +91,11 @@ class Contact(
     val callsDisabled: Boolean = false,
     /** Versione (ora di modifica) della foto profilo che il contatto mi ha condiviso; 0 = nessuna. */
     val peerPhotoTs: Long = 0,
+    /**
+     * Chat "gemella" con la stessa persona: per una chat Veloce, la sua chat sicura (Invisibile)
+     * creata da qui senza SMS; per quella sicura, la Veloce da cui è nata. null = nessuna.
+     */
+    val twinId: Long? = null,
 ) {
     /** Si può chiamare: contatto vero, attivo, non bloccato e con le chiamate non disattivate. */
     val canCall get() = status == ContactStatus.ACTIVE && !blocked && !isGroup && !isVault && !isGroupPeer && !callsDisabled
@@ -117,7 +122,7 @@ class Contact(
 
     /** Invito inviato e scaduto senza essere usato. */
     fun inviteExpired(now: Long = System.currentTimeMillis()) =
-        isInvited && now - createdAt > INVITE_VALIDITY_MS
+        isInvited && now - createdAt > (if (twinId != null) TuIoRepository.TWIN_INVITE_VALIDITY_MS else INVITE_VALIDITY_MS)
 
     override fun equals(other: Any?) = other is Contact && other.id == id &&
         other.name == name && other.mode == mode && other.verification == verification &&
@@ -129,7 +134,7 @@ class Contact(
         other.mutedUntil == mutedUntil && other.pinnedMessage == pinnedMessage &&
         // Ogni campo mostrato nella UI deve stare qui: se manca, lo StateFlow considera il contatto
         // "uguale" e la schermata non si aggiorna (era il bug dell'interruttore delle chiamate).
-        other.callsDisabled == callsDisabled
+        other.callsDisabled == callsDisabled && other.twinId == twinId
 
     override fun hashCode() = id.hashCode()
 }
@@ -161,6 +166,8 @@ class GroupEvent(val type: String, val actor: String, val extra: String) {
         const val TIMER_DELETED = "timer_del"
         // eliminato "per tutti" dal suo autore (a = nome dell'autore, vuoto = io).
         const val DELETED = "deleted"
+        // Chat sicura creata dalla chat Veloce (a = chi l'ha creata, vuoto = io).
+        const val SECURE_TWIN = "secure_twin"
 
         fun encode(type: String, actor: String?, extra: String?): String =
             org.json.JSONObject().put("t", type).put("a", actor.orEmpty()).put("x", extra.orEmpty()).toString()

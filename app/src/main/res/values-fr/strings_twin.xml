@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_action_secure_twin">🔒 Créer une discussion sécurisée</string>
+    <string name="chat_action_open_secure_twin">🔒 Ouvrir la discussion sécurisée</string>
+    <string name="secure_twin_title">Discussion sécurisée</string>
+    <string name="secure_twin_text">Kumo crée une deuxième discussion avec %1$s qui passe uniquement par Tor (Invisible) : personne, pas même %1$s, ne peut voir ton adresse IP. Aucun SMS n\'est nécessaire : l\'invitation voyage chiffrée dans cette discussion et son téléphone l\'accepte tout seul dès qu\'il est joignable. La discussion sécurisée a la barre rouge et la même vérification du code que celle-ci.</string>
+    <string name="secure_twin_create">Créer</string>
+    <string name="gev_secure_twin_me">Vous avez créé une discussion sécurisée avec cette personne (barre rouge, Tor uniquement)</string>
+    <string name="gev_secure_twin">%1$s a créé une discussion sécurisée avec vous (barre rouge, Tor uniquement)</string>
+</resources>

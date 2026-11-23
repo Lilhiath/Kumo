@@ -54,8 +54,8 @@
         <item>La modalità la sceglie chi crea il QR o l\'invito.</item>
         <item>Per un contatto Invisibile Kumo non usa mai la connessione diretta: se Tor non è raggiungibile, i messaggi aspettano.</item>
         <item>Hai due identità separate (una per modalità): nessuno può collegare i tuoi contatti Veloci a quelli Invisibili.</item>
-        <item>Le chat Invisibili e i gruppi mostrano uno scudo verde accanto al nome: tutto ciò che passa da lì (messaggi, file e chiamate) viaggia solo tramite Tor.</item>
-        <item>Puoi avere due chat con la stessa persona, una Veloce e una Invisibile: basta scambiarvi due inviti o due QR, uno per modalità. Usano identità separate, quindi restano due chat distinte e nessuno può collegare l\'una all\'altra. Usa quella con lo scudo quando vuoi la massima riservatezza.</item>
+        <item>Le chat Invisibili e i gruppi mostrano uno scudo accanto al nome e, una volta aperti, la barra in alto rosso scuro, così li riconosci a colpo d\'occhio: tutto ciò che passa da lì (messaggi, file e chiamate) viaggia solo tramite Tor.</item>
+        <item>Puoi avere due chat con la stessa persona, una Veloce e una Invisibile: basta scambiarvi due inviti o due QR, uno per modalità. Usano identità separate, quindi restano due chat distinte e nessuno può collegare l\'una all\'altra. Usa quella con lo scudo quando vuoi la massima riservatezza. Il modo più rapido: nella chat Veloce, menu ⋮ → Crea chat sicura. Nessun SMS: l\'invito viaggia cifrato dentro la chat Veloce, l\'altro telefono lo accetta da solo e la nuova chat mantiene la verifica del codice.</item>
     </string-array>
 
     <string name="guide_decide_title">Decidi tu chi ti scrive</string>
