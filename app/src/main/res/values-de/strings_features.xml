@@ -114,4 +114,8 @@
     <string name="wall_note">Der Hintergrund bleibt nur auf diesem Handy. Gewählte Bilder werden verschlüsselt in Kumo kopiert: Das Original bleibt unberührt.</string>
     <string name="secure_badge_desc">Sicherer Chat: nur Tor</string>
     <string name="secure_chat_subtitle">Unsichtbar, nur Tor</string>
+    <string name="a11y_play">Abspielen</string>
+    <string name="a11y_pause">Pause</string>
+    <string name="a11y_fullscreen">Vollbild</string>
+    <string name="a11y_exit_fullscreen">Vollbild beenden</string>
 </resources>

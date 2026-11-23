@@ -1,5 +1,9 @@
 package com.example.tuio.ui.chat
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -441,7 +445,8 @@ private fun BoxScope.VideoControls(
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
 
     // Ferma / chiudi
-    RoundIcon("✕", small, Modifier.align(Alignment.TopStart).padding(8.dp).clickable(onClick = onClose))
+    RoundIcon("✕", small, Modifier.align(Alignment.TopStart).padding(8.dp).clickable(onClick = onClose),
+        label = androidx.compose.ui.res.stringResource(com.example.tuio.R.string.action_close))
     // Riproduci in un'altra app (solo a schermo intero)
     if (onOpenExternal != null) {
         Text(
@@ -462,6 +467,9 @@ private fun BoxScope.VideoControls(
         if (controller.isPlaying) "❚❚" else "▶",
         big,
         Modifier.align(Alignment.Center).clickable { controller.togglePause() },
+        label = androidx.compose.ui.res.stringResource(
+            if (controller.isPlaying) com.example.tuio.R.string.a11y_pause else com.example.tuio.R.string.a11y_play
+        ),
     )
     // Barra di avanzamento + schermo intero / rimpicciolisci
     Row(
@@ -482,15 +490,30 @@ private fun BoxScope.VideoControls(
         )
         if (onToggleFullscreen != null) {
             Spacer(Modifier.width(8.dp))
-            RoundIcon(if (controller.fullscreen) "⤡" else "⛶", small, Modifier.clickable(onClick = onToggleFullscreen))
+            RoundIcon(
+                if (controller.fullscreen) "⤡" else "⛶", small, Modifier.clickable(onClick = onToggleFullscreen),
+                label = androidx.compose.ui.res.stringResource(
+                    if (controller.fullscreen) com.example.tuio.R.string.a11y_exit_fullscreen else com.example.tuio.R.string.a11y_fullscreen
+                ),
+            )
         }
     }
 }
 
 @Composable
-private fun RoundIcon(symbol: String, size: Dp, modifier: Modifier = Modifier) {
+private fun RoundIcon(symbol: String, size: Dp, modifier: Modifier = Modifier, label: String? = null) {
     Box(
-        modifier.size(size).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)),
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.55f))
+            // TalkBack legge l'azione ("Pausa"), non il simbolo disegnato.
+            .then(
+                if (label != null) Modifier.clearAndSetSemantics {
+                    contentDescription = label
+                    role = androidx.compose.ui.semantics.Role.Button
+                } else Modifier
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Text(

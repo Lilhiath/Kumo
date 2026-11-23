@@ -115,4 +115,8 @@
     <string name="wall_note">O plano de fundo fica só neste telefone. As imagens escolhidas são copiadas criptografadas no Kumo: o original não é alterado.</string>
     <string name="secure_badge_desc">Conversa segura: só Tor</string>
     <string name="secure_chat_subtitle">Invisível, só Tor</string>
+    <string name="a11y_play">Reproduzir</string>
+    <string name="a11y_pause">Pausar</string>
+    <string name="a11y_fullscreen">Tela cheia</string>
+    <string name="a11y_exit_fullscreen">Sair da tela cheia</string>
 </resources>

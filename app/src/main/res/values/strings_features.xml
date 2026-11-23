@@ -114,4 +114,8 @@
     <string name="wall_note">The wallpaper stays only on this phone. Chosen images are copied encrypted into Kumo: the original is not touched.</string>
     <string name="secure_badge_desc">Secure chat: Tor only</string>
     <string name="secure_chat_subtitle">Invisible, Tor only</string>
+    <string name="a11y_play">Play</string>
+    <string name="a11y_pause">Pause</string>
+    <string name="a11y_fullscreen">Full screen</string>
+    <string name="a11y_exit_fullscreen">Exit full screen</string>
 </resources>

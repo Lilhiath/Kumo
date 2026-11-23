@@ -115,4 +115,8 @@
     <string name="wall_note">Le fond reste uniquement sur ce téléphone. Les images choisies sont copiées chiffrées dans Kumo : l\'original n\'est pas touché.</string>
     <string name="secure_badge_desc">Discussion sécurisée : Tor uniquement</string>
     <string name="secure_chat_subtitle">Invisible, Tor uniquement</string>
+    <string name="a11y_play">Lire</string>
+    <string name="a11y_pause">Pause</string>
+    <string name="a11y_fullscreen">Plein écran</string>
+    <string name="a11y_exit_fullscreen">Quitter le plein écran</string>
 </resources>

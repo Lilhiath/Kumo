@@ -115,4 +115,8 @@
     <string name="wall_note">Lo sfondo resta solo su questo telefono. Le immagini scelte vengono copiate cifrate in Kumo: l\'originale non viene toccato.</string>
     <string name="secure_badge_desc">Chat sicura: solo Tor</string>
     <string name="secure_chat_subtitle">Invisibile, solo Tor</string>
+    <string name="a11y_play">Riproduci</string>
+    <string name="a11y_pause">Pausa</string>
+    <string name="a11y_fullscreen">Schermo intero</string>
+    <string name="a11y_exit_fullscreen">Esci da schermo intero</string>
 </resources>

@@ -1,5 +1,9 @@
 package com.example.tuio.ui.chat
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+
 import android.graphics.Bitmap
 import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.Drawable
@@ -213,7 +217,7 @@ internal fun ViewerTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            ViewerButton("✕", onClick = onClose)
+            ViewerButton("✕", androidx.compose.ui.res.stringResource(com.example.tuio.R.string.action_close), onClick = onClose)
             if (title != null) {
                 Text(
                     title,
@@ -226,7 +230,7 @@ internal fun ViewerTopBar(
             } else {
                 Spacer(Modifier.weight(1f))
             }
-            if (onSave != null) ViewerButton("⬇", onClick = onSave)
+            if (onSave != null) ViewerButton("⬇", androidx.compose.ui.res.stringResource(com.example.tuio.R.string.action_save), onClick = onSave)
             if (onOpenExternal != null) {
                 Text(
                     "↗ $externalLabel",
@@ -245,13 +249,18 @@ internal fun ViewerTopBar(
 }
 
 @Composable
-private fun ViewerButton(symbol: String, onClick: () -> Unit) {
+private fun ViewerButton(symbol: String, label: String, onClick: () -> Unit) {
     Box(
         Modifier
-            .size(40.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.18f))
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            // TalkBack legge l'azione ("Chiudi", "Salva"), non il simbolo.
+            .clearAndSetSemantics {
+                contentDescription = label
+                role = androidx.compose.ui.semantics.Role.Button
+            },
         contentAlignment = Alignment.Center,
     ) {
         Text(symbol, color = Color.White, style = MaterialTheme.typography.titleMedium)
