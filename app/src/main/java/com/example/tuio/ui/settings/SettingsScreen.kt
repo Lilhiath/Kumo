@@ -104,6 +104,7 @@ fun SettingsScreen(
         SEC_BATTERY -> R.string.settings_sec_battery
         SEC_BACKUP -> R.string.settings_sec_backup
         SEC_LEGAL -> R.string.settings_sec_legal
+        SEC_REPORT -> R.string.settings_sec_report
         else -> R.string.settings_sec_language
     }
     ScrollScreen(stringResource(sectionTitle), { section = null }) {
@@ -295,7 +296,9 @@ fun SettingsScreen(
             // ------------------------------------------------ Backup cifrato
             SEC_BACKUP -> BackupSection()
 
-            // ------------------------------------------------ Lingua
+            // ------------------------------------------------ Registro errori (cifrato, senza dati personali)
+            SEC_REPORT -> ReportSection()
+
             // ------------------------------------------------ Note legali e condizioni d'uso
             SEC_LEGAL -> Text(
                 stringResource(R.string.legal_body),
@@ -320,6 +323,7 @@ private const val SEC_BACKUP = "backup"
 private const val SEC_LANGUAGE = "language"
 private const val SEC_GUIDE = "guide"
 private const val SEC_LEGAL = "legal"
+private const val SEC_REPORT = "report"
 
 /** Toglie l'emoji iniziale dai testi (es. "🔒 Blocco app" → "Blocco app"): qui l'icona c'è già. */
 internal fun String.noEmoji(): String {
@@ -359,6 +363,7 @@ private fun SettingsHome(name: String, onOpen: (String) -> Unit, onBack: () -> U
         SettingsRow(SettingsIcons.Backup, R.string.settings_sec_backup, R.string.settings_sec_backup_sub) { onOpen(SEC_BACKUP) }
         SettingsRow(SettingsIcons.Language, R.string.settings_sec_language, R.string.settings_sec_language_sub) { onOpen(SEC_LANGUAGE) }
         SettingsRow(SettingsIcons.Guide, R.string.settings_sec_guide, R.string.settings_sec_guide_sub) { onOpen(SEC_GUIDE) }
+        SettingsRow(SettingsIcons.Report, R.string.settings_sec_report, R.string.settings_sec_report_sub) { onOpen(SEC_REPORT) }
         SettingsRow(SettingsIcons.Legal, R.string.settings_sec_legal, R.string.settings_sec_legal_sub) { onOpen(SEC_LEGAL) }
         Text(
             stringResource(R.string.settings_footer, org.torproject.jni.TorService.VERSION_NAME),

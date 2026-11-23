@@ -33,11 +33,19 @@ class KeyVault(context: Context) {
             .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
     }
 
-    /** Cifra e salva [value]; il nome del campo è usato come dato associato (AAD). */
-    fun put(name: String, value: ByteArray) {
+    /**
+     * Cifra e salva [value]; il nome del campo è usato come dato associato (AAD).
+     * [now] = scrittura immediata su disco (es. durante un crash, prima che il processo muoia).
+     */
+    fun put(name: String, value: ByteArray, now: Boolean = false) {
         val ct = aead.encrypt(value, name.toByteArray())
-        prefs.edit { putString(name, Base64.encodeToString(ct, Base64.NO_WRAP)) }
+        prefs.edit(commit = now) { putString(name, Base64.encodeToString(ct, Base64.NO_WRAP)) }
     }
+
+    fun remove(name: String) = prefs.edit { remove(name) }
+
+    /** Nomi dei segreti che iniziano con [prefix] (senza decifrarli). */
+    fun names(prefix: String): List<String> = prefs.all.keys.filter { it.startsWith(prefix) }
 
     fun get(name: String): ByteArray? {
         val stored = prefs.getString(name, null) ?: return null

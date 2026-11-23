@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sec_report">Informar de un problema</string>
+    <string name="settings_sec_report_sub">Registro de errores cifrado, sin datos personales</string>
+    <string name="report_privacy">Nunca se puede enviar información personal con el registro de errores: ni mensajes, fotos, vídeos, archivos, contactos, nombres, números, direcciones ni claves.</string>
+    <string name="report_intro">Si Kumo se cierra por un error, solo registra datos técnicos: versión de la app y de Android, modelo del teléfono, hora y los puntos del código de Kumo donde ocurrió el error. El registro se queda cifrado en tu teléfono y solo se envía si tú lo decides. El adjunto está cifrado para que solo el desarrollador de Kumo pueda leerlo.</string>
+    <string name="report_none">No hay errores registrados.</string>
+    <string name="report_count">Errores registrados: %1$d</string>
+    <string name="report_preview">Mostrar exactamente lo que se envía</string>
+    <string name="report_send">Enviar el registro cifrado</string>
+    <string name="report_send_sub">Abre tu app de correo con el archivo cifrado adjunto</string>
+    <string name="report_clear">Borrar el registro</string>
+    <string name="report_cleared">Registro de errores borrado</string>
+    <string name="report_no_app">No se encontró ninguna app para enviar el correo</string>
+    <string name="report_subject">Registro de errores de Kumo</string>
+    <string name="report_body">El archivo adjunto está cifrado: solo el desarrollador de Kumo puede leerlo. No contiene información personal, solo datos técnicos sobre los errores.</string>
+
+    <string name="guide_report_title">Informar de un problema</string>
+    <string name="guide_report_intro">Si algo falla, puedes ayudar a corregirlo enviando el registro de errores. Tú decides, y nunca contiene nada personal.</string>
+    <string-array name="guide_report_points">
+        <item>Cuando Kumo se cierra por un error, solo guarda datos técnicos: versión de la app y de Android, modelo del teléfono, hora y el punto del código donde ocurrió el error.</item>
+        <item>El registro se guarda cifrado en el teléfono (como máximo los últimos 20 errores) y no se incluye en la copia de seguridad.</item>
+        <item>No se envía nada automáticamente. En Ajustes, Informar de un problema, puedes leer antes exactamente lo que se enviaría.</item>
+        <item>El archivo que envías está cifrado con la clave del desarrollador: quien vea el correo, incluso tu proveedor de correo, no puede leerlo.</item>
+        <item>Puedes borrar el registro en cualquier momento.</item>
+    </string-array>
+    <string name="guide_report_note">Nunca se puede enviar información personal con los errores: ni mensajes, archivos multimedia, archivos, contactos, nombres, números, direcciones ni claves. Ni siquiera se guarda el texto de los errores, porque podría contener datos.</string>
+</resources>

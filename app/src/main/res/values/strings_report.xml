@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: report a problem (encrypted error log, never personal data) -->
+    <string name="settings_sec_report">Report a problem</string>
+    <string name="settings_sec_report_sub">Encrypted error log, no personal data</string>
+    <string name="report_privacy">No personal information can ever be sent with the error log: no messages, photos, videos, files, contacts, names, numbers, addresses or keys.</string>
+    <string name="report_intro">If Kumo closes because of an error, it records only technical details: the app and Android version, the phone model, the time, and the points in Kumo\'s code where the error happened. The log stays encrypted on your phone and is sent only if you decide to. The attachment is encrypted so that only the Kumo developer can read it.</string>
+    <string name="report_none">No errors recorded.</string>
+    <string name="report_count">Errors recorded: %1$d</string>
+    <string name="report_preview">Show exactly what is sent</string>
+    <string name="report_send">Send the encrypted log</string>
+    <string name="report_send_sub">Opens your email app with the encrypted file attached</string>
+    <string name="report_clear">Delete the log</string>
+    <string name="report_cleared">Error log deleted</string>
+    <string name="report_no_app">No app found to send the email</string>
+    <string name="report_subject">Kumo error log</string>
+    <string name="report_body">The attached file is encrypted: only the Kumo developer can read it. It contains no personal information, only technical details about the errors.</string>
+
+    <!-- Guide page -->
+    <string name="guide_report_title">Report a problem</string>
+    <string name="guide_report_intro">If something goes wrong, you can help fix it by sending the error log. You decide, and it never contains anything personal.</string>
+    <string-array name="guide_report_points">
+        <item>When Kumo closes because of an error, it saves only technical details: app and Android version, phone model, time, and where in the code the error happened.</item>
+        <item>The log is kept encrypted on your phone (at most the last 20 errors) and is not included in backups.</item>
+        <item>Nothing is sent automatically. In Settings, Report a problem, you can first read exactly what would be sent.</item>
+        <item>The file you send is encrypted with the developer\'s key: whoever sees the email, even your email provider, cannot read it.</item>
+        <item>You can delete the log at any time.</item>
+    </string-array>
+    <string name="guide_report_note">No personal information can ever be sent with the errors: no messages, media, files, contacts, names, numbers, addresses or keys. Not even the text of the errors is saved, because it could contain data.</string>
+</resources>

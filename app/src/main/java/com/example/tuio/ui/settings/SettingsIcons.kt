@@ -244,4 +244,14 @@ object SettingsIcons {
             moveTo(17f, 12f); lineTo(17f, 14.6f)
         }
     }
+
+    /** Fumetto con punto esclamativo: segnala un problema. */
+    val Report: ImageVector by lazy {
+        icon("Report") {
+            roundRect(3.5f, 4f, 17f, 12.5f, 2.2f)
+            moveTo(8f, 16.5f); lineTo(7f, 20.5f); lineTo(12f, 16.5f)
+            moveTo(12f, 7.3f); lineTo(12f, 11.3f)
+            moveTo(12f, 13.6f); lineTo(12f, 13.7f)
+        }
+    }
 }

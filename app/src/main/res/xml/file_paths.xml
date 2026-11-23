@@ -9,4 +9,8 @@
     <cache-path
         name="camera"
         path="camera/" />
+    <!-- report/: registro errori GIA' CIFRATO per lo sviluppatore, da allegare a una mail -->
+    <cache-path
+        name="report"
+        path="report/" />
 </paths>

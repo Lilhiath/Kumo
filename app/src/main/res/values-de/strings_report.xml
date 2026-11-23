@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sec_report">Problem melden</string>
+    <string name="settings_sec_report_sub">Verschlüsseltes Fehlerprotokoll, keine persönlichen Daten</string>
+    <string name="report_privacy">Mit dem Fehlerprotokoll können niemals persönliche Informationen gesendet werden: keine Nachrichten, Fotos, Videos, Dateien, Kontakte, Namen, Nummern, Adressen oder Schlüssel.</string>
+    <string name="report_intro">Wenn Kumo wegen eines Fehlers beendet wird, speichert es nur technische Angaben: App- und Android-Version, Telefonmodell, Uhrzeit und die Stellen im Code von Kumo, an denen der Fehler aufgetreten ist. Das Protokoll bleibt verschlüsselt auf deinem Telefon und wird nur gesendet, wenn du es willst. Der Anhang ist so verschlüsselt, dass nur der Entwickler von Kumo ihn lesen kann.</string>
+    <string name="report_none">Keine Fehler gespeichert.</string>
+    <string name="report_count">Gespeicherte Fehler: %1$d</string>
+    <string name="report_preview">Genau anzeigen, was gesendet wird</string>
+    <string name="report_send">Verschlüsseltes Protokoll senden</string>
+    <string name="report_send_sub">Öffnet deine E-Mail-App mit der verschlüsselten Datei im Anhang</string>
+    <string name="report_clear">Protokoll löschen</string>
+    <string name="report_cleared">Fehlerprotokoll gelöscht</string>
+    <string name="report_no_app">Keine App zum Senden der E-Mail gefunden</string>
+    <string name="report_subject">Kumo-Fehlerprotokoll</string>
+    <string name="report_body">Die angehängte Datei ist verschlüsselt: Nur der Entwickler von Kumo kann sie lesen. Sie enthält keine persönlichen Informationen, nur technische Angaben zu den Fehlern.</string>
+
+    <string name="guide_report_title">Problem melden</string>
+    <string name="guide_report_intro">Wenn etwas nicht funktioniert, kannst du mit dem Fehlerprotokoll bei der Behebung helfen. Du entscheidest, und es enthält niemals etwas Persönliches.</string>
+    <string-array name="guide_report_points">
+        <item>Wenn Kumo wegen eines Fehlers beendet wird, speichert es nur technische Angaben: App- und Android-Version, Telefonmodell, Uhrzeit und die Stelle im Code, wo der Fehler aufgetreten ist.</item>
+        <item>Das Protokoll wird verschlüsselt auf dem Telefon gespeichert (höchstens die letzten 20 Fehler) und ist nicht im Backup enthalten.</item>
+        <item>Nichts wird automatisch gesendet. Unter Einstellungen, Problem melden, kannst du vorher genau lesen, was gesendet würde.</item>
+        <item>Die gesendete Datei ist mit dem Schlüssel des Entwicklers verschlüsselt: Wer die E-Mail sieht, auch dein E-Mail-Anbieter, kann sie nicht lesen.</item>
+        <item>Du kannst das Protokoll jederzeit löschen.</item>
+    </string-array>
+    <string name="guide_report_note">Mit den Fehlern können niemals persönliche Informationen gesendet werden: keine Nachrichten, Medien, Dateien, Kontakte, Namen, Nummern, Adressen oder Schlüssel. Nicht einmal der Text der Fehler wird gespeichert, weil er Daten enthalten könnte.</string>
+</resources>

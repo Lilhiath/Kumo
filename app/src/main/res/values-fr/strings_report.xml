@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_sec_report">Signaler un problème</string>
+    <string name="settings_sec_report_sub">Journal d\'erreurs chiffré, aucune donnée personnelle</string>
+    <string name="report_privacy">Aucune information personnelle ne peut jamais être envoyée avec le journal d\'erreurs : ni messages, photos, vidéos, fichiers, contacts, noms, numéros, adresses ou clés.</string>
+    <string name="report_intro">Si Kumo se ferme à cause d\'une erreur, il n\'enregistre que des données techniques : version de l\'app et d\'Android, modèle du téléphone, heure et endroits du code de Kumo où l\'erreur s\'est produite. Le journal reste chiffré sur ton téléphone et n\'est envoyé que si tu le décides. La pièce jointe est chiffrée pour que seul le développeur de Kumo puisse la lire.</string>
+    <string name="report_none">Aucune erreur enregistrée.</string>
+    <string name="report_count">Erreurs enregistrées : %1$d</string>
+    <string name="report_preview">Afficher exactement ce qui est envoyé</string>
+    <string name="report_send">Envoyer le journal chiffré</string>
+    <string name="report_send_sub">Ouvre ton app e-mail avec le fichier chiffré en pièce jointe</string>
+    <string name="report_clear">Effacer le journal</string>
+    <string name="report_cleared">Journal d\'erreurs effacé</string>
+    <string name="report_no_app">Aucune app trouvée pour envoyer l\'e-mail</string>
+    <string name="report_subject">Journal d\'erreurs de Kumo</string>
+    <string name="report_body">Le fichier joint est chiffré : seul le développeur de Kumo peut le lire. Il ne contient aucune information personnelle, seulement des données techniques sur les erreurs.</string>
+
+    <string name="guide_report_title">Signaler un problème</string>
+    <string name="guide_report_intro">Si quelque chose ne va pas, tu peux aider à le corriger en envoyant le journal d\'erreurs. C\'est toi qui décides, et il ne contient jamais rien de personnel.</string>
+    <string-array name="guide_report_points">
+        <item>Quand Kumo se ferme à cause d\'une erreur, il n\'enregistre que des données techniques : version de l\'app et d\'Android, modèle du téléphone, heure et endroit du code où l\'erreur s\'est produite.</item>
+        <item>Le journal est conservé chiffré sur le téléphone (au maximum les 20 dernières erreurs) et n\'est pas inclus dans la sauvegarde.</item>
+        <item>Rien n\'est envoyé automatiquement. Dans Paramètres, Signaler un problème, tu peux d\'abord lire exactement ce qui serait envoyé.</item>
+        <item>Le fichier que tu envoies est chiffré avec la clé du développeur : quiconque voit l\'e-mail, même ton fournisseur de messagerie, ne peut pas le lire.</item>
+        <item>Tu peux effacer le journal à tout moment.</item>
+    </string-array>
+    <string name="guide_report_note">Aucune information personnelle ne peut jamais être envoyée avec les erreurs : ni messages, médias, fichiers, contacts, noms, numéros, adresses ou clés. Même le texte des erreurs n\'est pas enregistré, car il pourrait contenir des données.</string>
+</resources>

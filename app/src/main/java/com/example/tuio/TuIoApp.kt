@@ -28,6 +28,8 @@ class TuIoApp : Application() {
         // nessun accesso ai file. Non va inizializzato nulla.
         if (getProcessName().endsWith(":decoder")) return
         container = AppContainer(this)
+        // Registro degli errori: senza dati personali, cifrato sul telefono, si invia solo a scelta.
+        com.example.tuio.diag.CrashLog.install(container.vault)
         // Le copie in chiaro aperte con altre app non sopravvivono a un riavvio.
         container.attachments.clearViewCache()
         // Foto/video ridotti rimasti a metà (app chiusa durante la preparazione).

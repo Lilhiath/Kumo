@@ -59,6 +59,10 @@ val GUIDE_PAGES: List<GuidePage> by lazy {
             SettingsIcons.Backup, R.string.guide_backup_title, R.string.guide_backup_intro, R.array.guide_backup_points,
             R.string.guide_backup_warning,
         ),
+        GuidePage(
+            SettingsIcons.Report, R.string.guide_report_title, R.string.guide_report_intro, R.array.guide_report_points,
+            note = R.string.guide_report_note,
+        ),
         GuidePage(SettingsIcons.Guide, R.string.guide_know_title, R.string.guide_know_intro, R.array.guide_know_points),
     )
 }
