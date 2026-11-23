@@ -245,6 +245,17 @@ object SettingsIcons {
         }
     }
 
+    /** Cronometro: messaggi a tempo. */
+    val Timer: ImageVector by lazy {
+        icon("Timer") {
+            circle(12f, 13.5f, 7.5f)
+            moveTo(12f, 13.5f); lineTo(12f, 9.5f)
+            moveTo(12f, 13.5f); lineTo(14.8f, 15.2f)
+            moveTo(10f, 3f); lineTo(14f, 3f)
+            moveTo(18.2f, 6.6f); lineTo(19.6f, 5.2f)
+        }
+    }
+
     /** Fumetto con punto esclamativo: segnala un problema. */
     val Report: ImageVector by lazy {
         icon("Report") {

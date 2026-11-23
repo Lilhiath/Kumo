@@ -980,6 +980,10 @@ class ConnectionManager(
                         PeerProtocol.READ -> onRead(PeerProtocol.json(frame))
                         PeerProtocol.REACTION -> onReaction(PeerProtocol.json(frame))
                         PeerProtocol.EDIT -> onEdit(PeerProtocol.json(frame))
+                        PeerProtocol.DELETE -> PeerProtocol.json(frame).let { j ->
+                            val gid = groupIdOf(j)
+                            if (gid != null) groups.incomingDelete(contact(), gid, remoteId(j)) else repo.incomingDelete(contact(), remoteId(j))
+                        }
                         PeerProtocol.FILE_OFFER -> onFileOffer(PeerProtocol.json(frame))
                         PeerProtocol.FILE_REQUEST -> {
                             val j = PeerProtocol.json(frame)

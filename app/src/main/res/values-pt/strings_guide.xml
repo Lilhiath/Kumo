@@ -108,7 +108,7 @@
     <string-array name="guide_chatfeat_points">
         <item>Responder: toque e segure uma mensagem e toque na seta de resposta, ou arraste o balão para a direita. A mensagem citada aparece acima da resposta: toque nela para voltar à original.</item>
         <item>Encaminhe mensagens, fotos e arquivos para outra conversa, um grupo ou o Cofre, e do Cofre para as conversas.</item>
-        <item>Apagar mensagens: no menu da conversa escolha "Apagar mensagens", selecione as que quiser (ou ⋮ → "Selecionar todas") e confirme. Elas são apagadas só deste telefone.</item>
+        <item>Apagar mensagens: no menu da conversa escolha "Apagar mensagens", selecione as que quiser (ou ⋮ → "Selecionar todas") e confirme. "Apagar para mim" remove só deste telefone. Se forem todas mensagens SUAS, você também pode escolher "Apagar para todos": elas somem também dos telefones dos outros (inclusive nos grupos) e no lugar fica um pequeno aviso. Ninguém pode apagar do seu telefone as mensagens dos outros. Contatos com uma versão antiga do Kumo mantêm a cópia.</item>
         <item>Ao reabrir uma conversa, uma linha separa as mensagens já lidas das novas.</item>
         <item>Áudios no ouvido: aproxime o telefone do ouvido e o som passa para o alto-falante de chamada, com a tela apagada; ao afastá-lo volta ao viva-voz.</item>
         <item>De qualquer app (galeria, navegador, arquivos…) você pode compartilhar fotos, vídeos, arquivos e links escolhendo o Kumo: escolha a conversa e o conteúdo é criptografado e enviado.</item>
@@ -116,7 +116,7 @@
         <item>Chamadas de voz (BETA): toque no ícone do telefone no topo de uma conversa. Elas são criptografadas de ponta a ponta e sem servidores, também via Tor. Justamente por causa da criptografia e da passagem pela rede Tor, a qualidade é inferior à dos apps tradicionais: um leve atraso e pequenas interrupções ocasionais são normais. Com a conexão Rápida fica muito melhor. Você pode desativar as chamadas de um contato específico nas informações dele.</item>
         <item>Dentro do Kumo o teclado fica em modo anônimo: não aprende nem salva o que você digita. Apps que fingem ser serviços de acessibilidade não conseguem ler suas conversas (Android 14 ou mais recente).</item>
         <item>Se você e um amigo se convidarem ao mesmo tempo, o Kumo junta as duas conversas: fica só uma por pessoa.</item>
-        <item>Mensagens temporárias: menu ⋮ → Mensagens temporárias (1 hora, 1 dia, 1 semana ou 4 semanas). As novas mensagens desaparecem de todos os telefones da conversa, anexos incluídos.</item>
+        <item>Mensagens temporárias: menu ⋮ → Mensagens temporárias (de 1 minuto a 4 semanas), ou para todas as conversas de uma vez em Configurações → Conversas. As novas mensagens desaparecem de todos os telefones da conversa, anexos incluídos: para quem recebe, a contagem só começa quando lê a mensagem ou vê a foto ou o vídeo, e no lugar delas fica um pequeno aviso.</item>
         <item>Visualização única: Anexar → Visualização única. A foto ou o vídeo abre uma só vez, dentro do Kumo, sem salvar, encaminhar ou abrir com; depois o arquivo é apagado.</item>
         <item>Antes de enviar fotos e vídeos, o Kumo remove os dados ocultos que poderiam revelar quem você é ou onde está: localização GPS, modelo do telefone, data da captura, comentários.</item>
         <item>Buscar: na lista de conversas (ícone de busca) em todas as conversas, ou dentro de uma conversa (⋮ → Buscar na conversa). A busca acontece só no telefone.</item>

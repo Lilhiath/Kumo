@@ -229,6 +229,7 @@ fun GroupInfoScreen(
     onSelectMessages: () -> Unit,
 ) {
     val context = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val contact by viewModel.contact.collectAsStateWithLifecycle()
     val group by viewModel.group.collectAsStateWithLifecycle()
     var avatarMenu by rememberSaveable { mutableStateOf(false) }
@@ -402,7 +403,7 @@ fun GroupInfoScreen(
                             TextButton(onClick = {
                                 viewModel.requestContact(m)
                                 memberMenu = null
-                                Toast.makeText(context, context.getString(R.string.peer_request_sent, m.name), Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, res.getString(R.string.peer_request_sent, m.name), Toast.LENGTH_LONG).show()
                             }) { Text(stringResource(R.string.peer_request_button).noEmoji()) }
                         }
                     }

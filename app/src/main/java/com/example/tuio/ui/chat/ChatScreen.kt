@@ -168,6 +168,7 @@ import com.example.tuio.ui.theme.TextSecondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -239,6 +240,15 @@ class ChatViewModel(
     init {
         // Ogni volta che la lista cambia (nuovo messaggio, messaggio accettato) con la chat aperta.
         viewModelScope.launch { messages.collect { markSeen() } }
+        // Messaggi a tempo: con la chat aperta spariscono (e compare l'avviso) appena scadono,
+        // senza aspettare la pulizia periodica.
+        viewModelScope.launch {
+            messages.collectLatest { list ->
+                val next = list.mapNotNull { it.expiresAt }.minOrNull() ?: return@collectLatest
+                kotlinx.coroutines.delay((next - System.currentTimeMillis()).coerceAtLeast(0L) + 300L)
+                repository.purgeExpired()
+            }
+        }
         // Gruppo: aprendo la chat si recuperano subito i messaggi persi dai membri raggiungibili.
         viewModelScope.launch {
             if (repository.groups.group(contactId)?.isActive == true) connections.requestGroupSync(contactId, now = true)
@@ -305,6 +315,8 @@ class ChatViewModel(
     fun accept(id: Long) = viewModelScope.launch { repository.approveMessage(id, autoDownload) }
     fun download(id: Long) = viewModelScope.launch { repository.requestDownload(id) }
     fun delete(ids: Collection<Long>) = viewModelScope.launch { repository.deleteMessages(contactId, ids) }
+    /** Solo miei messaggi: spariscono anche dai telefoni degli altri (resta un avviso). */
+    fun deleteForEveryone(ids: Collection<Long>) = viewModelScope.launch { repository.deleteForEveryone(contactId, ids) }
     fun reject(id: Long) = viewModelScope.launch { repository.rejectMessage(id) }
     fun acceptAlways() = viewModelScope.launch { repository.approveAllAndTrust(contactId, autoDownload) }
 
@@ -769,22 +781,47 @@ fun ChatScreen(
     }
 
     if (confirmDelete) {
+        // "Per tutti" solo se sono tutti messaggi miei, in una chat con altri a cui posso scrivere.
+        val chosen = messages.filter { it.id in selected }
+        val forEveryone = chosen.isNotEmpty() && chosen.all { it.outgoing && it.kind != MessageKind.EVENT } &&
+            !c.isVault && !c.isInvited && !c.blocked && (!c.isGroup || group?.isActive == true)
+        val doDelete: (Boolean) -> Unit = { everyone ->
+            // Se il video in riproduzione è tra quelli eliminati, prima lo si chiude.
+            val keys = chosen.map { it.storageKey }
+            if (video.playingKey in keys) video.stop()
+            if (audio.playingKey in keys) audio.stop()
+            if (everyone) viewModel.deleteForEveryone(selected.toList()) else viewModel.delete(selected.toList())
+            exitSelection()
+            confirmDelete = false
+        }
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(pluralStringResource(R.plurals.chat_delete_title, selected.size, selected.size)) },
-            text = { Text(stringResource(R.string.chat_delete_text, c.name)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    // Se il video in riproduzione è tra quelli eliminati, prima lo si chiude.
-                    val keys = messages.filter { it.id in selected }.map { it.storageKey }
-                    if (video.playingKey in keys) video.stop()
-                    if (audio.playingKey in keys) audio.stop()
-                    viewModel.delete(selected.toList())
-                    exitSelection()
-                    confirmDelete = false
-                }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
+            text = {
+                Text(
+                    when {
+                        !forEveryone -> stringResource(R.string.chat_delete_text, c.name)
+                        c.isGroup -> stringResource(R.string.chat_delete_everyone_group_text)
+                        else -> stringResource(R.string.chat_delete_everyone_text, c.name)
+                    }
+                )
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    if (forEveryone) {
+                        TextButton(onClick = { doDelete(true) }) {
+                            Text(stringResource(R.string.chat_delete_for_everyone), color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                    TextButton(onClick = { doDelete(false) }) {
+                        Text(
+                            stringResource(if (forEveryone) R.string.chat_delete_for_me else R.string.action_delete),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) }
+                }
+            },
         )
     }
     }
@@ -798,6 +835,7 @@ fun ChatScreen(
 
     // Inoltro dei messaggi scelti a un'altra chat (o alla Cassaforte).
     val vaultName = stringResource(R.string.vault_name)
+    val res = androidx.compose.ui.platform.LocalResources.current
     ChatPart {
     forwardIds?.let { ids ->
         ForwardDialog(
@@ -807,10 +845,10 @@ fun ChatScreen(
                 forwardIds = null
                 exitSelection()
                 viewModel.forward(ids, target.id) { n ->
-                    val name = if (target.isVault) context.getString(R.string.vault_title) else target.name
+                    val name = if (target.isVault) res.getString(R.string.vault_title) else target.name
                     Toast.makeText(
                         context,
-                        if (n > 0) context.getString(R.string.forward_done, name) else context.getString(R.string.forward_nothing),
+                        if (n > 0) res.getString(R.string.forward_done, name) else res.getString(R.string.forward_nothing),
                         Toast.LENGTH_SHORT,
                     ).show()
                 }

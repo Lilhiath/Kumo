@@ -108,7 +108,7 @@
     <string-array name="guide_chatfeat_points">
         <item>Rispondi: tieni premuto un messaggio e tocca la freccia di risposta, oppure trascina la bolla verso destra. Il messaggio citato compare sopra la risposta: toccalo per tornare all\'originale.</item>
         <item>Inoltra messaggi, foto e file a un\'altra chat, a un gruppo o alla Cassaforte, e dalla Cassaforte alle chat.</item>
-        <item>Elimina messaggi: dal menu della chat scegli "Elimina messaggi", seleziona quelli che vuoi (o ⋮ → "Seleziona tutti") e conferma. Vengono cancellati solo da questo telefono.</item>
+        <item>Elimina messaggi: dal menu della chat scegli "Elimina messaggi", seleziona quelli che vuoi (o ⋮ → "Seleziona tutti") e conferma. "Elimina per me" li toglie solo da questo telefono. Se sono tutti messaggi TUOI puoi scegliere anche "Elimina per tutti": spariscono anche dai telefoni degli altri (anche nei gruppi) e al loro posto resta un piccolo avviso. Nessuno può cancellare dal tuo telefono i messaggi degli altri. I contatti con una versione vecchia di Kumo ne conservano la copia.</item>
         <item>Riaprendo una chat, una linea separa i messaggi già letti da quelli nuovi.</item>
         <item>Vocali all\'orecchio: avvicina il telefono all\'orecchio e l\'audio passa alla capsula, con lo schermo spento; allontanandolo torna in vivavoce.</item>
         <item>Da qualsiasi app (galleria, browser, file…) puoi condividere foto, video, file e link scegliendo Kumo: scegli la chat e il contenuto viene cifrato e inviato.</item>
@@ -116,7 +116,7 @@
         <item>Chiamate vocali (BETA): tocca l\'icona del telefono in alto in una chat. Sono cifrate end-to-end e senza server, anche via Tor. Proprio per la cifratura e il passaggio nella rete Tor, la qualità è inferiore a quella delle app tradizionali: un leggero ritardo e qualche piccola interruzione sono normali. Con la connessione Veloce va molto meglio. Puoi disattivare le chiamate per un singolo contatto dalla sua scheda.</item>
         <item>Dentro Kumo la tastiera è in incognito: non impara e non salva ciò che scrivi. Le app che si spacciano per servizi di accessibilità non possono leggere le chat (Android 14 e successivi).</item>
         <item>Se tu e un amico vi invitate a vicenda nello stesso momento, Kumo unisce le due chat: ne resta una sola per persona.</item>
-        <item>Messaggi a tempo: menu ⋮ → Messaggi a tempo (1 ora, 1 giorno, 1 settimana o 4 settimane). I nuovi messaggi spariscono da tutti i telefoni della chat, allegati compresi.</item>
+        <item>Messaggi a tempo: menu ⋮ → Messaggi a tempo (da 1 minuto a 4 settimane), oppure per tutte le chat insieme in Impostazioni → Chat. I nuovi messaggi spariscono da tutti i telefoni della chat, allegati compresi: per chi li riceve il conto alla rovescia parte solo quando ha letto il messaggio o visto la foto o il video, e al loro posto resta un piccolo avviso.</item>
         <item>Visualizza una volta: Allega → Visualizza una volta. La foto o il video si apre una sola volta, dentro Kumo, senza salva, inoltra o apri con; poi il file viene cancellato.</item>
         <item>Prima di inviare foto e video, Kumo toglie i dati nascosti che potrebbero rivelare chi sei o dove sei: posizione GPS, modello del telefono, data dello scatto, commenti.</item>
         <item>Cerca: dall\'elenco chat (icona di ricerca) in tutte le chat, oppure dentro una chat (⋮ → Cerca nella chat). La ricerca avviene solo sul telefono.</item>

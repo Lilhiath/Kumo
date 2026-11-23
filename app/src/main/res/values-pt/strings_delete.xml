@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_delete_for_me">Apagar para mim</string>
+    <string name="chat_delete_for_everyone">Apagar para todos</string>
+    <string name="chat_delete_everyone_text">\"Apagar para mim\" remove só deste telefone. \"Apagar para todos\" remove também do telefone de %1$s assim que estiver acessível; no lugar fica um pequeno aviso.</string>
+    <string name="chat_delete_everyone_group_text">\"Apagar para mim\" remove só deste telefone. \"Apagar para todos\" remove também dos telefones de todos os membros do grupo assim que estiverem acessíveis; no lugar fica um pequeno aviso.</string>
+
+    <string name="gev_deleted_me">Você apagou esta mensagem</string>
+    <string name="gev_deleted">%1$s apagou esta mensagem</string>
+    <plurals name="gev_timer_deleted">
+        <item quantity="one">%1$d mensagem temporária apagada</item>
+        <item quantity="many">%1$d mensagens temporárias apagadas</item>
+        <item quantity="other">%1$d mensagens temporárias apagadas</item>
+    </plurals>
+
+    <string name="settings_timer_all">Mensagens temporárias</string>
+    <string name="settings_timer_all_body">Define o tempo para todas as suas conversas e para as novas. Cada conversa ainda pode ter um tempo diferente, pelo menu dela.</string>
+    <string name="settings_timer_all_done">Aplicado a todas as conversas</string>
+</resources>

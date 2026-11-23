@@ -108,7 +108,7 @@
     <string-array name="guide_chatfeat_points">
         <item>Reply: long-press a message and tap the reply arrow, or swipe the bubble to the right. The quoted message appears above your reply: tap it to jump to the original.</item>
         <item>Forward messages, photos and files to another chat, a group or the Vault, and from the Vault to your chats.</item>
-        <item>Delete messages: in the chat menu choose "Delete messages", select the ones you want (or ⋮ → "Select all") and confirm. They are deleted only from this phone.</item>
+        <item>Delete messages: in the chat menu choose "Delete messages", select the ones you want (or ⋮ → "Select all") and confirm. "Delete for me" removes them only from this phone. If they are all YOUR messages you can also choose "Delete for everyone": they disappear from the other people\'s phones too (also in groups) and a short notice remains in their place. Nobody can delete other people\'s messages from your phone. Contacts with an older version of Kumo keep their copy.</item>
         <item>When you reopen a chat, a line separates the messages you\'ve read from the new ones.</item>
         <item>Voice messages at your ear: hold the phone to your ear and the sound switches to the earpiece with the screen off; move it away and it goes back to the speaker.</item>
         <item>From any app (gallery, browser, files…) you can share photos, videos, files and links by choosing Kumo: pick the chat and it is encrypted and sent.</item>
@@ -116,7 +116,7 @@
         <item>Voice calls (BETA): tap the phone icon at the top of a chat. They are end-to-end encrypted and with no servers, also over Tor. Because of the encryption and the passage through the Tor network, quality is lower than in traditional apps: a slight delay and occasional dropouts are normal. With the Fast connection it is much better. You can turn off calls for a single contact in their info.</item>
         <item>Inside Kumo the keyboard is in incognito mode: it doesn\'t learn or save what you type. Apps pretending to be accessibility services can\'t read your chats (Android 14 and later).</item>
         <item>If you and a friend invite each other at the same time, Kumo merges the two chats: there is only one chat per person.</item>
-        <item>Disappearing messages: menu ⋮ → Disappearing messages (1 hour, 1 day, 1 week or 4 weeks). New messages disappear from every phone in the chat, attachments included.</item>
+        <item>Disappearing messages: menu ⋮ → Disappearing messages (from 1 minute to 4 weeks), or for all chats at once in Settings → Chats. New messages disappear from every phone in the chat, attachments included: for whoever receives them the countdown starts only once they have read the message or seen the photo or video, and a short notice remains in their place.</item>
         <item>View once: Attach → View once. The photo or video opens only once, inside Kumo, with no save, forward or open-with; then the file is deleted.</item>
         <item>Before sending photos and videos, Kumo removes hidden data that could reveal who or where you are: GPS location, phone model, capture date, comments.</item>
         <item>Search: from the chat list (search icon) across all chats, or inside a chat (⋮ → Search in chat). Searching happens only on your phone.</item>

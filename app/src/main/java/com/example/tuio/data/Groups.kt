@@ -185,6 +185,8 @@ class GroupManager internal constructor(
         })
         insertMember(id, myKey(), myOnion(), myName(), admin = true, joinedAt = now, signKey = identity.groupSigningPublicKey())
         inviteNow(id, contactIds)
+        // Messaggi a tempo per tutte le chat: anche il gruppo nuovo (i messaggi li portano con sé).
+        repo.applyDefaultTimer(id)
         repo.notifyChanged()
         repo.requestWork()
         id
@@ -618,6 +620,24 @@ class GroupManager internal constructor(
             arrayOf<Any>(m.id, MessageState.QUEUED.name)
         ).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
             .forEach { enqueue(it, PeerProtocol.EDIT, payload) }
+    }
+
+    /**
+     * Ho eliminato "per tutti" un mio messaggio del gruppo: lo dico a tutti i membri (anche a chi
+     * non l'ha ancora ricevuto, così non gli comparirà più tardi da un altro membro).
+     */
+    internal fun broadcastDelete(groupId: Long, uuid: String) {
+        val gid = gidOf(groupId) ?: return
+        val payload = JSONObject().put("id", uuid).put("g", b64(gid))
+        ensurePeers(groupId)
+        peerIds(groupId).forEach { enqueue(it, PeerProtocol.DELETE, payload) }
+    }
+
+    /** Un membro ha eliminato "per tutti" un SUO messaggio: solo l'autore può farlo. */
+    suspend fun incomingDelete(peer: Contact, gid: ByteArray, uuid: String) = repo.io {
+        val (groupId, name) = memberContext(peer, gid) ?: return@io
+        if (!Sanitize.isValidId(uuid)) return@io
+        repo.removeDeletedByAuthor(groupId, uuid, "outgoing = 0 AND sender_id = ?", arrayOf(peer.id), actor = name)
     }
 
     /** Messaggio di controllo per un contatto (anche 1:1): parte al prossimo collegamento con lui. */

@@ -3,14 +3,16 @@
     <!-- Messaggi a tempo -->
     <string name="chat_action_timer">⏱ Messaggi a tempo</string>
     <string name="timer_title">Messaggi a tempo</string>
-    <string name="timer_text">I nuovi messaggi spariranno da tutti i telefoni della chat dopo il tempo scelto. Chiunque nella chat può cambiarlo. Nessuna app può impedire a chi li riceve di fotografare lo schermo con un altro telefono.</string>
+    <string name="timer_text">I nuovi messaggi spariscono dopo il tempo scelto: per chi li riceve, il conto alla rovescia parte quando ha letto il messaggio o visto la foto o il video; per chi li invia, dall\'invio. Al loro posto resta un piccolo avviso. Chiunque nella chat può cambiarlo. Nessuna app può impedire a chi li riceve di fotografare lo schermo con un altro telefono.</string>
     <string name="timer_off">Disattivati</string>
     <string name="timer_1h">1 ora</string>
     <string name="timer_1d">1 giorno</string>
     <string name="timer_1w">1 settimana</string>
     <string name="timer_4w">4 settimane</string>
-    <string name="timer_banner_me">Messaggi a tempo attivi: %1$s. I nuovi messaggi spariranno da tutti i telefoni.</string>
-    <string name="timer_banner_by">%2$s ha attivato i messaggi a tempo: %1$s. I nuovi messaggi spariranno da tutti i telefoni.</string>
+    <string name="timer_banner_me">Messaggi a tempo attivi: %1$s. I nuovi messaggi spariscono da tutti i telefoni dopo la lettura.</string>
+    <string name="timer_banner_by">%2$s ha attivato i messaggi a tempo: %1$s. I nuovi messaggi spariscono da tutti i telefoni dopo la lettura.</string>
+    <string name="timer_1m">1 minuto</string>
+    <string name="timer_5m">5 minuti</string>
 
     <!-- Silenzia -->
     <string name="chat_action_mute">🔕 Silenzia notifiche</string>

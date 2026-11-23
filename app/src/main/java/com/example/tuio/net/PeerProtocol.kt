@@ -77,6 +77,10 @@ object PeerProtocol {
     // o non condivisa. Le versioni precedenti lo ignorano.
     const val PROFILE: Byte = 35       // JSON {h} oppure {t, p}
 
+    // Elimina per tutti (1.12): l'autore ritira un SUO messaggio ({id}, g? nei gruppi). Chi lo
+    // riceve lo toglie e lascia l'avviso "messaggio eliminato". Le versioni precedenti lo ignorano.
+    const val DELETE: Byte = 36        // JSON {id, g?}
+
     /** Lunghezza massima di una reazione (un'emoji, anche composta: famiglie, bandiere, toni). */
     const val MAX_REACTION_CHARS = 16
 

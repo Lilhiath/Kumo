@@ -3,14 +3,16 @@
     <!-- Selbstlöschende Nachrichten -->
     <string name="chat_action_timer">⏱ Selbstlöschende Nachrichten</string>
     <string name="timer_title">Selbstlöschende Nachrichten</string>
-    <string name="timer_text">Neue Nachrichten verschwinden nach der gewählten Zeit von allen Handys im Chat. Jeder im Chat kann das ändern. Keine App kann verhindern, dass der Empfänger den Bildschirm mit einem anderen Handy abfotografiert.</string>
+    <string name="timer_text">Neue Nachrichten verschwinden nach der gewählten Zeit: Für den Empfänger beginnt der Countdown, sobald er die Nachricht gelesen oder das Foto oder Video gesehen hat; für den Absender ab dem Senden. An ihrer Stelle bleibt ein kurzer Hinweis. Jeder im Chat kann das ändern. Keine App kann verhindern, dass der Empfänger den Bildschirm mit einem anderen Handy abfotografiert.</string>
     <string name="timer_off">Aus</string>
     <string name="timer_1h">1 Stunde</string>
     <string name="timer_1d">1 Tag</string>
     <string name="timer_1w">1 Woche</string>
     <string name="timer_4w">4 Wochen</string>
-    <string name="timer_banner_me">Selbstlöschende Nachrichten an: %1$s. Neue Nachrichten verschwinden von allen Handys.</string>
-    <string name="timer_banner_by">%2$s hat selbstlöschende Nachrichten aktiviert: %1$s. Neue Nachrichten verschwinden von allen Handys.</string>
+    <string name="timer_banner_me">Selbstlöschende Nachrichten an: %1$s. Neue Nachrichten verschwinden nach dem Lesen von allen Handys.</string>
+    <string name="timer_banner_by">%2$s hat selbstlöschende Nachrichten aktiviert: %1$s. Neue Nachrichten verschwinden nach dem Lesen von allen Handys.</string>
+    <string name="timer_1m">1 Minute</string>
+    <string name="timer_5m">5 Minuten</string>
 
     <!-- Stummschalten -->
     <string name="chat_action_mute">🔕 Benachrichtigungen stumm</string>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Delete for me / for everyone -->
+    <string name="chat_delete_for_me">Delete for me</string>
+    <string name="chat_delete_for_everyone">Delete for everyone</string>
+    <string name="chat_delete_everyone_text">\"Delete for me\" removes them only from this phone. \"Delete for everyone\" also removes them from %1$s\'s phone as soon as it can be reached; a short notice remains in their place.</string>
+    <string name="chat_delete_everyone_group_text">\"Delete for me\" removes them only from this phone. \"Delete for everyone\" also removes them from the phones of all the group members as soon as they can be reached; a short notice remains in their place.</string>
+
+    <!-- Notices in the chat in place of deleted messages -->
+    <string name="gev_deleted_me">You deleted this message</string>
+    <string name="gev_deleted">%1$s deleted this message</string>
+    <plurals name="gev_timer_deleted">
+        <item quantity="one">Disappearing message deleted</item>
+        <item quantity="other">%1$d disappearing messages deleted</item>
+    </plurals>
+
+    <!-- Settings: disappearing messages for all chats -->
+    <string name="settings_timer_all">Disappearing messages</string>
+    <string name="settings_timer_all_body">Sets the time for all your chats and for new ones. Each chat can still have a different time, from its menu.</string>
+    <string name="settings_timer_all_done">Applied to all chats</string>
+</resources>

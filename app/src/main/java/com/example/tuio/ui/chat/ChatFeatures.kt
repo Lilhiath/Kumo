@@ -75,13 +75,20 @@ import com.example.tuio.ui.theme.TextSecondary
 /** Nome di una durata dei messaggi a tempo ("1 giorno"...). */
 @Composable
 fun timerLabel(ms: Long): String = when (ms) {
-    DISAPPEAR_OPTIONS[0] -> stringResource(R.string.timer_1h)
-    DISAPPEAR_OPTIONS[1] -> stringResource(R.string.timer_1d)
-    DISAPPEAR_OPTIONS[2] -> stringResource(R.string.timer_1w)
-    DISAPPEAR_OPTIONS[3] -> stringResource(R.string.timer_4w)
+    60_000L -> stringResource(R.string.timer_1m)
+    300_000L -> stringResource(R.string.timer_5m)
+    3_600_000L -> stringResource(R.string.timer_1h)
+    86_400_000L -> stringResource(R.string.timer_1d)
+    7 * 86_400_000L -> stringResource(R.string.timer_1w)
+    28 * 86_400_000L -> stringResource(R.string.timer_4w)
     else -> {
-        val hours = ms / 3_600_000
-        if (hours < 48) "${hours.coerceAtLeast(1)} h" else "${hours / 24} d"
+        val minutes = ms / 60_000
+        val hours = minutes / 60
+        when {
+            hours < 1 -> "${minutes.coerceAtLeast(1)} min"
+            hours < 48 -> "$hours h"
+            else -> "${hours / 24} d"
+        }
     }
 }
 

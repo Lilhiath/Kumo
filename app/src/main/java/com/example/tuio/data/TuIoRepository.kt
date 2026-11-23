@@ -145,6 +145,7 @@ class TuIoRepository(
             put("created_at", System.currentTimeMillis())
             put("invite_token", token)
         })
+        applyDefaultTimer(id)
         notifyChanged()
         id
     }
@@ -219,7 +220,7 @@ class TuIoRepository(
                 put("status", ContactStatus.PENDING_HANDSHAKE.name)
                 put("created_at", System.currentTimeMillis())
                 put("invite_token", invite.token)
-            })
+            }).also(::applyDefaultTimer)
         }
         if (mergeWith != null && mergeWith != id) {
             // L'invito che avevo mandato io non serve più: annullato, così nessuno può usarlo.
@@ -453,6 +454,76 @@ class TuIoRepository(
         notifyChanged()
     }
 
+    /**
+     * Si possono eliminare "per tutti" solo messaggi MIEI, in una chat con altri (non la
+     * Cassaforte) a cui posso ancora scrivere.
+     */
+    suspend fun canDeleteForEveryone(contactId: Long, ids: Collection<Long>): Boolean = io {
+        val c = loadContact(contactId) ?: return@io false
+        if (ids.isEmpty() || c.isVault || c.isGroupPeer || c.blocked || c.isInvited) return@io false
+        if (c.isGroup && !groups.isActiveGroup(contactId)) return@io false
+        ids.all { id -> loadMessage(id)?.let { it.contactId == contactId && it.outgoing && it.kind != MessageKind.EVENT } == true }
+    }
+
+    /**
+     * Elimina "per tutti" i miei messaggi scelti: spariscono da qui e, appena raggiungibili, dai
+     * telefoni degli altri (dove resta l'avviso "messaggio eliminato"). Un messaggio ancora in coda
+     * non è mai partito: si cancella e basta.
+     */
+    suspend fun deleteForEveryone(contactId: Long, ids: Collection<Long>) = io {
+        val c = loadContact(contactId) ?: return@io
+        if (!canDeleteForEveryone(contactId, ids)) return@io
+        ids.mapNotNull(::loadMessage).forEach { m ->
+            val reached = m.state != MessageState.QUEUED || c.isGroup
+            attachments.delete(m.storageKey)
+            tombstone("id = ?", arrayOf(m.id))
+            db.delete("messages", "id = ?", arrayOf(m.id))
+            if (!reached) return@forEach
+            insertGroupEvent(contactId, GroupEvent.DELETED, null, timestamp = m.timestamp)
+            if (c.isGroup) groups.broadcastDelete(contactId, m.uuid)
+            else groups.enqueueControl(contactId, com.example.tuio.net.PeerProtocol.DELETE, org.json.JSONObject().put("id", m.uuid))
+        }
+        notifyChanged()
+        requestWork()
+    }
+
+    /**
+     * Un contatto ha eliminato "per tutti" un SUO messaggio della nostra chat 1:1: lo tolgo e lascio
+     * l'avviso. Se non mi era ancora arrivato, ne ricordo l'id perché non compaia più tardi.
+     */
+    suspend fun incomingDelete(contact: Contact, uuid: String) = io {
+        if (contact.blocked || contact.isGroupPeer || !Sanitize.isValidId(uuid)) return@io
+        removeDeletedByAuthor(contact.id, uuid, "outgoing = 0", emptyArray(), actor = contact.name)
+    }
+
+    /**
+     * Toglie il messaggio [uuid] (solo se corrisponde a [authorWhere], cioè è davvero dell'autore
+     * che lo chiede) e mette l'avviso al suo posto. Usato anche dai gruppi.
+     */
+    internal fun removeDeletedByAuthor(chatId: Long, uuid: String, authorWhere: String, authorArgs: Array<Any>, actor: String) {
+        val m = db.query(
+            "SELECT * FROM messages WHERE contact_id = ? AND uuid = ? AND kind != 'EVENT' AND $authorWhere",
+            arrayOf<Any>(chatId, uuid, *authorArgs)
+        ).use { if (it.moveToFirst()) it.toMessage() else null }
+        if (m == null) {
+            // Non ancora arrivato (o già eliminato): se poi arriva, non deve comparire.
+            if (!messageExists(chatId, uuid)) {
+                db.insert("msg_tombstones", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply {
+                    put("contact_id", chatId); put("uuid", uuid); put("created_at", System.currentTimeMillis())
+                })
+            }
+            return
+        }
+        attachments.delete(m.storageKey)
+        db.insert("msg_tombstones", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply {
+            put("contact_id", chatId); put("uuid", uuid); put("created_at", System.currentTimeMillis())
+        })
+        db.delete("messages", "id = ?", arrayOf(m.id))
+        // Un messaggio rifiutato o mai visto (in attesa di approvazione) sparisce senza avviso.
+        if (m.state != MessageState.REJECTED) insertGroupEvent(chatId, GroupEvent.DELETED, actor, timestamp = m.timestamp)
+        notifyChanged()
+    }
+
     /** Svuota tutta la chat con un contatto (il contatto resta). */
     suspend fun clearChat(contactId: Long) = io {
         fileUuids("contact_id = ?", arrayOf(contactId)).forEach(attachments::delete)
@@ -492,9 +563,18 @@ class TuIoRepository(
         val where = "expires_at IS NOT NULL AND expires_at <= ? AND state != ?"
         val args = arrayOf<Any>(now, MessageState.RECEIVING.name)
         val keys = fileUuids(where, args)
+        // Messaggi ricevuti che spariscono: al loro posto un piccolo avviso (uno per chat e per
+        // pulizia, con quanti sono), così si capisce che c'era qualcosa ed è stato eliminato.
+        val vanished = db.query(
+            "SELECT contact_id, MIN(timestamp), COUNT(*) FROM messages WHERE $where AND outgoing = 0 AND kind != 'EVENT' GROUP BY contact_id",
+            args
+        ).use { c -> buildList { while (c.moveToNext()) add(Triple(c.getLong(0), c.getLong(1), c.getInt(2))) } }
         tombstone(where, args)
         val deleted = db.delete("messages", where, args)
         keys.forEach(attachments::delete)
+        vanished.forEach { (contactId, ts, count) ->
+            insertGroupEvent(contactId, GroupEvent.TIMER_DELETED, null, count.toString(), timestamp = ts)
+        }
         val oldOnce = db.query(
             "SELECT id, uuid, contact_id FROM messages WHERE outgoing = 1 AND view_once = 1 AND timestamp < ?",
             arrayOf<Any>(now - VIEW_ONCE_KEEP_MS)
@@ -639,6 +719,35 @@ class TuIoRepository(
         requestWork()
     }
 
+    /** Messaggi a tempo scelti per tutte le chat (Impostazioni), null = spenti. */
+    @Volatile var defaultTimer: () -> Long? = { null }
+
+    /**
+     * Impostazioni → messaggi a tempo per tutte le chat: si applica a ogni chat con altri (come se
+     * lo scegliessi in ciascuna, quindi lo sanno anche gli altri). Restituisce quante chat.
+     */
+    suspend fun setDisappearingAll(ms: Long?): Int {
+        val ids = io {
+            db.query(
+                "SELECT id FROM contacts WHERE status IN (?, ?, ?) AND blocked = 0",
+                arrayOf(ContactStatus.ACTIVE.name, ContactStatus.PENDING_HANDSHAKE.name, ContactStatus.GROUP.name)
+            ).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+        }
+        ids.forEach { setDisappearing(it, ms) }
+        return ids.size
+    }
+
+    /** Chat appena creata: prende i messaggi a tempo scelti per tutte le chat (se attivi). */
+    internal fun applyDefaultTimer(contactId: Long) {
+        val ms = defaultTimer()?.takeIf { it in MIN_DISAPPEAR_MS..MAX_DISAPPEAR_MS } ?: return
+        db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
+            put("disappear_ms", ms)
+            putNull("disappear_by")
+        }, "id = ?", arrayOf(contactId))
+        if (groups.isGroup(contactId)) groups.broadcastTimer(contactId, ms)
+        else groups.enqueueControl(contactId, com.example.tuio.net.PeerProtocol.CHAT_TIMER, org.json.JSONObject().put("ms", ms))
+    }
+
     /** Il contatto ha cambiato i messaggi a tempo della nostra chat. */
     suspend fun incomingTimer(contact: Contact, ms: Long) = io {
         if (contact.blocked || contact.isGroupPeer) return@io
@@ -774,6 +883,7 @@ class TuIoRepository(
             put("status", ContactStatus.ACTIVE.name)
             put("created_at", System.currentTimeMillis())
         })
+        applyDefaultTimer(id)
         notifyChanged()
         id
     }
@@ -1311,13 +1421,33 @@ class TuIoRepository(
             contactId, MessageState.RECEIVED.name, MessageState.OFFERED.name, MessageState.REQUESTED.name,
             MessageState.RECEIVING.name, MessageState.NO_SPACE.name,
         ))
-        if (rows > 0) {
+        val timers = startReadTimers(contactId)
+        if (rows > 0 || timers > 0) {
             // Senza questo la lista chat continuerebbe a mostrare la pallina dei non letti
             // tornando indietro (si aggiornava solo al cambiamento successivo).
             notifyChanged()
-            if (receiptsEnabled) requestWork()
+            if (rows > 0 && receiptsEnabled) requestWork()
         }
     }
+
+    /**
+     * Messaggi a tempo ricevuti: il conto alla rovescia parte quando li ho visti, cioè con la chat
+     * aperta. Un file conta come visto solo quando è arrivato del tutto (prima non c'è nulla da
+     * vedere); un "visualizza una volta" ancora da aprire aspetta. Restituisce quanti ne ha avviati.
+     */
+    internal fun startReadTimers(contactId: Long): Int {
+        val now = System.currentTimeMillis()
+        val pending = db.query(
+            "SELECT id, expire_ms FROM messages WHERE contact_id = ? AND outgoing = 0 AND expire_ms IS NOT NULL " +
+                "AND expires_at IS NULL AND hidden = 0 AND view_once != 1 AND state = ?",
+            arrayOf<Any>(contactId, MessageState.RECEIVED.name)
+        ).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0) to c.getLong(1)) } }
+        pending.forEach { (id, ms) ->
+            db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("expires_at", now + ms) }, "id = ?", arrayOf(id))
+        }
+        return pending.size
+    }
+
 
     /** Id dei messaggi visti la cui conferma di lettura non è ancora stata inviata. */
     suspend fun pendingReadReceipts(contactId: Long): List<String> = io {
@@ -1360,7 +1490,8 @@ class TuIoRepository(
 
     /** Salva un testo in arrivo. Restituisce null se era un duplicato (già ricevuto). */
     suspend fun incomingText(contact: Contact, uuid: String, body: String, replyTo: String? = null, expireMs: Long? = null): Message? = io {
-        if (contact.blocked || messageExists(contact.id, uuid)) return@io null
+        // Già ricevuto, oppure eliminato "per tutti" dall'autore prima che arrivasse.
+        if (contact.blocked || messageExists(contact.id, uuid) || isTombstoned(contact.id, uuid)) return@io null
         unarchive(contact.id)
         val id = db.insert("messages", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply {
             putExpiry(expireMs)
@@ -1388,7 +1519,7 @@ class TuIoRepository(
         contact: Contact, uuid: String, name: String, mime: String, size: Long, sha256: ByteArray, autoDownload: Boolean,
         replyTo: String? = null, expireMs: Long? = null, viewOnce: Boolean = false,
     ): Message? = io {
-        if (contact.blocked || messageExists(contact.id, uuid)) return@io null
+        if (contact.blocked || messageExists(contact.id, uuid) || isTombstoned(contact.id, uuid)) return@io null
         unarchive(contact.id)
         val state = when {
             !contact.autoAccept -> MessageState.PENDING_APPROVAL
@@ -1534,6 +1665,7 @@ class TuIoRepository(
             notifyChanged()
             return@io IncomingFileSlot(id, fromOffer = true)
         }
+        if (isTombstoned(contact.id, uuid)) return@io null // eliminato "per tutti" dall'autore
         val id = db.insert("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("uuid", uuid)
             put("contact_id", contact.id)
@@ -1564,9 +1696,8 @@ class TuIoRepository(
             if (wasHidden != null) {
                 // Compare ora: in fondo alla chat (non in mezzo a messaggi già letti) e, se è a tempo,
                 // il conto alla rovescia parte da adesso, non da quando era solo annunciato.
-                val now = System.currentTimeMillis()
-                put("timestamp", now)
-                wasHidden.expireMs?.let { put("expires_at", now + it) }
+                // (Se è a tempo, il conto alla rovescia parte quando lo vedo: vedi startReadTimers.)
+                put("timestamp", System.currentTimeMillis())
             }
             put("state", (if (slot.fromOffer) MessageState.RECEIVED else incomingState(contact)).name)
         }, "id = ?", arrayOf(slot.messageId))
@@ -1743,14 +1874,15 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    internal fun insertGroupEvent(groupId: Long, type: String, actor: String?, extra: String? = null) {
+    internal fun insertGroupEvent(groupId: Long, type: String, actor: String?, extra: String? = null, timestamp: Long? = null) {
         db.insert("messages", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply {
             put("uuid", UUID.randomUUID().toString())
             put("contact_id", groupId)
             put("outgoing", 0)
             put("kind", MessageKind.EVENT.name)
             put("body", GroupEvent.encode(type, actor, extra))
-            put("timestamp", System.currentTimeMillis())
+            // [timestamp] = al posto del messaggio eliminato, non in fondo alla chat.
+            put("timestamp", timestamp ?: System.currentTimeMillis())
             put("state", MessageState.RECEIVED.name)
             put("seen", 2)
         })

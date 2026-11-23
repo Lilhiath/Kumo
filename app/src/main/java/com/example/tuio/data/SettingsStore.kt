@@ -35,6 +35,10 @@ class SettingsStore(private val context: Context) {
     /** Foto e video inviati in qualità originale (lenta su Tor) invece che ridotti. */
     val sendHd: Flow<Boolean> = context.settings.data.map { it[SEND_HD] ?: false }
 
+    /** Messaggi a tempo per tutte le chat (ms, 0 = spenti): vale anche per le chat nuove. */
+    val defaultTimer: Flow<Long> = context.settings.data.map { it[DEFAULT_TIMER] ?: 0L }
+    suspend fun setDefaultTimer(ms: Long?) = context.settings.edit { it[DEFAULT_TIMER] = ms ?: 0L }
+
     /** Avviso prima di aprire un link nel browser (disattivabile con "Non mostrare più"). */
     val warnLinks: Flow<Boolean> = context.settings.data.map { it[WARN_LINKS] ?: true }
 
@@ -117,6 +121,7 @@ class SettingsStore(private val context: Context) {
         val VOICE_SPEED = androidx.datastore.preferences.core.floatPreferencesKey("voice_speed")
         val BG_MAKER_DONE = booleanPreferencesKey("background_maker_done")
         val SEND_HD = booleanPreferencesKey("send_hd")
+        val DEFAULT_TIMER = androidx.datastore.preferences.core.longPreferencesKey("default_timer_ms")
         val WALLPAPER = androidx.datastore.preferences.core.stringPreferencesKey("wallpaper")
         val HOME_WALLPAPER = androidx.datastore.preferences.core.stringPreferencesKey("wallpaper_home")
         fun chatWallKey(id: Long) = androidx.datastore.preferences.core.stringPreferencesKey("wallpaper_$id")

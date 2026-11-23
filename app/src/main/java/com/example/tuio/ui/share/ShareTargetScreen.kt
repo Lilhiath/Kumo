@@ -55,6 +55,7 @@ fun ShareTargetScreen(onDone: (Long?) -> Unit) {
     val container = appContainer()
     val repo = container.repository
     val context = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val share by container.pendingShare.collectAsStateWithLifecycle()
     val vaultName = stringResource(R.string.vault_name)
     val targets by produceState<List<Contact>?>(null) {
@@ -114,7 +115,7 @@ fun ShareTargetScreen(onDone: (Long?) -> Unit) {
                                         payload.uris.forEach { uri -> runCatching { repo.sendFile(t.id, uri) }.onFailure { failed++ } }
                                         container.pendingShare.value = null
                                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                                            if (failed > 0) Toast.makeText(context, context.getString(R.string.share_target_failed, failed), Toast.LENGTH_LONG).show()
+                                            if (failed > 0) Toast.makeText(context, res.getString(R.string.share_target_failed, failed), Toast.LENGTH_LONG).show()
                                             onDone(t.id)
                                         }
                                     }

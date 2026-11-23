@@ -36,6 +36,10 @@ fun groupEventText(context: Context, body: String): String {
         GroupEvent.CALL_DONE -> context.getString(R.string.gev_call_done, e.extra)
         GroupEvent.CALL_OUT_NO_ANSWER -> context.getString(R.string.gev_call_no_answer)
         GroupEvent.CALL_MISSED -> context.getString(R.string.gev_call_missed)
+        GroupEvent.DELETED -> if (e.byMe) context.getString(R.string.gev_deleted_me) else context.getString(R.string.gev_deleted, who)
+        GroupEvent.TIMER_DELETED -> (e.extra.toIntOrNull() ?: 1).coerceAtLeast(1).let { n ->
+            context.resources.getQuantityString(R.plurals.gev_timer_deleted, n, n)
+        }
         else -> ""
     }
 }

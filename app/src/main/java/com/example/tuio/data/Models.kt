@@ -156,6 +156,11 @@ class GroupEvent(val type: String, val actor: String, val extra: String) {
         const val CALL_DONE = "call"
         const val CALL_OUT_NO_ANSWER = "call_noanswer"
         const val CALL_MISSED = "call_missed"
+        // Messaggi eliminati (anche nelle chat singole), al posto del messaggio:
+        // x = quanti messaggi a tempo ricevuti sono spariti;
+        const val TIMER_DELETED = "timer_del"
+        // eliminato "per tutti" dal suo autore (a = nome dell'autore, vuoto = io).
+        const val DELETED = "deleted"
 
         fun encode(type: String, actor: String?, extra: String?): String =
             org.json.JSONObject().put("t", type).put("a", actor.orEmpty()).put("x", extra.orEmpty()).toString()
@@ -336,6 +341,8 @@ class PollView(val poll: Polls.Poll, val voters: List<List<String>>, val mine: S
 
 /** Durate dei messaggi a tempo proposte (come nelle altre app). */
 val DISAPPEAR_OPTIONS = listOf(
+    60L * 1000,                 // 1 minuto (dalla lettura: messaggi "da leggere e sparire")
+    5L * 60 * 1000,             // 5 minuti
     60L * 60 * 1000,            // 1 ora
     24L * 60 * 60 * 1000,       // 1 giorno
     7L * 24 * 60 * 60 * 1000,   // 1 settimana

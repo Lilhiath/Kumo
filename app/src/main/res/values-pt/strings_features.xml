@@ -3,14 +3,16 @@
     <!-- Mensagens temporárias -->
     <string name="chat_action_timer">⏱ Mensagens temporárias</string>
     <string name="timer_title">Mensagens temporárias</string>
-    <string name="timer_text">As novas mensagens vão desaparecer de todos os telefones da conversa depois do tempo escolhido. Qualquer pessoa na conversa pode mudar isso. Nenhum app consegue impedir quem recebe de fotografar a tela com outro telefone.</string>
+    <string name="timer_text">As novas mensagens desaparecem depois do tempo escolhido: para quem recebe, a contagem começa quando lê a mensagem ou vê a foto ou o vídeo; para quem envia, a partir do envio. No lugar delas fica um pequeno aviso. Qualquer pessoa na conversa pode mudar isso. Nenhum app consegue impedir quem recebe de fotografar a tela com outro telefone.</string>
     <string name="timer_off">Desligadas</string>
     <string name="timer_1h">1 hora</string>
     <string name="timer_1d">1 dia</string>
     <string name="timer_1w">1 semana</string>
     <string name="timer_4w">4 semanas</string>
-    <string name="timer_banner_me">Mensagens temporárias ativas: %1$s. As novas mensagens vão desaparecer de todos os telefones.</string>
-    <string name="timer_banner_by">%2$s ativou as mensagens temporárias: %1$s. As novas mensagens vão desaparecer de todos os telefones.</string>
+    <string name="timer_banner_me">Mensagens temporárias ativas: %1$s. As novas mensagens desaparecem de todos os telefones depois de lidas.</string>
+    <string name="timer_banner_by">%2$s ativou as mensagens temporárias: %1$s. As novas mensagens desaparecem de todos os telefones depois de lidas.</string>
+    <string name="timer_1m">1 minuto</string>
+    <string name="timer_5m">5 minutos</string>
 
     <!-- Silenciar -->
     <string name="chat_action_mute">🔕 Silenciar notificações</string>

@@ -1,10 +1,12 @@
 package com.example.tuio.data
 
-/** Messaggio a tempo ricevuto: sparisce [expireMs] dopo l'arrivo (valori fuori dai limiti ignorati). */
+/**
+ * Messaggio a tempo ricevuto: sparisce [expireMs] dopo che l'ho VISTO (il conto alla rovescia lo
+ * fa partire [TuIoRepository.startReadTimers]; valori fuori dai limiti ignorati).
+ */
 internal fun android.content.ContentValues.putExpiry(expireMs: Long?) {
     val ms = expireMs?.takeIf { it in MIN_DISAPPEAR_MS..MAX_DISAPPEAR_MS } ?: return
     put("expire_ms", ms)
-    put("expires_at", System.currentTimeMillis() + ms)
 }
 
 /**

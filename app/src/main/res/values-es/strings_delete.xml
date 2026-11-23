@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_delete_for_me">Eliminar para mí</string>
+    <string name="chat_delete_for_everyone">Eliminar para todos</string>
+    <string name="chat_delete_everyone_text">\"Eliminar para mí\" los quita solo de este teléfono. \"Eliminar para todos\" también los quita del teléfono de %1$s en cuanto esté disponible; en su lugar queda un pequeño aviso.</string>
+    <string name="chat_delete_everyone_group_text">\"Eliminar para mí\" los quita solo de este teléfono. \"Eliminar para todos\" también los quita de los teléfonos de todos los miembros del grupo en cuanto estén disponibles; en su lugar queda un pequeño aviso.</string>
+
+    <string name="gev_deleted_me">Eliminaste este mensaje</string>
+    <string name="gev_deleted">%1$s eliminó este mensaje</string>
+    <plurals name="gev_timer_deleted">
+        <item quantity="one">Mensaje temporal eliminado</item>
+        <item quantity="many">%1$d mensajes temporales eliminados</item>
+        <item quantity="other">%1$d mensajes temporales eliminados</item>
+    </plurals>
+
+    <string name="settings_timer_all">Mensajes temporales</string>
+    <string name="settings_timer_all_body">Establece el tiempo para todos tus chats y para los nuevos. Cada chat puede tener un tiempo distinto desde su menú.</string>
+    <string name="settings_timer_all_done">Aplicado a todos los chats</string>
+</resources>
