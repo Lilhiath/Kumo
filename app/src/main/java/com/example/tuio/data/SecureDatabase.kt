@@ -154,6 +154,14 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
             addColumn(db, "contacts", "profile_push", "INTEGER NOT NULL DEFAULT 0")
             // Versione 22: chat sicura creata da una chat Veloce (e viceversa), con la stessa persona.
             addColumn(db, "contacts", "twin_id", "INTEGER")
+            // Proposta di chat sicura ricevuta dal contatto Veloce, in attesa che io la accetti.
+            addColumn(db, "contacts", "twin_offer", "TEXT")
+            // "Elimina per tutti" arrivato prima del messaggio (gruppi): vale solo se il messaggio,
+            // quando arriva, è davvero di chi ha chiesto di eliminarlo.
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS pending_deletes (chat_id INTEGER NOT NULL, uuid TEXT NOT NULL, " +
+                    "sender_id INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(chat_id, uuid, sender_id))"
+            )
         }
 
         private fun addColumn(db: SupportSQLiteDatabase, table: String, column: String, type: String) {
@@ -463,7 +471,7 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
 
     companion object {
         /** Versione dello schema (anche i backup sono legati a questa versione). */
-        const val SCHEMA_VERSION = 22
+        const val SCHEMA_VERSION = 23
 
         /** Backup più vecchi ripristinabili: le colonne aggiunte dopo prendono il valore predefinito. */
         const val MIN_RESTORABLE_SCHEMA = 5

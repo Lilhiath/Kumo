@@ -3,8 +3,11 @@
     <string name="chat_action_secure_twin">🔒 Criar conversa segura</string>
     <string name="chat_action_open_secure_twin">🔒 Abrir conversa segura</string>
     <string name="secure_twin_title">Conversa segura</string>
-    <string name="secure_twin_text">O Kumo cria uma segunda conversa com %1$s que passa só pelo Tor (Invisível): ninguém, nem mesmo %1$s, consegue ver seu endereço IP. Não é preciso SMS: o convite viaja criptografado dentro desta conversa e o telefone da outra pessoa o aceita sozinho assim que estiver acessível. A conversa segura tem a barra vermelha e a mesma verificação de código desta.</string>
+    <string name="secure_twin_text">O Kumo cria uma segunda conversa com %1$s que passa só pelo Tor (Invisível): ninguém, nem mesmo %1$s, consegue ver seu endereço IP. Não é preciso SMS: o convite viaja criptografado dentro desta conversa e %1$s o aceita com um toque. A conversa segura tem a barra vermelha e a mesma verificação de código desta.</string>
     <string name="secure_twin_create">Criar</string>
+    <string name="secure_twin_offer">%1$s propõe uma conversa segura (só Tor, barra vermelha), sem SMS. Se você aceitar, %1$s também vai conhecer sua identidade Invisível.</string>
+    <string name="secure_twin_accept">Aceitar</string>
+    <string name="secure_twin_ignore">Ignorar</string>
     <string name="gev_secure_twin_me">Você criou uma conversa segura com esta pessoa (barra vermelha, só Tor)</string>
     <string name="gev_secure_twin">%1$s criou uma conversa segura com você (barra vermelha, só Tor)</string>
 </resources>

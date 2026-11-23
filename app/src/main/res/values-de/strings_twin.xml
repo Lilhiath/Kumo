@@ -3,8 +3,11 @@
     <string name="chat_action_secure_twin">🔒 Sicheren Chat erstellen</string>
     <string name="chat_action_open_secure_twin">🔒 Sicheren Chat öffnen</string>
     <string name="secure_twin_title">Sicherer Chat</string>
-    <string name="secure_twin_text">Kumo erstellt einen zweiten Chat mit %1$s, der nur über Tor läuft (Unsichtbar): Niemand, nicht einmal %1$s, kann deine IP-Adresse sehen. Keine SMS nötig: Die Einladung reist verschlüsselt in diesem Chat, und das Handy der anderen Person nimmt sie von selbst an, sobald es erreichbar ist. Der sichere Chat hat die rote Leiste und dieselbe Code-Verifizierung wie dieser.</string>
+    <string name="secure_twin_text">Kumo erstellt einen zweiten Chat mit %1$s, der nur über Tor läuft (Unsichtbar): Niemand, nicht einmal %1$s, kann deine IP-Adresse sehen. Keine SMS nötig: Die Einladung reist verschlüsselt in diesem Chat, und %1$s nimmt sie mit einem Tippen an. Der sichere Chat hat die rote Leiste und dieselbe Code-Verifizierung wie dieser.</string>
     <string name="secure_twin_create">Erstellen</string>
+    <string name="secure_twin_offer">%1$s schlägt einen sicheren Chat vor (nur Tor, rote Leiste), ohne SMS. Wenn du annimmst, kennt %1$s auch deine Unsichtbar-Identität.</string>
+    <string name="secure_twin_accept">Annehmen</string>
+    <string name="secure_twin_ignore">Ignorieren</string>
     <string name="gev_secure_twin_me">Du hast einen sicheren Chat mit dieser Person erstellt (rote Leiste, nur Tor)</string>
     <string name="gev_secure_twin">%1$s hat einen sicheren Chat mit dir erstellt (rote Leiste, nur Tor)</string>
 </resources>

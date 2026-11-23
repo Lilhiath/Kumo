@@ -637,7 +637,7 @@ class GroupManager internal constructor(
     suspend fun incomingDelete(peer: Contact, gid: ByteArray, uuid: String) = repo.io {
         val (groupId, name) = memberContext(peer, gid) ?: return@io
         if (!Sanitize.isValidId(uuid)) return@io
-        repo.removeDeletedByAuthor(groupId, uuid, "outgoing = 0 AND sender_id = ?", arrayOf(peer.id), actor = name)
+        repo.removeDeletedByAuthor(groupId, uuid, "outgoing = 0 AND sender_id = ?", arrayOf(peer.id), actor = name, pendingSender = peer.id)
     }
 
     /** Messaggio di controllo per un contatto (anche 1:1): parte al prossimo collegamento con lui. */
@@ -1466,6 +1466,8 @@ class GroupManager internal constructor(
         val row = memberRow(groupId, author) ?: return null
         val authorContact = repo.findContactIdByKey(author)?.let(repo::loadContact) ?: return null
         if (authorContact.blocked) return null
+        // L'autore l'aveva già eliminato "per tutti" prima che mi arrivasse (solo lui può farlo).
+        if (repo.consumePendingDelete(groupId, uuid, authorContact.id)) return null
         val lamport = if (j.has("lc")) j.optLong("lc").takeIf { it > 0 } else null
         val ts = j.optLong("ts", 0)
         val prev = j.optJSONArray("p")?.let { arr ->

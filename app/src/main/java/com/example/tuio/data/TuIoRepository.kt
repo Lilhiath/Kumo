@@ -266,25 +266,51 @@ class TuIoRepository(
     }
 
     /**
-     * Il contatto Veloce mi manda il suo invito Invisibile (dalla nostra chat cifrata): creo la
-     * chat sicura con lui e il telefono si collega da solo via Tor. Solo inviti Invisibili, solo da
+     * Il contatto Veloce mi propone la chat sicura (dalla nostra chat cifrata). NON si accetta da
+     * sola: accettando, lui conoscerà anche la mia identità Invisibile e potrà collegarla a quella
+     * Veloce. Lo decido io, con un tocco ([acceptSecureTwinOffer]). Solo inviti Invisibili, solo da
      * un contatto Veloce attivo e non bloccato.
      */
     suspend fun incomingSecureInvite(contact: Contact, encoded: String) {
         if (contact.blocked || contact.mode != ConnectionMode.FAST || contact.status != ContactStatus.ACTIVE) return
-        val invite = Invite.parse(Invite.SCHEME_PREFIX + encoded)?.takeIf { it.mode == ConnectionMode.HIDDEN } ?: return
-        val existing = io { findContactIdByKey(invite.publicKey) }
-        val id = existing ?: addContactFromInvite(invite, contact.name, contact.phone, contact.verification)
+        Invite.parse(Invite.SCHEME_PREFIX + encoded)?.takeIf { it.mode == ConnectionMode.HIDDEN } ?: return
+        if (contact.twinId != null && getContact(contact.twinId) != null) return
+        io {
+            db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("twin_offer", encoded) }, "id = ?", arrayOf(contact.id))
+            notifyChanged()
+        }
+    }
+
+    /** Rifiuto (o ignoro) la proposta di chat sicura: nessuna risposta, lui non saprà nulla. */
+    suspend fun declineSecureTwinOffer(contactId: Long) = io {
+        db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { putNull("twin_offer") }, "id = ?", arrayOf(contactId))
+        notifyChanged()
+    }
+
+    /** Accetto la proposta: creo la chat sicura con lui e il telefono si collega via Tor. Restituisce l'id. */
+    suspend fun acceptSecureTwinOffer(contactId: Long): Long? {
+        val contact = getContact(contactId) ?: return null
+        val encoded = contact.twinOffer ?: return null
+        declineSecureTwinOffer(contactId) // la proposta si usa una volta sola
+        if (contact.blocked || contact.mode != ConnectionMode.FAST || contact.status != ContactStatus.ACTIVE) return null
+        val invite = Invite.parse(Invite.SCHEME_PREFIX + encoded)?.takeIf { it.mode == ConnectionMode.HIDDEN } ?: return null
+        // Una sola chat sicura per contatto.
+        contact.twinId?.let { id -> if (getContact(id) != null) return id }
+        // Mai una chiave già nota: un contatto non deve poter "agganciare" la sua chat Veloce alla
+        // chat sicura di un'altra persona (scriveresti a lei credendo di scrivere a lui).
+        if (io { findContactIdByKey(invite.publicKey) } != null) return null
+        val id = addContactFromInvite(invite, contact.name, contact.phone, contact.verification)
         io {
             db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
                 put("twin_id", contact.id)
-                if (existing == null) put("auto_accept", if (contact.autoAccept) 1 else 0)
+                put("auto_accept", if (contact.autoAccept) 1 else 0)
             }, "id = ?", arrayOf(id))
             db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("twin_id", id) }, "id = ?", arrayOf(contact.id))
-            if (existing == null) insertGroupEvent(contact.id, GroupEvent.SECURE_TWIN, contact.name)
+            insertGroupEvent(contact.id, GroupEvent.SECURE_TWIN, contact.name)
             notifyChanged()
         }
         requestWork(id)
+        return id
     }
 
     /** Chat "in attesa" (inviti che ho mandato e che nessuno ha ancora accettato). */
@@ -546,23 +572,39 @@ class TuIoRepository(
      */
     suspend fun incomingDelete(contact: Contact, uuid: String) = io {
         if (contact.blocked || contact.isGroupPeer || !Sanitize.isValidId(uuid)) return@io
-        removeDeletedByAuthor(contact.id, uuid, "outgoing = 0", emptyArray(), actor = contact.name)
+        removeDeletedByAuthor(contact.id, uuid, "outgoing = 0", emptyArray(), actor = contact.name, pendingSender = null)
     }
 
     /**
      * Toglie il messaggio [uuid] (solo se corrisponde a [authorWhere], cioè è davvero dell'autore
      * che lo chiede) e mette l'avviso al suo posto. Usato anche dai gruppi.
      */
-    internal fun removeDeletedByAuthor(chatId: Long, uuid: String, authorWhere: String, authorArgs: Array<Any>, actor: String) {
+    internal fun removeDeletedByAuthor(chatId: Long, uuid: String, authorWhere: String, authorArgs: Array<Any>, actor: String, pendingSender: Long?) {
         val m = db.query(
             "SELECT * FROM messages WHERE contact_id = ? AND uuid = ? AND kind != 'EVENT' AND $authorWhere",
             arrayOf<Any>(chatId, uuid, *authorArgs)
         ).use { if (it.moveToFirst()) it.toMessage() else null }
         if (m == null) {
-            // Non ancora arrivato (o già eliminato): se poi arriva, non deve comparire.
-            if (!messageExists(chatId, uuid)) {
+            // Non ancora arrivato: se poi arriva, non deve comparire. Con un limite, perché nessuno
+            // possa riempire il database di richieste per messaggi inesistenti.
+            if (messageExists(chatId, uuid)) return // c'è, ma non è suo: si ignora
+            val now = System.currentTimeMillis()
+            if (pendingSender == null) {
+                // Chat 1:1: nella nostra chat solo lui scrive i messaggi in arrivo.
+                val recent = db.query("SELECT COUNT(*) FROM msg_tombstones WHERE contact_id = ? AND created_at > ?", arrayOf<Any>(chatId, now - TOMBSTONE_KEEP_MS))
+                    .use { if (it.moveToFirst()) it.getInt(0) else 0 }
+                if (recent >= MAX_EARLY_DELETES) return
                 db.insert("msg_tombstones", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply {
-                    put("contact_id", chatId); put("uuid", uuid); put("created_at", System.currentTimeMillis())
+                    put("contact_id", chatId); put("uuid", uuid); put("created_at", now)
+                })
+            } else {
+                // Gruppi: NON si scarta l'id per tutti (un membro potrebbe così censurare i messaggi
+                // degli altri): vale solo se il messaggio, quando arriva, è proprio di [pendingSender].
+                val recent = db.query("SELECT COUNT(*) FROM pending_deletes WHERE chat_id = ? AND sender_id = ?", arrayOf<Any>(chatId, pendingSender))
+                    .use { if (it.moveToFirst()) it.getInt(0) else 0 }
+                if (recent >= MAX_EARLY_DELETES) return
+                db.insert("pending_deletes", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply {
+                    put("chat_id", chatId); put("uuid", uuid); put("sender_id", pendingSender); put("created_at", now)
                 })
             }
             return
@@ -601,6 +643,18 @@ class TuIoRepository(
         db.query("SELECT 1 FROM msg_tombstones WHERE contact_id = ? AND uuid = ?", arrayOf<Any>(contactId, uuid)).use { it.moveToFirst() }
 
     /**
+     * Gruppi: l'autore [senderId] aveva già eliminato "per tutti" questo messaggio prima che mi
+     * arrivasse? Se sì non lo si salva, e da ora l'id resta tra quelli eliminati.
+     */
+    internal fun consumePendingDelete(chatId: Long, uuid: String, senderId: Long): Boolean {
+        val n = db.delete("pending_deletes", "chat_id = ? AND uuid = ? AND sender_id = ?", arrayOf<Any>(chatId, uuid, senderId))
+        if (n > 0) db.insert("msg_tombstones", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply {
+            put("contact_id", chatId); put("uuid", uuid); put("created_at", System.currentTimeMillis())
+        })
+        return n > 0
+    }
+
+    /**
      * Pulizia periodica:
      * - messaggi a tempo scaduti: cancellati con i loro allegati (testo sovrascritto: secure_delete);
      * - "visualizza una volta" inviati da me: la mia copia serve solo finché gli altri la scaricano;
@@ -637,6 +691,7 @@ class TuIoRepository(
             db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("view_once", 2) }, "id = ?", arrayOf(id))
         }
         db.delete("msg_tombstones", "created_at < ?", arrayOf(now - TOMBSTONE_KEEP_MS))
+        db.delete("pending_deletes", "created_at < ?", arrayOf(now - TOMBSTONE_KEEP_MS))
         if (deleted > 0 || oldOnce.isNotEmpty()) notifyChanged()
     }
 
@@ -1060,6 +1115,8 @@ class TuIoRepository(
             val m = loadMessage(id) ?: continue
             // "Visualizza una volta": non si inoltra (è fatto apposta per non circolare).
             if (m.state in NOT_FORWARDABLE || m.isViewOnce) continue
+            // Messaggio a tempo ricevuto: inoltrato diventerebbe permanente, contro la scelta di chi l'ha scritto.
+            if (!m.outgoing && m.expireMs != null) continue
             when (m.kind) {
                 MessageKind.TEXT -> if (m.body.isNotBlank()) {
                     // Da un gruppo: le menzioni diventano i nomi (fuori dal gruppo i riferimenti non hanno senso).
@@ -2055,6 +2112,7 @@ class TuIoRepository(
         callsDisabled = longOrNull("calls_disabled") == 1L,
         peerPhotoTs = longOrNull("peer_photo_ts") ?: 0L,
         twinId = longOrNull("twin_id"),
+        twinOffer = strOrNull("twin_offer"),
     )
 
     internal fun Cursor.toMessage() = Message(
@@ -2117,6 +2175,8 @@ class TuIoRepository(
         private const val VIEW_ONCE_KEEP_MS = 14L * 24 * 60 * 60 * 1000
         /** Id dei messaggi di gruppo eliminati: bastano 60 giorni (la sincronizzazione guarda solo gli ultimi). */
         private const val TOMBSTONE_KEEP_MS = 60L * 24 * 60 * 60 * 1000
+        /** "Elimina per tutti" per messaggi non ancora arrivati: al massimo tanti per chat (o per membro). */
+        private const val MAX_EARLY_DELETES = 500
 
         /** Messaggi non ancora (o mai) sul telefono: non si possono inoltrare né usare come foto. */
         private val NOT_FORWARDABLE = setOf(

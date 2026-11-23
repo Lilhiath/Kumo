@@ -96,6 +96,8 @@ class Contact(
      * creata da qui senza SMS; per quella sicura, la Veloce da cui è nata. null = nessuna.
      */
     val twinId: Long? = null,
+    /** Il contatto Veloce mi propone la chat sicura (invito in attesa del mio sì). */
+    val twinOffer: String? = null,
 ) {
     /** Si può chiamare: contatto vero, attivo, non bloccato e con le chiamate non disattivate. */
     val canCall get() = status == ContactStatus.ACTIVE && !blocked && !isGroup && !isVault && !isGroupPeer && !callsDisabled
@@ -134,7 +136,7 @@ class Contact(
         other.mutedUntil == mutedUntil && other.pinnedMessage == pinnedMessage &&
         // Ogni campo mostrato nella UI deve stare qui: se manca, lo StateFlow considera il contatto
         // "uguale" e la schermata non si aggiorna (era il bug dell'interruttore delle chiamate).
-        other.callsDisabled == callsDisabled && other.twinId == twinId
+        other.callsDisabled == callsDisabled && other.twinId == twinId && other.twinOffer == twinOffer
 
     override fun hashCode() = id.hashCode()
 }

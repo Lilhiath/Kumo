@@ -4,8 +4,11 @@
     <string name="chat_action_secure_twin">🔒 Create secure chat</string>
     <string name="chat_action_open_secure_twin">🔒 Open secure chat</string>
     <string name="secure_twin_title">Secure chat</string>
-    <string name="secure_twin_text">Kumo creates a second chat with %1$s that travels only over Tor (Invisible): nobody, not even %1$s, can see your IP address. No SMS is needed: the invite travels encrypted inside this chat and their phone accepts it by itself as soon as it can be reached. The secure chat has the red bar and the same code verification as this one.</string>
+    <string name="secure_twin_text">Kumo creates a second chat with %1$s that travels only over Tor (Invisible): nobody, not even %1$s, can see your IP address. No SMS is needed: the invite travels encrypted inside this chat and %1$s accepts it with one tap. The secure chat has the red bar and the same code verification as this one.</string>
     <string name="secure_twin_create">Create</string>
+    <string name="secure_twin_offer">%1$s suggests a secure chat (Tor only, red bar), with no SMS. If you accept, %1$s will also know your Invisible identity.</string>
+    <string name="secure_twin_accept">Accept</string>
+    <string name="secure_twin_ignore">Ignore</string>
     <string name="gev_secure_twin_me">You created a secure chat with this person (red bar, Tor only)</string>
     <string name="gev_secure_twin">%1$s created a secure chat with you (red bar, Tor only)</string>
 </resources>

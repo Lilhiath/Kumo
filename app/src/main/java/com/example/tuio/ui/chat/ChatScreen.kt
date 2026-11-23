@@ -317,6 +317,11 @@ class ChatViewModel(
     fun delete(ids: Collection<Long>) = viewModelScope.launch { repository.deleteMessages(contactId, ids) }
     /** Solo miei messaggi: spariscono anche dai telefoni degli altri (resta un avviso). */
     fun deleteForEveryone(ids: Collection<Long>) = viewModelScope.launch { repository.deleteForEveryone(contactId, ids) }
+    fun acceptSecureTwin(opened: (Long) -> Unit) = viewModelScope.launch {
+        runCatching { repository.acceptSecureTwinOffer(contactId) }.getOrNull()?.let(opened)
+    }
+    fun ignoreSecureTwin() = viewModelScope.launch { repository.declineSecureTwinOffer(contactId) }
+
     /** Chat sicura (Invisibile) con la stessa persona, senza SMS: [opened] riceve l'id della chat. */
     fun createSecureTwin(opened: (Long) -> Unit) = viewModelScope.launch {
         runCatching { repository.createSecureTwin(contactId) }.getOrNull()?.let(opened)
@@ -913,7 +918,7 @@ fun ChatScreen(
             val editable = target != null && target.outgoing && target.kind == MessageKind.TEXT &&
                 target.state != MessageState.REJECTED && !c.blocked && com.example.tuio.data.Polls.parse(target.body) == null
             val chosen = messages.filter { it.id in selected }
-            val forwardable = chosen.any { it.state !in NOT_FORWARDABLE && !it.isViewOnce }
+            val forwardable = chosen.any { it.state !in NOT_FORWARDABLE && !it.isViewOnce && (it.outgoing || it.expireMs == null) }
             val allStarred = chosen.isNotEmpty() && chosen.all { it.starred }
             // Menu ⋮ della selezione: fissa in cima, info messaggio (gruppi).
             val more = buildList<Pair<String, () -> Unit>> {
@@ -997,6 +1002,14 @@ fun ChatScreen(
         // Sotto la barra: messaggi a tempo attivi e messaggio fissato (tocca per andarci).
         if (!selectionMode && !searching) {
             c.disappearMs?.let { ms -> TimerBanner(ms, c.disappearBy) { if (canWrite) timerDialog = true } }
+            // Il contatto Veloce propone la chat sicura: si crea solo se accetto io.
+            if (c.twinOffer != null) {
+                SecureTwinOfferBar(
+                    name = c.name,
+                    onAccept = { viewModel.acceptSecureTwin { id -> onOpenChat(id, "") } },
+                    onIgnore = { viewModel.ignoreSecureTwin() },
+                )
+            }
             val pinned = c.pinnedMessage?.let { u -> messages.firstOrNull { it.uuid == u } }
             if (pinned != null) {
                 PinnedBar(
@@ -1829,6 +1842,20 @@ private fun ChatTopBar(
                         ChatActionMenuItems(c, withInfo = true) { menu = false; onAction(it) }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Proposta di chat sicura dal contatto Veloce: accettarla rivela a lui anche la mia identità Invisibile. */
+@Composable
+private fun SecureTwinOfferBar(name: String, onAccept: () -> Unit, onIgnore: () -> Unit) {
+    Surface(color = com.example.tuio.ui.theme.SecureBar) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(stringResource(R.string.secure_twin_offer, name), style = MaterialTheme.typography.bodySmall, color = TextPrimary)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onIgnore) { Text(stringResource(R.string.secure_twin_ignore), color = TextPrimary.copy(alpha = 0.8f)) }
+                TextButton(onClick = onAccept) { Text(stringResource(R.string.secure_twin_accept), color = TextPrimary, fontWeight = FontWeight.Bold) }
             }
         }
     }
