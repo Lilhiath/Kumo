@@ -6,6 +6,8 @@ import androidx.compose.ui.graphics.Color
 val ChatBackground = Color(0xFF0B141A)   // sfondo delle chat
 val SurfaceColor = Color(0xFF111B21)     // liste, schermate
 val Bar = Color(0xFF1F2C34)              // barre, campo di testo, bolle in arrivo
+/** Barra in alto delle chat sicure (solo Tor): rosso scuro, si riconosce a colpo d'occhio. */
+val SecureBar = Color(0xFF6E1F2B)
 val Accent = Color(0xFF00A884)           // verde TuIo: FAB, pulsanti, badge
 val AccentDark = Color(0xFF005C4B)       // bolle in uscita
 val TextPrimary = Color(0xFFE9EDEF)

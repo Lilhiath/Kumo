@@ -28,11 +28,16 @@ val Contact.isTorOnly: Boolean get() = !isVault && (isGroup || mode == Connectio
 
 /** Scudo verde con lucchetto accanto al nome: "chat sicura, solo Tor". */
 @Composable
-fun SecureBadge(size: Dp = 15.dp, modifier: Modifier = Modifier) {
+fun SecureBadge(
+    size: Dp = 15.dp,
+    modifier: Modifier = Modifier,
+    /** Verde di default; bianco sulla barra rossa delle chat sicure (contrasto). */
+    tint: androidx.compose.ui.graphics.Color = Accent,
+) {
     Icon(
         KumoIcons.Shield,
         contentDescription = stringResource(R.string.secure_badge_desc),
-        tint = Accent,
+        tint = tint,
         modifier = modifier.size(size),
     )
 }

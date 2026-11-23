@@ -895,6 +895,7 @@ fun ChatScreen(
                 }
             }
             SelectionTopBar(
+                secure = c.isTorOnly,
                 starred = allStarred,
                 onStar = if (chosen.isNotEmpty()) ({ viewModel.star(chosen.map { it.id }, !allStarred); exitSelection() }) else null,
                 more = more,
@@ -1444,6 +1445,8 @@ private fun SelectionTopBar(
     onStar: (() -> Unit)? = null,
     /** Voci del menu ⋮ (fissa in cima, info messaggio). */
     more: List<Pair<String, () -> Unit>> = emptyList(),
+    /** Chat sicura (solo Tor): stessa barra rosso scuro dell'intestazione. */
+    secure: Boolean = false,
 ) {
     var moreMenu by remember { mutableStateOf(false) }
     // Nella barra solo le azioni principali (come nelle altre app); il resto va nel menu ⋮:
@@ -1468,7 +1471,7 @@ private fun SelectionTopBar(
             )
         }
     }
-    Surface(color = Bar) {
+    Surface(color = if (secure) com.example.tuio.ui.theme.SecureBar else Bar) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1635,7 +1638,8 @@ private fun ChatTopBar(
     onAction: (ChatAction) -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    Surface(color = Bar) {
+    // Chat sicura (solo Tor): barra rosso scuro, si riconosce a colpo d'occhio.
+    Surface(color = if (c.isTorOnly) com.example.tuio.ui.theme.SecureBar else Bar) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -1678,7 +1682,7 @@ private fun ChatTopBar(
                             modifier = Modifier.weight(1f, fill = false),
                         )
                         Spacer(Modifier.width(6.dp))
-                        SecureBadge(16.dp)
+                        SecureBadge(16.dp, tint = TextPrimary)
                     }
                     val you = stringResource(R.string.group_you)
                     Text(
@@ -1688,7 +1692,7 @@ private fun ChatTopBar(
                             else -> group.members.joinToString(", ") { if (it.isMe) you else it.name }
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = TextSecondary,
+                        color = TextPrimary.copy(alpha = 0.75f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1703,7 +1707,7 @@ private fun ChatTopBar(
                         )
                         if (c.isTorOnly) {
                             Spacer(Modifier.width(6.dp))
-                            SecureBadge(16.dp)
+                            SecureBadge(16.dp, tint = TextPrimary)
                         }
                     }
                     Text(
@@ -1716,7 +1720,12 @@ private fun ChatTopBar(
                             else -> lastSeenText(c.lastSeen)
                         } + if (c.isTorOnly) "  ·  " + stringResource(R.string.secure_chat_subtitle) else "",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (online && !c.blocked) Accent else TextSecondary,
+                        color = when {
+                            // Sulla barra rossa il verde si leggerebbe male.
+                            c.isTorOnly -> TextPrimary.copy(alpha = if (online && !c.blocked) 1f else 0.75f)
+                            online && !c.blocked -> Accent
+                            else -> TextSecondary
+                        },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

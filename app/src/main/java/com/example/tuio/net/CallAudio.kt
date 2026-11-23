@@ -20,8 +20,9 @@ import java.util.concurrent.TimeUnit
  *
  * - Cattura dal microfono in modalità "comunicazione" con cancellazione dell'eco, riduzione del
  *   rumore e guadagno automatico del telefono (quando disponibili).
- * - Codifica G.711 μ-law a 8 kHz (qualità telefono, ~8 KB/s): nessuna libreria esterna. Ogni
- *   pacchetto è 40 ms di voce, preceduto da un numero di sequenza.
+ * - Codifica [VoiceCodec]: Opus a 16 kHz se entrambi i telefoni lo supportano (voce più chiara e un
+ *   quarto dei dati), altrimenti G.711 μ-law a 8 kHz. Ogni pacchetto è 40 ms di voce, preceduto da
+ *   un numero di sequenza.
  * - Invio su un thread a parte: se la rete rallenta, i pacchetti più vecchi si scartano invece di
  *   accumulare ritardo.
  * - Riproduzione con un piccolo buffer: parte con ~120 ms e, se i pacchetti si accumulano (Tor che
@@ -31,7 +32,13 @@ class CallAudio(
     @Suppress("unused") private val context: Context,
     /** Invia un pacchetto audio (frame completo) al contatto; false = collegamento non disponibile. */
     private val send: (ByteArray) -> Boolean,
+    /** Codec concordato con l'altro telefono all'inizio della chiamata. */
+    private val codec: VoiceCodec = UlawCodec(),
 ) {
+    private val sampleRate = codec.sampleRate
+    private val frameSamples = codec.frameSamples
+    private val frameNs = frameSamples * 1_000_000_000L / sampleRate
+
     @Volatile private var running = false
     @Volatile var muted = false
 
@@ -69,6 +76,7 @@ class CallAudio(
         recordThread = null; sendThread = null; playThread = null
         outgoing.clear()
         synchronized(incomingLock) { incoming.clear() }
+        codec.close()
     }
 
     /** Pacchetto audio ricevuto (senza il byte di tipo): numero di sequenza + campioni μ-law. */
@@ -84,7 +92,7 @@ class CallAudio(
         // sequenza li rivela. Si segnano come "vuoti" così la riproduzione li maschera.
         val missing = if (lastSeq < 0) 0 else (((seq - lastSeq) and 0xFFFF) - 1).coerceIn(0, MAX_GAP_FILL)
         lastSeq = seq
-        val pcm = ShortArray(payload.size - 2) { i -> ulawDecode(payload[i + 2]) }
+        val pcm = codec.decode(payload.copyOfRange(2, payload.size))?.takeIf { it.isNotEmpty() } ?: return
         synchronized(incomingLock) {
             repeat(missing) { incoming.addLast(GAP) }
             incoming.addLast(pcm)
@@ -121,12 +129,12 @@ class CallAudio(
     private fun recordSession(startSeq: Int, startedAt: Long, alreadyProduced: Long): Pair<Int, Long> {
         var seq = startSeq
         var produced = alreadyProduced
-        val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val minBuf = AudioRecord.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val record = runCatching {
             AudioRecord(
-                MediaRecorder.AudioSource.VOICE_COMMUNICATION, SAMPLE_RATE,
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION, sampleRate,
                 AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
-                maxOf(minBuf, FRAME_SAMPLES * 2 * 4),
+                maxOf(minBuf, frameSamples * 2 * 4),
             )
         }.getOrNull()
         if (record == null || record.state != AudioRecord.STATE_INITIALIZED) {
@@ -141,15 +149,15 @@ class CallAudio(
             if (AutomaticGainControl.isAvailable()) AutomaticGainControl.create(record.audioSessionId) else null,
         )
         effects.forEach { runCatching { it.enabled = true } }
-        val buf = ShortArray(FRAME_SAMPLES)
+        val buf = ShortArray(frameSamples)
         try {
             record.startRecording()
             var errors = 0
             while (running) {
                 var read = 0
                 var error = 0
-                while (read < FRAME_SAMPLES && running) {
-                    val n = record.read(buf, read, FRAME_SAMPLES - read)
+                while (read < frameSamples && running) {
+                    val n = record.read(buf, read, frameSamples - read)
                     if (n <= 0) { error = n; break }
                     read += n
                 }
@@ -159,21 +167,22 @@ class CallAudio(
                     Thread.sleep(20)
                     continue
                 }
-                if (read < FRAME_SAMPLES) continue
+                if (read < frameSamples) continue
                 errors = 0
                 // Metronomo: un pacchetto ogni 40 ms di tempo reale. In anticipo di poco si aspetta;
                 // se il microfono corre (dati più veloci del tempo reale) il pacchetto si scarta.
                 produced++
-                val dueNs = produced * FRAME_NS
+                val dueNs = produced * frameNs
                 val elapsed = System.nanoTime() - startedAt
                 if (dueNs > elapsed + MAX_AHEAD_NS) { produced--; Thread.sleep(10); continue }
                 if (dueNs > elapsed) Thread.sleep((dueNs - elapsed) / 1_000_000)
                 if (muted) continue
-                val frame = ByteArray(3 + FRAME_SAMPLES)
+                val payload = codec.encode(buf) ?: continue
+                val frame = ByteArray(3 + payload.size)
                 frame[0] = PeerProtocol.CALL_AUDIO
                 frame[1] = (seq shr 8).toByte()
                 frame[2] = seq.toByte()
-                for (i in 0 until FRAME_SAMPLES) frame[3 + i] = ulawEncode(buf[i])
+                System.arraycopy(payload, 0, frame, 3, payload.size)
                 seq = (seq + 1) and 0xFFFF
                 // Coda piena (rete lenta): via il pacchetto più vecchio, conta il presente.
                 if (!outgoing.offerLast(frame)) {
@@ -201,7 +210,7 @@ class CallAudio(
     }
 
     private fun playLoop() {
-        val minBuf = AudioTrack.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val minBuf = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val track = runCatching {
             AudioTrack.Builder()
                 .setAudioAttributes(
@@ -212,18 +221,18 @@ class CallAudio(
                 )
                 .setAudioFormat(
                     AudioFormat.Builder()
-                        .setSampleRate(SAMPLE_RATE)
+                        .setSampleRate(sampleRate)
                         .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                         .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                         .build()
                 )
                 // Cuscinetto hardware ~160 ms: assorbe i rallentamenti del thread (GC, CPU) senza
                 // far "scattare" l'uscita audio.
-                .setBufferSizeInBytes(maxOf(minBuf, FRAME_SAMPLES * 2 * 4))
+                .setBufferSizeInBytes(maxOf(minBuf, frameSamples * 2 * 4))
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
         }.getOrNull() ?: return
-        val silence = ShortArray(FRAME_SAMPLES)
+        val silence = ShortArray(frameSamples)
         var buffering = true
         var lastFrame: ShortArray? = null   // ultimo frame vero, per mascherare i vuoti
         var conceal = 0                      // vuoti mascherati di fila
@@ -266,7 +275,7 @@ class CallAudio(
      * senza il "clic" del silenzio netto, sfumando verso zero se il vuoto dura più frame.
      */
     private fun concealment(last: ShortArray?, step: Int): ShortArray =
-        concealFrame(last, step, CONCEAL_FRAMES) ?: ShortArray(FRAME_SAMPLES)
+        concealFrame(last, step, CONCEAL_FRAMES) ?: ShortArray(frameSamples)
 
     /**
      * Gli orologi dei due telefoni non vanno mai esattamente alla stessa velocità: chi registra un
@@ -292,12 +301,9 @@ class CallAudio(
 
     companion object {
         private const val TAG = "CallAudio"
-        const val SAMPLE_RATE = 8_000
-        /** 40 ms di voce per pacchetto: meno pacchetti al secondo (meglio su Tor). */
-        const val FRAME_SAMPLES = 320
-        private const val MAX_PACKET = 2 + FRAME_SAMPLES * 4
-        /** Durata di un pacchetto (40 ms) e anticipo massimo tollerato sul tempo reale. */
-        private const val FRAME_NS = FRAME_SAMPLES * 1_000_000_000L / SAMPLE_RATE
+        /** Dimensione massima di un pacchetto ricevuto (numero di sequenza + voce codificata). */
+        private const val MAX_PACKET = 4_000
+        /** Anticipo massimo tollerato sul tempo reale. */
         private const val MAX_AHEAD_NS = 200_000_000L
         private const val MAX_MIC_RESTARTS = 5
         /** Pacchetti in attesa di invio al massimo (~1 s). */

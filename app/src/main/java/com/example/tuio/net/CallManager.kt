@@ -106,6 +106,8 @@ class CallManager(
     private var ringWatchdog: Job? = null
     private var proximity: PowerManager.WakeLock? = null
     private val lock = Any()
+    /** L'ultima offerta ricevuta proponeva Opus (vale per la chiamata in arrivo corrente). */
+    @Volatile private var peerOffersOpus = false
 
     /** Segnali di chiamata dalla rete, gestiti uno alla volta e nell'ordine di arrivo. */
     private val inbox = Channel<Pair<Contact, ByteArray>>(Channel.UNLIMITED)
@@ -159,7 +161,13 @@ class CallManager(
             true
         } == true
         if (!isCurrent(callId)) return@launch
-        if (!linked || !t.sendCallFrame(contactId, frame(PeerProtocol.CALL_OFFER, callId))) {
+        // Nell'offerta dico quali codec so usare: Opus se il telefono lo supporta (le versioni
+        // vecchie ignorano il campo e la chiamata resta in μ-law).
+        val offer = PeerProtocol.frame(
+            PeerProtocol.CALL_OFFER,
+            JSONObject().put("id", callId).apply { if (OpusCodec.supported) put("c", org.json.JSONArray().put(OpusCodec.NAME)) },
+        )
+        if (!linked || !t.sendCallFrame(contactId, offer)) {
             end(EndReason.UNREACHABLE, notify = false)
             return@launch
         }
@@ -174,11 +182,17 @@ class CallManager(
         val s = _state.value as? CallState.Incoming ?: return@launch
         stopRinging()
         notifier.cancelCall()
-        if (transport?.sendCallFrame(s.contactId, frame(PeerProtocol.CALL_ACCEPT, s.callId)) != true) {
+        // Opus solo se l'ha proposto chi chiama e lo supporta anche questo telefono.
+        val opus = peerOffersOpus && OpusCodec.supported
+        val accept = PeerProtocol.frame(
+            PeerProtocol.CALL_ACCEPT,
+            JSONObject().put("id", s.callId).apply { if (opus) put("c", OpusCodec.NAME) },
+        )
+        if (transport?.sendCallFrame(s.contactId, accept) != true) {
             end(EndReason.LOST, notify = false)
             return@launch
         }
-        if (goActive(s.contactId, s.callId)) CallService.start(context)
+        if (goActive(s.contactId, s.callId, opus)) CallService.start(context)
     }
 
     /** Rifiuto la chiamata in arrivo. */
@@ -240,7 +254,10 @@ class CallManager(
         val callId = j.optString("id").takeIf(Sanitize::isValidId) ?: return
         run {
             when (type) {
-                PeerProtocol.CALL_OFFER -> onOffer(contact, callId)
+                PeerProtocol.CALL_OFFER -> {
+                    peerOffersOpus = j.optJSONArray("c")?.let { a -> (0 until a.length()).any { a.optString(it) == OpusCodec.NAME } } == true
+                    onOffer(contact, callId)
+                }
                 PeerProtocol.CALL_RINGING -> {
                     synchronized(lock) {
                         val s = _state.value
@@ -252,7 +269,8 @@ class CallManager(
                 }
                 PeerProtocol.CALL_ACCEPT -> {
                     val s = _state.value
-                    if (s is CallState.Outgoing && s.callId == callId && goActive(s.contactId, callId)) {
+                    val opus = j.optString("c") == OpusCodec.NAME && OpusCodec.supported
+                    if (s is CallState.Outgoing && s.callId == callId && goActive(s.contactId, callId, opus)) {
                         route.connectedBeep()
                     }
                 }
@@ -362,7 +380,7 @@ class CallManager(
     // ================================================================ Interno
 
     /** La chiamata diventa "in corso". false = nel frattempo è finita (nulla da fare). */
-    private fun goActive(contactId: Long, callId: String): Boolean {
+    private fun goActive(contactId: Long, callId: String, opus: Boolean): Boolean {
         synchronized(lock) {
             if (!isCurrent(callId)) return false
             timer?.cancel()
@@ -370,7 +388,18 @@ class CallManager(
             route.stopTone()
             route.enter()
             _muted.value = false
-            val a = CallAudio(context) { f -> transport?.sendCallFrame(contactId, f) == true }
+            // Opus concordato ma non avviabile qui (raro): si chiude la chiamata invece di mandare
+            // voce che l'altro non saprebbe decodificare.
+            val codec: VoiceCodec = if (opus) OpusCodec.create() ?: run {
+                Log.w(TAG, "Opus concordato ma non disponibile")
+                scope.launch(Dispatchers.IO) {
+                    transport?.sendCallFrame(contactId, frame(PeerProtocol.CALL_END, callId, "hangup"))
+                    end(EndReason.LOST, notify = false)
+                }
+                return false
+            } else UlawCodec()
+            if (com.example.tuio.BuildConfig.DEBUG) Log.d(TAG, "Codec della chiamata: ${codec.name}")
+            val a = CallAudio(context, { f -> transport?.sendCallFrame(contactId, f) == true }, codec)
             audio = a
             a.start()
             route.ensureCallMode()
