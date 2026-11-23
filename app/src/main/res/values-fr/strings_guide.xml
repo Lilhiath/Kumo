@@ -133,6 +133,7 @@
         <item>Il n\'y a jamais plus d\'une sauvegarde : en créer une nouvelle supprime automatiquement la précédente.</item>
         <item>Utilise un mot de passe long et unique et NE l\'enregistre PAS en clair sur le téléphone (notes, photos, messages).</item>
         <item>Restaure la même sauvegarde sur un seul téléphone à la fois.</item>
+        <item>Les messages éphémères et les photos et vidéos \"vue unique\" n\'entrent jamais dans la sauvegarde : ils sont faits pour disparaître, et une sauvegarde dure aussi longtemps que le fichier.</item>
     </string-array>
     <string name="guide_backup_warning">Quiconque possède le fichier de sauvegarde ET le mot de passe peut lire tes discussions et se faire passer pour toi. Si tu oublies le mot de passe, la sauvegarde est perdue pour toujours : personne ne peut la récupérer.</string>
 

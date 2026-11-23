@@ -133,6 +133,7 @@
         <item>Esiste sempre al massimo un backup: creandone uno nuovo, il precedente viene cancellato automaticamente.</item>
         <item>Usa una password lunga e unica e NON salvarla in chiaro sul telefono (note, foto, messaggi).</item>
         <item>Ripristina lo stesso backup su un solo telefono alla volta.</item>
+        <item>I messaggi a tempo e le foto e i video \"visualizza una volta\" non entrano mai nel backup: sono fatti per sparire, e un backup dura quanto il file.</item>
     </string-array>
     <string name="guide_backup_warning">Chi ha il file di backup E la password può leggere le tue chat e farsi passare per te. Se dimentichi la password, il backup è perso per sempre: nessuno può recuperarla.</string>
 

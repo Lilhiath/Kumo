@@ -133,6 +133,7 @@
         <item>Nunca hay más de una copia: al crear una nueva, la anterior se borra automáticamente.</item>
         <item>Usa una contraseña larga y única y NO la guardes en claro en el teléfono (notas, fotos, mensajes).</item>
         <item>Restaura la misma copia en un solo teléfono a la vez.</item>
+        <item>Los mensajes temporales y las fotos y vídeos \"ver una vez\" nunca entran en la copia: están hechos para desaparecer, y una copia dura lo que dure el archivo.</item>
     </string-array>
     <string name="guide_backup_warning">Quien tenga el archivo de copia Y la contraseña puede leer tus chats y hacerse pasar por ti. Si olvidas la contraseña, la copia se pierde para siempre: nadie puede recuperarla.</string>
 

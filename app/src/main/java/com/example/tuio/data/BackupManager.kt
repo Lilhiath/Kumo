@@ -77,16 +77,31 @@ class BackupManager(
                 for (table in TABLES) {
                     progress(str(if (table == "messages") R.string.backup_progress_messages else R.string.backup_progress_contacts))
                     zip.putNextEntry(ZipEntry("$table.jsonl"))
-                    db.query("SELECT * FROM $table", emptyArray()).use { c ->
+                    db.query(exportQuery(table), emptyArray()).use { c ->
                         while (c.moveToNext()) {
                             zip.write(rowToJson(c).toString().toByteArray())
                             zip.write('\n'.code)
                         }
                     }
+                    if (table == "msg_tombstones") {
+                        // Messaggi effimeri dei gruppi rimasti fuori: dopo un ripristino la
+                        // sincronizzazione con gli altri membri non deve riportarli indietro.
+                        val now = System.currentTimeMillis()
+                        db.query(
+                            "SELECT contact_id, uuid FROM messages WHERE $EPHEMERAL AND contact_id IN (SELECT contact_id FROM chat_groups)",
+                            emptyArray(),
+                        ).use { c ->
+                            while (c.moveToNext()) {
+                                val row = JSONObject().put("contact_id", c.getLong(0)).put("uuid", c.getString(1)).put("created_at", now)
+                                zip.write(row.toString().toByteArray())
+                                zip.write('\n'.code)
+                            }
+                        }
+                    }
                     zip.closeEntry()
                 }
                 progress(str(R.string.backup_progress_files))
-                val keys = db.query("SELECT uuid, contact_id, outgoing FROM messages WHERE kind = 'FILE'", emptyArray())
+                val keys = db.query("SELECT uuid, contact_id, outgoing FROM messages WHERE kind = 'FILE' AND NOT $EPHEMERAL", emptyArray())
                     .use { c -> buildList { while (c.moveToNext()) add(storageKey(c.getString(0), c.getLong(1), c.getLong(2) == 1L)) } } +
                     // Foto dei contatti scelte da me (anche loro cifrate nell'archivio).
                     db.query("SELECT avatar_key FROM contacts WHERE avatar_key IS NOT NULL", emptyArray())
@@ -226,6 +241,17 @@ class BackupManager(
     private fun isRestorable(schema: Int) =
         schema in SecureDatabase.MIN_RESTORABLE_SCHEMA..SecureDatabase.SCHEMA_VERSION
 
+    /**
+     * Cosa esportare di una tabella. I messaggi effimeri ("visualizza una volta" e messaggi a tempo)
+     * NON entrano mai nel backup, né i loro file: un backup dura per sempre, loro no. Fuori anche
+     * le righe che dipendono da loro (reazioni, consegne, voti), così il ripristino resta coerente.
+     */
+    private fun exportQuery(table: String): String = when {
+        table == "messages" -> "SELECT * FROM messages WHERE NOT $EPHEMERAL"
+        "message_id" in columnsOf(table) -> "SELECT * FROM $table WHERE message_id NOT IN (SELECT id FROM messages WHERE $EPHEMERAL)"
+        else -> "SELECT * FROM $table"
+    }
+
     /** Colonne reali di una tabella: solo queste vengono lette dal backup. */
     private fun columnsOf(table: String): Set<String> =
         db.query("PRAGMA table_info($table)", emptyArray()).use { c ->
@@ -291,6 +317,8 @@ class BackupManager(
 
     private companion object {
         const val IDENTITY_PREFIX = "id."
+        /** Messaggi effimeri, esclusi dal backup: "visualizza una volta" (anche già aperti) e a tempo. */
+        const val EPHEMERAL = "(view_once != 0 OR expire_ms IS NOT NULL)"
         const val APP_TAG = "Kumo"
         /** Anche i backup creati quando l'app si chiamava ancora "Tu-Io" restano ripristinabili. */
         val KNOWN_APP_TAGS = setOf(APP_TAG, "Tu-Io")

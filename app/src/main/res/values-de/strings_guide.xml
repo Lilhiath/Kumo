@@ -133,6 +133,7 @@
         <item>Es gibt nie mehr als eine Sicherung: Eine neue löscht automatisch die vorherige.</item>
         <item>Verwende ein langes, einzigartiges Passwort und speichere es NICHT im Klartext auf dem Telefon (Notizen, Fotos, Nachrichten).</item>
         <item>Stelle dieselbe Sicherung immer nur auf einem Telefon wieder her.</item>
+        <item>Selbstlöschende Nachrichten und \"Einmal ansehen\"-Fotos und -Videos kommen nie in die Sicherung: Sie sollen verschwinden, und eine Sicherung hält so lange wie die Datei.</item>
     </string-array>
     <string name="guide_backup_warning">Wer die Sicherungsdatei UND das Passwort hat, kann deine Chats lesen und sich als dich ausgeben. Vergisst du das Passwort, ist die Sicherung für immer verloren: Niemand kann es wiederherstellen.</string>
 

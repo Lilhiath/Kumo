@@ -133,6 +133,7 @@
         <item>There is never more than one backup: creating a new one automatically deletes the previous one.</item>
         <item>Use a long, unique password and DO NOT store it in plain text on the phone (notes, photos, messages).</item>
         <item>Restore the same backup on only one phone at a time.</item>
+        <item>Disappearing messages and \"view once\" photos and videos never go into the backup: they are meant to disappear, and a backup lasts as long as the file.</item>
     </string-array>
     <string name="guide_backup_warning">Anyone with the backup file AND the password can read your chats and impersonate you. If you forget the password, the backup is lost forever: nobody can recover it.</string>
 
