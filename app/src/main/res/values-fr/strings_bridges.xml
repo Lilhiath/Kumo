@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bridges_title">Ponts Tor</string>
+    <string name="bridges_row_sub">Seulement si Tor est bloqué là où tu es</string>
+    <string name="bridges_text">Si Kumo n\'arrive pas à se connecter à Tor parce qu\'il est bloqué (certains pays, réseaux d\'entreprise ou d\'école), un pont te fait entrer par une entrée cachée et fait ressembler le trafic à autre chose. Sans blocage, laisse-les désactivés : sans pont Tor est plus rapide. Ils ne concernent que la connexion via Tor, pas la connexion directe des discussions Rapides.</string>
+    <string name="bridges_off">Désactivés</string>
+    <string name="bridges_off_sub">Connexion directe à Tor (recommandée sans blocage)</string>
+    <string name="bridges_snowflake">Snowflake</string>
+    <string name="bridges_snowflake_sub">Intégré. Passe par les navigateurs de bénévoles : fonctionne dans la plupart des pays, plus lent</string>
+    <string name="bridges_obfs4">obfs4 (intégrés)</string>
+    <string name="bridges_obfs4_sub">Ponts obfs4 intégrés du Tor Project. Plus rapides, mais ils peuvent être bloqués</string>
+    <string name="bridges_custom">Ponts personnalisés</string>
+    <string name="bridges_custom_sub">Colle les ponts reçus de bridges.torproject.org, par e-mail de bridges@torproject.org ou d\'une personne de confiance</string>
+    <string name="bridges_custom_hint">Un pont par ligne</string>
+    <string name="bridges_custom_count">Ponts valides : %1$d</string>
+    <string name="bridges_restart_note">Pour appliquer le changement, Kumo se ferme et se rouvre tout seul ; la première connexion peut prendre quelques minutes.</string>
+    <string name="bridges_save">Enregistrer et redémarrer</string>
+
+    <string name="guide_bridges_title">Si Tor est bloqué</string>
+    <string name="guide_bridges_intro">Dans certains pays, et sur certains réseaux d\'entreprise ou d\'école, Tor est bloqué. Kumo peut quand même se connecter grâce aux ponts.</string>
+    <string-array name="guide_bridges_points">
+        <item>Signes d\'un blocage : Kumo reste longtemps sur \"Connexion à Tor\" alors qu\'internet fonctionne pour les autres apps.</item>
+        <item>Va dans Paramètres, Confidentialité et sécurité, Ponts Tor. Essaie d\'abord Snowflake ; si ça ne marche pas, obfs4.</item>
+        <item>Si les ponts intégrés sont bloqués aussi, demande-en de nouveaux sur bridges.torproject.org (depuis un autre appareil ou réseau) ou en écrivant à bridges@torproject.org, et colle-les dans Ponts personnalisés.</item>
+        <item>Kumo se ferme et se rouvre tout seul pour appliquer le changement. Avec des ponts la connexion est plus lente ; la première peut prendre quelques minutes.</item>
+        <item>Les ponts sont désactivés par défaut : sans blocage Tor fonctionne mieux sans eux. Ils changent seulement la façon d\'entrer dans le réseau Tor : le chiffrement et l\'anonymat restent les mêmes.</item>
+    </string-array>
+    <string name="guide_bridges_note">Si tu as choisi des ponts et qu\'ils ne fonctionnent pas, Kumo ne revient pas tout seul à Tor sans pont : là où utiliser Tor ouvertement est risqué, mieux vaut ne pas se connecter du tout. Pour revenir à la normale, désactive-les dans les Paramètres.</string>
+</resources>

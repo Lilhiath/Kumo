@@ -79,6 +79,8 @@ dependencies {
     // Rete P2P senza server: Tor embedded (onion service) + controllo via jtorctl
     implementation(libs.tor.android)
     implementation(libs.jtorctl)
+    // Bridge Tor (obfs4 / Snowflake) per le reti dove Tor è bloccato: spenti di default
+    implementation(libs.iptproxy)
 
     // Blocco app con impronta / PIN del telefono
     implementation(libs.androidx.biometric)

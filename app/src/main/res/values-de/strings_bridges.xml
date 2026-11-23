@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bridges_title">Tor-Brücken</string>
+    <string name="bridges_row_sub">Nur wenn Tor bei dir blockiert ist</string>
+    <string name="bridges_text">Wenn Kumo keine Verbindung zu Tor bekommt, weil es blockiert ist (manche Länder, Firmen- oder Schulnetze), lässt dich eine Brücke durch einen versteckten Eingang hinein und tarnt den Verkehr als etwas anderes. Ohne Sperren lass sie aus: Ohne Brücken ist Tor schneller. Sie betreffen nur die Tor-Verbindung, nicht die direkte Verbindung der Schnell-Chats.</string>
+    <string name="bridges_off">Aus</string>
+    <string name="bridges_off_sub">Direkte Verbindung zu Tor (empfohlen ohne Sperren)</string>
+    <string name="bridges_snowflake">Snowflake</string>
+    <string name="bridges_snowflake_sub">Integriert. Läuft über Browser von Freiwilligen: funktioniert in den meisten Ländern, langsamer</string>
+    <string name="bridges_obfs4">obfs4 (integriert)</string>
+    <string name="bridges_obfs4_sub">Integrierte obfs4-Brücken des Tor Project. Schneller, können aber blockiert werden</string>
+    <string name="bridges_custom">Eigene Brücken</string>
+    <string name="bridges_custom_sub">Füge Brücken ein, die du von bridges.torproject.org, per E-Mail von bridges@torproject.org oder von einer Vertrauensperson bekommen hast</string>
+    <string name="bridges_custom_hint">Eine Brücke pro Zeile</string>
+    <string name="bridges_custom_count">Gültige Brücken: %1$d</string>
+    <string name="bridges_restart_note">Um die Änderung anzuwenden, schließt sich Kumo und öffnet sich von selbst wieder; die erste Verbindung kann einige Minuten dauern.</string>
+    <string name="bridges_save">Speichern und neu starten</string>
+
+    <string name="guide_bridges_title">Wenn Tor blockiert ist</string>
+    <string name="guide_bridges_intro">In manchen Ländern und in manchen Firmen- oder Schulnetzen ist Tor blockiert. Kumo kann sich trotzdem über Brücken verbinden.</string>
+    <string-array name="guide_bridges_points">
+        <item>Anzeichen einer Sperre: Kumo bleibt lange bei \"Verbindung zu Tor\", während das Internet für andere Apps funktioniert.</item>
+        <item>Geh zu Einstellungen, Datenschutz und Sicherheit, Tor-Brücken. Versuche zuerst Snowflake; wenn es nicht klappt, obfs4.</item>
+        <item>Sind auch die integrierten Brücken blockiert, hol dir neue von bridges.torproject.org (von einem anderen Gerät oder Netz) oder per E-Mail an bridges@torproject.org und füge sie unter Eigene Brücken ein.</item>
+        <item>Kumo schließt sich und öffnet sich von selbst wieder, um die Änderung anzuwenden. Mit Brücken ist die Verbindung langsamer; die erste kann einige Minuten dauern.</item>
+        <item>Brücken sind standardmäßig aus: Ohne Sperren funktioniert Tor ohne sie besser. Sie ändern nur, wie du ins Tor-Netz gelangst: Verschlüsselung und Anonymität bleiben gleich.</item>
+    </string-array>
+    <string name="guide_bridges_note">Wenn du Brücken gewählt hast und sie nicht funktionieren, wechselt Kumo nicht von selbst zu Tor ohne Brücken: Wo die offene Nutzung von Tor riskant ist, verbindet man sich besser gar nicht. Um zum Normalzustand zurückzukehren, schalte sie in den Einstellungen aus.</string>
+</resources>

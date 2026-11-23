@@ -59,7 +59,7 @@ class TorRuntime(private val context: Context) {
         _state.value = TorState.Starting(0, "Avvio di Tor")
         if (!bound) {
             applyPendingStateReset()
-            writeTorrc()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { writeTorrc(bridgeConfig()) }
             bound = context.bindService(Intent(context, TorService::class.java), connection, Context.BIND_AUTO_CREATE)
         }
         while (true) {
@@ -169,18 +169,55 @@ class TorRuntime(private val context: Context) {
      *   Tor le tiene per mesi e, sopravvivendo agli aggiornamenti dell'app, una guardia difettosa
      *   può rendere il telefono irraggiungibile finché non la cambia.
      */
-    private fun writeTorrc() = runCatching {
+    private fun writeTorrc(bridges: String) = runCatching {
         TorService.getTorrc(context).writeText(
             """
             SocksPort 127.0.0.1:auto IsolateDestAddr IsolateDestPort
             HTTPTunnelPort 0
             AvoidDiskWrites 1
             SafeLogging 1
-            """.trimIndent() + "\n" +
+            """.trimIndent() + "\n" + bridges +
                 // Solo build di debug: log di Tor in logcat (tag "Tor") per la diagnosi.
                 (if (com.example.tuio.BuildConfig.DEBUG) "Log notice syslog\n" else "")
         )
     }.onFailure { Log.e(TAG, "Impossibile scrivere torrc", it) }
+
+    /** Trasporti dei bridge (obfs4, Snowflake...) nello stesso processo: uno solo per app. */
+    private val transports by lazy {
+        IPtProxy.Controller(
+            java.io.File(context.filesDir, "pt").apply { mkdirs() }.path, false, false, "",
+            object : IPtProxy.OnTransportEvents {
+                override fun connected(name: String?) { Log.i(TAG, "Bridge: $name collegato") }
+                override fun error(name: String?, error: java.lang.Exception?) { Log.w(TAG, "Bridge: $name errore ${error?.javaClass?.simpleName}") }
+                // Chiamato a ogni sessione chiusa (Tor ne apre e chiude): il trasporto resta in ascolto.
+                override fun stopped(name: String?, error: java.lang.Exception?) { if (error != null) Log.w(TAG, "Bridge: $name sessione chiusa con errore") }
+            },
+        ).apply {
+            snowflakeBrokerUrl = Bridges.SNOWFLAKE_URL
+            snowflakeFrontDomains = Bridges.SNOWFLAKE_FRONTS
+            snowflakeIceServers = Bridges.SNOWFLAKE_ICE
+        }
+    }
+
+    /** Bridge attivi (Impostazioni): avvia i trasporti necessari e restituisce le righe per torrc. */
+    private fun bridgeConfig(): String = runCatching {
+        val lines = Bridges.activeLines(context)
+        if (lines.isEmpty()) return@runCatching ""
+        val plugins = lines.mapNotNull(Bridges::transportOf).toSet().mapNotNull { name ->
+            runCatching {
+                transports.start(name, "")
+                val port = transports.port(name)
+                if (port > 0) "ClientTransportPlugin $name socks5 127.0.0.1:$port" else null
+            }.onFailure { Log.w(TAG, "Trasporto $name non avviato: ${it.message}") }.getOrNull()
+        }
+        // Anche se nessun trasporto parte, MAI ripiegare su Tor diretto in silenzio: chi ha scelto i
+        // bridge può trovarsi dove usare Tor apertamente è rischioso. Meglio non collegarsi.
+        val usable = lines.filter { l -> Bridges.transportOf(l).let { t -> t == null || plugins.any { it.startsWith("ClientTransportPlugin $t ") } } }
+            .ifEmpty { lines }
+        Log.i(TAG, "Bridge attivi: ${usable.size} (${Bridges.mode(context)})")
+        (listOf("UseBridges 1") + plugins + usable.map { "Bridge $it" }).joinToString("\n", postfix = "\n")
+    }.onFailure { Log.e(TAG, "Configurazione bridge non riuscita", it) }
+        .getOrElse { if (Bridges.mode(context) == BridgeMode.OFF) "" else "UseBridges 1\n" } // fallisce chiuso
 
     companion object {
         const val VIRTUAL_PORT = 80

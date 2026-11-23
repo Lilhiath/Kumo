@@ -47,6 +47,10 @@ val GUIDE_PAGES: List<GuidePage> by lazy {
         GuidePage(SettingsIcons.Link, R.string.guide_connect_title, R.string.guide_connect_intro, R.array.guide_connect_points),
         GuidePage(SettingsIcons.Key, R.string.guide_code_title, R.string.guide_code_intro, R.array.guide_code_points),
         GuidePage(SettingsIcons.Language, R.string.guide_modes_title, R.string.guide_modes_intro, R.array.guide_modes_points),
+        GuidePage(
+            SettingsIcons.Bridge, R.string.guide_bridges_title, R.string.guide_bridges_intro, R.array.guide_bridges_points,
+            note = R.string.guide_bridges_note,
+        ),
         GuidePage(SettingsIcons.Person, R.string.guide_decide_title, R.string.guide_decide_intro, R.array.guide_decide_points),
         GuidePage(SettingsIcons.Ticket, R.string.guide_costs_title, R.string.guide_costs_intro, R.array.guide_costs_points),
         GuidePage(

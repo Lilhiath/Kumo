@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: Tor bridges (off by default) -->
+    <string name="bridges_title">Tor bridges</string>
+    <string name="bridges_row_sub">Only if Tor is blocked where you are</string>
+    <string name="bridges_text">If Kumo can\'t connect to Tor because it is blocked (some countries, company or school networks), a bridge lets you in through a hidden entrance and makes the traffic look like something else. Without blocks, leave them off: Tor is faster without bridges. They only affect the Tor connection, not the direct connection of Fast chats.</string>
+    <string name="bridges_off">Off</string>
+    <string name="bridges_off_sub">Direct connection to Tor (recommended without blocks)</string>
+    <string name="bridges_snowflake">Snowflake</string>
+    <string name="bridges_snowflake_sub">Built in. Goes through volunteers\' browsers: works in most countries, slower</string>
+    <string name="bridges_obfs4">obfs4 (built in)</string>
+    <string name="bridges_obfs4_sub">Built-in obfs4 bridges of the Tor Project. Faster, but they can be blocked</string>
+    <string name="bridges_custom">Custom bridges</string>
+    <string name="bridges_custom_sub">Paste bridges received from bridges.torproject.org, by email from bridges@torproject.org or from someone you trust</string>
+    <string name="bridges_custom_hint">One bridge per line</string>
+    <string name="bridges_custom_count">Valid bridges: %1$d</string>
+    <string name="bridges_restart_note">To apply the change Kumo closes and reopens by itself; the first connection may take a few minutes.</string>
+    <string name="bridges_save">Save and restart</string>
+
+    <!-- Guide page -->
+    <string name="guide_bridges_title">If Tor is blocked</string>
+    <string name="guide_bridges_intro">In some countries, and on some company or school networks, Tor is blocked. Kumo can still connect using bridges.</string>
+    <string-array name="guide_bridges_points">
+        <item>Signs of a block: Kumo stays on \"Connecting to Tor\" for a long time while the internet works for other apps.</item>
+        <item>Go to Settings, Privacy and security, Tor bridges. Try Snowflake first; if it doesn\'t work, obfs4.</item>
+        <item>If the built-in bridges are blocked too, get new ones from bridges.torproject.org (from another device or network) or by writing to bridges@torproject.org, and paste them in Custom bridges.</item>
+        <item>Kumo closes and reopens by itself to apply the change. With bridges the connection is slower; the first one can take a few minutes.</item>
+        <item>Bridges are off by default: without blocks Tor works better without them. They change only how you enter the Tor network: encryption and anonymity stay the same.</item>
+    </string-array>
+    <string name="guide_bridges_note">If you chose bridges and they don\'t work, Kumo does not fall back to Tor without bridges by itself: where using Tor openly is risky, it is better not to connect at all. To go back to normal, turn them off in Settings.</string>
+</resources>

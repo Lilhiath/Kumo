@@ -203,6 +203,9 @@ fun SettingsScreen(
                     scope.launch { container.settings.setWarnOpenExternal(v) }
                 }
                 SettingsDivider()
+                // Bridge Tor: spenti di default, per le reti dove Tor è bloccato.
+                BridgesRow()
+                SettingsDivider()
 
                 val blockedFlow = remember { container.repository.observeBlocked() }
                 val blockedCount = blockedFlow.collectAsStateWithLifecycle(initialValue = emptyList()).value.size

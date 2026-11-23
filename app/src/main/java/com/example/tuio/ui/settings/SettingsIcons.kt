@@ -245,6 +245,17 @@ object SettingsIcons {
         }
     }
 
+    /** Ponte: bridge Tor (collegarsi dove Tor è bloccato). */
+    val Bridge: ImageVector by lazy {
+        icon("Bridge") {
+            moveTo(2.5f, 15f); lineTo(21.5f, 15f)
+            moveTo(3.5f, 15f); curveTo(6f, 9f, 18f, 9f, 20.5f, 15f)
+            moveTo(7f, 11.6f); lineTo(7f, 19f)
+            moveTo(12f, 10.5f); lineTo(12f, 19f)
+            moveTo(17f, 11.6f); lineTo(17f, 19f)
+        }
+    }
+
     /** Cronometro: messaggi a tempo. */
     val Timer: ImageVector by lazy {
         icon("Timer") {
