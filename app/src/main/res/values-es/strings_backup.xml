@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_body">Guarda identidad, contactos, chats, fotos, vídeos y archivos en un único archivo cifrado con tu contraseña, para restaurarlo todo en un teléfono nuevo sin volver a conectarte con tus contactos.</string>
-    <string name="backup_warning">⚠️ NO es obligatoria. Hazla SOLO cuando sea necesario, por ejemplo al cambiar de teléfono, y BORRA el archivo INMEDIATAMENTE después de restaurar.\nNo se recomiendan copias continuas para \"conservar\" los chats: cada copia que circula es un riesgo más. Siempre existe como máximo una copia: al crear una nueva, la anterior se borra.</string>
+    <string name="backup_warning">NO es obligatoria. Hazla SOLO cuando sea necesario, por ejemplo al cambiar de teléfono, y BORRA el archivo INMEDIATAMENTE después de restaurar.\nNo se recomiendan copias continuas para \"conservar\" los chats: cada copia que circula es un riesgo más. Siempre existe como máximo una copia: al crear una nueva, la anterior se borra.</string>
     <string name="backup_create">Crear copia</string>
     <string name="backup_restore">Restaurar</string>
-    <string name="backup_restore_onboarding">💾 ¿Tienes una copia de seguridad? Restáurala</string>
+    <string name="backup_restore_onboarding">¿Tienes una copia de seguridad? Restáurala</string>
     <string name="backup_preparing">Preparando…</string>
     <string name="backup_previous_deleted">La copia anterior se ha borrado automáticamente.</string>
-    <string name="backup_previous_not_deleted">⚠️ No se ha podido borrar la copia anterior (quizá se movió o se renombró): bórrala tú.</string>
+    <string name="backup_previous_not_deleted">No se ha podido borrar la copia anterior (quizá se movió o se renombró): bórrala tú.</string>
     <string name="backup_created_title">Copia creada</string>
     <string name="backup_created_text">Guárdala en un lugar seguro (p. ej. un pendrive o el ordenador) y recuerda la contraseña: sin ella la copia NO se puede recuperar, ni siquiera por nuestra parte. Úsala solo en emergencias y bórrala en cuanto hayas restaurado.</string>
     <string name="backup_restored_title">Restauración completada</string>
-    <string name="backup_restored_text">Se han restaurado la identidad, los contactos y los chats.\n\n⚠️ Ahora BORRA el archivo de copia: ya no hace falta y, si alguien lo encontrara junto con la contraseña, podría leer tus chats y hacerse pasar por ti.</string>
+    <string name="backup_restored_text">Se han restaurado la identidad, los contactos y los chats.\n\nAhora BORRA el archivo de copia: ya no hace falta y, si alguien lo encontrara junto con la contraseña, podría leer tus chats y hacerse pasar por ti.</string>
     <string name="backup_wait">Espera…</string>
     <string name="backup_dont_close">No cierres la app.</string>
     <string name="backup_delete_failed">No se ha podido borrar el archivo: ¡bórralo a mano!</string>
     <string name="backup_delete_restart">Borrar la copia y reiniciar</string>
     <string name="backup_restart_keep">Reiniciar sin borrar</string>
-    <string name="backup_failed_title">⚠️ La operación ha fallado</string>
+    <string name="backup_failed_title">La operación ha fallado</string>
     <string name="backup_password_title">Contraseña de la copia</string>
     <string name="backup_password_not_mandatory">La copia NO es obligatoria: créala solo si de verdad la necesitas (p. ej. al cambiar de teléfono) y bórrala justo después de restaurar.</string>
     <string name="backup_password_risk">La copia contiene tus claves privadas: quien tenga el archivo Y la contraseña puede leer tus chats y hacerse pasar por ti.</string>
@@ -27,7 +27,7 @@
     <string name="backup_password_mismatch">Las contraseñas no coinciden</string>
     <string name="backup_choose_location">Elegir dónde guardar</string>
     <string name="backup_restore_title">Restaurar copia</string>
-    <string name="backup_restore_replaces">⚠️ La restauración SUSTITUYE todos los datos actuales de Kumo en este teléfono (identidad, contactos y chats). Los actuales no se podrán recuperar.</string>
+    <string name="backup_restore_replaces">La restauración SUSTITUYE todos los datos actuales de Kumo en este teléfono (identidad, contactos y chats). Los actuales no se podrán recuperar.</string>
     <string name="backup_restore_one_phone">Usa la copia en un solo teléfono a la vez: si la misma copia está activa en dos teléfonos, los mensajes llegarán solo a uno de ellos.</string>
     <string name="backup_strength_short">Demasiado corta (mínimo 12 caracteres)</string>
     <string name="backup_strength_weak">Débil: añade mayúsculas, números y símbolos</string>

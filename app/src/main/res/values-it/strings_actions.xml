@@ -24,11 +24,11 @@
     <string name="unblock_title">Sbloccare %1$s?</string>
     <string name="unblock_text">%1$s potrà di nuovo scriverti e vedere quando sei online. I messaggi ancora in attesa di invio verranno consegnati.</string>
     <string name="unblock_confirm">Sblocca</string>
-    <string name="chat_blocked_banner">🚫 Hai bloccato %1$s: non riceverai i suoi messaggi e non potrà vedere quando sei online.</string>
-    <string name="home_blocked_preview">🚫 Bloccato</string>
+    <string name="chat_blocked_banner">Hai bloccato %1$s: non riceverai i suoi messaggi e non potrà vedere quando sei online.</string>
+    <string name="home_blocked_preview">Bloccato</string>
 
-    <string name="settings_blocked">🚫 Utenti bloccati (%1$d)</string>
-    <string name="settings_archived">🗄️ Chat archiviate (%1$d)</string>
+    <string name="settings_blocked">Utenti bloccati (%1$d)</string>
+    <string name="settings_archived">Chat archiviate (%1$d)</string>
     <string name="blocked_title">Utenti bloccati</string>
     <string name="blocked_info">Gli utenti bloccati non possono inviarti messaggi o file e non vedono quando sei online. Per bloccare qualcuno tieni premuta la sua chat nell\'elenco oppure usa il menu ⋮ dentro la chat.</string>
     <string name="blocked_empty">Nessun utente bloccato.</string>
@@ -36,7 +36,7 @@
     <string name="archived_info">Le chat archiviate non compaiono nell\'elenco principale. Se ti scrive un contatto non bloccato, la sua chat torna da sola nell\'elenco. Tieni premuta una chat per toglierla dall\'archivio.</string>
     <string name="archived_empty">Nessuna chat archiviata.</string>
 
-    <string name="settings_invites">🎟️ Inviti non ancora usati: %1$d</string>
+    <string name="settings_invites">Inviti non ancora usati: %1$d</string>
     <string name="settings_invites_info">Chi ne ha uno può ancora aggiungerti (una sola volta). Il QR di persona scade dopo 15 minuti, l\'invito a distanza dopo 48 ore. Annullandoli si eliminano anche le chat in attesa.</string>
     <string name="settings_invites_revoke">Annulla tutti</string>
     <string name="settings_invites_revoked">Inviti annullati: nessuno potrà più usarli</string>

@@ -327,7 +327,13 @@ fun ReactionBar(current: String?, onPick: (String) -> Unit, onMore: () -> Unit) 
                         .clickable(onClick = onMore)
                         .semantics { contentDescription = more },
                     contentAlignment = Alignment.Center,
-                ) { Text("➕", style = MaterialTheme.typography.titleLarge) }
+                ) {
+            androidx.compose.material3.Icon(
+                com.example.tuio.ui.components.KumoIcons.Plus,
+                contentDescription = androidx.compose.ui.res.stringResource(com.example.tuio.R.string.reaction_more),
+                tint = com.example.tuio.ui.theme.TextPrimary,
+            )
+        }
             }
         }
     }

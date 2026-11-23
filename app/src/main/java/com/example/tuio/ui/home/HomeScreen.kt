@@ -376,7 +376,7 @@ fun ChatRow(
                 // con "…" se serve, lo scudo resta sempre visibile).
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        (if (problem != null) "⚠️ " else "") + c.name + if (c.isVerified) " ✓" else "",
+                        c.name + if (c.isVerified) " ✓" else "",
                         style = MaterialTheme.typography.titleMedium,
                         color = if (problem != null) problemColor else MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -473,13 +473,13 @@ private fun previewBody(chat: ChatSummary): String {
             }
         )
         last.kind == MessageKind.FILE -> when {
-            last.isGif -> "🎞️ GIF"
+            last.isGif -> "GIF"
             last.isImage -> stringResource(R.string.home_preview_photo)
             last.isVideo -> stringResource(R.string.home_preview_video)
             last.isAudio -> stringResource(R.string.home_preview_voice)
-            else -> "📄 ${last.body}"
+            else -> last.body
         }
-        // Sondaggio: "📊 Domanda" (le opzioni sono sulle righe dopo).
+        // Sondaggio: la domanda (le opzioni sono sulle righe dopo).
         else -> com.example.tuio.data.Polls.plain(last.body).substringBefore('\n')
     }
 }
@@ -621,7 +621,7 @@ private fun EmptyState(onAddContact: () -> Unit) {
         Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 64.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("🔐", style = MaterialTheme.typography.displayMedium)
+        Icon(KumoIcons.Lock, contentDescription = null, tint = Accent, modifier = Modifier.size(56.dp))
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.home_empty_title), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="notif_channel_calls">Llamadas</string>
-    <string name="notif_call_incoming">📞 Llamada entrante</string>
-    <string name="notif_call_missed">📞 Llamada perdida</string>
-    <string name="gev_call_done">📞 Llamada · %1$s</string>
-    <string name="gev_call_no_answer">📞 Llamada · sin respuesta</string>
-    <string name="gev_call_missed">📞 Llamada perdida</string>
+    <string name="notif_call_incoming">Llamada entrante</string>
+    <string name="notif_call_missed">Llamada perdida</string>
+    <string name="gev_call_done">Llamada · %1$s</string>
+    <string name="gev_call_no_answer">Llamada · sin respuesta</string>
+    <string name="gev_call_missed">Llamada perdida</string>
 
     <string name="call_action">Llamar</string>
     <string name="call_experimental">Beta</string>
@@ -17,8 +17,8 @@
     <string name="call_hangup">Colgar</string>
     <string name="call_mute">Silenciar</string>
     <string name="call_speaker">Altavoz</string>
-    <string name="call_via_tor">🧅 vía Tor · la voz puede llegar con retraso</string>
-    <string name="call_via_direct">⚡ conexión directa</string>
+    <string name="call_via_tor">vía Tor · la voz puede llegar con retraso</string>
+    <string name="call_via_direct">conexión directa</string>
     <string name="call_end_hangup">Llamada finalizada</string>
     <string name="call_end_declined">Llamada rechazada</string>
     <string name="call_end_busy">Ocupado en otra llamada</string>
@@ -29,17 +29,13 @@
     <string name="call_reconnecting">Reconectando…</string>
     <string name="call_return">Toca para volver a la llamada</string>
     <string name="call_minimize">Volver a los chats</string>
-    <string name="call_headset">🎧 Auriculares</string>
+    <string name="call_headset">Auriculares</string>
     <string name="notif_channel_call_ongoing">Llamada en curso</string>
-    <string name="notif_call_ongoing">📞 Llamada en curso</string>
+    <string name="notif_call_ongoing">Llamada en curso</string>
     <string name="calls_fullscreen_title">Mostrar las llamadas a pantalla completa</string>
     <string name="calls_fullscreen_text">Android aún no lo permite: sin este permiso, con el teléfono bloqueado las llamadas llegan solo como notificación. Toca para permitirlo.</string>
 
-    <string name="contact_calls_title">📞 Llamadas de voz</string>
+    <string name="contact_calls_title">Llamadas de voz</string>
     <string name="contact_calls_on">Podéis llamaros y recibir llamadas.</string>
     <string name="contact_calls_off">Llamadas con %1$s desactivadas: sin botón, y las llamadas de %1$s se rechazan.</string>
-
-    <string name="settings_experimental">🧪 Experimental</string>
-    <string name="calls_setting_title">📞 Llamadas de voz (beta)</string>
-    <string name="calls_setting_text">Llamadas entre contactos, cifradas de extremo a extremo y sin servidores: directas cuando los teléfonos se alcanzan, si no a través de Tor (la voz puede llegar con un segundo de retraso). Ambos debéis activarlas.</string>
 </resources>

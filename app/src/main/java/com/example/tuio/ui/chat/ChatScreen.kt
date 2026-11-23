@@ -1560,7 +1560,7 @@ private fun ForwardDialog(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
-                            if (t.isPinned) Text("📌", style = MaterialTheme.typography.labelSmall)
+                            if (t.isPinned) KumoIcon(KumoIcons.Pin, null, 14.dp)
                         }
                     }
                 }
@@ -2021,7 +2021,7 @@ private fun Bubble(
                             // "modificato": toccandolo si vedono le versioni precedenti.
                             if (m.isEdited) {
                                 Text(
-                                    "✏️ " + stringResource(R.string.chat_edited),
+                                    stringResource(R.string.chat_edited),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TextPrimary.copy(alpha = 0.75f),
                                     modifier = Modifier
@@ -2195,11 +2195,11 @@ private fun quoteColor(q: Message): Color = when {
 private fun quoteSnippet(m: Message, nameOf: (String) -> String? = { null }): String = when {
     m.kind == MessageKind.TEXT -> com.example.tuio.data.Polls.plain(Mentions.plain(m.body, nameOf)).replace('\n', ' ')
     m.isViewOnce -> stringResource(if (m.isVideo) R.string.view_once_video else R.string.view_once_photo)
-    m.isGif -> "🎞️ GIF"
+    m.isGif -> "GIF"
     m.isImage -> stringResource(R.string.home_preview_photo)
     m.isVideo -> stringResource(R.string.home_preview_video)
     m.isAudio -> stringResource(R.string.home_preview_voice)
-    else -> "📄 ${m.body}"
+    else -> m.body
 }
 
 /**
@@ -2313,11 +2313,11 @@ private fun FileContent(
             Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     when {
-                        m.isGif -> "🎞️ GIF"
+                        m.isGif -> "GIF"
                         m.isImage -> stringResource(R.string.chat_kind_photo)
                         isVideo -> stringResource(R.string.chat_kind_video)
                         m.isAudio -> stringResource(R.string.chat_kind_voice)
-                        else -> "📄 ${m.body}"
+                        else -> m.body
                     } + " · $size",
                     color = TextPrimary,
                     maxLines = 2,

@@ -290,14 +290,10 @@ fun GroupInfoScreen(
                     },
                 )
                 if (g.iAmAdmin) {
-                    Text(
-                        "📷",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-                            .clickable { avatarMenu = true }
-                            .padding(4.dp),
+                    com.example.tuio.ui.components.CameraBadge(
+                        stringResource(R.string.group_photo_title),
+                        onClick = { avatarMenu = true },
+                        modifier = Modifier.align(Alignment.BottomEnd),
                     )
                 }
             }

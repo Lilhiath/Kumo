@@ -255,7 +255,10 @@ private fun MediaTile(m: Message, thumbnail: suspend (Message) -> Bitmap?, onCli
         contentAlignment = Alignment.Center,
     ) {
         bmp?.let { Image(it.asImageBitmap(), contentDescription = m.body, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-            ?: Text(if (m.isVideo) "🎥" else "🖼️", style = MaterialTheme.typography.headlineSmall)
+            ?: com.example.tuio.ui.components.KumoIcon(
+                if (m.isVideo) com.example.tuio.ui.components.KumoIcons.Video else com.example.tuio.ui.components.KumoIcons.Gallery,
+                null, 32.dp,
+            )
         if (m.isVideo) {
             Text(
                 "▶",
@@ -291,7 +294,10 @@ private fun FileRow(m: Message, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (m.isAudio) "🎤" else "📄", style = MaterialTheme.typography.headlineSmall)
+            com.example.tuio.ui.components.KumoIcon(
+                if (m.isAudio) com.example.tuio.ui.components.KumoIcons.Mic else com.example.tuio.ui.components.KumoIcons.Document,
+                null, 30.dp,
+            )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(m.body, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)

@@ -372,11 +372,11 @@ data class ChatSummary(
 }
 
 /** Categorie di allegati per la gestione dello spazio. */
-enum class MediaCategory(@androidx.annotation.StringRes val label: Int, val icon: String) {
-    PHOTO(com.example.tuio.R.string.media_photos, "🖼️"),
-    VIDEO(com.example.tuio.R.string.media_videos, "🎥"),
-    VOICE(com.example.tuio.R.string.media_voice, "🎤"),
-    FILE(com.example.tuio.R.string.media_files, "📄");
+enum class MediaCategory(@androidx.annotation.StringRes val label: Int) {
+    PHOTO(com.example.tuio.R.string.media_photos),
+    VIDEO(com.example.tuio.R.string.media_videos),
+    VOICE(com.example.tuio.R.string.media_voice),
+    FILE(com.example.tuio.R.string.media_files);
 
     companion object {
         fun of(mime: String?): MediaCategory = when {

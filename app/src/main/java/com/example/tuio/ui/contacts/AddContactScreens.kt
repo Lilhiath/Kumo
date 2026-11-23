@@ -517,7 +517,7 @@ private fun InviteSentPanel(name: String, onDone: () -> Unit, onSendAgain: () ->
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("✅", style = MaterialTheme.typography.displayMedium)
+        androidx.compose.material3.Icon(com.example.tuio.ui.components.KumoIcons.Check, contentDescription = null, tint = com.example.tuio.ui.theme.Accent, modifier = Modifier.size(64.dp))
         Text(
             stringResource(R.string.share_done_title),
             style = MaterialTheme.typography.headlineSmall,
@@ -614,7 +614,7 @@ fun ConfirmContactScreen(
 
         if (method != VerificationMethod.QR_IN_PERSON) {
             var showCode by rememberSaveable { mutableStateOf(false) }
-            TextButton(onClick = { showCode = true }) { Text("🔒 " + stringResource(R.string.code_view)) }
+            TextButton(onClick = { showCode = true }) { Text(stringResource(R.string.code_view)) }
             if (showCode) {
                 AlertDialog(
                     onDismissRequest = { showCode = false },

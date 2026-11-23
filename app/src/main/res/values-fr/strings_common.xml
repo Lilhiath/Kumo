@@ -23,11 +23,11 @@
     <string name="language_system">Langue du téléphone</string>
 
     <string name="qr_invite_description">QR code d\'invitation</string>
-    <string name="mode_fast">⚡ Rapide</string>
-    <string name="mode_hidden">🕶️ Invisible</string>
-    <string name="mode_fast_option_title">⚡ Rapide (recommandé)</string>
+    <string name="mode_fast">Rapide</string>
+    <string name="mode_hidden">Invisible</string>
+    <string name="mode_fast_option_title">Rapide (recommandé)</string>
     <string name="mode_fast_option_body">Quand c\'est possible, les téléphones se connectent directement : messages instantanés et faible consommation de batterie. Dans ce cas, le contact peut voir ton adresse IP (position approximative) ; sinon, on passe par Tor. Le contenu est toujours chiffré.</string>
-    <string name="mode_hidden_option_title">🕶️ Invisible (Tor)</string>
+    <string name="mode_hidden_option_title">Invisible (Tor)</string>
     <string name="mode_hidden_option_body">Anonymat complet : personne, pas même le contact, ne voit ton IP ni ne sait avec qui tu parles. Plus lent et consomme plus de batterie.</string>
     <string name="date_today">Aujourd\'hui</string>
     <string name="date_yesterday">Hier</string>

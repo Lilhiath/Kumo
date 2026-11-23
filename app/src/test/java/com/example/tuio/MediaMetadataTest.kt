@@ -113,7 +113,7 @@ class MediaMetadataTest {
         assertEquals(listOf("Bar", "Parco", "Casa mia"), poll.options)
         assertTrue(poll.multi)
         assertEquals(listOf(0, 2), Polls.validChoices(poll, listOf(2, 0, 9, -1, 0)))
-        assertTrue(Polls.plain(body).startsWith("📊 Dove"))
+        assertTrue(Polls.plain(body).startsWith("Dove ci vediamo?\n• Bar"))
         // Un normale messaggio non è un sondaggio; una sola opzione non basta.
         assertNull(Polls.parse("📊 Dove?\n• Bar\n• Parco"))
         assertNull(Polls.encode("Domanda", listOf("solo una"), multi = false))

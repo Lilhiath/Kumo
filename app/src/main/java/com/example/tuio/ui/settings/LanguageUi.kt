@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
@@ -78,7 +80,12 @@ object AppLanguage {
 fun LanguageButton() {
     var open by remember { mutableStateOf(false) }
     TextButton(onClick = { open = true }) {
-        Text("🌐 " + (AppLanguage.displayName(AppLanguage.current()) ?: stringResource(R.string.language_system)))
+        androidx.compose.material3.Icon(
+            SettingsIcons.Language, contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+        Text(AppLanguage.displayName(AppLanguage.current()) ?: stringResource(R.string.language_system))
     }
     if (open) LanguageDialog(onDismiss = { open = false })
 }

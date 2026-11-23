@@ -44,7 +44,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.width
+import com.example.tuio.ui.components.KumoIcons
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.tuio.R
@@ -140,12 +141,19 @@ fun CallBanner() {
             .padding(vertical = 8.dp, horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            "📞 " + statusText(state) + " · " + stringResource(R.string.call_return),
-            color = Color.White,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Icon(
+                com.example.tuio.ui.components.KumoIcons.Phone, contentDescription = null,
+                tint = Color.White, modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                statusText(state) + " · " + stringResource(R.string.call_return),
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }
 
@@ -188,16 +196,25 @@ private fun CallScreen(
             // Torna alle chat (la chiamata continua; si riapre dalla barra verde in alto).
             Box(Modifier.fillMaxWidth().height(40.dp)) {
                 if (state is CallState.Active || state is CallState.Outgoing) {
-                    Text(
-                        "⌄  " + stringResource(R.string.call_minimize),
-                        color = Color.White.copy(alpha = 0.85f),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier
+                    Row(
+                        Modifier
                             .align(Alignment.CenterStart)
                             .clip(RoundedCornerShape(16.dp))
                             .clickable { calls.minimized.value = true }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Icon(
+                            com.example.tuio.ui.components.KumoIcons.ChevronDown, contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            stringResource(R.string.call_minimize),
+                            color = Color.White.copy(alpha = 0.85f),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
                 }
             }
             Text(
@@ -240,13 +257,13 @@ private fun CallScreen(
             Spacer(Modifier.weight(1f))
             when (state) {
                 is CallState.Incoming -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    CallButton("📞", stringResource(R.string.call_decline), Color(0xFFE5484D), rotate = true) { calls.decline() }
-                    CallButton("📞", stringResource(R.string.call_accept), Color(0xFF00A884)) { onAccept() }
+                    CallButton(KumoIcons.Phone, stringResource(R.string.call_decline), Color(0xFFE5484D), rotate = true) { calls.decline() }
+                    CallButton(KumoIcons.Phone, stringResource(R.string.call_accept), Color(0xFF00A884)) { onAccept() }
                 }
                 is CallState.Active, is CallState.Outgoing -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    CallButton(if (muted) "🔇" else "🎤", stringResource(R.string.call_mute), toggleColor(muted)) { calls.setMuted(!muted) }
-                    CallButton("📞", stringResource(R.string.call_hangup), Color(0xFFE5484D), rotate = true) { calls.hangUp() }
-                    CallButton("🔊", stringResource(R.string.call_speaker), toggleColor(speaker)) { calls.setSpeaker(!speaker) }
+                    CallButton(if (muted) KumoIcons.MicOff else KumoIcons.Mic, stringResource(R.string.call_mute), toggleColor(muted), selected = muted) { calls.setMuted(!muted) }
+                    CallButton(KumoIcons.Phone, stringResource(R.string.call_hangup), Color(0xFFE5484D), rotate = true) { calls.hangUp() }
+                    CallButton(KumoIcons.Speaker, stringResource(R.string.call_speaker), toggleColor(speaker), selected = speaker) { calls.setSpeaker(!speaker) }
                 }
                 else -> Spacer(Modifier.height(96.dp))
             }
@@ -258,17 +275,30 @@ private fun CallScreen(
 private fun toggleColor(on: Boolean) = if (on) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.15f)
 
 @Composable
-private fun CallButton(symbol: String, label: String, color: Color, rotate: Boolean = false, onClick: () -> Unit) {
+private fun CallButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    color: Color,
+    rotate: Boolean = false,
+    /** Interruttore acceso (sfondo chiaro): icona scura per restare leggibile. */
+    selected: Boolean = false,
+    onClick: () -> Unit,
+) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(72.dp).clip(CircleShape).background(color).clickable(onClick = onClick),
+            Modifier
+                .size(72.dp)
+                .clip(CircleShape)
+                .background(color)
+                .clickable(onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                symbol,
-                fontSize = 30.sp,
+            androidx.compose.material3.Icon(
+                icon,
+                contentDescription = null,
+                tint = if (selected) Color(0xFF0E1A20) else Color.White,
                 // Cornetta "abbassata" per riagganciare/rifiutare.
-                modifier = if (rotate) Modifier.rotate(135f) else Modifier,
+                modifier = Modifier.size(32.dp).then(if (rotate) Modifier.rotate(135f) else Modifier),
             )
         }
         Spacer(Modifier.height(8.dp))

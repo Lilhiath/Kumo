@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_body">Salva identidade, contatos, conversas, fotos, vídeos e arquivos em um único arquivo criptografado com sua senha, para restaurar tudo em um telefone novo sem se reconectar aos contatos.</string>
-    <string name="backup_warning">⚠️ NÃO é obrigatório. Faça SOMENTE quando necessário, por exemplo ao trocar de telefone, e APAGUE o arquivo IMEDIATAMENTE após restaurar.\nNão é recomendado fazer backups contínuos para \"guardar\" as conversas: cada cópia por aí é um risco a mais. Existe sempre no máximo um backup: ao criar um novo, o anterior é apagado.</string>
+    <string name="backup_warning">NÃO é obrigatório. Faça SOMENTE quando necessário, por exemplo ao trocar de telefone, e APAGUE o arquivo IMEDIATAMENTE após restaurar.\nNão é recomendado fazer backups contínuos para \"guardar\" as conversas: cada cópia por aí é um risco a mais. Existe sempre no máximo um backup: ao criar um novo, o anterior é apagado.</string>
     <string name="backup_create">Criar backup</string>
     <string name="backup_restore">Restaurar</string>
-    <string name="backup_restore_onboarding">💾 Tem um backup? Restaure-o</string>
+    <string name="backup_restore_onboarding">Tem um backup? Restaure-o</string>
     <string name="backup_preparing">Preparando…</string>
     <string name="backup_previous_deleted">O backup anterior foi apagado automaticamente.</string>
-    <string name="backup_previous_not_deleted">⚠️ Não foi possível apagar o backup anterior (talvez tenha sido movido ou renomeado): apague-o você mesmo.</string>
+    <string name="backup_previous_not_deleted">Não foi possível apagar o backup anterior (talvez tenha sido movido ou renomeado): apague-o você mesmo.</string>
     <string name="backup_created_title">Backup criado</string>
     <string name="backup_created_text">Guarde-o em um lugar seguro (por ex. um pen drive ou o computador) e lembre-se da senha: sem ela o backup NÃO pode ser recuperado, nem por nós. Use-o só em emergências e apague-o assim que restaurar.</string>
     <string name="backup_restored_title">Restauração concluída</string>
-    <string name="backup_restored_text">Identidade, contatos e conversas foram restaurados.\n\n⚠️ Agora APAGUE o arquivo de backup: ele não é mais necessário e, se alguém o encontrasse junto com a senha, poderia ler suas conversas e se passar por você.</string>
+    <string name="backup_restored_text">Identidade, contatos e conversas foram restaurados.\n\nAgora APAGUE o arquivo de backup: ele não é mais necessário e, se alguém o encontrasse junto com a senha, poderia ler suas conversas e se passar por você.</string>
     <string name="backup_wait">Aguarde…</string>
     <string name="backup_dont_close">Não feche o app.</string>
     <string name="backup_delete_failed">Não foi possível apagar o arquivo: apague-o manualmente!</string>
     <string name="backup_delete_restart">Apagar o backup e reiniciar</string>
     <string name="backup_restart_keep">Reiniciar sem apagar</string>
-    <string name="backup_failed_title">⚠️ A operação falhou</string>
+    <string name="backup_failed_title">A operação falhou</string>
     <string name="backup_password_title">Senha do backup</string>
     <string name="backup_password_not_mandatory">O backup NÃO é obrigatório: crie-o só se realmente precisar (por ex. troca de telefone) e apague-o logo após restaurar.</string>
     <string name="backup_password_risk">O backup contém suas chaves privadas: quem tiver o arquivo E a senha pode ler suas conversas e se passar por você.</string>
@@ -27,7 +27,7 @@
     <string name="backup_password_mismatch">As senhas não coincidem</string>
     <string name="backup_choose_location">Escolher onde salvar</string>
     <string name="backup_restore_title">Restaurar backup</string>
-    <string name="backup_restore_replaces">⚠️ A restauração SUBSTITUI todos os dados atuais do Kumo neste telefone (identidade, contatos e conversas). Os atuais não poderão ser recuperados.</string>
+    <string name="backup_restore_replaces">A restauração SUBSTITUI todos os dados atuais do Kumo neste telefone (identidade, contatos e conversas). Os atuais não poderão ser recuperados.</string>
     <string name="backup_restore_one_phone">Use o backup em um só telefone por vez: se o mesmo backup estiver ativo em dois telefones, as mensagens chegarão a apenas um deles.</string>
     <string name="backup_strength_short">Curta demais (mínimo 12 caracteres)</string>
     <string name="backup_strength_weak">Fraca: adicione maiúsculas, números e símbolos</string>

@@ -9,8 +9,8 @@
     <string name="timer_1d">1 giorno</string>
     <string name="timer_1w">1 settimana</string>
     <string name="timer_4w">4 settimane</string>
-    <string name="timer_banner_me">⏱ Messaggi a tempo attivi: %1$s. I nuovi messaggi spariranno da tutti i telefoni.</string>
-    <string name="timer_banner_by">⏱ %2$s ha attivato i messaggi a tempo: %1$s. I nuovi messaggi spariranno da tutti i telefoni.</string>
+    <string name="timer_banner_me">Messaggi a tempo attivi: %1$s. I nuovi messaggi spariranno da tutti i telefoni.</string>
+    <string name="timer_banner_by">%2$s ha attivato i messaggi a tempo: %1$s. I nuovi messaggi spariranno da tutti i telefoni.</string>
 
     <!-- Silenzia -->
     <string name="chat_action_mute">🔕 Silenzia notifiche</string>
@@ -23,13 +23,13 @@
 
     <!-- Visualizza una volta -->
     <string name="chat_attach_view_once">👁 Visualizza una volta</string>
-    <string name="view_once_photo">👁 Foto · visualizza una volta</string>
-    <string name="view_once_video">👁 Video · visualizza una volta</string>
+    <string name="view_once_photo">Foto · visualizza una volta</string>
+    <string name="view_once_video">Video · visualizza una volta</string>
     <string name="view_once_tap">Tocca per aprire: dopo averla chiusa non si potrà più vedere.</string>
     <string name="view_once_sent">Si può aprire una volta sola</string>
-    <string name="view_once_viewed_photo">👁 Foto visualizzata · rimossa dalla chat</string>
-    <string name="view_once_viewed_video">👁 Video visualizzato · rimosso dalla chat</string>
-    <string name="view_once_gone">👁 Non più disponibile · rimosso dalla chat</string>
+    <string name="view_once_viewed_photo">Foto visualizzata · rimossa dalla chat</string>
+    <string name="view_once_viewed_video">Video visualizzato · rimosso dalla chat</string>
+    <string name="view_once_gone">Non più disponibile · rimosso dalla chat</string>
     <string name="view_once_original_kept">L\'originale sul tuo telefono resta dov\'era.</string>
 
     <!-- Ricerca -->
@@ -37,8 +37,6 @@
     <string name="search_hint">Cerca…</string>
     <string name="search_count">%1$d di %2$d</string>
     <string name="search_none">Nessun risultato</string>
-    <string name="search_prev">Precedente</string>
-    <string name="search_next">Successivo</string>
     <string name="home_search">Cerca</string>
     <string name="search_section_chats">Chat</string>
     <string name="search_section_messages">Messaggi</string>
@@ -47,7 +45,7 @@
     <!-- Importanti e fissati -->
     <string name="home_starred">⭐ Messaggi importanti</string>
     <string name="starred_title">Messaggi importanti</string>
-    <string name="starred_empty">Nessun messaggio importante.\n\nTieni premuto un messaggio e tocca ⭐ per ritrovarlo qui. Restano solo su questo telefono.</string>
+    <string name="starred_empty">Nessun messaggio importante.\n\nTieni premuto un messaggio e tocca la stella per ritrovarlo qui. Restano solo su questo telefono.</string>
     <string name="action_star">Segna come importante</string>
     <string name="action_unstar">Togli da importanti</string>
     <string name="action_more">Altro</string>
@@ -96,7 +94,7 @@
 
     <!-- Sfondi delle chat -->
     <string name="chat_action_wallpaper">🎨 Sfondo</string>
-    <string name="settings_wallpaper">🎨 Sfondo delle chat</string>
+    <string name="settings_wallpaper">Sfondo delle chat</string>
     <string name="wall_title">Sfondo di questa chat</string>
     <string name="wall_title_all">Sfondo delle chat</string>
     <string name="wall_default">Come le altre chat</string>
@@ -106,7 +104,7 @@
     <string name="wall_sunset">Tramonto</string>
     <string name="wall_fresh">Sogno fresco</string>
     <string name="wall_blue_waves">Onde scure</string>
-    <string name="settings_home_wallpaper">🎨 Sfondo dell\'elenco chat</string>
+    <string name="settings_home_wallpaper">Sfondo dell\'elenco chat</string>
     <string name="wall_title_home">Sfondo dell\'elenco chat</string>
     <string name="wall_scope_title">Dove vuoi usarlo?</string>
     <string name="wall_scope_text">Con \"Tutte le chat\" anche le chat che hanno uno sfondo loro useranno questo.</string>

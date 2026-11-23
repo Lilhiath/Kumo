@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_body">Enregistre identité, contacts, discussions, photos, vidéos et fichiers dans un seul fichier chiffré avec ton mot de passe, pour tout restaurer sur un nouveau téléphone sans te reconnecter à tes contacts.</string>
-    <string name="backup_warning">⚠️ Elle n\'est PAS obligatoire. Fais-la UNIQUEMENT en cas de besoin, par exemple quand tu changes de téléphone, et SUPPRIME le fichier IMMÉDIATEMENT après la restauration.\nLes sauvegardes régulières pour « conserver » les discussions sont déconseillées : chaque copie qui circule est un risque de plus. Il existe toujours au plus une sauvegarde : en créer une nouvelle supprime la précédente.</string>
+    <string name="backup_warning">Elle n\'est PAS obligatoire. Fais-la UNIQUEMENT en cas de besoin, par exemple quand tu changes de téléphone, et SUPPRIME le fichier IMMÉDIATEMENT après la restauration.\nLes sauvegardes régulières pour « conserver » les discussions sont déconseillées : chaque copie qui circule est un risque de plus. Il existe toujours au plus une sauvegarde : en créer une nouvelle supprime la précédente.</string>
     <string name="backup_create">Créer une sauvegarde</string>
     <string name="backup_restore">Restaurer</string>
-    <string name="backup_restore_onboarding">💾 Tu as une sauvegarde ? Restaure-la</string>
+    <string name="backup_restore_onboarding">Tu as une sauvegarde ? Restaure-la</string>
     <string name="backup_preparing">Préparation…</string>
     <string name="backup_previous_deleted">La sauvegarde précédente a été supprimée automatiquement.</string>
-    <string name="backup_previous_not_deleted">⚠️ Impossible de supprimer la sauvegarde précédente (elle a peut-être été déplacée ou renommée) : supprime-la toi-même.</string>
+    <string name="backup_previous_not_deleted">Impossible de supprimer la sauvegarde précédente (elle a peut-être été déplacée ou renommée) : supprime-la toi-même.</string>
     <string name="backup_created_title">Sauvegarde créée</string>
     <string name="backup_created_text">Conserve-la en lieu sûr (par ex. une clé USB ou l\'ordinateur) et retiens le mot de passe : sans lui, la sauvegarde n\'est PAS récupérable, même par nous. Utilise-la uniquement en cas d\'urgence et supprime-la dès que tu as restauré.</string>
     <string name="backup_restored_title">Restauration terminée</string>
-    <string name="backup_restored_text">L\'identité, les contacts et les discussions ont été restaurés.\n\n⚠️ SUPPRIME maintenant le fichier de sauvegarde : il ne sert plus et, si quelqu\'un le trouvait avec le mot de passe, il pourrait lire tes discussions et se faire passer pour toi.</string>
+    <string name="backup_restored_text">L\'identité, les contacts et les discussions ont été restaurés.\n\nSUPPRIME maintenant le fichier de sauvegarde : il ne sert plus et, si quelqu\'un le trouvait avec le mot de passe, il pourrait lire tes discussions et se faire passer pour toi.</string>
     <string name="backup_wait">Patiente…</string>
     <string name="backup_dont_close">Ne ferme pas l\'app.</string>
     <string name="backup_delete_failed">Impossible de supprimer le fichier : supprime-le manuellement !</string>
     <string name="backup_delete_restart">Supprimer la sauvegarde et redémarrer</string>
     <string name="backup_restart_keep">Redémarrer sans supprimer</string>
-    <string name="backup_failed_title">⚠️ Échec de l\'opération</string>
+    <string name="backup_failed_title">Échec de l\'opération</string>
     <string name="backup_password_title">Mot de passe de la sauvegarde</string>
     <string name="backup_password_not_mandatory">La sauvegarde n\'est PAS obligatoire : crée-la seulement si tu en as vraiment besoin (par ex. changement de téléphone) et supprime-la juste après la restauration.</string>
     <string name="backup_password_risk">La sauvegarde contient tes clés privées : quiconque possède le fichier ET le mot de passe peut lire tes discussions et se faire passer pour toi.</string>
@@ -27,7 +27,7 @@
     <string name="backup_password_mismatch">Les mots de passe ne correspondent pas</string>
     <string name="backup_choose_location">Choisir où enregistrer</string>
     <string name="backup_restore_title">Restaurer la sauvegarde</string>
-    <string name="backup_restore_replaces">⚠️ La restauration REMPLACE toutes les données actuelles de Kumo sur ce téléphone (identité, contacts et discussions). Les données actuelles ne seront pas récupérables.</string>
+    <string name="backup_restore_replaces">La restauration REMPLACE toutes les données actuelles de Kumo sur ce téléphone (identité, contacts et discussions). Les données actuelles ne seront pas récupérables.</string>
     <string name="backup_restore_one_phone">Utilise la sauvegarde sur un seul téléphone à la fois : si la même sauvegarde est active sur deux téléphones, les messages n\'arriveront qu\'à l\'un des deux.</string>
     <string name="backup_strength_short">Trop court (12 caractères minimum)</string>
     <string name="backup_strength_weak">Faible : ajoute des majuscules, des chiffres et des symboles</string>

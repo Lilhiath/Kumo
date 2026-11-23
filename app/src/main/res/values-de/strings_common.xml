@@ -23,11 +23,11 @@
     <string name="language_system">Sprache des Telefons</string>
 
     <string name="qr_invite_description">QR-Code der Einladung</string>
-    <string name="mode_fast">⚡ Schnell</string>
-    <string name="mode_hidden">🕶️ Unsichtbar</string>
-    <string name="mode_fast_option_title">⚡ Schnell (empfohlen)</string>
+    <string name="mode_fast">Schnell</string>
+    <string name="mode_hidden">Unsichtbar</string>
+    <string name="mode_fast_option_title">Schnell (empfohlen)</string>
     <string name="mode_fast_option_body">Wenn möglich, verbinden sich die Telefone direkt: sofortige Nachrichten und geringer Akkuverbrauch. In diesem Fall kann der Kontakt deine IP-Adresse (ungefährer Standort) sehen; sonst läuft es über Tor. Der Inhalt ist immer verschlüsselt.</string>
-    <string name="mode_hidden_option_title">🕶️ Unsichtbar (Tor)</string>
+    <string name="mode_hidden_option_title">Unsichtbar (Tor)</string>
     <string name="mode_hidden_option_body">Völlige Anonymität: Niemand, nicht einmal der Kontakt, sieht deine IP oder weiß, mit wem du sprichst. Langsamer und verbraucht mehr Akku.</string>
     <string name="date_today">Heute</string>
     <string name="date_yesterday">Gestern</string>

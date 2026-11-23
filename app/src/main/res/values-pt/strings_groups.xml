@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="home_new_group">👥 Novo grupo</string>
-    <string name="home_preview_group_new">👥 Grupo criado</string>
+    <string name="home_preview_group_new">Grupo criado</string>
     <string name="notif_group_invite_title">Convite para um grupo</string>
     <string name="notif_group_invite">%1$s convidou você para o grupo “%2$s”</string>
 
@@ -14,7 +14,7 @@
     <string name="group_removed_banner">Um administrador removeu você deste grupo. Ainda pode ler as mensagens, mas não pode mais escrever.</string>
     <string name="group_status_closed">Você não faz mais parte do grupo</string>
     <string name="group_you">Você</string>
-    <string name="group_banner">👥 Grupo criptografado sem servidores: cada mensagem vai diretamente para cada membro, criptografada de ponta a ponta, sempre pelo Tor.</string>
+    <string name="group_banner">Grupo criptografado sem servidores: cada mensagem vai diretamente para cada membro, criptografada de ponta a ponta, sempre pelo Tor.</string>
     <string name="group_banner_pending">Convidados que ainda não entraram: %1$s</string>
 
     <string name="group_invite_from">%1$s convida você · membros: %2$d</string>
@@ -32,7 +32,7 @@
     <string name="group_info_title">Info do grupo</string>
     <string name="group_rename">Renomear o grupo</string>
     <string name="group_member_count">%1$d de %2$d membros</string>
-    <string name="group_security_info">🔒 Sem servidores e sem chave de grupo compartilhada: cada mensagem é criptografada separadamente para cada membro e enviada pelo Tor.</string>
+    <string name="group_security_info">Sem servidores e sem chave de grupo compartilhada: cada mensagem é criptografada separadamente para cada membro e enviada pelo Tor.</string>
     <string name="group_members_title">Membros</string>
     <string name="group_add_members">Adicionar membros</string>
     <string name="group_invite_button">Convidar %1$d</string>
@@ -62,10 +62,10 @@
         <item quantity="other">%d mensagens não lidas</item>
     </plurals>
 
-    <string name="settings_group_hub_title">🔌 Ajudar meus grupos enquanto carrego</string>
+    <string name="settings_group_hub_title">Ajudar meus grupos enquanto carrego</string>
     <string name="settings_group_hub_text">Quando o telefone está carregando e no Wi-Fi, ele repassa as mensagens dos grupos a todos os membros, para que cheguem antes. Não vê nada além do que qualquer outro membro vê e não usa dados móveis nem bateria.</string>
 
-    <string name="notif_mentioned">📣 %1$s mencionou você</string>
+    <string name="notif_mentioned">%1$s mencionou você</string>
     <string name="share_target_title">Enviar para…</string>
     <string name="share_target_search">Buscar conversa</string>
     <string name="share_target_nothing">Nada para compartilhar.</string>
@@ -78,7 +78,7 @@
     </plurals>
 
     <string name="chat_reply">Responder</string>
-    <string name="reply_to">↩️ Respondendo a %1$s</string>
+    <string name="reply_to">Respondendo a %1$s</string>
     <string name="reply_cancel">Cancelar resposta</string>
     <string name="reply_unavailable">Mensagem não está mais disponível</string>
 

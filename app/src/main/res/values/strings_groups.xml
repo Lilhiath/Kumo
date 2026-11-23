@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="home_new_group">👥 New group</string>
-    <string name="home_preview_group_new">👥 Group created</string>
+    <string name="home_preview_group_new">Group created</string>
     <string name="notif_group_invite_title">Group invite</string>
     <string name="notif_group_invite">%1$s invited you to the group “%2$s”</string>
 
@@ -14,7 +14,7 @@
     <string name="group_removed_banner">An admin removed you from this group. You can still read the messages, but you can\'t write anymore.</string>
     <string name="group_status_closed">You\'re no longer a member</string>
     <string name="group_you">You</string>
-    <string name="group_banner">👥 Encrypted group without servers: every message goes straight to each member, end-to-end encrypted, always through Tor.</string>
+    <string name="group_banner">Encrypted group without servers: every message goes straight to each member, end-to-end encrypted, always through Tor.</string>
     <string name="group_banner_pending">Invited, not joined yet: %1$s</string>
 
     <string name="group_invite_from">Invited by %1$s · members: %2$d</string>
@@ -32,7 +32,7 @@
     <string name="group_info_title">Group info</string>
     <string name="group_rename">Rename group</string>
     <string name="group_member_count">%1$d of %2$d members</string>
-    <string name="group_security_info">🔒 No servers and no shared group key: each message is encrypted separately for every member and sent through Tor.</string>
+    <string name="group_security_info">No servers and no shared group key: each message is encrypted separately for every member and sent through Tor.</string>
     <string name="group_members_title">Members</string>
     <string name="group_add_members">Add members</string>
     <string name="group_invite_button">Invite %1$d</string>
@@ -61,10 +61,10 @@
         <item quantity="other">%d unread messages</item>
     </plurals>
 
-    <string name="settings_group_hub_title">🔌 Help my groups while charging</string>
+    <string name="settings_group_hub_title">Help my groups while charging</string>
     <string name="settings_group_hub_text">When the phone is charging and on Wi-Fi, it passes group messages on to all members, so everyone gets them sooner. It sees nothing more than any other member, and it doesn\'t use your mobile data or battery.</string>
 
-    <string name="notif_mentioned">📣 %1$s mentioned you</string>
+    <string name="notif_mentioned">%1$s mentioned you</string>
     <string name="share_target_title">Send to…</string>
     <string name="share_target_search">Search chat</string>
     <string name="share_target_nothing">Nothing to share.</string>
@@ -76,7 +76,7 @@
     </plurals>
 
     <string name="chat_reply">Reply</string>
-    <string name="reply_to">↩️ Replying to %1$s</string>
+    <string name="reply_to">Replying to %1$s</string>
     <string name="reply_cancel">Cancel reply</string>
     <string name="reply_unavailable">Message no longer available</string>
 

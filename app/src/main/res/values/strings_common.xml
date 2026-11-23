@@ -27,11 +27,11 @@
 
     <!-- Shared components -->
     <string name="qr_invite_description">Invite QR code</string>
-    <string name="mode_fast">⚡ Fast</string>
-    <string name="mode_hidden">🕶️ Invisible</string>
-    <string name="mode_fast_option_title">⚡ Fast (recommended)</string>
+    <string name="mode_fast">Fast</string>
+    <string name="mode_hidden">Invisible</string>
+    <string name="mode_fast_option_title">Fast (recommended)</string>
     <string name="mode_fast_option_body">When possible the phones connect directly: instant messages and low battery use. In that case the contact can see your IP address (approximate location); otherwise it goes through Tor. Content is always encrypted.</string>
-    <string name="mode_hidden_option_title">🕶️ Invisible (Tor)</string>
+    <string name="mode_hidden_option_title">Invisible (Tor)</string>
     <string name="mode_hidden_option_body">Complete anonymity: nobody, not even the contact, sees your IP or knows who you talk to. Slower and uses more battery.</string>
     <string name="date_today">Today</string>
     <string name="date_yesterday">Yesterday</string>

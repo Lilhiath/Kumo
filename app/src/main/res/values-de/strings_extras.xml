@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="invited_default_name">Offene Einladung</string>
-    <string name="contact_invited_info">⏳ Du hast diesen Kontakt eingeladen. Der Chat wird aktiv, sobald die Einladung angenommen wird: Bis dahin gibt es keine Schlüssel und keinen Sicherheitscode zum Prüfen.</string>
-    <string name="home_preview_invited">⏳ Einladung gesendet, wartet auf Annahme</string>
-    <string name="home_preview_invite_expired">⌛ Einladung abgelaufen</string>
+    <string name="contact_invited_info">Du hast diesen Kontakt eingeladen. Der Chat wird aktiv, sobald die Einladung angenommen wird: Bis dahin gibt es keine Schlüssel und keinen Sicherheitscode zum Prüfen.</string>
+    <string name="home_preview_invited">Einladung gesendet, wartet auf Annahme</string>
+    <string name="home_preview_invite_expired">Einladung abgelaufen</string>
     <string name="chat_status_invited">Einladung offen</string>
     <string name="chat_status_invite_expired">Einladung abgelaufen</string>
-    <string name="chat_invited_banner">⏳ Du hast %1$s eingeladen. Der Chat wird aktiv, wenn die Einladung angenommen wird (48 Stunden gültig). Du kannst schon schreiben: Die Nachrichten werden gesendet, sobald die Verbindung steht.</string>
-    <string name="chat_invite_expired_banner">⌛ Die Einladung an %1$s ist ungenutzt abgelaufen. Lösche diesen Chat und sende eine neue Einladung.</string>
+    <string name="chat_invited_banner">Du hast %1$s eingeladen. Der Chat wird aktiv, wenn die Einladung angenommen wird (48 Stunden gültig). Du kannst schon schreiben: Die Nachrichten werden gesendet, sobald die Verbindung steht.</string>
+    <string name="chat_invite_expired_banner">Die Einladung an %1$s ist ungenutzt abgelaufen. Lösche diesen Chat und sende eine neue Einladung.</string>
 
     <string name="chat_media">🖼️ Medien und Dokumente</string>
     <string name="media_title">Medien · %1$s</string>
@@ -21,7 +21,6 @@
     <string name="link_title">Link öffnen?</string>
     <string name="link_text">Du verlässt Kumo und öffnest diese Adresse im Browser:\n\n%1$s\n\nDer Browser läuft NICHT über Tor: Die Website sieht deine IP-Adresse. Öffne nur Links, denen du vertraust.</string>
     <string name="link_open">Öffnen</string>
-    <string name="link_copy">Kopieren</string>
     <string name="link_copied">Link kopiert</string>
     <string name="link_no_browser">Kein Browser verfügbar</string>
     <string name="dont_show_again">Nicht mehr anzeigen</string>
@@ -45,7 +44,7 @@
     <string name="viewer_open_external">Mit anderer App öffnen</string>
     <string name="viewer_play_external">In anderer App abspielen</string>
 
-    <string name="settings_warnings_title">⚠️ Sicherheitshinweise</string>
+    <string name="settings_warnings_title">Sicherheitshinweise</string>
     <string name="settings_warnings_body">Kumo fragt nach, bevor etwas seinen Schutz verlässt. Wenn du einen Hinweis abschaltest, fragt Kumo nicht mehr nach.</string>
     <string name="settings_warn_links">Vor dem Öffnen eines Links</string>
     <string name="settings_warn_open">Vor dem Öffnen einer Datei mit einer anderen App</string>
@@ -59,7 +58,7 @@
     <string name="vault_menu">🔐 Tresor</string>
     <string name="vault_title">Tresor</string>
     <string name="vault_subtitle">nur auf diesem Handy · wird nie gesendet</string>
-    <string name="vault_banner">🔐 Dein Tresor: Notizen, Fotos, Videos und Dateien bleiben NUR auf diesem Handy verschlüsselt und werden nie an jemanden gesendet.</string>
+    <string name="vault_banner">Dein Tresor: Notizen, Fotos, Videos und Dateien bleiben NUR auf diesem Handy verschlüsselt und werden nie an jemanden gesendet.</string>
 
     <string name="share_done_title">Einladung gesendet</string>
     <string name="share_done_text">Der Chat ist schon in deiner Liste und wartet darauf, dass die Einladung angenommen wird. Danach wird er von selbst aktiv: Du musst nichts weiter tun.</string>
@@ -84,7 +83,7 @@
     <string name="avatar_no_images">In Kumo gibt es noch keine Bilder</string>
     <string name="avatar_error">Dieses Bild kann nicht verwendet werden</string>
 
-    <string name="extra_title">📝 Meine Infos</string>
+    <string name="extra_title">Meine Infos</string>
     <string name="extra_private_note">Nur für dich: Sie bleiben verschlüsselt in Kumo auf diesem Handy und werden nie an den Kontakt gesendet.</string>
     <string name="extra_add">+ Info hinzufügen</string>
     <string name="extra_edit">Info bearbeiten</string>

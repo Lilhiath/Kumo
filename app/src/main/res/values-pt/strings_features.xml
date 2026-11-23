@@ -9,8 +9,8 @@
     <string name="timer_1d">1 dia</string>
     <string name="timer_1w">1 semana</string>
     <string name="timer_4w">4 semanas</string>
-    <string name="timer_banner_me">⏱ Mensagens temporárias ativas: %1$s. As novas mensagens vão desaparecer de todos os telefones.</string>
-    <string name="timer_banner_by">⏱ %2$s ativou as mensagens temporárias: %1$s. As novas mensagens vão desaparecer de todos os telefones.</string>
+    <string name="timer_banner_me">Mensagens temporárias ativas: %1$s. As novas mensagens vão desaparecer de todos os telefones.</string>
+    <string name="timer_banner_by">%2$s ativou as mensagens temporárias: %1$s. As novas mensagens vão desaparecer de todos os telefones.</string>
 
     <!-- Silenciar -->
     <string name="chat_action_mute">🔕 Silenciar notificações</string>
@@ -23,13 +23,13 @@
 
     <!-- Visualização única -->
     <string name="chat_attach_view_once">👁 Visualização única</string>
-    <string name="view_once_photo">👁 Foto · visualização única</string>
-    <string name="view_once_video">👁 Vídeo · visualização única</string>
+    <string name="view_once_photo">Foto · visualização única</string>
+    <string name="view_once_video">Vídeo · visualização única</string>
     <string name="view_once_tap">Toque para abrir: depois de fechada, não dá para ver de novo.</string>
     <string name="view_once_sent">Só pode ser aberta uma vez</string>
-    <string name="view_once_viewed_photo">👁 Foto visualizada · removida da conversa</string>
-    <string name="view_once_viewed_video">👁 Vídeo visualizado · removido da conversa</string>
-    <string name="view_once_gone">👁 Não está mais disponível · removido da conversa</string>
+    <string name="view_once_viewed_photo">Foto visualizada · removida da conversa</string>
+    <string name="view_once_viewed_video">Vídeo visualizado · removido da conversa</string>
+    <string name="view_once_gone">Não está mais disponível · removido da conversa</string>
     <string name="view_once_original_kept">O original no seu telefone continua onde estava.</string>
 
     <!-- Busca -->
@@ -37,8 +37,6 @@
     <string name="search_hint">Buscar…</string>
     <string name="search_count">%1$d de %2$d</string>
     <string name="search_none">Nenhum resultado</string>
-    <string name="search_prev">Anterior</string>
-    <string name="search_next">Próximo</string>
     <string name="home_search">Buscar</string>
     <string name="search_section_chats">Conversas</string>
     <string name="search_section_messages">Mensagens</string>
@@ -47,7 +45,7 @@
     <!-- Favoritas e fixadas -->
     <string name="home_starred">⭐ Mensagens favoritas</string>
     <string name="starred_title">Mensagens favoritas</string>
-    <string name="starred_empty">Nenhuma mensagem favorita.\n\nToque e segure uma mensagem e toque em ⭐ para encontrá-la aqui. Elas ficam só neste telefone.</string>
+    <string name="starred_empty">Nenhuma mensagem favorita.\n\nToque e segure uma mensagem e toque na estrela para encontrá-la aqui. Elas ficam só neste telefone.</string>
     <string name="action_star">Favoritar</string>
     <string name="action_unstar">Desfavoritar</string>
     <string name="action_more">Mais</string>
@@ -96,7 +94,7 @@
 
     <!-- Planos de fundo -->
     <string name="chat_action_wallpaper">🎨 Plano de fundo</string>
-    <string name="settings_wallpaper">🎨 Plano de fundo das conversas</string>
+    <string name="settings_wallpaper">Plano de fundo das conversas</string>
     <string name="wall_title">Plano de fundo desta conversa</string>
     <string name="wall_title_all">Plano de fundo das conversas</string>
     <string name="wall_default">Igual às outras conversas</string>
@@ -106,7 +104,7 @@
     <string name="wall_sunset">Pôr do sol</string>
     <string name="wall_fresh">Sonho fresco</string>
     <string name="wall_blue_waves">Ondas escuras</string>
-    <string name="settings_home_wallpaper">🎨 Plano de fundo da lista de conversas</string>
+    <string name="settings_home_wallpaper">Plano de fundo da lista de conversas</string>
     <string name="wall_title_home">Plano de fundo da lista de conversas</string>
     <string name="wall_scope_title">Onde você quer usar?</string>
     <string name="wall_scope_text">Com \"Todas as conversas\", as conversas com plano de fundo próprio também vão usar este.</string>

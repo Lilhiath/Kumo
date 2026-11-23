@@ -449,14 +449,10 @@ private fun MyPhotoSection(name: String) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         androidx.compose.foundation.layout.Box {
             MyAvatar(name, 104.dp, Modifier.clickable { menu = true })
-            Text(
-                "📷",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, androidx.compose.foundation.shape.CircleShape)
-                    .clickable { menu = true }
-                    .padding(4.dp),
+            com.example.tuio.ui.components.CameraBadge(
+                stringResource(R.string.profile_photo_title),
+                onClick = { menu = true },
+                modifier = Modifier.align(Alignment.BottomEnd),
             )
         }
         Text(
@@ -584,7 +580,10 @@ fun LockScreen(onUnlock: () -> Unit) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("🔐", fontSize = 72.sp)
+            androidx.compose.material3.Icon(
+                com.example.tuio.ui.components.KumoIcons.Lock, contentDescription = null,
+                tint = com.example.tuio.ui.theme.Accent, modifier = Modifier.size(72.dp),
+            )
             Spacer(Modifier.size(16.dp))
             Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.size(8.dp))

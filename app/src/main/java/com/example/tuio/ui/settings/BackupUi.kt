@@ -188,7 +188,7 @@ private fun rememberBackupFlows(fromOnboarding: Boolean = false): BackupFlows {
             AlertDialog(
                 onDismissRequest = { if (restored == null) job = null },
                 properties = DialogProperties(dismissOnClickOutside = restored == null, dismissOnBackPress = restored == null),
-                title = { Text("✅ ${j.title}") },
+                title = { Text(j.title) },
                 text = { Text(j.message) },
                 confirmButton = {
                     if (restored != null) {

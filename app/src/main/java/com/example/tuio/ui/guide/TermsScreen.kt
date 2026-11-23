@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -47,7 +48,11 @@ private fun TermsContent(onContinue: () -> Unit, language: @Composable () -> Uni
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("📜", style = MaterialTheme.typography.displaySmall, modifier = Modifier.align(Alignment.CenterHorizontally))
+                androidx.compose.material3.Icon(
+                    com.example.tuio.ui.settings.SettingsIcons.Legal, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).size(48.dp),
+                )
                 Text(
                     stringResource(R.string.terms_title),
                     style = MaterialTheme.typography.headlineSmall,

@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -115,7 +114,11 @@ fun GroupAvatar(size: Dp = 48.dp, modifier: Modifier = Modifier) {
             .background(androidx.compose.ui.graphics.Color(0xFF2A3942)),
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
-        androidx.compose.material3.Text("👥", fontSize = (size.value * 0.45f).sp)
+        androidx.compose.material3.Icon(
+            KumoIcons.Group, contentDescription = null,
+            tint = androidx.compose.ui.graphics.Color(0xFF9FB0BA),
+            modifier = Modifier.size(size * 0.5f),
+        )
     }
 }
 

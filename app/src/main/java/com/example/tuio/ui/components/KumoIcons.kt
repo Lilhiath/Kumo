@@ -396,6 +396,38 @@ object KumoIcons {
         }
     }
 
+    /** Microfono barrato (chiamata: microfono spento). */
+    val MicOff: ImageVector by lazy {
+        icon("MicOff") {
+            line { roundRect(9f, 3f, 6f, 11f, 3f) }
+            line { moveTo(5.5f, 11f); arcTo(6.5f, 6.5f, 0f, false, false, 18.5f, 11f) }
+            line { moveTo(12f, 17.5f); lineTo(12f, 21f) }
+            line { moveTo(4f, 3.5f); lineTo(20f, 20.5f) }
+        }
+    }
+
+    /** Altoparlante con onde (chiamata: vivavoce). */
+    val Speaker: ImageVector by lazy {
+        icon("Speaker") {
+            line { moveTo(4f, 9.5f); lineTo(7.5f, 9.5f); lineTo(12f, 5.5f); lineTo(12f, 18.5f); lineTo(7.5f, 14.5f); lineTo(4f, 14.5f); close() }
+            line { moveTo(15.5f, 9f); arcTo(4f, 4f, 0f, false, true, 15.5f, 15f) }
+            line { moveTo(18f, 6.5f); arcTo(7.5f, 7.5f, 0f, false, true, 18f, 17.5f) }
+        }
+    }
+
+    /** Più (altre reazioni). */
+    val Plus: ImageVector by lazy {
+        icon("Plus") {
+            line { moveTo(12f, 5f); lineTo(12f, 19f) }
+            line { moveTo(5f, 12f); lineTo(19f, 12f) }
+        }
+    }
+
+    /** Freccia giù (riduci la chiamata). */
+    val ChevronDown: ImageVector by lazy {
+        icon("ChevronDown") { line { moveTo(6f, 9f); lineTo(12f, 15f); lineTo(18f, 9f) } }
+    }
+
     /** Scudo con lucchetto: chat sicura, solo Tor (si mostra verde con [SecureBadge]). */
     val Shield: ImageVector by lazy {
         icon("Shield") {

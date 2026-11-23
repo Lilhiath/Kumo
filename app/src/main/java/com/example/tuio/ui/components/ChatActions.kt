@@ -170,12 +170,14 @@ fun rememberChatActionHandler(
         }
     }
 
+    // Letto qui (nel contesto Compose) e non dentro la lambda: segue i cambi di lingua/configurazione.
+    val pinLimitText = stringResource(R.string.pin_limit, TuIoRepository.MAX_PINNED)
     return { action, contact ->
         when (action) {
             ChatAction.INFO -> onOpenInfo(contact.id)
             ChatAction.SELECT_MESSAGES -> onSelectMessages(contact.id)
             ChatAction.PIN -> actions.setPinned(contact.id, true) {
-                Toast.makeText(context, context.getString(R.string.pin_limit, TuIoRepository.MAX_PINNED), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, pinLimitText, Toast.LENGTH_LONG).show()
             }
             ChatAction.UNPIN -> actions.setPinned(contact.id, false) {}
             ChatAction.ARCHIVE -> {

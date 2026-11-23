@@ -2,13 +2,13 @@
 <resources>
     <!-- Remote invite: the chat appears right away, waiting for the other person to accept -->
     <string name="invited_default_name">Pending invite</string>
-    <string name="contact_invited_info">⏳ You invited this contact. The chat becomes active as soon as they accept the invite: until then there are no keys and no security code to verify.</string>
-    <string name="home_preview_invited">⏳ Invite sent, waiting for them to accept</string>
-    <string name="home_preview_invite_expired">⌛ Invite expired</string>
+    <string name="contact_invited_info">You invited this contact. The chat becomes active as soon as they accept the invite: until then there are no keys and no security code to verify.</string>
+    <string name="home_preview_invited">Invite sent, waiting for them to accept</string>
+    <string name="home_preview_invite_expired">Invite expired</string>
     <string name="chat_status_invited">invite pending</string>
     <string name="chat_status_invite_expired">invite expired</string>
-    <string name="chat_invited_banner">⏳ You invited %1$s. The chat becomes active when they accept the invite (valid 48 hours). You can already write: messages are sent as soon as they connect.</string>
-    <string name="chat_invite_expired_banner">⌛ The invite to %1$s expired without being used. Delete this chat and send a new invite.</string>
+    <string name="chat_invited_banner">You invited %1$s. The chat becomes active when they accept the invite (valid 48 hours). You can already write: messages are sent as soon as they connect.</string>
+    <string name="chat_invite_expired_banner">The invite to %1$s expired without being used. Delete this chat and send a new invite.</string>
 
     <!-- Media of a chat -->
     <string name="chat_media">🖼️ Media and documents</string>
@@ -24,7 +24,6 @@
     <string name="link_title">Open the link?</string>
     <string name="link_text">You are about to leave Kumo and open this address in your browser:\n\n%1$s\n\nThe browser does NOT go through Tor: the website will see your IP address. Only open links you trust.</string>
     <string name="link_open">Open</string>
-    <string name="link_copy">Copy</string>
     <string name="link_copied">Link copied</string>
     <string name="link_no_browser">No browser available</string>
     <string name="dont_show_again">Don\'t show again</string>
@@ -53,7 +52,7 @@
     <string name="viewer_play_external">Play in another app</string>
 
     <!-- Settings: security warnings -->
-    <string name="settings_warnings_title">⚠️ Security warnings</string>
+    <string name="settings_warnings_title">Security warnings</string>
     <string name="settings_warnings_body">Kumo asks for confirmation before something leaves its protection. If you turn a warning off, it won\'t ask again.</string>
     <string name="settings_warn_links">Before opening a link</string>
     <string name="settings_warn_open">Before opening a file with another app</string>
@@ -69,7 +68,7 @@
     <string name="vault_menu">🔐 Vault</string>
     <string name="vault_title">Vault</string>
     <string name="vault_subtitle">only on this phone · never sent</string>
-    <string name="vault_banner">🔐 Your vault: notes, photos, videos and files stay encrypted ONLY on this phone and are never sent to anyone.</string>
+    <string name="vault_banner">Your vault: notes, photos, videos and files stay encrypted ONLY on this phone and are never sent to anyone.</string>
 
     <!-- After sending an invite -->
     <string name="share_done_title">Invite sent</string>
@@ -98,7 +97,7 @@
     <string name="avatar_error">Couldn\'t use this image</string>
 
     <!-- My info about a contact (only on this phone) -->
-    <string name="extra_title">📝 My info</string>
+    <string name="extra_title">My info</string>
     <string name="extra_private_note">Only for you: it stays encrypted in Kumo on this phone and is never sent to the contact.</string>
     <string name="extra_add">+ Add info</string>
     <string name="extra_edit">Edit info</string>

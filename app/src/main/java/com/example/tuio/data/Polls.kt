@@ -54,7 +54,7 @@ object Polls {
     }
 
     /** Testo leggibile del sondaggio (anteprime, ricerca, inoltri). */
-    fun plain(body: String): String = parse(body)?.let { p -> "📊 " + p.question + p.options.joinToString("") { "\n• $it" } } ?: body
+    fun plain(body: String): String = parse(body)?.let { p -> p.question + p.options.joinToString("") { "\n• $it" } } ?: body
 
     /** Scelte valide per questo sondaggio: indici esistenti, una sola se non è a scelta multipla. */
     fun validChoices(poll: Poll, choices: Collection<Int>): List<Int> {

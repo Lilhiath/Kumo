@@ -287,7 +287,7 @@ fun PollDialog(onSend: (String, List<String>, Boolean) -> Unit, onDismiss: () ->
 fun PollContent(view: PollView, you: String, canVote: Boolean, onVote: (Set<Int>) -> Unit) {
     val poll = view.poll
     Column(Modifier.widthIn(min = 230.dp, max = 300.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("📊 " + poll.question, color = TextPrimary, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+        Text(poll.question, color = TextPrimary, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
         Text(
             stringResource(if (poll.multi) R.string.poll_hint_multi else R.string.poll_hint_single),
             color = TextPrimary.copy(alpha = 0.6f),

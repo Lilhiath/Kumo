@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_body">Salva identità, contatti, chat, foto, video e file in un unico file cifrato con la tua password, per ripristinare tutto su un nuovo telefono senza ricollegarti ai contatti.</string>
-    <string name="backup_warning">⚠️ NON è obbligatorio. Fallo SOLO in caso di necessità, ad esempio quando cambi telefono, e CANCELLA IMMEDIATAMENTE il file dopo il ripristino.\nSconsigliato fare backup continui per \"conservare\" le chat: ogni copia in giro è un rischio in più. Esiste sempre al massimo un backup: creandone uno nuovo, il precedente viene cancellato.</string>
+    <string name="backup_warning">NON è obbligatorio. Fallo SOLO in caso di necessità, ad esempio quando cambi telefono, e CANCELLA IMMEDIATAMENTE il file dopo il ripristino.\nSconsigliato fare backup continui per \"conservare\" le chat: ogni copia in giro è un rischio in più. Esiste sempre al massimo un backup: creandone uno nuovo, il precedente viene cancellato.</string>
     <string name="backup_create">Crea backup</string>
     <string name="backup_restore">Ripristina</string>
-    <string name="backup_restore_onboarding">💾 Hai un backup? Ripristinalo</string>
+    <string name="backup_restore_onboarding">Hai un backup? Ripristinalo</string>
     <string name="backup_preparing">Preparazione…</string>
     <string name="backup_previous_deleted">Il backup precedente è stato eliminato automaticamente.</string>
-    <string name="backup_previous_not_deleted">⚠️ Non è stato possibile eliminare il backup precedente (forse è stato spostato o rinominato): cancellalo tu.</string>
+    <string name="backup_previous_not_deleted">Non è stato possibile eliminare il backup precedente (forse è stato spostato o rinominato): cancellalo tu.</string>
     <string name="backup_created_title">Backup creato</string>
     <string name="backup_created_text">Conservalo in un posto sicuro (es. una chiavetta o il computer) e ricorda la password: senza di essa il backup NON è recuperabile, nemmeno da noi. Usalo solo per emergenze e cancellalo appena hai ripristinato.</string>
     <string name="backup_restored_title">Ripristino completato</string>
-    <string name="backup_restored_text">Identità, contatti e chat sono stati ripristinati.\n\n⚠️ Ora CANCELLA il file di backup: non serve più e, se qualcuno lo trovasse insieme alla password, potrebbe leggere le tue chat e farsi passare per te.</string>
+    <string name="backup_restored_text">Identità, contatti e chat sono stati ripristinati.\n\nOra CANCELLA il file di backup: non serve più e, se qualcuno lo trovasse insieme alla password, potrebbe leggere le tue chat e farsi passare per te.</string>
     <string name="backup_wait">Attendi…</string>
     <string name="backup_dont_close">Non chiudere l\'app.</string>
     <string name="backup_delete_failed">Non è stato possibile cancellare il file: eliminalo a mano!</string>
     <string name="backup_delete_restart">Elimina il backup e riavvia</string>
     <string name="backup_restart_keep">Riavvia senza eliminare</string>
-    <string name="backup_failed_title">⚠️ Operazione non riuscita</string>
+    <string name="backup_failed_title">Operazione non riuscita</string>
     <string name="backup_password_title">Password del backup</string>
     <string name="backup_password_not_mandatory">Il backup NON è obbligatorio: crealo solo se ti serve davvero (es. cambio telefono) e cancellalo subito dopo il ripristino.</string>
     <string name="backup_password_risk">Il backup contiene le tue chiavi private: chi ha il file E la password può leggere le tue chat e farsi passare per te.</string>
@@ -27,7 +27,7 @@
     <string name="backup_password_mismatch">Le password non coincidono</string>
     <string name="backup_choose_location">Scegli dove salvare</string>
     <string name="backup_restore_title">Ripristina backup</string>
-    <string name="backup_restore_replaces">⚠️ Il ripristino SOSTITUISCE tutti i dati attuali di Kumo su questo telefono (identità, contatti e chat). Quelli attuali non saranno recuperabili.</string>
+    <string name="backup_restore_replaces">Il ripristino SOSTITUISCE tutti i dati attuali di Kumo su questo telefono (identità, contatti e chat). Quelli attuali non saranno recuperabili.</string>
     <string name="backup_restore_one_phone">Usa il backup su un solo telefono alla volta: se lo stesso backup è attivo su due telefoni, i messaggi arriveranno solo a uno dei due.</string>
     <string name="backup_strength_short">Troppo corta (minimo 12 caratteri)</string>
     <string name="backup_strength_weak">Debole: aggiungi maiuscole, numeri e simboli</string>

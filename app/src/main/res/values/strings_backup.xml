@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_body">Saves identity, contacts, chats, photos, videos and files in a single file encrypted with your password, to restore everything on a new phone without reconnecting to your contacts.</string>
-    <string name="backup_warning">⚠️ It is NOT mandatory. Do it ONLY when needed, for example when you change phone, and DELETE the file IMMEDIATELY after restoring.\nContinuous backups to \"keep\" your chats are discouraged: every copy around is an extra risk. There is always at most one backup: creating a new one deletes the previous one.</string>
+    <string name="backup_warning">It is NOT mandatory. Do it ONLY when needed, for example when you change phone, and DELETE the file IMMEDIATELY after restoring.\nContinuous backups to \"keep\" your chats are discouraged: every copy around is an extra risk. There is always at most one backup: creating a new one deletes the previous one.</string>
     <string name="backup_create">Create backup</string>
     <string name="backup_restore">Restore</string>
-    <string name="backup_restore_onboarding">💾 Have a backup? Restore it</string>
+    <string name="backup_restore_onboarding">Have a backup? Restore it</string>
     <string name="backup_preparing">Preparing…</string>
     <string name="backup_previous_deleted">The previous backup was deleted automatically.</string>
-    <string name="backup_previous_not_deleted">⚠️ The previous backup could not be deleted (maybe it was moved or renamed): delete it yourself.</string>
+    <string name="backup_previous_not_deleted">The previous backup could not be deleted (maybe it was moved or renamed): delete it yourself.</string>
     <string name="backup_created_title">Backup created</string>
     <string name="backup_created_text">Keep it in a safe place (e.g. a USB stick or your computer) and remember the password: without it the backup CANNOT be recovered, not even by us. Use it only for emergencies and delete it as soon as you have restored.</string>
     <string name="backup_restored_title">Restore completed</string>
-    <string name="backup_restored_text">Identity, contacts and chats have been restored.\n\n⚠️ Now DELETE the backup file: it\'s no longer needed and, if someone found it together with the password, they could read your chats and impersonate you.</string>
+    <string name="backup_restored_text">Identity, contacts and chats have been restored.\n\nNow DELETE the backup file: it\'s no longer needed and, if someone found it together with the password, they could read your chats and impersonate you.</string>
     <string name="backup_wait">Please wait…</string>
     <string name="backup_dont_close">Don\'t close the app.</string>
     <string name="backup_delete_failed">The file could not be deleted: delete it manually!</string>
     <string name="backup_delete_restart">Delete the backup and restart</string>
     <string name="backup_restart_keep">Restart without deleting</string>
-    <string name="backup_failed_title">⚠️ Operation failed</string>
+    <string name="backup_failed_title">Operation failed</string>
     <string name="backup_password_title">Backup password</string>
     <string name="backup_password_not_mandatory">The backup is NOT mandatory: create it only if you really need it (e.g. changing phone) and delete it right after restoring.</string>
     <string name="backup_password_risk">The backup contains your private keys: whoever has the file AND the password can read your chats and impersonate you.</string>
@@ -27,7 +27,7 @@
     <string name="backup_password_mismatch">The passwords don\'t match</string>
     <string name="backup_choose_location">Choose where to save</string>
     <string name="backup_restore_title">Restore backup</string>
-    <string name="backup_restore_replaces">⚠️ Restoring REPLACES all current Kumo data on this phone (identity, contacts and chats). The current data will not be recoverable.</string>
+    <string name="backup_restore_replaces">Restoring REPLACES all current Kumo data on this phone (identity, contacts and chats). The current data will not be recoverable.</string>
     <string name="backup_restore_one_phone">Use the backup on only one phone at a time: if the same backup is active on two phones, messages will reach only one of them.</string>
     <string name="backup_strength_short">Too short (minimum 12 characters)</string>
     <string name="backup_strength_weak">Weak: add capitals, numbers and symbols</string>

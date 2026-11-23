@@ -9,8 +9,8 @@
     <string name="timer_1d">1 jour</string>
     <string name="timer_1w">1 semaine</string>
     <string name="timer_4w">4 semaines</string>
-    <string name="timer_banner_me">⏱ Messages éphémères activés : %1$s. Les nouveaux messages disparaîtront de tous les téléphones.</string>
-    <string name="timer_banner_by">⏱ %2$s a activé les messages éphémères : %1$s. Les nouveaux messages disparaîtront de tous les téléphones.</string>
+    <string name="timer_banner_me">Messages éphémères activés : %1$s. Les nouveaux messages disparaîtront de tous les téléphones.</string>
+    <string name="timer_banner_by">%2$s a activé les messages éphémères : %1$s. Les nouveaux messages disparaîtront de tous les téléphones.</string>
 
     <!-- Silence -->
     <string name="chat_action_mute">🔕 Couper les notifications</string>
@@ -23,13 +23,13 @@
 
     <!-- Vue unique -->
     <string name="chat_attach_view_once">👁 Vue unique</string>
-    <string name="view_once_photo">👁 Photo · vue unique</string>
-    <string name="view_once_video">👁 Vidéo · vue unique</string>
+    <string name="view_once_photo">Photo · vue unique</string>
+    <string name="view_once_video">Vidéo · vue unique</string>
     <string name="view_once_tap">Touche pour ouvrir : une fois fermée, elle ne pourra plus être vue.</string>
     <string name="view_once_sent">Ne peut être ouverte qu\'une seule fois</string>
-    <string name="view_once_viewed_photo">👁 Photo vue · retirée de la discussion</string>
-    <string name="view_once_viewed_video">👁 Vidéo vue · retirée de la discussion</string>
-    <string name="view_once_gone">👁 Plus disponible · retiré de la discussion</string>
+    <string name="view_once_viewed_photo">Photo vue · retirée de la discussion</string>
+    <string name="view_once_viewed_video">Vidéo vue · retirée de la discussion</string>
+    <string name="view_once_gone">Plus disponible · retiré de la discussion</string>
     <string name="view_once_original_kept">L\'original sur ton téléphone reste où il était.</string>
 
     <!-- Recherche -->
@@ -37,8 +37,6 @@
     <string name="search_hint">Rechercher…</string>
     <string name="search_count">%1$d sur %2$d</string>
     <string name="search_none">Aucun résultat</string>
-    <string name="search_prev">Précédent</string>
-    <string name="search_next">Suivant</string>
     <string name="home_search">Rechercher</string>
     <string name="search_section_chats">Discussions</string>
     <string name="search_section_messages">Messages</string>
@@ -47,7 +45,7 @@
     <!-- Importants et épinglés -->
     <string name="home_starred">⭐ Messages importants</string>
     <string name="starred_title">Messages importants</string>
-    <string name="starred_empty">Aucun message important.\n\nAppuie longuement sur un message et touche ⭐ pour le retrouver ici. Ils restent uniquement sur ce téléphone.</string>
+    <string name="starred_empty">Aucun message important.\n\nAppuie longuement sur un message et touche l\'étoile pour le retrouver ici. Ils restent uniquement sur ce téléphone.</string>
     <string name="action_star">Marquer comme important</string>
     <string name="action_unstar">Retirer des importants</string>
     <string name="action_more">Plus</string>
@@ -96,7 +94,7 @@
 
     <!-- Fonds d'écran -->
     <string name="chat_action_wallpaper">🎨 Fond d\'écran</string>
-    <string name="settings_wallpaper">🎨 Fond des discussions</string>
+    <string name="settings_wallpaper">Fond des discussions</string>
     <string name="wall_title">Fond de cette discussion</string>
     <string name="wall_title_all">Fond des discussions</string>
     <string name="wall_default">Comme les autres discussions</string>
@@ -106,7 +104,7 @@
     <string name="wall_sunset">Coucher de soleil</string>
     <string name="wall_fresh">Rêve frais</string>
     <string name="wall_blue_waves">Vagues sombres</string>
-    <string name="settings_home_wallpaper">🎨 Fond de la liste des discussions</string>
+    <string name="settings_home_wallpaper">Fond de la liste des discussions</string>
     <string name="wall_title_home">Fond de la liste des discussions</string>
     <string name="wall_scope_title">Où veux-tu l\'utiliser ?</string>
     <string name="wall_scope_text">Avec \"Toutes les discussions\", celles qui ont leur propre fond utiliseront aussi celui-ci.</string>

@@ -24,11 +24,11 @@
     <string name="unblock_title">%1$s freigeben?</string>
     <string name="unblock_text">%1$s kann dir wieder schreiben und sehen, wann du online bist. Noch nicht gesendete Nachrichten werden zugestellt.</string>
     <string name="unblock_confirm">Freigeben</string>
-    <string name="chat_blocked_banner">🚫 Du hast %1$s blockiert: Du erhältst keine Nachrichten und die Person sieht nicht, wann du online bist.</string>
-    <string name="home_blocked_preview">🚫 Blockiert</string>
+    <string name="chat_blocked_banner">Du hast %1$s blockiert: Du erhältst keine Nachrichten und die Person sieht nicht, wann du online bist.</string>
+    <string name="home_blocked_preview">Blockiert</string>
 
-    <string name="settings_blocked">🚫 Blockierte Nutzer (%1$d)</string>
-    <string name="settings_archived">🗄️ Archivierte Chats (%1$d)</string>
+    <string name="settings_blocked">Blockierte Nutzer (%1$d)</string>
+    <string name="settings_archived">Archivierte Chats (%1$d)</string>
     <string name="blocked_title">Blockierte Nutzer</string>
     <string name="blocked_info">Blockierte Nutzer können dir keine Nachrichten oder Dateien senden und sehen nicht, wann du online bist. Um jemanden zu blockieren, halte den Chat in der Liste gedrückt oder nutze das Menü ⋮ im Chat.</string>
     <string name="blocked_empty">Keine blockierten Nutzer.</string>
@@ -36,7 +36,7 @@
     <string name="archived_info">Archivierte Chats erscheinen nicht in der Hauptliste. Schreibt dir ein nicht blockierter Kontakt, kehrt der Chat von selbst in die Liste zurück. Halte einen Chat gedrückt, um ihn aus dem Archiv zu holen.</string>
     <string name="archived_empty">Keine archivierten Chats.</string>
 
-    <string name="settings_invites">🎟️ Unbenutzte Einladungen: %1$d</string>
+    <string name="settings_invites">Unbenutzte Einladungen: %1$d</string>
     <string name="settings_invites_info">Wer eine davon hat, kann dich noch (einmal) hinzufügen. Der persönliche QR-Code läuft nach 15 Minuten ab, die Einladung aus der Ferne nach 48 Stunden. Beim Widerrufen werden auch die wartenden Chats gelöscht.</string>
     <string name="settings_invites_revoke">Alle widerrufen</string>
     <string name="settings_invites_revoked">Einladungen widerrufen: Niemand kann sie mehr nutzen</string>

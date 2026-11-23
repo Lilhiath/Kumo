@@ -124,7 +124,7 @@ fun ShareTargetScreen(onDone: (Long?) -> Unit) {
                         ) {
                             if (t.isVault) {
                                 Box(Modifier.size(44.dp).clip(CircleShape).background(AccentDark), contentAlignment = Alignment.Center) {
-                                    Text("🔐", style = MaterialTheme.typography.titleMedium)
+                                    com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Lock, null, 24.dp)
                                 }
                             } else {
                                 ContactAvatar(t, 44.dp)

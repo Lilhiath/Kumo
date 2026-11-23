@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="invited_default_name">Invitación pendiente</string>
-    <string name="contact_invited_info">⏳ Has invitado a este contacto. El chat se activa en cuanto acepte la invitación: hasta entonces no hay claves ni código de seguridad que verificar.</string>
-    <string name="home_preview_invited">⏳ Invitación enviada, esperando a que la acepte</string>
-    <string name="home_preview_invite_expired">⌛ Invitación caducada</string>
+    <string name="contact_invited_info">Has invitado a este contacto. El chat se activa en cuanto acepte la invitación: hasta entonces no hay claves ni código de seguridad que verificar.</string>
+    <string name="home_preview_invited">Invitación enviada, esperando a que la acepte</string>
+    <string name="home_preview_invite_expired">Invitación caducada</string>
     <string name="chat_status_invited">invitación pendiente</string>
     <string name="chat_status_invite_expired">invitación caducada</string>
-    <string name="chat_invited_banner">⏳ Has invitado a %1$s. El chat se activará cuando acepte la invitación (válida 48 horas). Ya puedes escribir: los mensajes saldrán en cuanto se conecte.</string>
-    <string name="chat_invite_expired_banner">⌛ La invitación a %1$s caducó sin usarse. Borra este chat y envía una nueva invitación.</string>
+    <string name="chat_invited_banner">Has invitado a %1$s. El chat se activará cuando acepte la invitación (válida 48 horas). Ya puedes escribir: los mensajes saldrán en cuanto se conecte.</string>
+    <string name="chat_invite_expired_banner">La invitación a %1$s caducó sin usarse. Borra este chat y envía una nueva invitación.</string>
 
     <string name="chat_media">🖼️ Multimedia y documentos</string>
     <string name="media_title">Multimedia · %1$s</string>
@@ -21,7 +21,6 @@
     <string name="link_title">¿Abrir el enlace?</string>
     <string name="link_text">Vas a salir de Kumo y abrir esta dirección en el navegador:\n\n%1$s\n\nEl navegador NO pasa por Tor: el sitio verá tu dirección IP. Abre solo enlaces de confianza.</string>
     <string name="link_open">Abrir</string>
-    <string name="link_copy">Copiar</string>
     <string name="link_copied">Enlace copiado</string>
     <string name="link_no_browser">No hay ningún navegador disponible</string>
     <string name="dont_show_again">No volver a mostrar</string>
@@ -45,7 +44,7 @@
     <string name="viewer_open_external">Abrir con otra app</string>
     <string name="viewer_play_external">Reproducir en otra app</string>
 
-    <string name="settings_warnings_title">⚠️ Avisos de seguridad</string>
+    <string name="settings_warnings_title">Avisos de seguridad</string>
     <string name="settings_warnings_body">Kumo pide confirmación antes de que algo salga de su protección. Si desactivas un aviso, no volverá a preguntarte.</string>
     <string name="settings_warn_links">Antes de abrir un enlace</string>
     <string name="settings_warn_open">Antes de abrir un archivo con otra app</string>
@@ -59,7 +58,7 @@
     <string name="vault_menu">🔐 Caja fuerte</string>
     <string name="vault_title">Caja fuerte</string>
     <string name="vault_subtitle">solo en este teléfono · nunca se envía</string>
-    <string name="vault_banner">🔐 Tu caja fuerte: notas, fotos, vídeos y archivos quedan cifrados SOLO en este teléfono y nunca se envían a nadie.</string>
+    <string name="vault_banner">Tu caja fuerte: notas, fotos, vídeos y archivos quedan cifrados SOLO en este teléfono y nunca se envían a nadie.</string>
 
     <string name="share_done_title">Invitación enviada</string>
     <string name="share_done_text">El chat ya está en tu lista, a la espera de que se acepte la invitación. Cuando ocurra se activará solo: no tienes que hacer nada más.</string>
@@ -84,7 +83,7 @@
     <string name="avatar_no_images">Todavía no hay imágenes en Kumo</string>
     <string name="avatar_error">No se puede usar esta imagen</string>
 
-    <string name="extra_title">📝 Mis datos</string>
+    <string name="extra_title">Mis datos</string>
     <string name="extra_private_note">Solo para ti: quedan cifrados en Kumo en este teléfono y nunca se envían al contacto.</string>
     <string name="extra_add">+ Añadir dato</string>
     <string name="extra_edit">Editar dato</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="home_new_group">👥 Neue Gruppe</string>
-    <string name="home_preview_group_new">👥 Gruppe erstellt</string>
+    <string name="home_preview_group_new">Gruppe erstellt</string>
     <string name="notif_group_invite_title">Gruppeneinladung</string>
     <string name="notif_group_invite">%1$s hat dich in die Gruppe „%2$s“ eingeladen</string>
 
@@ -14,7 +14,7 @@
     <string name="group_removed_banner">Ein Admin hat dich aus dieser Gruppe entfernt. Du kannst die Nachrichten noch lesen, aber nicht mehr schreiben.</string>
     <string name="group_status_closed">Du bist kein Mitglied mehr</string>
     <string name="group_you">Du</string>
-    <string name="group_banner">👥 Verschlüsselte Gruppe ohne Server: Jede Nachricht geht direkt an jedes Mitglied, Ende-zu-Ende-verschlüsselt, immer über Tor.</string>
+    <string name="group_banner">Verschlüsselte Gruppe ohne Server: Jede Nachricht geht direkt an jedes Mitglied, Ende-zu-Ende-verschlüsselt, immer über Tor.</string>
     <string name="group_banner_pending">Eingeladen, noch nicht beigetreten: %1$s</string>
 
     <string name="group_invite_from">%1$s lädt dich ein · Mitglieder: %2$d</string>
@@ -32,7 +32,7 @@
     <string name="group_info_title">Gruppeninfo</string>
     <string name="group_rename">Gruppe umbenennen</string>
     <string name="group_member_count">%1$d von %2$d Mitgliedern</string>
-    <string name="group_security_info">🔒 Keine Server und kein gemeinsamer Gruppenschlüssel: Jede Nachricht wird für jedes Mitglied einzeln verschlüsselt und über Tor gesendet.</string>
+    <string name="group_security_info">Keine Server und kein gemeinsamer Gruppenschlüssel: Jede Nachricht wird für jedes Mitglied einzeln verschlüsselt und über Tor gesendet.</string>
     <string name="group_members_title">Mitglieder</string>
     <string name="group_add_members">Mitglieder hinzufügen</string>
     <string name="group_invite_button">%1$d einladen</string>
@@ -61,10 +61,10 @@
         <item quantity="other">%d ungelesene Nachrichten</item>
     </plurals>
 
-    <string name="settings_group_hub_title">🔌 Meinen Gruppen beim Laden helfen</string>
+    <string name="settings_group_hub_title">Meinen Gruppen beim Laden helfen</string>
     <string name="settings_group_hub_text">Wenn das Handy lädt und im WLAN ist, gibt es die Gruppennachrichten an alle Mitglieder weiter, damit sie schneller ankommen. Es sieht nicht mehr als jedes andere Mitglied und nutzt weder mobile Daten noch Akku.</string>
 
-    <string name="notif_mentioned">📣 %1$s hat dich erwähnt</string>
+    <string name="notif_mentioned">%1$s hat dich erwähnt</string>
     <string name="share_target_title">Senden an…</string>
     <string name="share_target_search">Chat suchen</string>
     <string name="share_target_nothing">Nichts zu teilen.</string>
@@ -76,7 +76,7 @@
     </plurals>
 
     <string name="chat_reply">Antworten</string>
-    <string name="reply_to">↩️ Antwort an %1$s</string>
+    <string name="reply_to">Antwort an %1$s</string>
     <string name="reply_cancel">Antwort abbrechen</string>
     <string name="reply_unavailable">Nachricht nicht mehr verfügbar</string>
 

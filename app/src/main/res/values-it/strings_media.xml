@@ -12,9 +12,9 @@
     <string name="gev_removed_me">Hai rimosso %1$s</string>
     <string name="gev_removed">%1$s non fa più parte del gruppo</string>
 
-    <string name="send_quality_title">📶 Qualità di foto e video</string>
-    <string name="send_quality_normal">⚡ Normale · veloce</string>
-    <string name="send_quality_hd">🖼️ HD di default</string>
+    <string name="send_quality_title">Qualità di foto e video</string>
+    <string name="send_quality_normal">Normale · veloce</string>
+    <string name="send_quality_hd">HD di default</string>
     <string name="send_quality_text">Ogni volta che invii una foto o un video puoi spuntare HD per mandare l’originale. Senza HD le foto vengono ridotte a 1600 px e i video a 720p: sul telefono si vedono benissimo e attraverso Tor arrivano molte volte più in fretta. Questa opzione decide solo se la spunta HD parte già selezionata. I documenti non vengono mai modificati.</string>
     <string name="send_media_photo">Invia foto</string>
     <string name="send_media_video">Invia video</string>
@@ -23,13 +23,13 @@
     <string name="chat_preparing_video">Preparo il video…</string>
 
     <string name="attach_source_title">Scegli da</string>
-    <string name="attach_from_phone">📱 Dal telefono</string>
-    <string name="attach_from_kumo">🔒 Da Kumo</string>
+    <string name="attach_from_phone">Dal telefono</string>
+    <string name="attach_from_kumo">Da Kumo</string>
     <string name="attach_from_kumo_note">I file già presenti in Kumo vengono inviati di nuovo senza uscire dall\'archivio cifrato.</string>
     <string name="kumo_files_title">File in Kumo</string>
     <string name="kumo_files_empty">Ancora nessun documento in Kumo.</string>
 
-    <string name="avatar_take_photo">📷 Scatta una foto</string>
+    <string name="avatar_take_photo">Scatta una foto</string>
     <string name="avatar_crop_title">Ritaglia la foto</string>
     <string name="avatar_crop_hint">Trascina per spostare, allarga con due dita per ingrandire. Ciò che sta nel cerchio diventa la foto.</string>
     <string name="avatar_crop_done">Usa foto</string>

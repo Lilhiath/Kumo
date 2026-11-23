@@ -112,7 +112,10 @@ fun SendMediaDialog(media: PendingMedia, defaultHd: Boolean, onSend: (hd: Boolea
                         )
                         if (media.video) Text("▶", style = MaterialTheme.typography.displaySmall)
                     } else {
-                        Text(if (media.video) "🎬" else "🖼️", style = MaterialTheme.typography.displaySmall)
+                        com.example.tuio.ui.components.KumoIcon(
+                            if (media.video) com.example.tuio.ui.components.KumoIcons.Video else com.example.tuio.ui.components.KumoIcons.Gallery,
+                            null, 48.dp,
+                        )
                     }
                 }
                 Row(
@@ -295,7 +298,10 @@ private fun KumoFilePickerDialog(
                             Modifier.fillMaxWidth().clickable { onPick(m) }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(if (m.isVideo) "🎬" else "📄", style = MaterialTheme.typography.titleLarge)
+                            com.example.tuio.ui.components.KumoIcon(
+                                if (m.isVideo) com.example.tuio.ui.components.KumoIcons.Video else com.example.tuio.ui.components.KumoIcons.Document,
+                                null, 28.dp,
+                            )
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(m.body, maxLines = 1, overflow = TextOverflow.Ellipsis)

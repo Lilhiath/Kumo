@@ -8,8 +8,8 @@
     <string name="storage_title">Storage used</string>
     <string name="storage_used">Kumo uses %1$s</string>
     <string name="storage_free">Free space on the phone: %1$s of %2$s</string>
-    <string name="storage_database">💬 Messages and contacts: %1$s</string>
-    <string name="storage_low_warning">⚠️ The phone is almost full: Kumo downloads a file only if at least 200 MB remain free afterwards, so the phone doesn\'t get stuck. Free up space to receive larger files.</string>
+    <string name="storage_database">Messages and contacts: %1$s</string>
+    <string name="storage_low_warning">The phone is almost full: Kumo downloads a file only if at least 200 MB remain free afterwards, so the phone doesn\'t get stuck. Free up space to receive larger files.</string>
     <string name="storage_cleanup_title">Free up space</string>
     <string name="storage_what">What:</string>
     <string name="storage_which">Which:</string>
@@ -31,8 +31,8 @@
     <string name="storage_where_chat">in the chat with %1$s</string>
     <string name="storage_where_all">in all chats</string>
     <string name="storage_confirm_title">Free up space?</string>
-    <string name="storage_confirm_text">What: %1$s\nWhere: %2$s\nWhich: %3$s\n\nThey will be deleted together with their messages.\n\n⚠️ Warning: you will not be able to recover them in any way. Text messages stay.</string>
-    <string name="storage_freed_title">✅ Space freed</string>
+    <string name="storage_confirm_text">What: %1$s\nWhere: %2$s\nWhich: %3$s\n\nThey will be deleted together with their messages.\n\nWarning: you will not be able to recover them in any way. Text messages stay.</string>
+    <string name="storage_freed_title">Space freed</string>
     <plurals name="storage_freed_text">
         <item quantity="one">%1$d attachment deleted: %2$s freed.</item>
         <item quantity="other">%1$d attachments deleted: %2$s freed.</item>

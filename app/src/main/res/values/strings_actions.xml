@@ -26,12 +26,12 @@
     <string name="unblock_title">Unblock %1$s?</string>
     <string name="unblock_text">%1$s will be able to write to you again and see when you\'re online. Messages still waiting to be sent will be delivered.</string>
     <string name="unblock_confirm">Unblock</string>
-    <string name="chat_blocked_banner">🚫 You blocked %1$s: you won\'t receive their messages and they can\'t see when you\'re online.</string>
-    <string name="home_blocked_preview">🚫 Blocked</string>
+    <string name="chat_blocked_banner">You blocked %1$s: you won\'t receive their messages and they can\'t see when you\'re online.</string>
+    <string name="home_blocked_preview">Blocked</string>
 
     <!-- Settings: blocked users and archived chats -->
-    <string name="settings_blocked">🚫 Blocked users (%1$d)</string>
-    <string name="settings_archived">🗄️ Archived chats (%1$d)</string>
+    <string name="settings_blocked">Blocked users (%1$d)</string>
+    <string name="settings_archived">Archived chats (%1$d)</string>
     <string name="blocked_title">Blocked users</string>
     <string name="blocked_info">Blocked users can\'t send you messages or files and can\'t see when you\'re online. To block someone, long-press their chat in the list or use the ⋮ menu inside the chat.</string>
     <string name="blocked_empty">No blocked users.</string>
@@ -40,7 +40,7 @@
     <string name="archived_empty">No archived chats.</string>
 
     <!-- Pending invites -->
-    <string name="settings_invites">🎟️ Unused invites: %1$d</string>
+    <string name="settings_invites">Unused invites: %1$d</string>
     <string name="settings_invites_info">Anyone holding one of these can still add you (once). The in-person QR expires after 15 minutes, the remote invite after 48 hours. Revoking them also deletes the pending chats.</string>
     <string name="settings_invites_revoke">Cancel all</string>
     <string name="settings_invites_revoked">Invites cancelled: nobody can use them anymore</string>

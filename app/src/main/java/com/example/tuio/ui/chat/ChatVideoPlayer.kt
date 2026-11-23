@@ -350,7 +350,7 @@ fun InlineVideo(
                 ) {
                     RoundIcon("▶", 56.dp)
                     Text(
-                        "🎥 $sizeLabel",
+                        sizeLabel,
                         color = Color.White,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
@@ -363,7 +363,7 @@ fun InlineVideo(
             )
             controller.error != null -> Box(Modifier.fillMaxSize().clickable { controller.stop() }, contentAlignment = Alignment.Center) {
                 Text(
-                    "⚠️ " + androidx.compose.ui.res.stringResource(controller.error!!) + "\n" +
+                    androidx.compose.ui.res.stringResource(controller.error!!) + "\n" +
                         androidx.compose.ui.res.stringResource(com.example.tuio.R.string.video_tap_to_close),
                     color = Color.White,
                     style = MaterialTheme.typography.labelMedium,

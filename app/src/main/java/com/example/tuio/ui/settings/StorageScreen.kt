@@ -112,7 +112,7 @@ fun StorageScreen(viewModel: StorageViewModel, onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                 )
                 MediaCategory.entries.forEach { cat ->
-                    Text("${cat.icon} ${stringResource(cat.label)}: ${size(s.perCategory[cat] ?: 0)}", style = MaterialTheme.typography.bodySmall)
+                    Text("${stringResource(cat.label)}: ${size(s.perCategory[cat] ?: 0)}", style = MaterialTheme.typography.bodySmall)
                 }
                 Text(stringResource(R.string.storage_database, size(s.databaseBytes)), style = MaterialTheme.typography.bodySmall)
         }
@@ -127,7 +127,7 @@ fun StorageScreen(viewModel: StorageViewModel, onBack: () -> Unit) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterChip(selected = category == null, onClick = { category = null }, label = { Text(stringResource(R.string.storage_everything)) })
             MediaCategory.entries.forEach { cat ->
-                FilterChip(selected = category == cat, onClick = { category = cat }, label = { Text("${cat.icon} ${stringResource(cat.label)}") })
+                FilterChip(selected = category == cat, onClick = { category = cat }, label = { Text(stringResource(cat.label)) })
             }
         }
         Text(stringResource(R.string.storage_which), style = MaterialTheme.typography.labelLarge)
@@ -142,13 +142,14 @@ fun StorageScreen(viewModel: StorageViewModel, onBack: () -> Unit) {
         if (s.perChat.isNotEmpty()) {
             androidx.compose.material3.HorizontalDivider(Modifier.padding(top = 8.dp), color = com.example.tuio.ui.theme.TextSecondary.copy(alpha = 0.15f))
             Text(stringResource(R.string.storage_per_chat), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+            val catLabels = MediaCategory.entries.associateWith { stringResource(it.label) }
             s.perChat.forEach { chat ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(chat.name ?: stringResource(R.string.storage_deleted_contact), style = MaterialTheme.typography.titleMedium)
                         Text(
                             size(chat.total) + "  ·  " + MediaCategory.entries.filter { (chat.bytes[it] ?: 0) > 0 }
-                                .joinToString(" · ") { "${it.icon} ${size(chat.bytes[it] ?: 0)}" },
+                                .joinToString(" · ") { "${catLabels[it]} ${size(chat.bytes[it] ?: 0)}" },
                             style = MaterialTheme.typography.bodySmall,
                             color = com.example.tuio.ui.theme.TextSecondary,
                         )
@@ -164,7 +165,7 @@ fun StorageScreen(viewModel: StorageViewModel, onBack: () -> Unit) {
     }
 
     confirm?.let { c ->
-        val what = c.category?.let { "${it.icon} ${stringResource(it.label)}" } ?: stringResource(R.string.storage_everything_long)
+        val what = c.category?.let { stringResource(it.label) } ?: stringResource(R.string.storage_everything_long)
         val where = c.contact?.let { stringResource(R.string.storage_where_chat, it.name ?: stringResource(R.string.storage_deleted_contact)) }
             ?: stringResource(R.string.storage_where_all)
         AlertDialog(
