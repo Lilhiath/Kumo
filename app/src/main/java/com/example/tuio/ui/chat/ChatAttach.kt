@@ -1,6 +1,5 @@
 package com.example.tuio.ui.chat
 
-import com.example.tuio.ui.settings.noEmoji
 
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -379,7 +378,7 @@ private fun KumoMediaMultiPicker(
     var caption by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.avatar_from_kumo).noEmoji()) },
+        title = { Text(stringResource(R.string.kumo_media_title)) },
         text = {
             val list = images
             when {

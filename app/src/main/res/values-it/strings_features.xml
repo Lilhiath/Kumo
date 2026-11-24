@@ -5,7 +5,8 @@
     <string name="timed_title">Messaggio a tempo</string>
     <string name="timed_hint">Messaggio</string>
     <string name="caption_hint">Didascalia (facoltativa)</string>
-    <string name="pick_up_to">Tocca per scegliere fino a %d foto o video, verranno inviati insieme</string>
+    <string name="pick_up_to">Tocca per scegliere fino a %d foto o video da inviare insieme</string>
+    <string name="kumo_media_title">Foto e video in Kumo</string>
     <string name="pick_limit">Puoi inviarne al massimo %d alla volta</string>
     <string name="send_count">Invia (%d)</string>
     <string name="timed_add_media">Foto o video</string>

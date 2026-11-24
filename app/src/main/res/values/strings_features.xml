@@ -5,7 +5,8 @@
     <string name="timed_title">Disappearing message</string>
     <string name="timed_hint">Message</string>
     <string name="caption_hint">Caption (optional)</string>
-    <string name="pick_up_to">Tap to select up to %d photos or videos, they\'ll be sent together</string>
+    <string name="pick_up_to">Tap to select up to %d photos or videos to send together</string>
+    <string name="kumo_media_title">Photos and videos in Kumo</string>
     <string name="pick_limit">You can send up to %d at a time</string>
     <string name="send_count">Send (%d)</string>
     <string name="timed_add_media">Photo or video</string>

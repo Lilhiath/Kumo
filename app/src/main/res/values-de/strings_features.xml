@@ -5,7 +5,8 @@
     <string name="timed_title">Selbstlöschende Nachricht</string>
     <string name="timed_hint">Nachricht</string>
     <string name="caption_hint">Bildunterschrift (optional)</string>
-    <string name="pick_up_to">Tippe, um bis zu %d Fotos oder Videos auszuwählen, sie werden zusammen gesendet</string>
+    <string name="pick_up_to">Tippe, um bis zu %d Fotos oder Videos auszuwählen, die zusammen gesendet werden</string>
+    <string name="kumo_media_title">Fotos und Videos in Kumo</string>
     <string name="pick_limit">Du kannst höchstens %d auf einmal senden</string>
     <string name="send_count">Senden (%d)</string>
     <string name="timed_add_media">Foto oder Video</string>

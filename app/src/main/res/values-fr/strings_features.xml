@@ -5,7 +5,8 @@
     <string name="timed_title">Message éphémère</string>
     <string name="timed_hint">Message</string>
     <string name="caption_hint">Légende (facultative)</string>
-    <string name="pick_up_to">Touche pour choisir jusqu\'à %d photos ou vidéos, elles seront envoyées ensemble</string>
+    <string name="pick_up_to">Touche pour choisir jusqu\'à %d photos ou vidéos à envoyer ensemble</string>
+    <string name="kumo_media_title">Photos et vidéos dans Kumo</string>
     <string name="pick_limit">Tu peux en envoyer %d au maximum à la fois</string>
     <string name="send_count">Envoyer (%d)</string>
     <string name="timed_add_media">Photo ou vidéo</string>

@@ -5,7 +5,8 @@
     <string name="timed_title">Mensaje temporal</string>
     <string name="timed_hint">Mensaje</string>
     <string name="caption_hint">Pie de foto (opcional)</string>
-    <string name="pick_up_to">Toca para elegir hasta %d fotos o vídeos, se enviarán juntos</string>
+    <string name="pick_up_to">Toca para elegir hasta %d fotos o vídeos y enviarlos juntos</string>
+    <string name="kumo_media_title">Fotos y vídeos en Kumo</string>
     <string name="pick_limit">Puedes enviar como máximo %d a la vez</string>
     <string name="send_count">Enviar (%d)</string>
     <string name="timed_add_media">Foto o vídeo</string>
