@@ -1,7 +1,6 @@
 package com.example.tuio.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -36,17 +35,22 @@ class FeatureUiTest {
                 onSend = { t, a, k, ms -> sent = Triple(t, a, ms); assertNull(k) },
                 onDismiss = {},
                 loadMedia = { emptyList() },
-                loadDocuments = { emptyList() },
                 thumbnail = { null },
             )
         }
-        val send = context.getString(R.string.chat_send)
-        // Vuoto: non si può inviare.
-        compose.onNodeWithText(send).assertIsNotEnabled()
-        compose.onNodeWithText(context.getString(R.string.timed_hint)).performTextInput("segreto")
+        val send = compose.onNode(
+            androidx.compose.ui.test.hasContentDescription(context.getString(R.string.chat_send)),
+            useUnmergedTree = true,
+        )
+        // Vuoto: non si può inviare (niente invio al tocco).
+        send.performClick()
+        compose.runOnIdle { assertNull(sent) }
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("segreto")
+        // Selettore della durata: parte da 1 ora, si apre la tendina e si sceglie 5 minuti.
+        compose.onNodeWithText(context.getString(R.string.timer_1h)).performClick()
         compose.onNodeWithText(context.getString(R.string.timer_1m)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.timer_5m)).performClick()
-        compose.onNodeWithText(send).performClick()
+        send.performClick()
         compose.runOnIdle {
             assertEquals("segreto", sent?.first)
             assertNull(sent?.second)

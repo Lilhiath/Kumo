@@ -3,14 +3,12 @@
     <!-- Selbstlöschende Nachricht (Büroklammer) und Bildunterschriften -->
     <string name="chat_attach_timed">⏱ Selbstlöschende Nachricht</string>
     <string name="timed_title">Selbstlöschende Nachricht</string>
-    <string name="timed_intro">Schreib die Nachricht und hänge bei Bedarf ein Foto, Video oder eine Datei an. Wähle, wie lange sie nach dem Lesen bleiben soll: Danach verschwinden Nachricht und Anhang für immer von allen Handys. Keine App kann verhindern, dass jemand den Bildschirm mit einem anderen Handy abfotografiert.</string>
     <string name="timed_hint">Nachricht</string>
     <string name="caption_hint">Bildunterschrift (optional)</string>
     <string name="pick_up_to">Tippe, um bis zu %d Fotos oder Videos auszuwählen, sie werden zusammen gesendet</string>
     <string name="pick_limit">Du kannst höchstens %d auf einmal senden</string>
     <string name="send_count">Senden (%d)</string>
     <string name="timed_add_media">Foto oder Video</string>
-    <string name="timed_add_file">Datei</string>
     <string name="timed_remove_attachment">Anhang entfernen</string>
     <string name="timed_duration">Verschwindet nach dem Lesen:</string>
     <string name="timer_1m">1 Minute</string>

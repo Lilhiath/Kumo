@@ -1346,7 +1346,6 @@ fun ChatScreen(
                                 },
                                 onDismiss = { timedDialog = false },
                                 loadMedia = { viewModel.kumoMedia() },
-                                loadDocuments = { viewModel.kumoDocuments() },
                                 thumbnail = { viewModel.albumThumb(it) },
                             )
                         }

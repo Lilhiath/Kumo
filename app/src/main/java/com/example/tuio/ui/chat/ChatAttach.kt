@@ -227,6 +227,10 @@ fun SendAlbumDialog(uris: List<android.net.Uri>, defaultHd: Boolean, onSend: (hd
 
 private const val SMALL_PREVIEW_PX = 240
 
+/** Anteprima piccola (solo in memoria) di una foto o di un video scelto dal telefono. */
+internal fun smallMediaPreview(context: android.content.Context, uri: android.net.Uri, video: Boolean): android.graphics.Bitmap? =
+    mediaPreview(context, PendingMedia(uri, video, viewOnce = false), SMALL_PREVIEW_PX)
+
 /** Anteprima piccola (solo in memoria) della foto o del primo fotogramma del video scelto. */
 private fun mediaPreview(context: android.content.Context, media: PendingMedia, px: Int = PREVIEW_PX): android.graphics.Bitmap? = runCatching {
     if (media.video) {

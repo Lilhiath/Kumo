@@ -485,7 +485,13 @@ class TuIoRepository(
         // Qualità normale: foto e video ridotti (molto più veloci via Tor); altrimenti l'originale.
         val f = (if (hd) null else attachments.importShrunk(uri, uuid, MAX_FILE_SIZE))
             ?: attachments.import(uri, uuid, MAX_FILE_SIZE)
-        val once = viewOnce && (f.mime.startsWith("image/") || f.mime.startsWith("video/")) && !isVault(contactId)
+        val media = f.mime.startsWith("image/") || f.mime.startsWith("video/")
+        // A tempo: solo foto e video (un file si legge con altre app, che potrebbero tenerne una copia).
+        if (expireMs != null && !media) {
+            attachments.delete(uuid)
+            throw IllegalArgumentException("Solo foto e video a tempo")
+        }
+        val once = viewOnce && media && !isVault(contactId)
         insertOutgoing(
             contactId, uuid, MessageKind.FILE, f.name, f.mime, f.size, f.sha256, replyTo, viewOnce = once,
             expireMs = expireMs, caption = cleanCaption(caption),
@@ -1142,6 +1148,7 @@ class TuIoRepository(
         // "Una volta" solo per foto e video, e mai nella Cassaforte (come per i file dal telefono).
         val once = viewOnce && media && !isVault(targetContactId)
         if (viewOnce && !once) return@io false
+        if (expireMs != null && !media) return@io false
         val (uuid, sha) = copyAttachment(m) ?: return@io false
         insertOutgoing(
             targetContactId, uuid, MessageKind.FILE, m.body, m.fileMime, m.fileSize, sha, viewOnce = once,

@@ -21,7 +21,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -96,18 +103,18 @@ fun timerLabel(ms: Long): String = when (ms) {
 private val DEFAULT_TIMED_MS = DISAPPEAR_OPTIONS[2]
 
 /**
- * Graffetta → Messaggio a tempo: si scrive il testo, si può allegare una foto, un video o un
- * file, si sceglie (dalle schede) quanto deve durare DALLA LETTURA, e si invia. Dopo quel tempo
- * messaggio e allegato spariscono per sempre da tutti i telefoni. [onSend] riceve testo (con un
- * allegato diventa la sua didascalia), allegato (dal telefono [android.net.Uri] o già in Kumo
- * [Message], come per gli altri allegati) e durata.
+ * Graffetta → Messaggio a tempo, riquadro essenziale: lo spazio per il messaggio, e in basso il
+ * pulsante per allegare una foto o un video (dal telefono o da Kumo), il piccolo selettore della
+ * durata (DALLA LETTURA) e l'invio. Dopo quel tempo messaggio e allegato spariscono per sempre da
+ * tutti i telefoni. Niente file: si leggono con altre app, che potrebbero tenerne una copia.
+ * [onSend] riceve testo (con un allegato diventa la sua didascalia), allegato (dal telefono
+ * [android.net.Uri] o già in Kumo [Message]) e durata.
  */
 @Composable
 fun TimedMessageDialog(
     onSend: (text: String, attachment: android.net.Uri?, fromKumo: com.example.tuio.data.Message?, ms: Long) -> Unit,
     onDismiss: () -> Unit,
     loadMedia: suspend () -> List<com.example.tuio.data.Message>,
-    loadDocuments: suspend () -> List<com.example.tuio.data.Message>,
     thumbnail: suspend (com.example.tuio.data.Message) -> android.graphics.Bitmap?,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -119,19 +126,15 @@ fun TimedMessageDialog(
     val pickMedia = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
     ) { uri -> uri?.let { phoneAttachment = it; kumoAttachment = null } }
-    val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
-    ) { uri -> uri?.let { phoneAttachment = it; kumoAttachment = null } }
-    // Come per gli altri allegati: "Dal telefono" o "Da Kumo" (un solo elemento).
+    // Come per gli altri allegati: telefono o Kumo (un solo elemento, solo foto e video).
     AttachSourceFlow(
         kind = source,
         onClose = { source = null },
-        onFromPhone = { kind ->
-            if (kind == AttachKind.DOCUMENT) pickFile.launch(arrayOf("*/*"))
-            else pickMedia.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+        onFromPhone = {
+            pickMedia.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo))
         },
         loadImages = loadMedia,
-        loadDocuments = loadDocuments,
+        loadDocuments = { emptyList() },
         thumbnail = thumbnail,
         onPick = { m -> kumoAttachment = m; phoneAttachment = null },
         onPickMany = { list, _ -> list.firstOrNull()?.let { kumoAttachment = it; phoneAttachment = null } },
@@ -141,93 +144,122 @@ fun TimedMessageDialog(
     )
     val hasAttachment = phoneAttachment != null || kumoAttachment != null
     val maxChars = if (!hasAttachment) com.example.tuio.data.TuIoRepository.MAX_TEXT_CHARS else com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Timer, null, 24.dp)
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.timed_title))
-            }
-        },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.timed_intro), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it.take(maxChars) },
-                    label = { Text(stringResource(if (!hasAttachment) R.string.timed_hint else R.string.caption_hint)) },
-                    minLines = 2,
-                    maxLines = 6,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+    val canSend = text.isNotBlank() || hasAttachment
+    val title = stringResource(R.string.timed_title)
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = androidx.compose.material3.AlertDialogDefaults.shape,
+            color = androidx.compose.material3.AlertDialogDefaults.containerColor,
+            tonalElevation = androidx.compose.material3.AlertDialogDefaults.TonalElevation,
+            modifier = Modifier.semantics { paneTitle = title },
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                // Allegato scelto: anteprima con la "x" per toglierlo.
                 val picked = phoneAttachment
                 val fromKumo = kumoAttachment
-                if (picked == null && fromKumo == null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        androidx.compose.material3.OutlinedButton(onClick = { source = AttachKind.IMAGE }) {
-                            com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Gallery, null, 18.dp)
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.timed_add_media))
-                        }
-                        androidx.compose.material3.OutlinedButton(onClick = { source = AttachKind.DOCUMENT }) {
-                            com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Document, null, 18.dp)
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.timed_add_file))
+                if (picked != null || fromKumo != null) {
+                    val isVideo = remember(picked, fromKumo) {
+                        fromKumo?.isVideo ?: (picked?.let { context.contentResolver.getType(it) }?.startsWith("video/") == true)
+                    }
+                    val preview by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, picked, fromKumo) {
+                        value = if (fromKumo != null) thumbnail(fromKumo)
+                        else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            picked?.let { smallMediaPreview(context, it, isVideo) }
                         }
                     }
-                } else {
-                    val name = remember(picked, fromKumo) { fromKumo?.body ?: picked?.let { attachmentName(context, it) }.orEmpty() }
-                    val media = remember(picked, fromKumo) {
-                        if (fromKumo != null) fromKumo.isImage || fromKumo.isVideo
-                        else picked?.let { context.contentResolver.getType(it) }?.let { it.startsWith("image/") || it.startsWith("video/") } == true
-                    }
-                    Surface(color = Bar, shape = RoundedCornerShape(10.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            com.example.tuio.ui.components.KumoIcon(
-                                if (media) com.example.tuio.ui.components.KumoIcons.Gallery else com.example.tuio.ui.components.KumoIcons.Document, null, 22.dp,
+                    Box(
+                        Modifier.padding(bottom = 10.dp).size(96.dp).clip(RoundedCornerShape(12.dp))
+                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.3f)),
+                    ) {
+                        preview?.let {
+                            androidx.compose.foundation.Image(
+                                it.asImageBitmap(), null,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier.matchParentSize(),
                             )
-                            Spacer(Modifier.width(8.dp))
-                            Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            IconButton(onClick = { phoneAttachment = null; kumoAttachment = null }) {
-                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.timed_remove_attachment))
-                            }
+                        }
+                        if (isVideo) {
+                            com.example.tuio.ui.components.KumoIcon(
+                                com.example.tuio.ui.components.KumoIcons.Video, null, 18.dp,
+                                Modifier.align(Alignment.BottomStart).padding(6.dp),
+                            )
+                        }
+                        Box(
+                            Modifier.align(Alignment.TopEnd).padding(4.dp).size(26.dp).clip(CircleShape)
+                                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))
+                                .clickable { phoneAttachment = null; kumoAttachment = null },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Default.Close, stringResource(R.string.timed_remove_attachment), Modifier.size(16.dp), tint = TextPrimary)
                         }
                     }
                 }
-                Text(stringResource(R.string.timed_duration), style = MaterialTheme.typography.labelLarge, color = TextPrimary)
-                // Tutte le durate visibili insieme (vanno a capo), quella scelta evidenziata.
-                androidx.compose.foundation.layout.FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    DISAPPEAR_OPTIONS.forEach { ms ->
-                        androidx.compose.material3.FilterChip(
-                            selected = duration == ms,
-                            onClick = { duration = ms },
-                            label = { Text(timerLabel(ms), maxLines = 1) },
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(maxChars) },
+                    placeholder = { Text(stringResource(if (!hasAttachment) R.string.timed_hint else R.string.caption_hint), color = TextSecondary) },
+                    minLines = 4,
+                    maxLines = 8,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Allega foto o video.
+                    IconButton(onClick = { source = AttachKind.IMAGE }) {
+                        com.example.tuio.ui.components.KumoIcon(
+                            com.example.tuio.ui.components.KumoIcons.Gallery, stringResource(R.string.timed_add_media), 24.dp,
+                        )
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    // Durata (dalla lettura): piccolo selettore a tendina.
+                    var durationMenu by remember { mutableStateOf(false) }
+                    val durationLabel = stringResource(R.string.timed_duration)
+                    Box {
+                        Surface(
+                            onClick = { durationMenu = true },
+                            shape = RoundedCornerShape(50),
+                            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.07f),
+                            modifier = Modifier.semantics { contentDescription = durationLabel },
+                        ) {
+                            Row(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                                com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Timer, null, 18.dp)
+                                Spacer(Modifier.width(6.dp))
+                                Text(timerLabel(duration), style = MaterialTheme.typography.labelLarge, color = TextPrimary, maxLines = 1)
+                            }
+                        }
+                        androidx.compose.material3.DropdownMenu(expanded = durationMenu, onDismissRequest = { durationMenu = false }) {
+                            DISAPPEAR_OPTIONS.forEach { ms ->
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(timerLabel(ms)) },
+                                    onClick = { duration = ms; durationMenu = false },
+                                    trailingIcon = if (ms == duration) ({ Icon(Icons.Default.Check, null, tint = Accent) }) else null,
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    // Invia: il pulsante tondo come nella chat.
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape)
+                            .background(
+                                if (canSend) com.example.tuio.ui.components.KumoIcons.ActionGradient
+                                else androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f)),
+                            )
+                            .clickable(enabled = canSend, role = androidx.compose.ui.semantics.Role.Button) {
+                                onSend(text.trim(), phoneAttachment, kumoAttachment, duration)
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        com.example.tuio.ui.components.KumoIcon(
+                            com.example.tuio.ui.components.KumoIcons.SendPlane, stringResource(R.string.chat_send), 22.dp,
+                            Modifier.alpha(if (canSend) 1f else 0.4f),
                         )
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = text.isNotBlank() || hasAttachment,
-                onClick = { onSend(text.trim(), phoneAttachment, kumoAttachment, duration) },
-            ) { Text(stringResource(R.string.chat_send)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
-}
-
-/** Nome di un file scelto (come lo mostra il telefono), per il riquadro del messaggio a tempo. */
-private fun attachmentName(context: android.content.Context, uri: android.net.Uri): String =
-    runCatching {
-        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-            if (c.moveToFirst()) c.getString(0) else null
         }
-    }.getOrNull() ?: uri.lastPathSegment.orEmpty()
+    }
+}
 
 // ============================================================================ Silenzia
 
