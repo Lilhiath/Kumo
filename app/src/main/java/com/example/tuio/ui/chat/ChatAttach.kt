@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -97,7 +98,8 @@ fun SendMediaDialog(media: PendingMedia, defaultHd: Boolean, onSend: (hd: Boolea
         onDismissRequest = onCancel,
         title = { Text(stringResource(if (media.video) R.string.send_media_video else R.string.send_media_photo)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Scorrevole: con la tastiera aperta o su schermi piccoli la didascalia resta raggiungibile.
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
                     Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 260.dp)
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
@@ -154,14 +156,15 @@ val UriListSaver: androidx.compose.runtime.saveable.Saver<List<android.net.Uri>?
  * foto singola (vale per tutti). In chat arriveranno raggruppati in un album.
  */
 @Composable
-fun SendAlbumDialog(uris: List<android.net.Uri>, defaultHd: Boolean, onSend: (hd: Boolean) -> Unit, onCancel: () -> Unit) {
+fun SendAlbumDialog(uris: List<android.net.Uri>, defaultHd: Boolean, onSend: (hd: Boolean, caption: String?) -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
     var hd by remember(uris) { mutableStateOf(defaultHd) }
+    var caption by androidx.compose.runtime.saveable.rememberSaveable(uris.firstOrNull()?.toString()) { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(androidx.compose.ui.res.pluralStringResource(R.plurals.send_album_title, uris.size, uris.size)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                     columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -192,6 +195,14 @@ fun SendAlbumDialog(uris: List<android.net.Uri>, defaultHd: Boolean, onSend: (hd
                         }
                     }
                 }
+                // Didascalia dell'album: compare sotto le foto.
+                androidx.compose.material3.OutlinedTextField(
+                    value = caption,
+                    onValueChange = { caption = it.take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS) },
+                    label = { Text(stringResource(R.string.caption_hint)) },
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Row(
                     Modifier.fillMaxWidth().clickable { hd = !hd },
                     verticalAlignment = Alignment.CenterVertically,
@@ -202,7 +213,7 @@ fun SendAlbumDialog(uris: List<android.net.Uri>, defaultHd: Boolean, onSend: (hd
                 Text(stringResource(R.string.send_media_hd_hint), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
         },
-        confirmButton = { TextButton(onClick = { onSend(hd) }) { Text(stringResource(R.string.chat_send)) } },
+        confirmButton = { TextButton(onClick = { onSend(hd, caption.trim().takeIf { it.isNotEmpty() }) }) { Text(stringResource(R.string.chat_send)) } },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

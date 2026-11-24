@@ -282,12 +282,13 @@ class ChatViewModel(
     /**
      * Più file insieme (foto/video dalla galleria o documenti): uno dopo l'altro, nell'ordine
      * scelto, così in chat compaiono in fila (e foto/video si raggruppano in un album).
-     * La risposta, se c'è, va al primo.
+     * La risposta, se c'è, va al primo; la didascalia all'ultimo (chiude la serie, compare sotto
+     * l'album e nell'anteprima dell'elenco chat).
      */
-    fun sendFiles(uris: List<Uri>, onError: (Int) -> Unit, replyTo: String? = null, hd: Boolean = true) = viewModelScope.launch {
+    fun sendFiles(uris: List<Uri>, onError: (Int) -> Unit, replyTo: String? = null, hd: Boolean = true, caption: String? = null) = viewModelScope.launch {
         withContext(NonCancellable) {
             uris.forEachIndexed { i, uri ->
-                runCatching { repository.sendFile(contactId, uri, replyTo.takeIf { i == 0 }, false, hd) }
+                runCatching { repository.sendFile(contactId, uri, replyTo.takeIf { i == 0 }, false, hd, caption.takeIf { i == uris.lastIndex }) }
                     .onFailure { android.util.Log.w("ChatViewModel", "Invio file non riuscito: ${it.javaClass.simpleName}") }
                     .onFailure { onError(if (it.message == "File troppo grande") R.string.chat_error_file_too_big else R.string.chat_error_file_read) }
             }
@@ -512,19 +513,14 @@ fun ChatScreen(
     }
     var pendingMedia by rememberSaveable(stateSaver = PendingMediaSaver) { mutableStateOf<PendingMedia?>(null) }
     val isVideo: (Uri) -> Boolean = { context.contentResolver.getType(it)?.startsWith("video/") == true }
-    val sendMedia: (Uri, Boolean) -> Unit = { uri, once ->
-        // Nella Cassaforte (solo su questo telefono) si conserva sempre l'originale: nessuna domanda.
-        if (contact?.isVault == true) viewModel.sendFile(uri, toast, takeReply(), viewOnce = once, hd = true)
-        else pendingMedia = PendingMedia(uri, isVideo(uri), once)
-    }
+    // Sempre la finestra di invio (anteprima, didascalia, HD), anche nella Cassaforte (dove l'HD è già attivo).
+    val sendMedia: (Uri, Boolean) -> Unit = { uri, once -> pendingMedia = PendingMedia(uri, isVideo(uri), once) }
     // Galleria: si possono scegliere più foto e video insieme (in chat diventano un album).
     var pendingAlbum by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PICK)) { uris ->
         when {
             uris.isEmpty() -> Unit
             uris.size == 1 -> sendMedia(uris.first(), false)
-            // Cassaforte: sempre gli originali, nessuna domanda.
-            contact?.isVault == true -> viewModel.sendFiles(uris, toast, takeReply(), hd = true)
             else -> pendingAlbum = uris
         }
     }
@@ -545,8 +541,7 @@ fun ChatScreen(
         val capture = pendingCapture ?: return@rememberLauncherForActivityResult
         pendingCapture = null
         if (result.resultCode == Activity.RESULT_OK && capture.first.length() > 0) {
-            if (contact?.isVault == true) viewModel.sendCaptured(capture.first, capture.second, toast, takeReply(), hd = true)
-            else pendingMedia = PendingMedia(capture.second, pendingVideo, viewOnce = false, captureFile = capture.first)
+            pendingMedia = PendingMedia(capture.second, pendingVideo, viewOnce = false, captureFile = capture.first)
         } else {
             viewModel.discardCapture(capture.first)
         }
@@ -1286,11 +1281,12 @@ fun ChatScreen(
                         pendingAlbum?.let { uris ->
                             SendAlbumDialog(
                                 uris = uris,
-                                defaultHd = sendHd,
-                                onSend = { hd ->
+                                // Cassaforte: di solito si conserva l'originale.
+                                defaultHd = sendHd || c.isVault,
+                                onSend = { hd, caption ->
                                     pendingAlbum = null
                                     if (!hd && uris.any(isVideo)) toast(R.string.chat_preparing_video)
-                                    viewModel.sendFiles(uris, toast, takeReply(), hd = hd)
+                                    viewModel.sendFiles(uris, toast, takeReply(), hd = hd, caption = caption)
                                 },
                                 onCancel = { pendingAlbum = null },
                             )
@@ -1312,7 +1308,7 @@ fun ChatScreen(
                         pendingMedia?.let { media ->
                             SendMediaDialog(
                                 media = media,
-                                defaultHd = sendHd,
+                                defaultHd = sendHd || c.isVault,
                                 onSend = { hd, caption ->
                                     pendingMedia = null
                                     // Ridurre un video richiede qualche secondo: il messaggio compare quando è pronto.

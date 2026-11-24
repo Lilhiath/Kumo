@@ -79,8 +79,8 @@ const val ALBUM_GAP_MS = 3 * 60_000L
 fun isAlbumMedia(m: Message): Boolean =
     m.kind == MessageKind.FILE && (m.isImage || m.isVideo) && !m.isAnimatable && !m.isViewOnce &&
         m.replyTo == null && m.state != MessageState.PENDING_APPROVAL &&
-        // Con didascalia o a tempo: si mostra da sola (la didascalia e il timer non si perdono nell'album).
-        m.caption == null && m.expireMs == null
+        // A tempo: si mostra da sola (il timer non si perde nell'album). La didascalia va sotto l'album.
+        m.expireMs == null
 
 /** Raggruppa le serie di foto/video consecutive dello stesso mittente (vedi [AlbumLayout]). */
 fun buildAlbums(messages: List<Message>): AlbumLayout {
@@ -188,6 +188,16 @@ fun AlbumBubble(
                             )
                         }
                     }
+                }
+                // Didascalia dell'album (di solito sul primo elemento), sotto la griglia.
+                val caption = items.mapNotNull { it.caption }.distinct().joinToString("\n")
+                if (caption.isNotEmpty()) {
+                    Text(
+                        caption,
+                        color = TextPrimary,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
+                    )
                 }
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 4.dp),
