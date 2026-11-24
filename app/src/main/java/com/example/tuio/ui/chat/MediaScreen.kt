@@ -114,8 +114,9 @@ class MediaViewModel(
     /** Solo i file presenti sul telefono (inviati, oppure ricevuti e scaricati), dal più recente. */
     val media: StateFlow<Map<MediaTab, List<Message>>> = repository.observeMessages(contactId)
         .map { list ->
-            // "Visualizza una volta" esclusi: si aprono solo dalla chat, una volta.
-            list.filter { it.kind == MessageKind.FILE && it.state !in NOT_ON_DEVICE && !it.isViewOnce }
+            // "Visualizza una volta" e messaggi a tempo esclusi: si aprono solo dalla chat (qui
+            // si potrebbero aprire con altre app e tenerne una copia).
+            list.filter { it.kind == MessageKind.FILE && it.state !in NOT_ON_DEVICE && !it.isViewOnce && it.expireMs == null }
                 .sortedByDescending { it.timestamp }
                 .groupBy(MediaTab::of)
         }
@@ -136,7 +137,7 @@ class MediaViewModel(
         }
     }.getOrNull()
 
-    suspend fun exportForViewing(m: Message): Uri = withContext(Dispatchers.IO) { store.exportForViewing(m.storageKey, m.body) }
+    suspend fun exportForViewing(m: Message): Uri = withContext(Dispatchers.IO) { check(canSave(m)) { "Non esportabile" }; store.exportForViewing(m.storageKey, m.body) }
 
     /** Archivio cifrato, per il lettore video a schermo intero (streaming decifrato). */
     val attachments: AttachmentStore get() = store

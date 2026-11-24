@@ -81,7 +81,7 @@
     <string name="guide_files_title">Fotos, vídeos y archivos</string>
     <string name="guide_files_intro">Dentro de Kumo las fotos, los vídeos y los archivos siempre siguen cifrados, también después de descargarlos con \"Descargar\".</string>
     <string-array name="guide_files_points">
-        <item>Archivos de hasta 100 MB. Puedes enviar desde la cámara, la galería o cualquier documento. Desde la galería o \"Desde Kumo\" puedes elegir hasta 10 fotos y vídeos a la vez: en el chat aparecen agrupados. Antes de enviar puedes añadir un pie de foto.</item>
+        <item>Archivos de hasta 100 MB. Puedes enviar desde la cámara, la galería o cualquier documento. Desde la galería (Teléfono o Kumo) puedes elegir hasta 10 fotos y vídeos a la vez: en el chat aparecen agrupados. Antes de enviar puedes añadir un pie de foto.</item>
         <item>Espacio: Kumo usa la memoria del teléfono sin un límite propio. En Ajustes → Espacio ocupado ves cuánto ocupa cada chat y puedes borrar fotos, vídeos o archivos antiguos. Si el teléfono está casi lleno, los archivos no se descargan (toca \"Reintentar\" tras liberar espacio).</item>
         <item>Los vídeos se reproducen directamente en el chat, también a pantalla completa.</item>
         <item>Mensajes de voz: con el campo de texto vacío toca el micrófono, habla y toca enviar (o la papelera para cancelar). Puedes escucharlos en el chat también a velocidad 1,5x y 2x.</item>

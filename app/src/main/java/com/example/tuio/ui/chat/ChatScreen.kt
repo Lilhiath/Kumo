@@ -350,7 +350,20 @@ class ChatViewModel(
     }
 
     /** Immagini e documenti già in Kumo, per allegarli di nuovo ("Da Kumo"). */
-    suspend fun kumoImages(): List<Message> = repository.allImages()
+    /** Foto e video già in Kumo (mai "una volta" o a tempo), per "Da Kumo". */
+    suspend fun kumoMedia(): List<Message> = repository.allMedia()
+
+    /**
+     * Un file già in Kumo inviato come "visualizza una volta" o a tempo: si invia una copia
+     * indipendente (l'originale resta dov'era).
+     */
+    fun sendExistingAs(m: Message, onError: (Int) -> Unit, viewOnce: Boolean = false, expireMs: Long? = null, caption: String? = null) =
+        viewModelScope.launch {
+            val ok = withContext(NonCancellable) {
+                runCatching { repository.sendExistingFile(m.id, contactId, viewOnce, expireMs, caption) }.getOrDefault(false)
+            }
+            if (!ok) onError(R.string.chat_error_file_read)
+        }
     suspend fun kumoDocuments(): List<Message> = repository.allDocuments()
 
     /** Un file già in Kumo, inviato in questa chat (copiato dentro l'archivio cifrato). */
@@ -417,8 +430,19 @@ class ChatViewModel(
     suspend fun fullImage(m: Message): Bitmap? = withContext(Dispatchers.IO) { store.thumbnail(m.storageKey, FULL_IMAGE_PX) }
     suspend fun animated(m: Message): android.graphics.drawable.Drawable? =
         withContext(Dispatchers.IO) { store.animatedDrawable(m.storageKey) }
-    suspend fun exportForViewing(m: Message): Uri = withContext(Dispatchers.IO) { store.exportForViewing(m.storageKey, m.body) }
+    /**
+     * Copia in chiaro per un'altra app. Mai per "una volta" e per foto/video a tempo (si vedono solo
+     * dentro Kumo: un'altra app potrebbe tenerne una copia per sempre); i documenti a tempo sì,
+     * altrimenti non si potrebbero leggere.
+     */
+    suspend fun exportForViewing(m: Message): Uri = withContext(Dispatchers.IO) {
+        check(canOpenExternally(m)) { "Non esportabile" }
+        store.exportForViewing(m.storageKey, m.body)
+    }
+
+    /** Salva nel telefono: mai per i messaggi a tempo o "una volta" (diventerebbero permanenti). */
     fun exportTo(m: Message, target: Uri, done: (Boolean) -> Unit) = viewModelScope.launch {
+        if (!canSave(m)) { done(false); return@launch }
         done(withContext(Dispatchers.IO) { runCatching { store.exportTo(m.storageKey, target) }.isSuccess })
     }
 }
@@ -645,7 +669,7 @@ fun ChatScreen(
     // Chi ha reagito a un messaggio (toccando le reazioni sotto la bolla).
     var reactionsFor by remember { mutableStateOf<Message?>(null) }
     // Video a schermo intero: "Riproduci in un'altra app" (stesso avviso dei file).
-    video.onOpenExternal = { key -> messages.firstOrNull { it.storageKey == key }?.let(open) }
+    video.onOpenExternal = { key -> messages.firstOrNull { it.storageKey == key }?.takeIf(::canOpenExternally)?.let(open) }
 
     LifecycleResumeEffect(viewModel) {
         viewModel.onVisible()
@@ -947,8 +971,9 @@ fun ChatScreen(
                 if (target != null && target.outgoing && !c.isVault) {
                     add(stringResource(R.string.action_message_info) to { infoFor = target; exitSelection() })
                 }
-                // Copia il testo (le menzioni con i nomi, i sondaggi leggibili).
-                if (target != null && target.kind == MessageKind.TEXT && target.state !in NOT_FORWARDABLE) {
+                // Copia il testo (le menzioni con i nomi, i sondaggi leggibili). Non per i messaggi a
+                // tempo: copiati resterebbero per sempre (come per l'inoltro).
+                if (target != null && target.kind == MessageKind.TEXT && target.state !in NOT_FORWARDABLE && target.expireMs == null) {
                     val copiedText = stringResource(R.string.message_copied)
                     add(stringResource(R.string.action_copy_message) to {
                         val text = com.example.tuio.data.Polls.plain(Mentions.plain(target.body, mentionNameOf))
@@ -1263,10 +1288,7 @@ fun ChatScreen(
                             KumoMenuItem(stringResource(R.string.chat_attach_gallery), { attachMenu = false; attachKind = AttachKind.IMAGE })
                             KumoMenuItem(stringResource(R.string.chat_attach_document), { attachMenu = false; attachKind = AttachKind.DOCUMENT })
                             if (!c.isVault) {
-                                KumoMenuItem(stringResource(R.string.chat_attach_view_once), {
-                                    attachMenu = false
-                                    pickOnce.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-                                })
+                                KumoMenuItem(stringResource(R.string.chat_attach_view_once), { attachMenu = false; attachKind = AttachKind.ONCE })
                                 // Messaggio a tempo: testo (e allegato) che sparisce dopo la lettura.
                                 KumoMenuItem(stringResource(R.string.chat_attach_timed), { attachMenu = false; timedDialog = true })
                             }
@@ -1278,16 +1300,23 @@ fun ChatScreen(
                             kind = attachKind,
                             onClose = { attachKind = null },
                             onFromPhone = { kind ->
-                                if (kind == AttachKind.IMAGE) {
-                                    pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-                                } else {
-                                    pickFile.launch(arrayOf("*/*"))
+                                when (kind) {
+                                    AttachKind.IMAGE -> pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                                    AttachKind.ONCE -> pickOnce.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                                    AttachKind.DOCUMENT -> pickFile.launch(arrayOf("*/*"))
                                 }
                             },
-                            loadImages = { viewModel.kumoImages() },
+                            loadImages = { viewModel.kumoMedia() },
                             loadDocuments = { viewModel.kumoDocuments() },
+                            thumbnail = { viewModel.albumThumb(it) },
                             onPick = { m -> viewModel.sendExisting(m) },
-                            onPickMany = { list, caption -> viewModel.sendExistingMany(list, caption) },
+                            onPickMany = { list, caption ->
+                                if (attachKind == AttachKind.ONCE) {
+                                    list.firstOrNull()?.let { viewModel.sendExistingAs(it, toast, viewOnce = true) }
+                                } else {
+                                    viewModel.sendExistingMany(list, caption)
+                                }
+                            },
                         )
                         pendingAlbum?.let { uris ->
                             SendAlbumDialog(
@@ -1304,9 +1333,11 @@ fun ChatScreen(
                         }
                         if (timedDialog) {
                             TimedMessageDialog(
-                                onSend = { text, attachment, ms ->
+                                onSend = { text, attachment, fromKumo, ms ->
                                     timedDialog = false
-                                    if (attachment != null) {
+                                    if (fromKumo != null) {
+                                        viewModel.sendExistingAs(fromKumo, toast, expireMs = ms, caption = text)
+                                    } else if (attachment != null) {
                                         if (!sendHd && isVideo(attachment)) toast(R.string.chat_preparing_video)
                                         viewModel.sendFile(attachment, toast, takeReply(), hd = sendHd, caption = text, expireMs = ms)
                                     } else {
@@ -1314,6 +1345,9 @@ fun ChatScreen(
                                     }
                                 },
                                 onDismiss = { timedDialog = false },
+                                loadMedia = { viewModel.kumoMedia() },
+                                loadDocuments = { viewModel.kumoDocuments() },
+                                thumbnail = { viewModel.albumThumb(it) },
                             )
                         }
                         pendingMedia?.let { media ->
@@ -1432,8 +1466,9 @@ fun ChatScreen(
             loadBitmap = { viewModel.fullImage(m) },
             loadAnimated = { viewModel.animated(m) },
             onClose = { viewerFor = null },
-            onOpenExternal = { open(m) },
-            onSave = { confirmSave = m },
+            // A tempo: solo dentro Kumo (niente "apri con" né salva).
+            onOpenExternal = if (canOpenExternally(m)) ({ open(m) }) else null,
+            onSave = if (canSave(m)) ({ confirmSave = m }) else null,
         )
     }
 
@@ -2277,6 +2312,13 @@ private const val ALBUM_THUMB_PX = 360
 /** Foto/video o documenti scelti insieme al massimo. */
 private const val MAX_PICK = 30
 
+/** Si può salvare nel telefono: non "una volta" e non a tempo (sono fatti per sparire). */
+internal fun canSave(m: Message): Boolean = !m.isViewOnce && m.expireMs == null
+
+/** Si può aprire con un'altra app: non "una volta"; se a tempo, solo i documenti (foto e video si vedono in Kumo). */
+internal fun canOpenExternally(m: Message): Boolean =
+    !m.isViewOnce && (m.expireMs == null || !(m.isImage || m.isVideo))
+
 /** Colore della mia menzione ("@io") nelle bolle: si nota subito. */
 private val MentionMe = Color(0xFFFFD166)
 
@@ -2541,9 +2583,9 @@ private fun FileContent(
         )
     }
     Row(Modifier.width(width).padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        // "Visualizza una volta": niente salva né apri con.
+        // "Visualizza una volta": niente salva né apri con. A tempo: niente salva (resterebbe per sempre).
         if (available && !m.isViewOnce) {
-            KumoIcon(
+            if (canSave(m)) KumoIcon(
                 KumoIcons.Download,
                 stringResource(R.string.action_save),
                 26.dp,

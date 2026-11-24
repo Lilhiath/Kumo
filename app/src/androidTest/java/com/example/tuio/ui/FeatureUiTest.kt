@@ -31,7 +31,15 @@ class FeatureUiTest {
     @Test
     fun timedMessageSendsTextWithChosenDuration() {
         var sent: Triple<String, android.net.Uri?, Long>? = null
-        compose.setContent { TimedMessageDialog(onSend = { t, a, ms -> sent = Triple(t, a, ms) }, onDismiss = {}) }
+        compose.setContent {
+            TimedMessageDialog(
+                onSend = { t, a, k, ms -> sent = Triple(t, a, ms); assertNull(k) },
+                onDismiss = {},
+                loadMedia = { emptyList() },
+                loadDocuments = { emptyList() },
+                thumbnail = { null },
+            )
+        }
         val send = context.getString(R.string.chat_send)
         // Vuoto: non si può inviare.
         compose.onNodeWithText(send).assertIsNotEnabled()

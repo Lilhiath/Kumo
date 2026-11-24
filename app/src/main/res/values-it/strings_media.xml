@@ -23,9 +23,7 @@
     <string name="chat_preparing_video">Preparo il video…</string>
 
     <string name="attach_source_title">Scegli da</string>
-    <string name="attach_from_phone">Dal telefono</string>
-    <string name="attach_from_kumo">Da Kumo</string>
-    <string name="attach_from_kumo_note">I file già presenti in Kumo vengono inviati di nuovo senza uscire dall\'archivio cifrato.</string>
+    <string name="attach_from_phone">Telefono</string>
     <string name="kumo_files_title">File in Kumo</string>
     <string name="kumo_files_empty">Ancora nessun documento in Kumo.</string>
 

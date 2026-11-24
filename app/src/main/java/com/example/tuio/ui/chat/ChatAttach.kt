@@ -24,7 +24,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,7 +49,11 @@ import com.example.tuio.data.Message
 import com.example.tuio.ui.theme.TextSecondary
 
 /** Cosa si sta allegando: un'immagine (galleria) o un documento. */
-enum class AttachKind { IMAGE, DOCUMENT }
+enum class AttachKind {
+    IMAGE, DOCUMENT,
+    /** Foto o video "visualizza una volta" (uno solo, senza didascalia). */
+    ONCE,
+}
 
 /**
  * Foto o video scelto (galleria, fotocamera, "visualizza una volta") in attesa della conferma
@@ -255,41 +261,93 @@ fun AttachSourceFlow(
     onFromPhone: (AttachKind) -> Unit,
     loadImages: suspend () -> List<Message>,
     loadDocuments: suspend () -> List<Message>,
+    /** Anteprima (foto ridotta o fotogramma del video), decifrata solo in memoria. */
+    thumbnail: suspend (Message) -> android.graphics.Bitmap?,
     onPick: (Message) -> Unit,
-    /** Immagini già in Kumo scelte insieme (fino a [MAX_MEDIA_PICK]) con la didascalia. */
+    /** Foto/video già in Kumo scelti insieme (fino a [maxMedia]) con la didascalia. */
     onPickMany: (List<Message>, String?) -> Unit,
+    /** Quanti foto/video si possono scegliere da Kumo ([AttachKind.ONCE]: sempre uno). */
+    maxMedia: Int = MAX_MEDIA_PICK,
+    /** Campo didascalia nel selettore di Kumo (no nel messaggio a tempo, che ha già il suo testo). */
+    mediaCaption: Boolean = true,
+    /** Testo del pulsante di conferma del selettore di Kumo (null = "Invia"). */
+    confirmText: String? = null,
 ) {
     var fromKumo by remember(kind) { mutableStateOf(false) }
     if (kind == null) return
     val close = { fromKumo = false; onClose() }
     when {
-        !fromKumo -> AlertDialog(
-            onDismissRequest = close,
-            title = { Text(stringResource(R.string.attach_source_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = { close(); onFromPhone(kind) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.attach_from_phone).noEmoji())
-                    }
-                    OutlinedButton(onClick = { fromKumo = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.attach_from_kumo).noEmoji())
-                    }
-                    Text(stringResource(R.string.attach_from_kumo_note), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.action_cancel)) } },
+        !fromKumo -> AttachSourceDialog(
+            onPhone = { close(); onFromPhone(kind) },
+            onKumo = { fromKumo = true },
+            onDismiss = close,
         )
-        kind == AttachKind.IMAGE -> KumoMediaMultiPicker(
+        kind == AttachKind.IMAGE || kind == AttachKind.ONCE -> KumoMediaMultiPicker(
             loadImages = loadImages,
-            onSend = { list, caption -> close(); onPickMany(list, caption) },
+            thumbnail = thumbnail,
+            max = if (kind == AttachKind.ONCE) 1 else maxMedia,
+            withCaption = mediaCaption && kind != AttachKind.ONCE,
+            confirmText = confirmText,
+            // Prima la scelta, poi la chiusura: chi riceve può ancora leggere il tipo ([kind]).
+            onSend = { list, caption -> onPickMany(list, caption); close() },
             onDismiss = close,
         )
         else -> KumoFilePickerDialog(
             loadFiles = loadDocuments,
-            onPick = { m -> close(); onPick(m) },
+            onPick = { m -> onPick(m); close() },
             onDismiss = close,
         )
+    }
+}
+
+/**
+ * Da dove allegare: due pulsanti grandi (telefono / Kumo) con l'icona e il nome sotto, e un
+ * piccolo "Annulla". Nessun altro testo: sobrio come il resto dell'app.
+ */
+@Composable
+private fun AttachSourceDialog(onPhone: () -> Unit, onKumo: () -> Unit, onDismiss: () -> Unit) {
+    val title = stringResource(R.string.attach_source_title)
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        androidx.compose.material3.Surface(
+            shape = androidx.compose.material3.AlertDialogDefaults.shape,
+            color = androidx.compose.material3.AlertDialogDefaults.containerColor,
+            tonalElevation = androidx.compose.material3.AlertDialogDefaults.TonalElevation,
+            modifier = Modifier.semantics { paneTitle = title },
+        ) {
+            Column(
+                Modifier.padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    SourceTile(com.example.tuio.ui.components.KumoIcons.Smartphone, stringResource(R.string.attach_from_phone), onPhone)
+                    SourceTile(com.example.tuio.ui.components.KumoIcons.KumoMark, stringResource(R.string.attach_from_kumo), onKumo)
+                }
+                Spacer(Modifier.height(14.dp))
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.action_cancel), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+}
+
+/** Pulsante quadrato del riquadro "da dove": icona grande e nome sotto. */
+@Composable
+private fun SourceTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+    Column(
+        Modifier
+            .size(116.dp)
+            .clip(shape)
+            .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.05f))
+            .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f), shape)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        com.example.tuio.ui.components.KumoIcon(icon, null, 40.dp)
+        Spacer(Modifier.height(10.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = com.example.tuio.ui.theme.TextPrimary, maxLines = 1)
     }
 }
 
@@ -297,13 +355,17 @@ fun AttachSourceFlow(
 const val MAX_MEDIA_PICK = 10
 
 /**
- * Immagini già in Kumo (anteprime decifrate solo in memoria): se ne scelgono fino a
- * [MAX_MEDIA_PICK] toccandole (il numero indica l'ordine di invio), si aggiunge se si vuole una
- * didascalia e si inviano tutte insieme: in chat compaiono raggruppate.
+ * Foto e video già in Kumo (anteprime decifrate solo in memoria): se ne scelgono fino a [max]
+ * toccandoli (il numero indica l'ordine di invio), si aggiunge se si vuole una didascalia e si
+ * inviano tutti insieme: in chat compaiono raggruppati. Con [max] = 1 un tocco cambia la scelta.
  */
 @Composable
 private fun KumoMediaMultiPicker(
     loadImages: suspend () -> List<Message>,
+    thumbnail: suspend (Message) -> android.graphics.Bitmap?,
+    max: Int,
+    withCaption: Boolean,
+    confirmText: String?,
     onSend: (List<Message>, String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -311,7 +373,6 @@ private fun KumoMediaMultiPicker(
     val images by produceState<List<Message>?>(null) { value = loadImages() }
     val chosen = remember { androidx.compose.runtime.mutableStateListOf<Message>() }
     var caption by remember { mutableStateOf("") }
-    val store = com.example.tuio.ui.components.appContainer().attachments
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.avatar_from_kumo).noEmoji()) },
@@ -325,7 +386,7 @@ private fun KumoMediaMultiPicker(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                 )
                 else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.pick_up_to, MAX_MEDIA_PICK), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    if (max > 1) Text(stringResource(R.string.pick_up_to, max), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                         columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -336,7 +397,7 @@ private fun KumoMediaMultiPicker(
                             val m = list[i]
                             val order = chosen.indexOf(m)
                             val bmp by produceState<android.graphics.Bitmap?>(null, m.id) {
-                                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { store.thumbnail(m.storageKey, 240) }
+                                value = thumbnail(m)
                             }
                             Box(
                                 Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
@@ -344,8 +405,9 @@ private fun KumoMediaMultiPicker(
                                     .clickable {
                                         when {
                                             order >= 0 -> chosen.remove(m)
-                                            chosen.size >= MAX_MEDIA_PICK -> android.widget.Toast.makeText(
-                                                context, context.resources.getString(R.string.pick_limit, MAX_MEDIA_PICK), android.widget.Toast.LENGTH_SHORT,
+                                            max == 1 -> { chosen.clear(); chosen.add(m) }
+                                            chosen.size >= max -> android.widget.Toast.makeText(
+                                                context, context.resources.getString(R.string.pick_limit, max), android.widget.Toast.LENGTH_SHORT,
                                             ).show()
                                             else -> chosen.add(m)
                                         }
@@ -356,6 +418,12 @@ private fun KumoMediaMultiPicker(
                                         it.asImageBitmap(), contentDescription = m.body,
                                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                         modifier = Modifier.matchParentSize(),
+                                    )
+                                }
+                                if (m.isVideo) {
+                                    com.example.tuio.ui.components.KumoIcon(
+                                        com.example.tuio.ui.components.KumoIcons.Video, null, 20.dp,
+                                        modifier = Modifier.align(Alignment.BottomStart).padding(5.dp),
                                     )
                                 }
                                 // Scelta: bordo e numero d'ordine; non scelta: cerchio vuoto.
@@ -370,7 +438,7 @@ private fun KumoMediaMultiPicker(
                             }
                         }
                     }
-                    androidx.compose.material3.OutlinedTextField(
+                    if (withCaption) androidx.compose.material3.OutlinedTextField(
                         value = caption,
                         onValueChange = { caption = it.take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS) },
                         label = { Text(stringResource(R.string.caption_hint)) },
@@ -381,8 +449,17 @@ private fun KumoMediaMultiPicker(
             }
         },
         confirmButton = {
-            TextButton(enabled = chosen.isNotEmpty(), onClick = { onSend(chosen.toList(), caption.trim().takeIf { it.isNotEmpty() }) }) {
-                Text(if (chosen.isEmpty()) stringResource(R.string.chat_send) else stringResource(R.string.send_count, chosen.size))
+            TextButton(
+                enabled = chosen.isNotEmpty(),
+                onClick = { onSend(chosen.toList(), caption.trim().takeIf { withCaption && it.isNotEmpty() }) },
+            ) {
+                Text(
+                    when {
+                        confirmText != null -> confirmText
+                        chosen.size > 1 -> stringResource(R.string.send_count, chosen.size)
+                        else -> stringResource(R.string.chat_send)
+                    },
+                )
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },

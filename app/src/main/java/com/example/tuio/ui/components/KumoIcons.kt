@@ -396,6 +396,32 @@ object KumoIcons {
         }
     }
 
+    /** Smartphone (allegato "dal telefono"). */
+    val Smartphone: ImageVector by lazy {
+        icon("Smartphone") {
+            line { roundRect(6.5f, 2.5f, 11f, 19f, 2.6f) }
+            line { moveTo(10.6f, 18.2f); lineTo(13.4f, 18.2f) }
+        }
+    }
+
+    /**
+     * Simbolo di Kumo semplificato: la K del logo con il lucchetto al centro (allegato "da Kumo",
+     * cioè dall'archivio cifrato).
+     */
+    val KumoMark: ImageVector by lazy {
+        icon("KumoMark") {
+            // Asta della K.
+            line { moveTo(5f, 3f); lineTo(5f, 21f) }
+            // Lucchetto al centro, dove si incontrano i bracci (come nel logo), unito all'asta.
+            line { moveTo(5f, 14f); lineTo(8f, 14f) }
+            line(Mono, 1.5f) { moveTo(9.6f, 11.4f); lineTo(9.6f, 10.2f); arcTo(1.8f, 1.8f, 0f, false, true, 13.2f, 10.2f); lineTo(13.2f, 11.4f) }
+            fill(Mono) { roundRect(8f, 11.4f, 6.8f, 5.2f, 1.2f) }
+            // Bracci della K, dagli angoli del lucchetto.
+            line { moveTo(14.4f, 11.2f); lineTo(19.5f, 3f) }
+            line { moveTo(14.4f, 16.8f); lineTo(19.5f, 21f) }
+        }
+    }
+
     /** Microfono barrato (chiamata: microfono spento). */
     val MicOff: ImageVector by lazy {
         icon("MicOff") {
@@ -540,7 +566,7 @@ private fun KumoIconsPreview() {
         listOf(
             Mic, Attach, Mute, Emoji, Keyboard, Camera, Gallery, Video, Document, Search, Lock, Bell, Timer, ViewOnce,
             Poll, Reply, Forward, Star, StarOutline, Pin, Edit, Delete, Info, Person, Group, PersonAdd, GroupAdd,
-            Archive, Block, Check, Select, Sparkles, Exit, Palette, Settings, Book, Copy, Download, Phone,
+            Archive, Block, Check, Select, Sparkles, Exit, Palette, Settings, Book, Copy, Download, Phone, Smartphone, KumoMark,
             TickQueued, TickSent, TickDelivered, TickRead,
         )
     }

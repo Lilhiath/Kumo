@@ -23,9 +23,7 @@
     <string name="chat_preparing_video">Préparation de la vidéo…</string>
 
     <string name="attach_source_title">Choisir depuis</string>
-    <string name="attach_from_phone">Le téléphone</string>
-    <string name="attach_from_kumo">Kumo</string>
-    <string name="attach_from_kumo_note">Les fichiers déjà dans Kumo sont renvoyés sans quitter le stockage chiffré.</string>
+    <string name="attach_from_phone">Téléphone</string>
     <string name="kumo_files_title">Fichiers dans Kumo</string>
     <string name="kumo_files_empty">Aucun document dans Kumo pour l\'instant.</string>
 

@@ -1081,10 +1081,7 @@ class TuIoRepository(
         val caption = newCaption?.let { cleanCaption(it) }
         for ((index, id) in ordered.withIndex()) {
             val m = loadMessage(id) ?: continue
-            // "Visualizza una volta": non si inoltra (è fatto apposta per non circolare).
-            if (m.state in NOT_FORWARDABLE || m.isViewOnce) continue
-            // Messaggio a tempo (mio o ricevuto): inoltrato diventerebbe permanente, ed è fatto per sparire.
-            if (m.expireMs != null) continue
+            if (!isReusable(m)) continue
             when (m.kind) {
                 MessageKind.TEXT -> if (m.body.isNotBlank()) {
                     // Da un gruppo: le menzioni diventano i nomi (fuori dal gruppo i riferimenti non hanno senso).
@@ -1094,15 +1091,7 @@ class TuIoRepository(
                     count++
                 }
                 MessageKind.FILE -> {
-                    if (!attachments.exists(m.storageKey)) continue
-                    val sha = shaOf(m.id) ?: continue
-                    val uuid = UUID.randomUUID().toString()
-                    val copied = runCatching {
-                        attachments.openInput(m.storageKey).use { input ->
-                            attachments.openOutput(uuid).use { input.copyTo(it, 256 * 1024) }
-                        }
-                    }.isSuccess
-                    if (!copied) { attachments.delete(uuid); continue }
+                    val (uuid, sha) = copyAttachment(m) ?: continue
                     val cap = when {
                         newCaption == null -> m.caption
                         index == ordered.lastIndex -> caption
@@ -1117,6 +1106,50 @@ class TuIoRepository(
         count
     }
 
+    /**
+     * Un file già in Kumo si può riusare (inoltrare, "Da Kumo", foto profilo) solo se è "normale":
+     * mai "visualizza una volta" né a tempo (mio o ricevuto), che sono fatti per sparire, né in
+     * attesa di approvazione o non scaricato.
+     */
+    private fun isReusable(m: Message): Boolean =
+        m.state !in NOT_FORWARDABLE && !m.isViewOnce && m.expireMs == null
+
+    /** Copia cifrata (nuovo id) dell'allegato di [m]; null = non c'è o la copia non è riuscita. */
+    private fun copyAttachment(m: Message): Pair<String, ByteArray>? {
+        if (!attachments.exists(m.storageKey)) return null
+        val sha = shaOf(m.id) ?: return null
+        val uuid = UUID.randomUUID().toString()
+        val copied = runCatching {
+            attachments.openInput(m.storageKey).use { input ->
+                attachments.openOutput(uuid).use { input.copyTo(it, 256 * 1024) }
+            }
+        }.isSuccess
+        if (!copied) { attachments.delete(uuid); return null }
+        return uuid to sha
+    }
+
+    /**
+     * Un file già in Kumo inviato come "visualizza una volta" o come messaggio a tempo (dalla
+     * graffetta, "Da Kumo"). La copia inviata è indipendente: quando sparisce, l'originale resta
+     * dov'era. Restituisce false se il file non si può usare.
+     */
+    suspend fun sendExistingFile(
+        messageId: Long, targetContactId: Long, viewOnce: Boolean = false, expireMs: Long? = null, caption: String? = null,
+    ): Boolean = io {
+        val m = loadMessage(messageId) ?: return@io false
+        if (m.kind != MessageKind.FILE || !isReusable(m)) return@io false
+        val media = m.isImage || m.isVideo
+        // "Una volta" solo per foto e video, e mai nella Cassaforte (come per i file dal telefono).
+        val once = viewOnce && media && !isVault(targetContactId)
+        if (viewOnce && !once) return@io false
+        val (uuid, sha) = copyAttachment(m) ?: return@io false
+        insertOutgoing(
+            targetContactId, uuid, MessageKind.FILE, m.body, m.fileMime, m.fileSize, sha, viewOnce = once,
+            expireMs = expireMs, caption = if (once) null else cleanCaption(caption),
+        )
+        true
+    }
+
     private fun shaOf(messageId: Long): ByteArray? =
         db.query("SELECT file_sha256 FROM messages WHERE id = ?", arrayOf(messageId))
             .use { if (it.moveToFirst() && !it.isNull(0)) it.getBlob(0) else null }
@@ -1126,20 +1159,31 @@ class TuIoRepository(
     /** Tutte le immagini presenti in Kumo (chat e Cassaforte), per scegliere la foto di un contatto. */
     suspend fun allImages(): List<Message> = io {
         db.query(
-            "SELECT * FROM messages WHERE kind = 'FILE' AND file_mime LIKE 'image/%' AND view_once = 0 ORDER BY timestamp DESC LIMIT 600",
+            "SELECT * FROM messages WHERE kind = 'FILE' AND file_mime LIKE 'image/%' AND view_once = 0 AND expire_ms IS NULL " +
+                "ORDER BY timestamp DESC LIMIT 600",
             emptyArray()
         ).use { c -> buildList { while (c.moveToNext()) add(c.toMessage()) } }
-            .filter { it.state !in NOT_FORWARDABLE && attachments.exists(it.storageKey) }
+            .filter { isReusable(it) && attachments.exists(it.storageKey) }
+    }
+
+    /** Foto e video presenti in Kumo (chat e Cassaforte), per "Da Kumo" in chat. */
+    suspend fun allMedia(): List<Message> = io {
+        db.query(
+            "SELECT * FROM messages WHERE kind = 'FILE' AND (file_mime LIKE 'image/%' OR file_mime LIKE 'video/%') " +
+                "AND view_once = 0 AND expire_ms IS NULL ORDER BY timestamp DESC LIMIT 600",
+            emptyArray()
+        ).use { c -> buildList { while (c.moveToNext()) add(c.toMessage()) } }
+            .filter { isReusable(it) && attachments.exists(it.storageKey) }
     }
 
     /** Documenti e video presenti in Kumo (chat e Cassaforte), per inviarli di nuovo da "Allega". */
     suspend fun allDocuments(): List<Message> = io {
         db.query(
             "SELECT * FROM messages WHERE kind = 'FILE' AND (file_mime IS NULL OR (file_mime NOT LIKE 'image/%' AND file_mime NOT LIKE 'audio/%')) " +
-                "AND view_once = 0 ORDER BY timestamp DESC LIMIT 600",
+                "AND view_once = 0 AND expire_ms IS NULL ORDER BY timestamp DESC LIMIT 600",
             emptyArray()
         ).use { c -> buildList { while (c.moveToNext()) add(c.toMessage()) } }
-            .filter { it.state !in NOT_FORWARDABLE && attachments.exists(it.storageKey) }
+            .filter { isReusable(it) && attachments.exists(it.storageKey) }
     }
 
     /**
@@ -1148,6 +1192,8 @@ class TuIoRepository(
      */
     suspend fun loadAvatarSourceFromMessage(messageId: Long): android.graphics.Bitmap? = io {
         val m = loadMessage(messageId) ?: return@io null
+        // Mai da "una volta" o a tempo: la foto profilo renderebbe permanente ciò che deve sparire.
+        if (m.kind != MessageKind.FILE || !isReusable(m)) return@io null
         attachments.thumbnail(m.storageKey, AVATAR_SOURCE_PX)
     }
 

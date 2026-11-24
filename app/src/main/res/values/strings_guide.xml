@@ -81,7 +81,7 @@
     <string name="guide_files_title">Photos, videos and files</string>
     <string name="guide_files_intro">Inside Kumo photos, videos and files always stay encrypted, even after downloading them with \"Download\".</string>
     <string-array name="guide_files_points">
-        <item>Files up to 100 MB. You can send from the camera, the gallery or any document. From the gallery or \"From Kumo\" you can pick up to 10 photos and videos at once: they appear grouped in the chat. Before sending you can add a caption.</item>
+        <item>Files up to 100 MB. You can send from the camera, the gallery or any document. From the gallery (Phone or Kumo) you can pick up to 10 photos and videos at once: they appear grouped in the chat. Before sending you can add a caption.</item>
         <item>Storage: Kumo uses the phone\'s storage with no limit of its own. In Settings → Storage used you see how much each chat takes and can delete old photos, videos or files. If the phone is almost full, files are not downloaded (tap \"Retry\" after freeing space).</item>
         <item>Videos play right in the chat, full screen too.</item>
         <item>Voice messages: with an empty text field tap the microphone, speak and tap send (or the bin to cancel). You can listen in the chat at 1.5x and 2x speed too.</item>

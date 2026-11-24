@@ -23,9 +23,7 @@
     <string name="chat_preparing_video">Preparando o vídeo…</string>
 
     <string name="attach_source_title">Escolher de</string>
-    <string name="attach_from_phone">Do telefone</string>
-    <string name="attach_from_kumo">Do Kumo</string>
-    <string name="attach_from_kumo_note">Arquivos que já estão no Kumo são enviados de novo sem sair do armazenamento criptografado.</string>
+    <string name="attach_from_phone">Telefone</string>
     <string name="kumo_files_title">Arquivos no Kumo</string>
     <string name="kumo_files_empty">Ainda não há documentos no Kumo.</string>
 

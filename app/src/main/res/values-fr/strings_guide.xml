@@ -81,7 +81,7 @@
     <string name="guide_files_title">Photos, vidéos et fichiers</string>
     <string name="guide_files_intro">Dans Kumo, les photos, vidéos et fichiers restent toujours chiffrés, même après les avoir téléchargés avec « Télécharger ».</string>
     <string-array name="guide_files_points">
-        <item>Fichiers jusqu\'à 100 Mo. Tu peux envoyer depuis l\'appareil photo, la galerie ou n\'importe quel document. Depuis la galerie ou \"Kumo\" tu peux choisir jusqu\'à 10 photos et vidéos à la fois : dans la discussion elles apparaissent regroupées. Avant d\'envoyer tu peux ajouter une légende.</item>
+        <item>Fichiers jusqu\'à 100 Mo. Tu peux envoyer depuis l\'appareil photo, la galerie ou n\'importe quel document. Depuis la galerie (Téléphone ou Kumo) tu peux choisir jusqu\'à 10 photos et vidéos à la fois : dans la discussion elles apparaissent regroupées. Avant d\'envoyer tu peux ajouter une légende.</item>
         <item>Espace : Kumo utilise la mémoire du téléphone sans limite propre. Dans Paramètres → Espace utilisé, tu vois combien occupe chaque discussion et tu peux supprimer d\'anciennes photos, vidéos ou fichiers. Si le téléphone est presque plein, les fichiers ne sont pas téléchargés (appuie sur « Réessayer » après avoir libéré de l\'espace).</item>
         <item>Les vidéos se lisent directement dans la discussion, en plein écran aussi.</item>
         <item>Messages vocaux : avec le champ de texte vide, appuie sur le micro, parle et appuie sur envoyer (ou sur la corbeille pour annuler). Tu peux les écouter dans la discussion aussi en vitesse 1,5x et 2x.</item>

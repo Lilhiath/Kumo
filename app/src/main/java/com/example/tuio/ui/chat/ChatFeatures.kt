@@ -99,21 +99,48 @@ private val DEFAULT_TIMED_MS = DISAPPEAR_OPTIONS[2]
  * Graffetta → Messaggio a tempo: si scrive il testo, si può allegare una foto, un video o un
  * file, si sceglie (dalle schede) quanto deve durare DALLA LETTURA, e si invia. Dopo quel tempo
  * messaggio e allegato spariscono per sempre da tutti i telefoni. [onSend] riceve testo (con un
- * allegato diventa la sua didascalia), allegato e durata.
+ * allegato diventa la sua didascalia), allegato (dal telefono [android.net.Uri] o già in Kumo
+ * [Message], come per gli altri allegati) e durata.
  */
 @Composable
-fun TimedMessageDialog(onSend: (text: String, attachment: android.net.Uri?, ms: Long) -> Unit, onDismiss: () -> Unit) {
+fun TimedMessageDialog(
+    onSend: (text: String, attachment: android.net.Uri?, fromKumo: com.example.tuio.data.Message?, ms: Long) -> Unit,
+    onDismiss: () -> Unit,
+    loadMedia: suspend () -> List<com.example.tuio.data.Message>,
+    loadDocuments: suspend () -> List<com.example.tuio.data.Message>,
+    thumbnail: suspend (com.example.tuio.data.Message) -> android.graphics.Bitmap?,
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var text by rememberSaveable { mutableStateOf("") }
-    var attachment by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
+    var phoneAttachment by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
+    var kumoAttachment by remember { mutableStateOf<com.example.tuio.data.Message?>(null) }
     var duration by rememberSaveable { mutableStateOf(DEFAULT_TIMED_MS) }
+    var source by remember { mutableStateOf<AttachKind?>(null) }
     val pickMedia = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
-    ) { uri -> uri?.let { attachment = it } }
+    ) { uri -> uri?.let { phoneAttachment = it; kumoAttachment = null } }
     val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
-    ) { uri -> uri?.let { attachment = it } }
-    val maxChars = if (attachment == null) com.example.tuio.data.TuIoRepository.MAX_TEXT_CHARS else com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS
+    ) { uri -> uri?.let { phoneAttachment = it; kumoAttachment = null } }
+    // Come per gli altri allegati: "Dal telefono" o "Da Kumo" (un solo elemento).
+    AttachSourceFlow(
+        kind = source,
+        onClose = { source = null },
+        onFromPhone = { kind ->
+            if (kind == AttachKind.DOCUMENT) pickFile.launch(arrayOf("*/*"))
+            else pickMedia.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+        },
+        loadImages = loadMedia,
+        loadDocuments = loadDocuments,
+        thumbnail = thumbnail,
+        onPick = { m -> kumoAttachment = m; phoneAttachment = null },
+        onPickMany = { list, _ -> list.firstOrNull()?.let { kumoAttachment = it; phoneAttachment = null } },
+        maxMedia = 1,
+        mediaCaption = false,
+        confirmText = stringResource(android.R.string.ok),
+    )
+    val hasAttachment = phoneAttachment != null || kumoAttachment != null
+    val maxChars = if (!hasAttachment) com.example.tuio.data.TuIoRepository.MAX_TEXT_CHARS else com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -129,30 +156,32 @@ fun TimedMessageDialog(onSend: (text: String, attachment: android.net.Uri?, ms: 
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it.take(maxChars) },
-                    label = { Text(stringResource(if (attachment == null) R.string.timed_hint else R.string.caption_hint)) },
+                    label = { Text(stringResource(if (!hasAttachment) R.string.timed_hint else R.string.caption_hint)) },
                     minLines = 2,
                     maxLines = 6,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                val picked = attachment
-                if (picked == null) {
+                val picked = phoneAttachment
+                val fromKumo = kumoAttachment
+                if (picked == null && fromKumo == null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        androidx.compose.material3.OutlinedButton(onClick = {
-                            pickMedia.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-                        }) {
+                        androidx.compose.material3.OutlinedButton(onClick = { source = AttachKind.IMAGE }) {
                             com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Gallery, null, 18.dp)
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.timed_add_media))
                         }
-                        androidx.compose.material3.OutlinedButton(onClick = { pickFile.launch(arrayOf("*/*")) }) {
+                        androidx.compose.material3.OutlinedButton(onClick = { source = AttachKind.DOCUMENT }) {
                             com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Document, null, 18.dp)
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.timed_add_file))
                         }
                     }
                 } else {
-                    val name = remember(picked) { attachmentName(context, picked) }
-                    val media = remember(picked) { context.contentResolver.getType(picked)?.let { it.startsWith("image/") || it.startsWith("video/") } == true }
+                    val name = remember(picked, fromKumo) { fromKumo?.body ?: picked?.let { attachmentName(context, it) }.orEmpty() }
+                    val media = remember(picked, fromKumo) {
+                        if (fromKumo != null) fromKumo.isImage || fromKumo.isVideo
+                        else picked?.let { context.contentResolver.getType(it) }?.let { it.startsWith("image/") || it.startsWith("video/") } == true
+                    }
                     Surface(color = Bar, shape = RoundedCornerShape(10.dp)) {
                         Row(Modifier.fillMaxWidth().padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             com.example.tuio.ui.components.KumoIcon(
@@ -160,7 +189,7 @@ fun TimedMessageDialog(onSend: (text: String, attachment: android.net.Uri?, ms: 
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            IconButton(onClick = { attachment = null }) {
+                            IconButton(onClick = { phoneAttachment = null; kumoAttachment = null }) {
                                 Icon(Icons.Default.Close, contentDescription = stringResource(R.string.timed_remove_attachment))
                             }
                         }
@@ -184,8 +213,8 @@ fun TimedMessageDialog(onSend: (text: String, attachment: android.net.Uri?, ms: 
         },
         confirmButton = {
             TextButton(
-                enabled = text.isNotBlank() || attachment != null,
-                onClick = { onSend(text.trim(), attachment, duration) },
+                enabled = text.isNotBlank() || hasAttachment,
+                onClick = { onSend(text.trim(), phoneAttachment, kumoAttachment, duration) },
             ) { Text(stringResource(R.string.chat_send)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },

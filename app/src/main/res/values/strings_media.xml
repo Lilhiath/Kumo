@@ -26,9 +26,8 @@
 
     <!-- Allegati: dal telefono o da Kumo -->
     <string name="attach_source_title">Choose from</string>
-    <string name="attach_from_phone">From the phone</string>
-    <string name="attach_from_kumo">From Kumo</string>
-    <string name="attach_from_kumo_note">Files already in Kumo are sent again without leaving the encrypted storage.</string>
+    <string name="attach_from_phone">Phone</string>
+    <string name="attach_from_kumo" translatable="false">Kumo</string>
     <string name="kumo_files_title">Files in Kumo</string>
     <string name="kumo_files_empty">No documents in Kumo yet.</string>
 
