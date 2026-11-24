@@ -25,11 +25,14 @@ class TuIoApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // Processo isolato di decodifica delle immagini (DecoderService): niente dati, niente rete,
-        // nessun accesso ai file. Non va inizializzato nulla.
-        if (getProcessName().endsWith(":decoder")) return
+        // nessun accesso ai file. Non va inizializzato nulla. NB: il nome del processo isolato
+        // è "app.kumo.messenger:decoder:<classe del servizio>" (non finisce con ":decoder"):
+        // si usa il controllo di Android fatto apposta, più il nome come riserva.
+        if (android.os.Process.isIsolated() || getProcessName().contains(":decoder")) return
         container = AppContainer(this)
         // Registro degli errori: senza dati personali, cifrato sul telefono, si invia solo a scelta.
-        com.example.tuio.diag.CrashLog.install(container.vault)
+        // Mai bloccare l'avvio dell'app per lui.
+        runCatching { com.example.tuio.diag.CrashLog.install(container.vault) }
         // Le copie in chiaro aperte con altre app non sopravvivono a un riavvio.
         container.attachments.clearViewCache()
         // Foto/video ridotti rimasti a metà (app chiusa durante la preparazione).
