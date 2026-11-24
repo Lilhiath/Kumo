@@ -7,6 +7,8 @@ import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +44,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.tuio.R
 import com.example.tuio.data.Message
-import com.example.tuio.ui.contacts.KumoImagePickerDialog
 import com.example.tuio.ui.theme.TextSecondary
 
 /** Cosa si sta allegando: un'immagine (galleria) o un documento. */
@@ -255,6 +256,8 @@ fun AttachSourceFlow(
     loadImages: suspend () -> List<Message>,
     loadDocuments: suspend () -> List<Message>,
     onPick: (Message) -> Unit,
+    /** Immagini già in Kumo scelte insieme (fino a [MAX_MEDIA_PICK]) con la didascalia. */
+    onPickMany: (List<Message>, String?) -> Unit,
 ) {
     var fromKumo by remember(kind) { mutableStateOf(false) }
     if (kind == null) return
@@ -277,9 +280,9 @@ fun AttachSourceFlow(
             confirmButton = {},
             dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.action_cancel)) } },
         )
-        kind == AttachKind.IMAGE -> KumoImagePickerDialog(
+        kind == AttachKind.IMAGE -> KumoMediaMultiPicker(
             loadImages = loadImages,
-            onPick = { m -> close(); onPick(m) },
+            onSend = { list, caption -> close(); onPickMany(list, caption) },
             onDismiss = close,
         )
         else -> KumoFilePickerDialog(
@@ -288,6 +291,102 @@ fun AttachSourceFlow(
             onDismiss = close,
         )
     }
+}
+
+/** Foto e video da inviare in una volta sola: al massimo tanti (dalla galleria e da Kumo). */
+const val MAX_MEDIA_PICK = 10
+
+/**
+ * Immagini già in Kumo (anteprime decifrate solo in memoria): se ne scelgono fino a
+ * [MAX_MEDIA_PICK] toccandole (il numero indica l'ordine di invio), si aggiunge se si vuole una
+ * didascalia e si inviano tutte insieme: in chat compaiono raggruppate.
+ */
+@Composable
+private fun KumoMediaMultiPicker(
+    loadImages: suspend () -> List<Message>,
+    onSend: (List<Message>, String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val images by produceState<List<Message>?>(null) { value = loadImages() }
+    val chosen = remember { androidx.compose.runtime.mutableStateListOf<Message>() }
+    var caption by remember { mutableStateOf("") }
+    val store = com.example.tuio.ui.components.appContainer().attachments
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.avatar_from_kumo).noEmoji()) },
+        text = {
+            val list = images
+            when {
+                list == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                list.isEmpty() -> Text(
+                    stringResource(R.string.avatar_no_images),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                )
+                else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.pick_up_to, MAX_MEDIA_PICK), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
+                    ) {
+                        items(list.size, key = { list[it].id }) { i ->
+                            val m = list[i]
+                            val order = chosen.indexOf(m)
+                            val bmp by produceState<android.graphics.Bitmap?>(null, m.id) {
+                                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { store.thumbnail(m.storageKey, 240) }
+                            }
+                            Box(
+                                Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.3f))
+                                    .clickable {
+                                        when {
+                                            order >= 0 -> chosen.remove(m)
+                                            chosen.size >= MAX_MEDIA_PICK -> android.widget.Toast.makeText(
+                                                context, context.resources.getString(R.string.pick_limit, MAX_MEDIA_PICK), android.widget.Toast.LENGTH_SHORT,
+                                            ).show()
+                                            else -> chosen.add(m)
+                                        }
+                                    },
+                            ) {
+                                bmp?.let {
+                                    androidx.compose.foundation.Image(
+                                        it.asImageBitmap(), contentDescription = m.body,
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                        modifier = Modifier.matchParentSize(),
+                                    )
+                                }
+                                // Scelta: bordo e numero d'ordine; non scelta: cerchio vuoto.
+                                Box(
+                                    Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                        .background(if (order >= 0) com.example.tuio.ui.theme.Accent else androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f))
+                                        .border(2.dp, androidx.compose.ui.graphics.Color.White, androidx.compose.foundation.shape.CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (order >= 0) Text("${order + 1}", color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                        }
+                    }
+                    androidx.compose.material3.OutlinedTextField(
+                        value = caption,
+                        onValueChange = { caption = it.take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS) },
+                        label = { Text(stringResource(R.string.caption_hint)) },
+                        maxLines = 3,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = chosen.isNotEmpty(), onClick = { onSend(chosen.toList(), caption.trim().takeIf { it.isNotEmpty() }) }) {
+                Text(if (chosen.isEmpty()) stringResource(R.string.chat_send) else stringResource(R.string.send_count, chosen.size))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 /** Elenco dei documenti (e video) già in Kumo, i più recenti per primi. */

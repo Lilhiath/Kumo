@@ -358,6 +358,11 @@ class ChatViewModel(
         withContext(NonCancellable) { repository.forwardMessages(listOf(m.id), contactId) }
     }
 
+    /** Più foto/video già in Kumo scelti insieme: inviati nell'ordine di scelta, didascalia sull'ultimo. */
+    fun sendExistingMany(list: List<Message>, caption: String?) = viewModelScope.launch {
+        withContext(NonCancellable) { repository.forwardMessages(list.map { it.id }, contactId, newCaption = caption ?: "") }
+    }
+
     /** Inoltra i messaggi scelti; [done] riceve quanti sono stati inoltrati. */
     fun forward(ids: List<Long>, targetId: Long, done: (Int) -> Unit) = viewModelScope.launch {
         done(repository.forwardMessages(ids, targetId))
@@ -517,7 +522,12 @@ fun ChatScreen(
     val sendMedia: (Uri, Boolean) -> Unit = { uri, once -> pendingMedia = PendingMedia(uri, isVideo(uri), once) }
     // Galleria: si possono scegliere più foto e video insieme (in chat diventano un album).
     var pendingAlbum by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
-    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PICK)) { uris ->
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_MEDIA_PICK)) { picked ->
+        // Il selettore di sistema rispetta già il limite; per sicurezza (selettori vecchi) si tronca.
+        if (picked.size > MAX_MEDIA_PICK) {
+            Toast.makeText(context, context.resources.getString(R.string.pick_limit, MAX_MEDIA_PICK), Toast.LENGTH_SHORT).show()
+        }
+        val uris = picked.take(MAX_MEDIA_PICK)
         when {
             uris.isEmpty() -> Unit
             uris.size == 1 -> sendMedia(uris.first(), false)
@@ -1240,7 +1250,7 @@ fun ChatScreen(
                         modifier = Modifier
                             .weight(1f)
                             .focusRequester(inputFocus)
-                            .receiveImages { uri -> viewModel.sendFile(uri, toast, takeReply()) },
+                            .receiveImages { uri -> sendMedia(uri, false) },
                     )
                     Box {
                         val attachLabel = stringResource(R.string.chat_attach)
@@ -1277,6 +1287,7 @@ fun ChatScreen(
                             loadImages = { viewModel.kumoImages() },
                             loadDocuments = { viewModel.kumoDocuments() },
                             onPick = { m -> viewModel.sendExisting(m) },
+                            onPickMany = { list, caption -> viewModel.sendExistingMany(list, caption) },
                         )
                         pendingAlbum?.let { uris ->
                             SendAlbumDialog(

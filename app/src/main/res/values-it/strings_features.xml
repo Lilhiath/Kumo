@@ -6,6 +6,9 @@
     <string name="timed_intro">Scrivi il messaggio e, se vuoi, allega una foto, un video o un file. Scegli quanto deve durare dalla lettura: poi il messaggio e l\'allegato spariscono per sempre da tutti i telefoni. Nessuna app può impedire di fotografare lo schermo con un altro telefono.</string>
     <string name="timed_hint">Messaggio</string>
     <string name="caption_hint">Didascalia (facoltativa)</string>
+    <string name="pick_up_to">Tocca per scegliere fino a %d foto o video, verranno inviati insieme</string>
+    <string name="pick_limit">Puoi inviarne al massimo %d alla volta</string>
+    <string name="send_count">Invia (%d)</string>
     <string name="timed_add_media">Foto o video</string>
     <string name="timed_add_file">File</string>
     <string name="timed_remove_attachment">Togli l\'allegato</string>

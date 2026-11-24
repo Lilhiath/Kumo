@@ -70,8 +70,8 @@ class AlbumLayout(val anchors: Map<Long, List<Message>>, val hidden: Set<Long>) 
     }
 }
 
-/** Almeno tanti elementi per fare un album (con meno si vedono normalmente, come nelle altre app). */
-const val ALBUM_MIN = 4
+/** Almeno tanti elementi per fare un album: foto/video inviati insieme compaiono raggruppati. */
+const val ALBUM_MIN = 2
 /** Distanza massima tra due elementi consecutivi dello stesso album. */
 const val ALBUM_GAP_MS = 3 * 60_000L
 
@@ -175,7 +175,8 @@ fun AlbumBubble(
                                 m = m,
                                 thumbnail = thumbnail,
                                 overlay = if (isLastTile) "+$extra" else null,
-                                modifier = Modifier.weight(1f).aspectRatio(1f),
+                                // Con 3 elementi l'ultimo sta da solo nella riga: largo e basso.
+                                modifier = Modifier.weight(1f).aspectRatio(if (row.size == 1) 2f else 1f),
                                 onClick = {
                                     when {
                                         selectionMode -> onSelectAll()

@@ -65,6 +65,8 @@ fun ShareTargetScreen(onDone: (Long?) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     val payload = share
+    // Con dei file: il testo condiviso (modificabile) diventa la didascalia dell'ultimo, come in chat.
+    var caption by rememberSaveable(payload?.uris?.size) { mutableStateOf(payload?.text.orEmpty().take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS)) }
 
     val cancel = {
         container.pendingShare.value = null
@@ -83,11 +85,20 @@ fun ShareTargetScreen(onDone: (Long?) -> Unit) {
                     if (payload.uris.isNotEmpty()) {
                         Text(pluralStringResource(R.plurals.share_target_files, payload.uris.size, payload.uris.size), style = MaterialTheme.typography.bodyMedium)
                     }
-                    payload.text?.let {
+                    if (payload.uris.isEmpty()) payload.text?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                     Text(stringResource(R.string.share_target_note), style = MaterialTheme.typography.labelSmall, color = TextSecondary, modifier = Modifier.padding(top = 6.dp))
                 }
+            }
+            if (payload.uris.isNotEmpty()) {
+                OutlinedTextField(
+                    value = caption,
+                    onValueChange = { caption = it.take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS) },
+                    label = { Text(stringResource(R.string.caption_hint)) },
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
             }
             OutlinedTextField(
                 value = query,
@@ -111,8 +122,15 @@ fun ShareTargetScreen(onDone: (Long?) -> Unit) {
                                     // Nello scope dell'app: l'invio finisce anche se si cambia schermata.
                                     container.appScope.launch {
                                         var failed = 0
-                                        payload.text?.let { runCatching { repo.sendText(t.id, it) }.onFailure { failed++ } }
-                                        payload.uris.forEach { uri -> runCatching { repo.sendFile(t.id, uri) }.onFailure { failed++ } }
+                                        if (payload.uris.isEmpty()) {
+                                            payload.text?.let { runCatching { repo.sendText(t.id, it) }.onFailure { failed++ } }
+                                        }
+                                        val cap = caption.trim().takeIf { it.isNotEmpty() }
+                                        payload.uris.forEachIndexed { i, uri ->
+                                            runCatching {
+                                                repo.sendFile(t.id, uri, caption = if (i == payload.uris.lastIndex) cap else null)
+                                            }.onFailure { failed++ }
+                                        }
                                         container.pendingShare.value = null
                                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                                             if (failed > 0) Toast.makeText(context, res.getString(R.string.share_target_failed, failed), Toast.LENGTH_LONG).show()

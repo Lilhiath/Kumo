@@ -81,7 +81,7 @@
     <string name="guide_files_title">Fotos, vídeos e arquivos</string>
     <string name="guide_files_intro">Dentro do Kumo fotos, vídeos e arquivos continuam sempre criptografados, mesmo depois de baixados com \"Baixar\".</string>
     <string-array name="guide_files_points">
-        <item>Arquivos de até 100 MB. Você pode enviar da câmera, da galeria ou qualquer documento.</item>
+        <item>Arquivos de até 100 MB. Você pode enviar da câmera, da galeria ou qualquer documento. Da galeria ou de \"Do Kumo\" você pode escolher até 10 fotos e vídeos de uma vez: no chat aparecem agrupados. Antes de enviar você pode adicionar uma legenda.</item>
         <item>Espaço: o Kumo usa a memória do telefone sem limite próprio. Em Configurações → Espaço ocupado você vê quanto cada conversa ocupa e pode apagar fotos, vídeos ou arquivos antigos. Se o telefone estiver quase cheio, os arquivos não são baixados (toque em \"Tentar de novo\" depois de liberar espaço).</item>
         <item>Os vídeos são reproduzidos direto na conversa, também em tela cheia.</item>
         <item>Mensagens de voz: com o campo de texto vazio toque no microfone, fale e toque em enviar (ou na lixeira para cancelar). Na conversa você pode ouvi-las também em 1,5x e 2x.</item>

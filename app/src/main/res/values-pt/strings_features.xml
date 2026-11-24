@@ -6,6 +6,9 @@
     <string name="timed_intro">Escreva a mensagem e, se quiser, anexe uma foto, um vídeo ou um arquivo. Escolha quanto tempo ela deve durar depois de lida: depois, a mensagem e o anexo desaparecem para sempre de todos os telefones. Nenhum app consegue impedir que alguém fotografe a tela com outro telefone.</string>
     <string name="timed_hint">Mensagem</string>
     <string name="caption_hint">Legenda (opcional)</string>
+    <string name="pick_up_to">Toque para escolher até %d fotos ou vídeos, serão enviados juntos</string>
+    <string name="pick_limit">Pode enviar no máximo %d de cada vez</string>
+    <string name="send_count">Enviar (%d)</string>
     <string name="timed_add_media">Foto ou vídeo</string>
     <string name="timed_add_file">Arquivo</string>
     <string name="timed_remove_attachment">Remover o anexo</string>

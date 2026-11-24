@@ -37,17 +37,22 @@ class AlbumTest {
     }
 
     @Test
-    fun threeStaySeparate() {
-        val a = buildAlbums((0 until 3).map { media(t0 + it * 1000L) })
-        assertTrue(a.anchors.isEmpty())
-        assertTrue(a.hidden.isEmpty())
+    fun oneStaysAloneTwoAreGrouped() {
+        val one = buildAlbums(listOf(media(t0)))
+        assertTrue(one.anchors.isEmpty())
+        assertTrue(one.hidden.isEmpty())
+        val two = listOf(media(t0), media(t0 + 1000L))
+        val a = buildAlbums(two)
+        assertEquals(1, a.anchors.size)
+        assertEquals(setOf(two[1].id), a.hidden)
     }
 
     @Test
     fun textBreaksTheSeries() {
         val list = listOf(media(t0), media(t0 + 1), text(t0 + 2), media(t0 + 3), media(t0 + 4), media(t0 + 5), media(t0 + 6))
         val a = buildAlbums(list)
-        assertEquals(1, a.anchors.size)
+        assertEquals(2, a.anchors.size)
+        assertEquals(2, a.anchors[list[0].id]!!.size)
         assertEquals(4, a.anchors[list[3].id]!!.size)
     }
 
@@ -63,6 +68,9 @@ class AlbumTest {
     @Test
     fun viewOnceAndRepliesAreNeverGrouped() {
         val list = listOf(media(t0), media(t0 + 1, viewOnce = 1), media(t0 + 2, replyTo = "x"), media(t0 + 3), media(t0 + 4))
-        assertTrue(buildAlbums(list).anchors.isEmpty())
+        val a = buildAlbums(list)
+        // Solo le ultime due (normali e vicine) fanno un album; le altre restano da sole.
+        assertEquals(setOf(list[3].id), a.anchors.keys)
+        assertEquals(setOf(list[4].id), a.hidden)
     }
 }

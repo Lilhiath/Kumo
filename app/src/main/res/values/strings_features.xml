@@ -6,6 +6,9 @@
     <string name="timed_intro">Write the message and, if you like, attach a photo, video or file. Choose how long it lasts after being read: then the message and its attachment disappear forever from every phone. No app can stop someone from photographing the screen with another phone.</string>
     <string name="timed_hint">Message</string>
     <string name="caption_hint">Caption (optional)</string>
+    <string name="pick_up_to">Tap to select up to %d photos or videos, they\'ll be sent together</string>
+    <string name="pick_limit">You can send up to %d at a time</string>
+    <string name="send_count">Send (%d)</string>
     <string name="timed_add_media">Photo or video</string>
     <string name="timed_add_file">File</string>
     <string name="timed_remove_attachment">Remove attachment</string>

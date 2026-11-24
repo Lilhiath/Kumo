@@ -81,7 +81,7 @@
     <string name="guide_files_title">Fotos, Videos und Dateien</string>
     <string name="guide_files_intro">In Kumo bleiben Fotos, Videos und Dateien immer verschlüsselt, auch nachdem du sie mit „Herunterladen“ geladen hast.</string>
     <string-array name="guide_files_points">
-        <item>Dateien bis 100 MB. Du kannst aus der Kamera, der Galerie oder jedes Dokument senden.</item>
+        <item>Dateien bis 100 MB. Du kannst aus der Kamera, der Galerie oder jedes Dokument senden. Aus der Galerie oder \"Aus Kumo\" kannst du bis zu 10 Fotos und Videos auf einmal auswählen: Im Chat erscheinen sie gruppiert. Vor dem Senden kannst du eine Bildunterschrift hinzufügen.</item>
         <item>Speicher: Kumo nutzt den Speicher des Telefons ohne eigenes Limit. Unter Einstellungen → Belegter Speicher siehst du, wie viel jeder Chat belegt, und kannst alte Fotos, Videos oder Dateien löschen. Ist das Telefon fast voll, werden Dateien nicht heruntergeladen (tippe nach dem Freigeben auf „Erneut versuchen“).</item>
         <item>Videos werden direkt im Chat abgespielt, auch im Vollbild.</item>
         <item>Sprachnachrichten: Bei leerem Textfeld auf das Mikrofon tippen, sprechen und auf Senden tippen (oder auf den Papierkorb zum Abbrechen). Im Chat kannst du sie auch mit 1,5x und 2x anhören.</item>

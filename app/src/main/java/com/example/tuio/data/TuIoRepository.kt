@@ -1067,10 +1067,19 @@ class TuIoRepository(
      * Inoltra messaggi (testi e file già presenti sul telefono) a un'altra chat, anche dalla o
      * verso la Cassaforte. I file vengono ricopiati cifrati con un nuovo id: la copia inoltrata è
      * indipendente dall'originale. Restituisce quanti messaggi sono stati inoltrati.
+     *
+     * [newCaption] ("Da Kumo", più foto scelte insieme): le copie perdono le didascalie originali e
+     * la nuova va sull'ultima, nell'ordine di scelta (in chat sta sotto il gruppo di foto).
      */
-    suspend fun forwardMessages(messageIds: Collection<Long>, targetContactId: Long): Int = io {
+    suspend fun forwardMessages(
+        messageIds: Collection<Long>,
+        targetContactId: Long,
+        newCaption: String? = null,
+    ): Int = io {
         var count = 0
-        for (id in messageIds.sorted()) {
+        val ordered = if (newCaption != null) messageIds.toList() else messageIds.sorted()
+        val caption = newCaption?.let { cleanCaption(it) }
+        for ((index, id) in ordered.withIndex()) {
             val m = loadMessage(id) ?: continue
             // "Visualizza una volta": non si inoltra (è fatto apposta per non circolare).
             if (m.state in NOT_FORWARDABLE || m.isViewOnce) continue
@@ -1094,7 +1103,12 @@ class TuIoRepository(
                         }
                     }.isSuccess
                     if (!copied) { attachments.delete(uuid); continue }
-                    insertOutgoing(targetContactId, uuid, MessageKind.FILE, m.body, m.fileMime, m.fileSize, sha, caption = m.caption)
+                    val cap = when {
+                        newCaption == null -> m.caption
+                        index == ordered.lastIndex -> caption
+                        else -> null
+                    }
+                    insertOutgoing(targetContactId, uuid, MessageKind.FILE, m.body, m.fileMime, m.fileSize, sha, caption = cap)
                     count++
                 }
                 MessageKind.EVENT -> Unit // avvisi del gruppo: non si inoltrano
