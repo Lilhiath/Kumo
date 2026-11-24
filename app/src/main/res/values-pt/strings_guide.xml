@@ -133,7 +133,7 @@
         <item>Nunca há mais de um backup: criar um novo apaga automaticamente o anterior.</item>
         <item>Use uma senha longa e única e NÃO a guarde em texto simples no telefone (notas, fotos, mensagens).</item>
         <item>Restaure o mesmo backup em um só telefone por vez.</item>
-        <item>Mensagens temporárias e fotos e vídeos \"ver uma vez\" nunca entram no backup: foram feitos para desaparecer, e um backup dura tanto quanto o arquivo.</item>
+        <item>Mensagens temporárias e fotos e vídeos de \"visualização única\" nunca entram no backup: foram feitos para desaparecer, e um backup dura tanto quanto o arquivo.</item>
     </string-array>
     <string name="guide_backup_warning">Quem tiver o arquivo de backup E a senha pode ler suas conversas e se passar por você. Se você esquecer a senha, o backup se perde para sempre: ninguém pode recuperá-la.</string>
 

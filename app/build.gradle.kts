@@ -17,8 +17,8 @@ android {
         minSdk = 28
         targetSdk = 37
         // Da aumentare a OGNI .aab caricato su Play Console (anche se non pubblicato).
-        versionCode = 24
-        versionName = "1.11.0"
+        versionCode = 25
+        versionName = "1.12.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

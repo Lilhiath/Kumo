@@ -2,8 +2,8 @@
 <resources>
     <string name="chat_delete_for_me">Elimina per me</string>
     <string name="chat_delete_for_everyone">Elimina per tutti</string>
-    <string name="chat_delete_everyone_text">\"Elimina per me\" li toglie solo da questo telefono. \"Elimina per tutti\" li toglie anche dal telefono di %1$s appena è raggiungibile; al loro posto resta un piccolo avviso.</string>
-    <string name="chat_delete_everyone_group_text">\"Elimina per me\" li toglie solo da questo telefono. \"Elimina per tutti\" li toglie anche dai telefoni di tutti i membri del gruppo appena sono raggiungibili; al loro posto resta un piccolo avviso.</string>
+    <string name="chat_delete_everyone_text">\"Elimina per me\" cancella solo da questo telefono. \"Elimina per tutti\" cancella anche dal telefono di %1$s appena è raggiungibile, lasciando un piccolo avviso.</string>
+    <string name="chat_delete_everyone_group_text">\"Elimina per me\" cancella solo da questo telefono. \"Elimina per tutti\" cancella anche dai telefoni di tutti i membri del gruppo appena sono raggiungibili, lasciando un piccolo avviso.</string>
 
     <string name="gev_deleted_me">Hai eliminato questo messaggio</string>
     <string name="gev_deleted">%1$s ha eliminato questo messaggio</string>

@@ -2,10 +2,10 @@
 <resources>
     <string name="chat_delete_for_me">Supprimer pour moi</string>
     <string name="chat_delete_for_everyone">Supprimer pour tous</string>
-    <string name="chat_delete_everyone_text">\"Supprimer pour moi\" les efface seulement de ce téléphone. \"Supprimer pour tous\" les efface aussi du téléphone de %1$s dès qu\'il est joignable ; à leur place reste un petit avis.</string>
-    <string name="chat_delete_everyone_group_text">\"Supprimer pour moi\" les efface seulement de ce téléphone. \"Supprimer pour tous\" les efface aussi des téléphones de tous les membres du groupe dès qu\'ils sont joignables ; à leur place reste un petit avis.</string>
+    <string name="chat_delete_everyone_text">\"Supprimer pour moi\" supprime uniquement sur ce téléphone. \"Supprimer pour tous\" supprime aussi sur le téléphone de %1$s dès qu\'il est joignable et laisse un petit avis.</string>
+    <string name="chat_delete_everyone_group_text">\"Supprimer pour moi\" supprime uniquement sur ce téléphone. \"Supprimer pour tous\" supprime aussi sur les téléphones de tous les membres du groupe dès qu\'ils sont joignables et laisse un petit avis.</string>
 
-    <string name="gev_deleted_me">Vous avez supprimé ce message</string>
+    <string name="gev_deleted_me">Tu as supprimé ce message</string>
     <string name="gev_deleted">%1$s a supprimé ce message</string>
     <plurals name="gev_timer_deleted">
         <item quantity="one">%1$d message éphémère supprimé</item>

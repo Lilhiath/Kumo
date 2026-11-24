@@ -2,8 +2,8 @@
 <resources>
     <string name="chat_delete_for_me">Für mich löschen</string>
     <string name="chat_delete_for_everyone">Für alle löschen</string>
-    <string name="chat_delete_everyone_text">\"Für mich löschen\" entfernt sie nur von diesem Handy. \"Für alle löschen\" entfernt sie auch vom Handy von %1$s, sobald es erreichbar ist; an ihrer Stelle bleibt ein kurzer Hinweis.</string>
-    <string name="chat_delete_everyone_group_text">\"Für mich löschen\" entfernt sie nur von diesem Handy. \"Für alle löschen\" entfernt sie auch von den Handys aller Gruppenmitglieder, sobald sie erreichbar sind; an ihrer Stelle bleibt ein kurzer Hinweis.</string>
+    <string name="chat_delete_everyone_text">\"Für mich löschen\" löscht nur auf diesem Handy. \"Für alle löschen\" löscht auch auf dem Handy von %1$s, sobald es erreichbar ist, und hinterlässt einen kurzen Hinweis.</string>
+    <string name="chat_delete_everyone_group_text">\"Für mich löschen\" löscht nur auf diesem Handy. \"Für alle löschen\" löscht auch auf den Handys aller Gruppenmitglieder, sobald sie erreichbar sind, und hinterlässt einen kurzen Hinweis.</string>
 
     <string name="gev_deleted_me">Du hast diese Nachricht gelöscht</string>
     <string name="gev_deleted">%1$s hat diese Nachricht gelöscht</string>

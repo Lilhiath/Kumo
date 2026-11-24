@@ -2,7 +2,7 @@
 <resources>
     <string name="bridges_title">Ponts Tor</string>
     <string name="bridges_row_sub">Seulement si Tor est bloqué là où tu es</string>
-    <string name="bridges_text">Si Kumo n\'arrive pas à se connecter à Tor parce qu\'il est bloqué (certains pays, réseaux d\'entreprise ou d\'école), un pont te fait entrer par une entrée cachée et fait ressembler le trafic à autre chose. Sans blocage, laisse-les désactivés : sans pont Tor est plus rapide. Ils ne concernent que la connexion via Tor, pas la connexion directe des discussions Rapides.</string>
+    <string name="bridges_text">Si Kumo n\'arrive pas à se connecter à Tor parce qu\'il est bloqué (certains pays, réseaux d\'entreprise ou d\'école), un pont te fait passer par une porte dérobée et déguise le trafic en autre chose. Sans blocage, laisse-les désactivés : sans pont, Tor est plus rapide. Ils ne concernent que la connexion via Tor, pas la connexion directe des discussions Rapides.</string>
     <string name="bridges_off">Désactivés</string>
     <string name="bridges_off_sub">Connexion directe à Tor (recommandée sans blocage)</string>
     <string name="bridges_snowflake">Snowflake</string>
@@ -22,8 +22,8 @@
         <item>Signes d\'un blocage : Kumo reste longtemps sur \"Connexion à Tor\" alors qu\'internet fonctionne pour les autres apps.</item>
         <item>Va dans Paramètres, Confidentialité et sécurité, Ponts Tor. Essaie d\'abord Snowflake ; si ça ne marche pas, obfs4.</item>
         <item>Si les ponts intégrés sont bloqués aussi, demande-en de nouveaux sur bridges.torproject.org (depuis un autre appareil ou réseau) ou en écrivant à bridges@torproject.org, et colle-les dans Ponts personnalisés.</item>
-        <item>Kumo se ferme et se rouvre tout seul pour appliquer le changement. Avec des ponts la connexion est plus lente ; la première peut prendre quelques minutes.</item>
-        <item>Les ponts sont désactivés par défaut : sans blocage Tor fonctionne mieux sans eux. Ils changent seulement la façon d\'entrer dans le réseau Tor : le chiffrement et l\'anonymat restent les mêmes.</item>
+        <item>Kumo se ferme et se rouvre tout seul pour appliquer le changement. Avec des ponts, la connexion est plus lente ; la première peut prendre quelques minutes.</item>
+        <item>Les ponts sont désactivés par défaut : sans blocage, Tor fonctionne mieux sans eux. Ils changent seulement la façon d\'entrer dans le réseau Tor : le chiffrement et l\'anonymat restent les mêmes.</item>
     </string-array>
     <string name="guide_bridges_note">Si tu as choisi des ponts et qu\'ils ne fonctionnent pas, Kumo ne revient pas tout seul à Tor sans pont : là où utiliser Tor ouvertement est risqué, mieux vaut ne pas se connecter du tout. Pour revenir à la normale, désactive-les dans les Paramètres.</string>
 </resources>

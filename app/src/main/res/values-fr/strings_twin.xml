@@ -8,6 +8,6 @@
     <string name="secure_twin_offer">%1$s propose une discussion sécurisée (Tor uniquement, barre rouge), sans SMS. Si tu acceptes, %1$s connaîtra aussi ton identité Invisible.</string>
     <string name="secure_twin_accept">Accepter</string>
     <string name="secure_twin_ignore">Ignorer</string>
-    <string name="gev_secure_twin_me">Vous avez créé une discussion sécurisée avec cette personne (barre rouge, Tor uniquement)</string>
-    <string name="gev_secure_twin">%1$s a créé une discussion sécurisée avec vous (barre rouge, Tor uniquement)</string>
+    <string name="gev_secure_twin_me">Tu as créé une discussion sécurisée avec cette personne (barre rouge, Tor uniquement)</string>
+    <string name="gev_secure_twin">%1$s a créé une discussion sécurisée avec toi (barre rouge, Tor uniquement)</string>
 </resources>

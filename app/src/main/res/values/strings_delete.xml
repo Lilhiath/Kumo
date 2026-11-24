@@ -3,8 +3,8 @@
     <!-- Delete for me / for everyone -->
     <string name="chat_delete_for_me">Delete for me</string>
     <string name="chat_delete_for_everyone">Delete for everyone</string>
-    <string name="chat_delete_everyone_text">\"Delete for me\" removes them only from this phone. \"Delete for everyone\" also removes them from %1$s\'s phone as soon as it can be reached; a short notice remains in their place.</string>
-    <string name="chat_delete_everyone_group_text">\"Delete for me\" removes them only from this phone. \"Delete for everyone\" also removes them from the phones of all the group members as soon as they can be reached; a short notice remains in their place.</string>
+    <string name="chat_delete_everyone_text">\"Delete for me\" deletes only from this phone. \"Delete for everyone\" also deletes from %1$s\'s phone as soon as it can be reached, leaving a short notice.</string>
+    <string name="chat_delete_everyone_group_text">\"Delete for me\" deletes only from this phone. \"Delete for everyone\" also deletes from the phones of all group members as soon as they can be reached, leaving a short notice.</string>
 
     <!-- Notices in the chat in place of deleted messages -->
     <string name="gev_deleted_me">You deleted this message</string>
