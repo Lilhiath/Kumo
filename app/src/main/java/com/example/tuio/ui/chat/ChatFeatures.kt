@@ -102,31 +102,99 @@ fun timerLabel(ms: Long): String = when (ms) {
 /** Durata proposta all'apertura del riquadro: 1 ora. */
 private val DEFAULT_TIMED_MS = DISAPPEAR_OPTIONS[2]
 
+/** Foto o video allegato al messaggio a tempo: dal telefono o già in Kumo. */
+sealed interface TimedItem {
+    val isVideo: Boolean
+    data class Phone(val uri: android.net.Uri, override val isVideo: Boolean) : TimedItem
+    data class Kumo(val message: com.example.tuio.data.Message) : TimedItem {
+        override val isVideo get() = message.isVideo
+    }
+}
+
+/** Miniatura di un allegato del messaggio a tempo (decodificata solo in memoria), con la "x". */
+@Composable
+private fun TimedThumb(
+    item: TimedItem,
+    thumbnail: suspend (com.example.tuio.data.Message) -> android.graphics.Bitmap?,
+    size: androidx.compose.ui.unit.Dp,
+    onRemove: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val preview by produceState<android.graphics.Bitmap?>(null, item) {
+        value = when (item) {
+            is TimedItem.Kumo -> thumbnail(item.message)
+            is TimedItem.Phone -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                smallMediaPreview(context, item.uri, item.isVideo)
+            }
+        }
+    }
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(12.dp))
+            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.3f)),
+    ) {
+        preview?.let {
+            androidx.compose.foundation.Image(
+                it.asImageBitmap(), null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
+        if (item.isVideo) {
+            com.example.tuio.ui.components.KumoIcon(
+                com.example.tuio.ui.components.KumoIcons.Video, null, 18.dp,
+                Modifier.align(Alignment.BottomStart).padding(6.dp),
+            )
+        }
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(4.dp).size(24.dp).clip(CircleShape)
+                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))
+                .clickable(onClick = onRemove),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Default.Close, stringResource(R.string.timed_remove_attachment), Modifier.size(15.dp), tint = TextPrimary)
+        }
+    }
+}
+
 /**
  * Graffetta → Messaggio a tempo, riquadro essenziale: lo spazio per il messaggio, e in basso il
- * pulsante per allegare una foto o un video (dal telefono o da Kumo), il piccolo selettore della
- * durata (DALLA LETTURA) e l'invio. Dopo quel tempo messaggio e allegato spariscono per sempre da
- * tutti i telefoni. Niente file: si leggono con altre app, che potrebbero tenerne una copia.
- * [onSend] riceve testo (con un allegato diventa la sua didascalia), allegato (dal telefono
- * [android.net.Uri] o già in Kumo [Message]) e durata.
+ * pulsante per allegare foto o video (fino a [MAX_MEDIA_PICK], dal telefono o da Kumo), il piccolo
+ * selettore della durata (DALLA LETTURA) e l'invio. Più foto/video si vedono raggruppati e hanno
+ * un solo timer, che parte quando si legge il primo. Dopo quel tempo messaggio e allegati
+ * spariscono per sempre da tutti i telefoni. Niente file: si leggono con altre app, che potrebbero
+ * tenerne una copia. [onSend] riceve testo (con allegati diventa la didascalia), allegati in
+ * ordine e durata.
  */
 @Composable
 fun TimedMessageDialog(
-    onSend: (text: String, attachment: android.net.Uri?, fromKumo: com.example.tuio.data.Message?, ms: Long) -> Unit,
+    onSend: (text: String, items: List<TimedItem>, ms: Long) -> Unit,
     onDismiss: () -> Unit,
     loadMedia: suspend () -> List<com.example.tuio.data.Message>,
     thumbnail: suspend (com.example.tuio.data.Message) -> android.graphics.Bitmap?,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var text by rememberSaveable { mutableStateOf("") }
-    var phoneAttachment by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
-    var kumoAttachment by remember { mutableStateOf<com.example.tuio.data.Message?>(null) }
+    val items = remember { mutableStateListOf<TimedItem>() }
     var duration by rememberSaveable { mutableStateOf(DEFAULT_TIMED_MS) }
     var source by remember { mutableStateOf<AttachKind?>(null) }
+    val room = MAX_MEDIA_PICK - items.size
+    val limitToast = {
+        android.widget.Toast.makeText(
+            context, context.resources.getString(R.string.pick_limit, MAX_MEDIA_PICK), android.widget.Toast.LENGTH_SHORT,
+        ).show()
+    }
     val pickMedia = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
-    ) { uri -> uri?.let { phoneAttachment = it; kumoAttachment = null } }
-    // Come per gli altri allegati: telefono o Kumo (un solo elemento, solo foto e video).
+        androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(MAX_MEDIA_PICK),
+    ) { uris ->
+        val free = MAX_MEDIA_PICK - items.size
+        if (uris.size > free) limitToast()
+        uris.take(free).forEach { uri ->
+            if (items.none { it is TimedItem.Phone && it.uri == uri }) {
+                items += TimedItem.Phone(uri, context.contentResolver.getType(uri)?.startsWith("video/") == true)
+            }
+        }
+    }
+    // Come per gli altri allegati: telefono o Kumo (solo foto e video).
     AttachSourceFlow(
         kind = source,
         onClose = { source = null },
@@ -136,13 +204,17 @@ fun TimedMessageDialog(
         loadImages = loadMedia,
         loadDocuments = { emptyList() },
         thumbnail = thumbnail,
-        onPick = { m -> kumoAttachment = m; phoneAttachment = null },
-        onPickMany = { list, _ -> list.firstOrNull()?.let { kumoAttachment = it; phoneAttachment = null } },
-        maxMedia = 1,
+        onPick = {},
+        onPickMany = { list, _ ->
+            list.forEach { m ->
+                if (items.size < MAX_MEDIA_PICK && items.none { it is TimedItem.Kumo && it.message.id == m.id }) items += TimedItem.Kumo(m)
+            }
+        },
+        maxMedia = room.coerceAtLeast(1),
         mediaCaption = false,
         confirmText = stringResource(android.R.string.ok),
     )
-    val hasAttachment = phoneAttachment != null || kumoAttachment != null
+    val hasAttachment = items.isNotEmpty()
     val maxChars = if (!hasAttachment) com.example.tuio.data.TuIoRepository.MAX_TEXT_CHARS else com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS
     val canSend = text.isNotBlank() || hasAttachment
     val title = stringResource(R.string.timed_title)
@@ -154,43 +226,15 @@ fun TimedMessageDialog(
             modifier = Modifier.semantics { paneTitle = title },
         ) {
             Column(Modifier.padding(16.dp)) {
-                // Allegato scelto: anteprima con la "x" per toglierlo.
-                val picked = phoneAttachment
-                val fromKumo = kumoAttachment
-                if (picked != null || fromKumo != null) {
-                    val isVideo = remember(picked, fromKumo) {
-                        fromKumo?.isVideo ?: (picked?.let { context.contentResolver.getType(it) }?.startsWith("video/") == true)
-                    }
-                    val preview by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, picked, fromKumo) {
-                        value = if (fromKumo != null) thumbnail(fromKumo)
-                        else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            picked?.let { smallMediaPreview(context, it, isVideo) }
-                        }
-                    }
-                    Box(
-                        Modifier.padding(bottom = 10.dp).size(96.dp).clip(RoundedCornerShape(12.dp))
-                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.3f)),
+                // Allegati scelti: miniature in fila (si scorre), ognuna con la "x" per toglierla.
+                if (items.isNotEmpty()) {
+                    androidx.compose.foundation.lazy.LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                     ) {
-                        preview?.let {
-                            androidx.compose.foundation.Image(
-                                it.asImageBitmap(), null,
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                modifier = Modifier.matchParentSize(),
-                            )
-                        }
-                        if (isVideo) {
-                            com.example.tuio.ui.components.KumoIcon(
-                                com.example.tuio.ui.components.KumoIcons.Video, null, 18.dp,
-                                Modifier.align(Alignment.BottomStart).padding(6.dp),
-                            )
-                        }
-                        Box(
-                            Modifier.align(Alignment.TopEnd).padding(4.dp).size(26.dp).clip(CircleShape)
-                                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))
-                                .clickable { phoneAttachment = null; kumoAttachment = null },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Default.Close, stringResource(R.string.timed_remove_attachment), Modifier.size(16.dp), tint = TextPrimary)
+                        items(items.size, key = { i -> items[i].let { if (it is TimedItem.Kumo) "k${it.message.id}" else "p${(it as TimedItem.Phone).uri}" } }) { i ->
+                            val item = items[i]
+                            TimedThumb(item, thumbnail, size = if (items.size == 1) 96.dp else 76.dp) { items.remove(item) }
                         }
                     }
                 }
@@ -204,8 +248,8 @@ fun TimedMessageDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // Allega foto o video.
-                    IconButton(onClick = { source = AttachKind.IMAGE }) {
+                    // Allega foto o video (fino a MAX_MEDIA_PICK in tutto).
+                    IconButton(onClick = { if (room > 0) source = AttachKind.IMAGE else limitToast() }) {
                         com.example.tuio.ui.components.KumoIcon(
                             com.example.tuio.ui.components.KumoIcons.Gallery, stringResource(R.string.timed_add_media), 24.dp,
                         )
@@ -246,7 +290,7 @@ fun TimedMessageDialog(
                                 else androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f)),
                             )
                             .clickable(enabled = canSend, role = androidx.compose.ui.semantics.Role.Button) {
-                                onSend(text.trim(), phoneAttachment, kumoAttachment, duration)
+                                onSend(text.trim(), items.toList(), duration)
                             },
                         contentAlignment = Alignment.Center,
                     ) {

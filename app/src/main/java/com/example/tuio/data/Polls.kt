@@ -10,6 +10,18 @@ internal fun android.content.ContentValues.putExpiry(expireMs: Long?) {
 }
 
 /**
+ * Più foto/video a tempo inviati insieme: id comune (un UUID) che li raggruppa e fa partire un
+ * solo timer. Vale solo per un messaggio a tempo valido; un id non valido viene ignorato.
+ */
+internal fun android.content.ContentValues.putTimedGroup(expireMs: Long?, group: String?) {
+    if (expireMs?.takeIf { it in MIN_DISAPPEAR_MS..MAX_DISAPPEAR_MS } == null) return
+    put("timed_group", validTimedGroup(group) ?: return)
+}
+
+/** Id di gruppo a tempo accettabile (UUID), altrimenti null. */
+internal fun validTimedGroup(group: String?): String? = group?.takeIf { Sanitize.isValidId(it) }
+
+/**
  * Sondaggi nei gruppi. Il sondaggio è un normale messaggio di testo (quindi firmato dall'autore
  * come tutti i messaggi del gruppo: nessuno può alterarne domanda o opzioni), con un segno
  * invisibile all'inizio. Le versioni precedenti di Kumo lo mostrano come testo leggibile:

@@ -1370,6 +1370,8 @@ class GroupManager internal constructor(
         val expireMs: Long? = null, val viewOnce: Boolean = false,
         /** Didascalia del file così come firmata dall'autore (si ripulisce solo per salvarla). */
         val caption: String? = null,
+        /** Foto/video a tempo inviati insieme (firmato): un solo timer per tutti. */
+        val timedGroup: String? = null,
     )
 
     /** Firmo un mio messaggio appena scritto: contatore, anelli precedenti, firma. */
@@ -1383,13 +1385,14 @@ class GroupManager internal constructor(
         val me = myKey()
         val once = m.kind == MessageKind.FILE && m.isViewOnce
         val cap = m.caption?.takeIf { m.kind == MessageKind.FILE }
+        val tg = m.timedGroup?.takeIf { m.kind == MessageKind.FILE && m.expireMs != null }
         val sig = identity.signGroupMessage(
-            signedBytes(gid, m.uuid, me, lamport, m.timestamp, prev, m.kind, m.body, mime, m.fileSize, sha, m.replyTo, extras(m.expireMs, once, cap))
+            signedBytes(gid, m.uuid, me, lamport, m.timestamp, prev, m.kind, m.body, mime, m.fileSize, sha, m.replyTo, extras(m.expireMs, once, cap, tg))
         )
         val meta = JSONObject().put("a", b64(me)).put("lc", lamport).put("ts", m.timestamp)
             .put("p", JSONArray(prev)).put("s", b64(sig))
             .apply { if (m.kind == MessageKind.FILE) put("rn", m.body).put("rm", mime) }
-            .apply { m.expireMs?.let { put("x", it) }; if (once) put("v", 1); cap?.let { put("cap", it) } }
+            .apply { m.expireMs?.let { put("x", it) }; if (once) put("v", 1); cap?.let { put("cap", it) }; tg?.let { put("tg", it) } }
         db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("lamport", lamport)
             put("g_meta", meta.toString())
@@ -1427,8 +1430,13 @@ class GroupManager internal constructor(
             if (autoDownload || once) put("hidden", 1)
             putExpiry(a.expireMs)
             TuIoRepository.cleanCaption(a.caption)?.let { put("caption", it) }
+            putTimedGroup(a.expireMs, a.timedGroup)
             if (once) put("view_once", 1)
-        }?.also { planRelays(a.groupId, it.message.id, uuid, a.authorKey, a.authorId, link, frame) }
+        }?.also {
+            planRelays(a.groupId, it.message.id, uuid, a.authorKey, a.authorId, link, frame)
+            // Arrivato dopo che il primo del suo gruppo è stato visto: stessa scadenza degli altri.
+            if (a.timedGroup != null) repo.shareGroupTimers()
+        }
     }
 
     /**
@@ -1467,9 +1475,12 @@ class GroupManager internal constructor(
         // Didascalia (solo file): firmata così com'è; troppo lunga = non valida.
         val caption = j.optString("cap").takeIf { kind == MessageKind.FILE && it.isNotEmpty() }
         if (caption != null && caption.length > TuIoRepository.MAX_CAPTION_CHARS * 2) return null
+        // Gruppo di foto/video a tempo: firmato; un id non valido = messaggio non valido.
+        val timedGroup = j.optString("tg").takeIf { kind == MessageKind.FILE && expireMs != null && it.isNotEmpty() }
+        if (timedGroup != null && validTimedGroup(timedGroup) == null) return null
         val verified = if (sig != null && signKey != null && lamport != null) {
             runCatching<Unit> {
-                Ed25519Verify(signKey).verify(sig, signedBytes(gid, uuid, author, lamport, ts, prev, kind, body, mime, size, sha, replyTo, extras(expireMs, viewOnce, caption)))
+                Ed25519Verify(signKey).verify(sig, signedBytes(gid, uuid, author, lamport, ts, prev, kind, body, mime, size, sha, replyTo, extras(expireMs, viewOnce, caption, timedGroup)))
             }.isSuccess
         } else false
         if (sig != null && signKey != null && !verified) return null // firma falsa: scartato
@@ -1478,9 +1489,9 @@ class GroupManager internal constructor(
         val meta = if (verified) JSONObject().put("a", b64(author)).put("lc", lamport).put("ts", ts)
             .put("p", JSONArray(prev)).put("s", b64(sig!!))
             .apply { if (kind == MessageKind.FILE) put("rn", body).put("rm", mime) }
-            .apply { expireMs?.let { put("x", it) }; if (viewOnce) put("v", 1); caption?.let { put("cap", it) } }.toString() else null
+            .apply { expireMs?.let { put("x", it) }; if (viewOnce) put("v", 1); caption?.let { put("cap", it) }; timedGroup?.let { put("tg", it) } }.toString() else null
         val name = knownContact(author, authorContact)?.name ?: row.first
-        return Authored(groupId, authorContact.id, name, lamport, ts, meta, prev, author, expireMs, viewOnce, caption)
+        return Authored(groupId, authorContact.id, name, lamport, ts, meta, prev, author, expireMs, viewOnce, caption, timedGroup)
     }
 
     private fun store(a: Authored, uuid: String, replyTo: String?, content: ContentValues.() -> Unit): Incoming? {
@@ -1563,6 +1574,7 @@ class GroupManager internal constructor(
             meta?.let {
                 if (it.has("x")) j.put("x", it.getLong("x")); if (it.optInt("v", 0) == 1) j.put("v", 1)
                 it.optString("cap").takeIf { c -> c.isNotEmpty() }?.let { c -> j.put("cap", c) }
+            it.optString("tg").takeIf { g -> g.isNotEmpty() }?.let { g -> j.put("tg", g) }
             }
             when (kind) {
                 MessageKind.TEXT -> PeerProtocol.TEXT to j.put("body", c.getString(2))
@@ -1848,9 +1860,10 @@ class GroupManager internal constructor(
      * Campi aggiunti nella 1.5 (messaggio a tempo, "visualizza una volta"), firmati solo se presenti:
      * i messaggi normali hanno la stessa firma di prima.
      */
-    private fun extras(expireMs: Long?, viewOnce: Boolean, caption: String? = null): String =
+    private fun extras(expireMs: Long?, viewOnce: Boolean, caption: String? = null, timedGroup: String? = null): String =
         // La didascalia (1.12) va per ultima: può contenere ";" e "=" senza ambiguità. Firmata solo se c'è.
-        listOfNotNull(expireMs?.let { "x=$it" }, "v=1".takeIf { viewOnce }, caption?.let { "c=$it" }).joinToString(";")
+        // Il gruppo di foto/video a tempo (1.13, un UUID) prima della didascalia, solo se c'è.
+        listOfNotNull(expireMs?.let { "x=$it" }, "v=1".takeIf { viewOnce }, timedGroup?.let { "g=$it" }, caption?.let { "c=$it" }).joinToString(";")
 
     /**
      * Contenuto di un file del gruppo: solo se annunciato da QUESTO membro e richiesto da noi.

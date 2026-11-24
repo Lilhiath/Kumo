@@ -263,6 +263,11 @@ data class Message(
     val poll: PollView? = null,
     /** Didascalia di una foto, un video o un file (null = nessuna). */
     val caption: String? = null,
+    /**
+     * Messaggio a tempo con più foto/video inviati insieme: stesso id per tutti. Si mostrano
+     * raggruppati e condividono un solo timer (parte alla lettura del primo).
+     */
+    val timedGroup: String? = null,
 ) {
     val isReply get() = replyTo != null
     val isViewOnce get() = viewOnce != 0

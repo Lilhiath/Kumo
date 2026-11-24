@@ -914,6 +914,8 @@ class ConnectionManager(
             m.expireMs?.let { put("x", it) }
             if (m.isViewOnce && m.kind == MessageKind.FILE) put("v", 1)
             if (m.kind == MessageKind.FILE) m.caption?.let { put("cap", it) }
+            // Più foto/video a tempo inviati insieme: un solo timer (le versioni precedenti lo ignorano).
+            if (m.kind == MessageKind.FILE && m.expireMs != null) m.timedGroup?.let { put("tg", it) }
         }
 
         private fun expireOf(j: JSONObject): Long? = j.optLong("x", 0).takeIf { it > 0 }
@@ -1226,6 +1228,7 @@ class ConnectionManager(
                     repo.incomingFileOffer(
                         now, meta.uuid, meta.name, meta.mime, meta.size, meta.sha, autoDownload(meta.mime), meta.replyTo,
                         expireOf(j), j.optInt("v", 0) == 1, caption = j.optString("cap").take(TuIoRepository.MAX_CAPTION_CHARS * 2),
+                        timedGroup = j.optString("tg").takeIf { it.isNotEmpty() },
                     )
                         // Scaricamento automatico: niente notifica ora, arriva quando il file è completo.
                         ?.takeIf { !it.hidden }

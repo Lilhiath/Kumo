@@ -479,7 +479,7 @@ class TuIoRepository(
      */
     suspend fun sendFile(
         contactId: Long, uri: Uri, replyTo: String? = null, viewOnce: Boolean = false, hd: Boolean = true,
-        caption: String? = null, expireMs: Long? = null,
+        caption: String? = null, expireMs: Long? = null, timedGroup: String? = null,
     ) = io {
         val uuid = UUID.randomUUID().toString()
         // Qualità normale: foto e video ridotti (molto più veloci via Tor); altrimenti l'originale.
@@ -494,7 +494,7 @@ class TuIoRepository(
         val once = viewOnce && media && !isVault(contactId)
         insertOutgoing(
             contactId, uuid, MessageKind.FILE, f.name, f.mime, f.size, f.sha256, replyTo, viewOnce = once,
-            expireMs = expireMs, caption = cleanCaption(caption),
+            expireMs = expireMs, caption = cleanCaption(caption), timedGroup = timedGroup,
         )
     }
 
@@ -1141,6 +1141,7 @@ class TuIoRepository(
      */
     suspend fun sendExistingFile(
         messageId: Long, targetContactId: Long, viewOnce: Boolean = false, expireMs: Long? = null, caption: String? = null,
+        timedGroup: String? = null,
     ): Boolean = io {
         val m = loadMessage(messageId) ?: return@io false
         if (m.kind != MessageKind.FILE || !isReusable(m)) return@io false
@@ -1152,7 +1153,7 @@ class TuIoRepository(
         val (uuid, sha) = copyAttachment(m) ?: return@io false
         insertOutgoing(
             targetContactId, uuid, MessageKind.FILE, m.body, m.fileMime, m.fileSize, sha, viewOnce = once,
-            expireMs = expireMs, caption = if (once) null else cleanCaption(caption),
+            expireMs = expireMs, caption = if (once) null else cleanCaption(caption), timedGroup = timedGroup,
         )
         true
     }
@@ -1575,6 +1576,35 @@ class TuIoRepository(
             "UPDATE messages SET expires_at = ? + expire_ms WHERE outgoing = 1 AND expire_ms IS NOT NULL AND expires_at IS NULL AND $where",
             arrayOf<Any>(now, *args),
         )
+        shareGroupTimers()
+    }
+
+    /**
+     * Foto/video a tempo inviati insieme ([Message.timedGroup]): appena uno ha il suo timer, tutti
+     * gli altri dello stesso gruppo (stessa chat, stessa direzione e, nei gruppi, stesso autore)
+     * prendono la STESSA scadenza: spariscono insieme, contati dalla lettura del primo. Vale anche
+     * per un elemento arrivato dopo (ancora in scaricamento quando il primo è stato visto).
+     */
+    internal fun shareGroupTimers() {
+        db.execSQL(
+            """
+            UPDATE messages SET expires_at = (
+                SELECT MIN(s.expires_at) FROM messages s
+                WHERE s.contact_id = messages.contact_id AND s.outgoing = messages.outgoing
+                  AND s.timed_group = messages.timed_group
+                  AND COALESCE(s.sender_id, 0) = COALESCE(messages.sender_id, 0)
+                  AND s.expires_at IS NOT NULL
+            )
+            WHERE timed_group IS NOT NULL AND expire_ms IS NOT NULL AND expires_at IS NULL AND EXISTS (
+                SELECT 1 FROM messages s
+                WHERE s.contact_id = messages.contact_id AND s.outgoing = messages.outgoing
+                  AND s.timed_group = messages.timed_group
+                  AND COALESCE(s.sender_id, 0) = COALESCE(messages.sender_id, 0)
+                  AND s.expires_at IS NOT NULL
+            )
+            """.trimIndent(),
+            emptyArray<Any>(),
+        )
     }
 
     /**
@@ -1592,6 +1622,8 @@ class TuIoRepository(
         pending.forEach { (id, ms) ->
             db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("expires_at", now + ms) }, "id = ?", arrayOf(id))
         }
+        // Foto/video inviati insieme: il primo visto fa partire il timer di tutti.
+        if (pending.isNotEmpty()) shareGroupTimers()
         return pending.size
     }
 
@@ -1666,6 +1698,7 @@ class TuIoRepository(
     suspend fun incomingFileOffer(
         contact: Contact, uuid: String, name: String, mime: String, size: Long, sha256: ByteArray, autoDownload: Boolean,
         replyTo: String? = null, expireMs: Long? = null, viewOnce: Boolean = false, caption: String? = null,
+        timedGroup: String? = null,
     ): Message? = io {
         if (contact.blocked || messageExists(contact.id, uuid) || isTombstoned(contact.id, uuid)) return@io null
         unarchive(contact.id)
@@ -1677,6 +1710,7 @@ class TuIoRepository(
         }
         val id = db.insert("messages", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply {
             putExpiry(expireMs)
+            putTimedGroup(expireMs, timedGroup)
             cleanCaption(caption)?.let { put("caption", it) }
             // "Visualizza una volta" vale qualunque sia il tipo dedotto: non deve mai finire tra i file normali.
             if (viewOnce) put("view_once", 1)
@@ -1694,6 +1728,8 @@ class TuIoRepository(
             put("state", state.name)
             put("reply_to", replyTo?.takeIf(Sanitize::isValidId))
         })
+        // Arrivato dopo che il primo del suo gruppo è stato visto: stessa scadenza degli altri.
+        if (timedGroup != null) shareGroupTimers()
         notifyChanged()
         loadMessage(id)
     }
@@ -1951,6 +1987,7 @@ class TuIoRepository(
     private fun insertOutgoing(
         contactId: Long, uuid: String, kind: MessageKind, body: String, mime: String?, size: Long, sha: ByteArray?,
         replyTo: String? = null, viewOnce: Boolean = false, expireMs: Long? = null, caption: String? = null,
+        timedGroup: String? = null,
     ) {
         // Nella Cassaforte non si invia nulla: la nota è subito "salvata", niente coda.
         val vault = isVault(contactId)
@@ -1962,6 +1999,7 @@ class TuIoRepository(
         val timer = if (vault) null else expireMs?.takeIf { it in MIN_DISAPPEAR_MS..MAX_DISAPPEAR_MS }
         val messageId = db.insert("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             timer?.let { put("expire_ms", it) }
+            putTimedGroup(timer, timedGroup)
             caption?.let { put("caption", it) }
             if (viewOnce) put("view_once", 1)
             put("uuid", uuid)
@@ -2174,6 +2212,7 @@ class TuIoRepository(
         starred = long("starred") == 1L,
         hidden = getColumnIndex("hidden").let { it >= 0 && getLong(it) == 1L },
         caption = strOrNull("caption")?.takeIf { it.isNotBlank() },
+        timedGroup = getColumnIndex("timed_group").let { if (it < 0 || isNull(it)) null else getString(it) },
     )
 
     companion object {

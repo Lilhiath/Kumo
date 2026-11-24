@@ -32,7 +32,7 @@ class FeatureUiTest {
         var sent: Triple<String, android.net.Uri?, Long>? = null
         compose.setContent {
             TimedMessageDialog(
-                onSend = { t, a, k, ms -> sent = Triple(t, a, ms); assertNull(k) },
+                onSend = { t, items, ms -> sent = Triple(t, null, ms); assertEquals(0, items.size) },
                 onDismiss = {},
                 loadMedia = { emptyList() },
                 thumbnail = { null },

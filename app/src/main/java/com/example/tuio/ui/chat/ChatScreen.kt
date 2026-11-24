@@ -350,6 +350,35 @@ class ChatViewModel(
     }
 
     /** Immagini e documenti già in Kumo, per allegarli di nuovo ("Da Kumo"). */
+    /**
+     * Messaggio a tempo con foto/video (dal telefono o da Kumo), nell'ordine scelto. Se sono più di
+     * uno condividono un id di gruppo: si vedono raggruppati e hanno un solo timer, che parte quando
+     * si legge il primo. La didascalia va sull'ultimo (sotto il gruppo, come negli album).
+     */
+    fun sendTimedMedia(items: List<TimedItem>, caption: String, expireMs: Long, hd: Boolean, onError: (Int) -> Unit) =
+        viewModelScope.launch {
+            val group = if (items.size > 1) java.util.UUID.randomUUID().toString() else null
+            val cap = caption.trim().takeIf { it.isNotEmpty() }
+            withContext(NonCancellable) {
+                items.forEachIndexed { i, item ->
+                    val itemCaption = cap.takeIf { i == items.lastIndex }
+                    val ok = runCatching {
+                        when (item) {
+                            is TimedItem.Phone -> {
+                                repository.sendFile(contactId, item.uri, null, false, hd, itemCaption, expireMs, timedGroup = group)
+                                true
+                            }
+                            is TimedItem.Kumo -> repository.sendExistingFile(
+                                item.message.id, contactId, expireMs = expireMs, caption = itemCaption, timedGroup = group,
+                            )
+                        }
+                    }.onFailure { android.util.Log.w("ChatViewModel", "Invio a tempo non riuscito: ${it.javaClass.simpleName}") }
+                        .getOrDefault(false)
+                    if (!ok) onError(R.string.chat_error_file_read)
+                }
+            }
+        }
+
     /** Foto e video già in Kumo (mai "una volta" o a tempo), per "Da Kumo". */
     suspend fun kumoMedia(): List<Message> = repository.allMedia()
 
@@ -1333,15 +1362,13 @@ fun ChatScreen(
                         }
                         if (timedDialog) {
                             TimedMessageDialog(
-                                onSend = { text, attachment, fromKumo, ms ->
+                                onSend = { text, items, ms ->
                                     timedDialog = false
-                                    if (fromKumo != null) {
-                                        viewModel.sendExistingAs(fromKumo, toast, expireMs = ms, caption = text)
-                                    } else if (attachment != null) {
-                                        if (!sendHd && isVideo(attachment)) toast(R.string.chat_preparing_video)
-                                        viewModel.sendFile(attachment, toast, takeReply(), hd = sendHd, caption = text, expireMs = ms)
-                                    } else {
+                                    if (items.isEmpty()) {
                                         viewModel.send(text, takeReply(), expireMs = ms)
+                                    } else {
+                                        if (!sendHd && items.any { it.isVideo }) toast(R.string.chat_preparing_video)
+                                        viewModel.sendTimedMedia(items, text, ms, sendHd, toast)
                                     }
                                 },
                                 onDismiss = { timedDialog = false },

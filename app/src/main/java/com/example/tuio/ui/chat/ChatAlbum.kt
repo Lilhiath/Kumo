@@ -79,8 +79,9 @@ const val ALBUM_GAP_MS = 3 * 60_000L
 fun isAlbumMedia(m: Message): Boolean =
     m.kind == MessageKind.FILE && (m.isImage || m.isVideo) && !m.isAnimatable && !m.isViewOnce &&
         m.replyTo == null && m.state != MessageState.PENDING_APPROVAL &&
-        // A tempo: si mostra da sola (il timer non si perde nell'album). La didascalia va sotto l'album.
-        m.expireMs == null
+        // A tempo: da sola, salvo le foto/video inviati insieme (stesso gruppo, stesso timer).
+        // La didascalia va sotto l'album.
+        (m.expireMs == null || m.timedGroup != null)
 
 /** Raggruppa le serie di foto/video consecutive dello stesso mittente (vedi [AlbumLayout]). */
 fun buildAlbums(messages: List<Message>): AlbumLayout {
@@ -99,7 +100,12 @@ fun buildAlbums(messages: List<Message>): AlbumLayout {
         val fits = isAlbumMedia(m) && (
             last == null || (
                 last.outgoing == m.outgoing && last.senderId == m.senderId &&
-                    m.timestamp - last.timestamp in 0..ALBUM_GAP_MS && sameDay(last.timestamp, m.timestamp)
+                    // A tempo solo con quelli del suo gruppo (e i normali solo con i normali).
+                    last.timedGroup == m.timedGroup && (
+                        // Stesso gruppo a tempo: insieme anche se arrivati a distanza di minuti.
+                        m.timedGroup != null ||
+                            m.timestamp - last.timestamp in 0..ALBUM_GAP_MS && sameDay(last.timestamp, m.timestamp)
+                        )
                 )
             )
         if (!fits) flush()
@@ -205,6 +211,11 @@ fun AlbumBubble(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.End,
                 ) {
+                    // A tempo: lo stesso orologio dei messaggi singoli (un solo timer per tutto l'album).
+                    if (first.expireMs != null) {
+                        com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Timer, null, 14.dp)
+                        Spacer(Modifier.width(4.dp))
+                    }
                     Text(
                         pluralStringResource(R.plurals.album_count, items.size, items.size) + " · " +
                             DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(last.timestamp)),

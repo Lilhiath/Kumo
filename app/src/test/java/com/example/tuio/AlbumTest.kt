@@ -15,11 +15,15 @@ class AlbumTest {
     private var nextId = 1L
     private val t0 = 1_800_000_000_000L
 
-    private fun media(at: Long, outgoing: Boolean = true, mime: String = "image/jpeg", replyTo: String? = null, viewOnce: Int = 0) =
+    private fun media(
+        at: Long, outgoing: Boolean = true, mime: String = "image/jpeg", replyTo: String? = null, viewOnce: Int = 0,
+        expireMs: Long? = null, timedGroup: String? = null,
+    ) =
         Message(
             id = nextId++, uuid = "u$nextId", contactId = 1, outgoing = outgoing, kind = MessageKind.FILE,
             body = "f.jpg", fileMime = mime, fileSize = 1000, transferred = 1000, timestamp = at,
             state = if (outgoing) MessageState.SENT else MessageState.DELIVERED, replyTo = replyTo, viewOnce = viewOnce,
+            expireMs = expireMs, timedGroup = timedGroup,
         )
 
     private fun text(at: Long) = Message(
@@ -63,6 +67,22 @@ class AlbumTest {
         val later = (0 until 4).map { media(t0 + 20 + ALBUM_GAP_MS + it) }
         val a = buildAlbums(mine + theirs + later)
         assertEquals(3, a.anchors.size)
+    }
+
+    @Test
+    fun timedMediaGroupOnlyWithTheirOwnGroup() {
+        val g = "0b6f1c2e-4f5a-4d0e-9a3b-1c2d3e4f5a6b"
+        val list = listOf(
+            media(t0), // normale
+            media(t0 + 1, expireMs = 60_000, timedGroup = g),
+            // dello stesso gruppo, arrivato molto dopo: resta nello stesso album
+            media(t0 + 2 + ALBUM_GAP_MS * 5, expireMs = 60_000, timedGroup = g),
+            media(t0 + 3 + ALBUM_GAP_MS * 5, expireMs = 60_000), // a tempo da solo
+            media(t0 + 4 + ALBUM_GAP_MS * 5, expireMs = 60_000), // a tempo da solo
+        )
+        val a = buildAlbums(list)
+        assertEquals(setOf(list[1].id), a.anchors.keys)
+        assertEquals(listOf(list[1].id, list[2].id), a.anchors[list[1].id]!!.map { it.id })
     }
 
     @Test

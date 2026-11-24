@@ -158,6 +158,8 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
             addColumn(db, "contacts", "twin_offer", "TEXT")
             // Versione 24: didascalia di foto, video e file (anche dei messaggi a tempo con allegato).
             addColumn(db, "messages", "caption", "TEXT")
+        // Versione 25: più foto/video inviati insieme come messaggio a tempo condividono un solo timer.
+        addColumn(db, "messages", "timed_group", "TEXT")
             // "Elimina per tutti" arrivato prima del messaggio (gruppi): vale solo se il messaggio,
             // quando arriva, è davvero di chi ha chiesto di eliminarlo.
             db.execSQL(
@@ -473,7 +475,7 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
 
     companion object {
         /** Versione dello schema (anche i backup sono legati a questa versione). */
-        const val SCHEMA_VERSION = 24
+        const val SCHEMA_VERSION = 25
 
         /** Backup più vecchi ripristinabili: le colonne aggiunte dopo prendono il valore predefinito. */
         const val MIN_RESTORABLE_SCHEMA = 5
