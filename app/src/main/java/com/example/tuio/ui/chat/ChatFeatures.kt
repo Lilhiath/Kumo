@@ -92,46 +92,113 @@ fun timerLabel(ms: Long): String = when (ms) {
     }
 }
 
+/** Durata proposta all'apertura del riquadro: 1 ora. */
+private val DEFAULT_TIMED_MS = DISAPPEAR_OPTIONS[2]
+
+/**
+ * Graffetta → Messaggio a tempo: si scrive il testo, si può allegare una foto, un video o un
+ * file, si sceglie (dalle schede) quanto deve durare DALLA LETTURA, e si invia. Dopo quel tempo
+ * messaggio e allegato spariscono per sempre da tutti i telefoni. [onSend] riceve testo (con un
+ * allegato diventa la sua didascalia), allegato e durata.
+ */
 @Composable
-fun TimerDialog(current: Long?, onPick: (Long?) -> Unit, onDismiss: () -> Unit) {
-    val options = listOf<Long?>(null) + DISAPPEAR_OPTIONS
+fun TimedMessageDialog(onSend: (text: String, attachment: android.net.Uri?, ms: Long) -> Unit, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var text by rememberSaveable { mutableStateOf("") }
+    var attachment by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
+    var duration by rememberSaveable { mutableStateOf(DEFAULT_TIMED_MS) }
+    val pickMedia = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri -> uri?.let { attachment = it } }
+    val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let { attachment = it } }
+    val maxChars = if (attachment == null) com.example.tuio.data.TuIoRepository.MAX_TEXT_CHARS else com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.timer_title)) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Timer, null, 24.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.timed_title))
+            }
+        },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.timer_text), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                Spacer(Modifier.height(8.dp))
-                options.forEach { ms ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onPick(ms) }.padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = current == ms, onClick = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(if (ms == null) stringResource(R.string.timer_off) else timerLabel(ms))
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.timed_intro), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(maxChars) },
+                    label = { Text(stringResource(if (attachment == null) R.string.timed_hint else R.string.caption_hint)) },
+                    minLines = 2,
+                    maxLines = 6,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val picked = attachment
+                if (picked == null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.OutlinedButton(onClick = {
+                            pickMedia.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                        }) {
+                            com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Gallery, null, 18.dp)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.timed_add_media))
+                        }
+                        androidx.compose.material3.OutlinedButton(onClick = { pickFile.launch(arrayOf("*/*")) }) {
+                            com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Document, null, 18.dp)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.timed_add_file))
+                        }
+                    }
+                } else {
+                    val name = remember(picked) { attachmentName(context, picked) }
+                    val media = remember(picked) { context.contentResolver.getType(picked)?.let { it.startsWith("image/") || it.startsWith("video/") } == true }
+                    Surface(color = Bar, shape = RoundedCornerShape(10.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            com.example.tuio.ui.components.KumoIcon(
+                                if (media) com.example.tuio.ui.components.KumoIcons.Gallery else com.example.tuio.ui.components.KumoIcons.Document, null, 22.dp,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { attachment = null }) {
+                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.timed_remove_attachment))
+                            }
+                        }
+                    }
+                }
+                Text(stringResource(R.string.timed_duration), style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+                // Tutte le durate visibili insieme (vanno a capo), quella scelta evidenziata.
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    DISAPPEAR_OPTIONS.forEach { ms ->
+                        androidx.compose.material3.FilterChip(
+                            selected = duration == ms,
+                            onClick = { duration = ms },
+                            label = { Text(timerLabel(ms), maxLines = 1) },
+                        )
                     }
                 }
             }
         },
-        confirmButton = {},
+        confirmButton = {
+            TextButton(
+                enabled = text.isNotBlank() || attachment != null,
+                onClick = { onSend(text.trim(), attachment, duration) },
+            ) { Text(stringResource(R.string.chat_send)) }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
-/** Riga in cima alla chat quando i messaggi a tempo sono attivi (tocca per cambiarli). */
-@Composable
-fun TimerBanner(ms: Long, by: String?, onClick: () -> Unit) {
-    Surface(color = Bar) {
-        Text(
-            if (by == null) stringResource(R.string.timer_banner_me, timerLabel(ms)) else stringResource(R.string.timer_banner_by, timerLabel(ms), by),
-            style = MaterialTheme.typography.labelMedium,
-            color = TextSecondary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
-        )
-    }
-}
+/** Nome di un file scelto (come lo mostra il telefono), per il riquadro del messaggio a tempo. */
+private fun attachmentName(context: android.content.Context, uri: android.net.Uri): String =
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    }.getOrNull() ?: uri.lastPathSegment.orEmpty()
 
 // ============================================================================ Silenzia
 

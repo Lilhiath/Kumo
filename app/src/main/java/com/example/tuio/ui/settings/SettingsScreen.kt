@@ -241,30 +241,6 @@ fun SettingsScreen(
                     com.example.tuio.ui.chat.WallpaperPicker(slot, current = if (slot == WallSlot.Home) homeWall else currentWall, onDismiss = { wallPicker = null })
                 }
                 SettingsDivider()
-                // Messaggi a tempo per tutte le chat (e per le nuove); ogni chat può cambiarlo dal suo menu.
-                val defaultTimer by container.defaultTimer.collectAsStateWithLifecycle()
-                var timerPicker by remember { mutableStateOf(false) }
-                SettingsActionRow(
-                    SettingsIcons.Timer, stringResource(R.string.settings_timer_all),
-                    (if (defaultTimer > 0) com.example.tuio.ui.chat.timerLabel(defaultTimer) else stringResource(R.string.timer_off)) +
-                        "\n" + stringResource(R.string.settings_timer_all_body),
-                    onClick = { timerPicker = true },
-                )
-                if (timerPicker) {
-                    com.example.tuio.ui.chat.TimerDialog(
-                        current = defaultTimer.takeIf { it > 0 },
-                        onPick = { ms ->
-                            timerPicker = false
-                            scope.launch {
-                                container.settings.setDefaultTimer(ms)
-                                container.repository.setDisappearingAll(ms)
-                                Toast.makeText(context, R.string.settings_timer_all_done, Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        onDismiss = { timerPicker = false },
-                    )
-                }
-                SettingsDivider()
                 val archivedFlow = remember { container.repository.observeChats(archived = true) }
                 val archivedCount = archivedFlow.collectAsStateWithLifecycle(initialValue = emptyList()).value.size
                 SettingsActionRow(SettingsIcons.Archive, stringResource(R.string.settings_archived, archivedCount).noEmoji(), null, onOpenArchived)

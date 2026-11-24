@@ -51,7 +51,9 @@ object PeerProtocol {
     // ---------------------------------------------------------------- Versione 1.5
     // TEXT e FILE_OFFER possono avere anche "x" (messaggio a tempo: millisecondi prima che sparisca
     // dai telefoni) e "v": 1 ("visualizza una volta"). Nei gruppi questi campi sono firmati.
-    const val CHAT_TIMER: Byte = 24    // JSON {ms (0 = spenti), g?}: messaggi a tempo della chat
+    // Dalla 1.12 i messaggi a tempo sono per messaggio ("x"): CHAT_TIMER si riceve ancora dalle
+    // versioni precedenti ma si ignora. FILE_OFFER può avere anche "cap" = didascalia (nei gruppi firmata).
+    const val CHAT_TIMER: Byte = 24    // JSON {ms (0 = spenti), g?}: messaggi a tempo della chat (obsoleto)
     const val PIN: Byte = 25           // JSON {id ("" = tolto), g?}: messaggio fissato in cima alla chat
     const val POLL_VOTE: Byte = 26     // JSON {g, id, o:[indici]}: il mio voto a un sondaggio ([] = tolto)
     const val VIEW_ONCE_OPENED: Byte = 27 // JSON {id, g?}: ho aperto il tuo "visualizza una volta" (all'autore)

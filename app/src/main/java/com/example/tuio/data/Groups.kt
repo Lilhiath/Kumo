@@ -185,8 +185,6 @@ class GroupManager internal constructor(
         })
         insertMember(id, myKey(), myOnion(), myName(), admin = true, joinedAt = now, signKey = identity.groupSigningPublicKey())
         inviteNow(id, contactIds)
-        // Messaggi a tempo per tutte le chat: anche il gruppo nuovo (i messaggi li portano con sé).
-        repo.applyDefaultTimer(id)
         repo.notifyChanged()
         repo.requestWork()
         id
@@ -592,6 +590,8 @@ class GroupManager internal constructor(
                 arrayOf<Any>(MessageState.READ.name, now, now, messageId, peer.id),
             )
             recomputeState(messageId)
+            // Mio messaggio a tempo: la mia copia comincia a sparire dalla prima lettura.
+            repo.startSenderTimers("id = ?", arrayOf(messageId), now)
         }
         if (messageIds.isNotEmpty()) repo.notifyChanged()
     }
@@ -643,31 +643,12 @@ class GroupManager internal constructor(
     /** Messaggio di controllo per un contatto (anche 1:1): parte al prossimo collegamento con lui. */
     internal fun enqueueControl(peerId: Long, type: Byte, payload: JSONObject) = enqueue(peerId, type, payload)
 
-    /** Ho cambiato i messaggi a tempo del gruppo: la nuova impostazione va a tutti i membri. */
-    internal fun broadcastTimer(groupId: Long, ms: Long?) {
-        val gid = gidOf(groupId) ?: return
-        val payload = JSONObject().put("g", b64(gid)).put("ms", ms ?: 0L)
-        ensurePeers(groupId)
-        peerIds(groupId).forEach { enqueue(it, PeerProtocol.CHAT_TIMER, payload) }
-    }
-
     /** Ho fissato (o tolto) un messaggio in cima al gruppo: lo vedono tutti. */
     internal fun broadcastPin(groupId: Long, uuid: String?) {
         val gid = gidOf(groupId) ?: return
         val payload = JSONObject().put("g", b64(gid)).put("id", uuid.orEmpty())
         ensurePeers(groupId)
         peerIds(groupId).forEach { enqueue(it, PeerProtocol.PIN, payload) }
-    }
-
-    /** Un membro ha cambiato i messaggi a tempo del gruppo. */
-    suspend fun onTimer(peer: Contact, j: JSONObject) = repo.io {
-        val (groupId, name) = gid(j)?.let { memberContext(peer, it) } ?: return@io
-        val ms = j.optLong("ms", 0).takeIf { it in MIN_DISAPPEAR_MS..MAX_DISAPPEAR_MS }
-        db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
-            put("disappear_ms", ms)
-            put("disappear_by", name)
-        }, "id = ?", arrayOf(groupId))
-        repo.notifyChanged()
     }
 
     /** Un membro ha fissato (o tolto) un messaggio in cima al gruppo. */
@@ -1387,6 +1368,8 @@ class GroupManager internal constructor(
         val groupId: Long, val authorId: Long, val authorName: String, val lamport: Long?, val ts: Long,
         val meta: String?, val prev: List<String>, val authorKey: ByteArray,
         val expireMs: Long? = null, val viewOnce: Boolean = false,
+        /** Didascalia del file così come firmata dall'autore (si ripulisce solo per salvarla). */
+        val caption: String? = null,
     )
 
     /** Firmo un mio messaggio appena scritto: contatore, anelli precedenti, firma. */
@@ -1399,13 +1382,14 @@ class GroupManager internal constructor(
         val mime = if (m.kind == MessageKind.FILE) m.fileMime ?: "application/octet-stream" else ""
         val me = myKey()
         val once = m.kind == MessageKind.FILE && m.isViewOnce
+        val cap = m.caption?.takeIf { m.kind == MessageKind.FILE }
         val sig = identity.signGroupMessage(
-            signedBytes(gid, m.uuid, me, lamport, m.timestamp, prev, m.kind, m.body, mime, m.fileSize, sha, m.replyTo, extras(m.expireMs, once))
+            signedBytes(gid, m.uuid, me, lamport, m.timestamp, prev, m.kind, m.body, mime, m.fileSize, sha, m.replyTo, extras(m.expireMs, once, cap))
         )
         val meta = JSONObject().put("a", b64(me)).put("lc", lamport).put("ts", m.timestamp)
             .put("p", JSONArray(prev)).put("s", b64(sig))
             .apply { if (m.kind == MessageKind.FILE) put("rn", m.body).put("rm", mime) }
-            .apply { m.expireMs?.let { put("x", it) }; if (once) put("v", 1) }
+            .apply { m.expireMs?.let { put("x", it) }; if (once) put("v", 1); cap?.let { put("cap", it) } }
         db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("lamport", lamport)
             put("g_meta", meta.toString())
@@ -1442,6 +1426,7 @@ class GroupManager internal constructor(
             // Scaricamento automatico: il messaggio compare (e si notifica) solo quando il file è arrivato.
             if (autoDownload || once) put("hidden", 1)
             putExpiry(a.expireMs)
+            TuIoRepository.cleanCaption(a.caption)?.let { put("caption", it) }
             if (once) put("view_once", 1)
         }?.also { planRelays(a.groupId, it.message.id, uuid, a.authorKey, a.authorId, link, frame) }
     }
@@ -1479,9 +1464,12 @@ class GroupManager internal constructor(
         // Messaggio a tempo / "visualizza una volta": anche questi sono firmati (nessuno può toglierli).
         val expireMs = if (j.has("x")) j.optLong("x", 0).takeIf { it > 0 } else null
         val viewOnce = kind == MessageKind.FILE && j.optInt("v", 0) == 1
+        // Didascalia (solo file): firmata così com'è; troppo lunga = non valida.
+        val caption = j.optString("cap").takeIf { kind == MessageKind.FILE && it.isNotEmpty() }
+        if (caption != null && caption.length > TuIoRepository.MAX_CAPTION_CHARS * 2) return null
         val verified = if (sig != null && signKey != null && lamport != null) {
             runCatching<Unit> {
-                Ed25519Verify(signKey).verify(sig, signedBytes(gid, uuid, author, lamport, ts, prev, kind, body, mime, size, sha, replyTo, extras(expireMs, viewOnce)))
+                Ed25519Verify(signKey).verify(sig, signedBytes(gid, uuid, author, lamport, ts, prev, kind, body, mime, size, sha, replyTo, extras(expireMs, viewOnce, caption)))
             }.isSuccess
         } else false
         if (sig != null && signKey != null && !verified) return null // firma falsa: scartato
@@ -1490,9 +1478,9 @@ class GroupManager internal constructor(
         val meta = if (verified) JSONObject().put("a", b64(author)).put("lc", lamport).put("ts", ts)
             .put("p", JSONArray(prev)).put("s", b64(sig!!))
             .apply { if (kind == MessageKind.FILE) put("rn", body).put("rm", mime) }
-            .apply { expireMs?.let { put("x", it) }; if (viewOnce) put("v", 1) }.toString() else null
+            .apply { expireMs?.let { put("x", it) }; if (viewOnce) put("v", 1); caption?.let { put("cap", it) } }.toString() else null
         val name = knownContact(author, authorContact)?.name ?: row.first
-        return Authored(groupId, authorContact.id, name, lamport, ts, meta, prev, author, expireMs, viewOnce)
+        return Authored(groupId, authorContact.id, name, lamport, ts, meta, prev, author, expireMs, viewOnce, caption)
     }
 
     private fun store(a: Authored, uuid: String, replyTo: String?, content: ContentValues.() -> Unit): Incoming? {
@@ -1572,7 +1560,10 @@ class GroupManager internal constructor(
             if (!c.isNull(6)) j.put("r", c.getString(6))
             meta?.let { j.put("a", it.getString("a")).put("lc", it.getLong("lc")).put("ts", it.getLong("ts")).put("p", it.getJSONArray("p")).put("s", it.getString("s")) }
             // Campi firmati di un messaggio a tempo / "visualizza una volta": ritrasmessi tali e quali.
-            meta?.let { if (it.has("x")) j.put("x", it.getLong("x")); if (it.optInt("v", 0) == 1) j.put("v", 1) }
+            meta?.let {
+                if (it.has("x")) j.put("x", it.getLong("x")); if (it.optInt("v", 0) == 1) j.put("v", 1)
+                it.optString("cap").takeIf { c -> c.isNotEmpty() }?.let { c -> j.put("cap", c) }
+            }
             when (kind) {
                 MessageKind.TEXT -> PeerProtocol.TEXT to j.put("body", c.getString(2))
                 MessageKind.FILE -> {
@@ -1857,8 +1848,9 @@ class GroupManager internal constructor(
      * Campi aggiunti nella 1.5 (messaggio a tempo, "visualizza una volta"), firmati solo se presenti:
      * i messaggi normali hanno la stessa firma di prima.
      */
-    private fun extras(expireMs: Long?, viewOnce: Boolean): String =
-        listOfNotNull(expireMs?.let { "x=$it" }, "v=1".takeIf { viewOnce }).joinToString(";")
+    private fun extras(expireMs: Long?, viewOnce: Boolean, caption: String? = null): String =
+        // La didascalia (1.12) va per ultima: può contenere ";" e "=" senza ambiguità. Firmata solo se c'è.
+        listOfNotNull(expireMs?.let { "x=$it" }, "v=1".takeIf { viewOnce }, caption?.let { "c=$it" }).joinToString(";")
 
     /**
      * Contenuto di un file del gruppo: solo se annunciato da QUESTO membro e richiesto da noi.

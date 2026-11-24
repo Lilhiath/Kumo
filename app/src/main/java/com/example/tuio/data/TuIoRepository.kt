@@ -145,7 +145,6 @@ class TuIoRepository(
             put("created_at", System.currentTimeMillis())
             put("invite_token", token)
         })
-        applyDefaultTimer(id)
         notifyChanged()
         id
     }
@@ -220,7 +219,7 @@ class TuIoRepository(
                 put("status", ContactStatus.PENDING_HANDSHAKE.name)
                 put("created_at", System.currentTimeMillis())
                 put("invite_token", invite.token)
-            }).also(::applyDefaultTimer)
+            })
         }
         if (mergeWith != null && mergeWith != id) {
             // L'invito che avevo mandato io non serve più: annullato, così nessuno può usarlo.
@@ -464,10 +463,13 @@ class TuIoRepository(
 
     // ================================================================ Messaggi (UI)
 
-    /** [replyTo] = id del messaggio a cui si risponde (citato sopra la risposta). */
-    suspend fun sendText(contactId: Long, text: String, replyTo: String? = null) = io {
+    /**
+     * [replyTo] = id del messaggio a cui si risponde (citato sopra la risposta).
+     * [expireMs] = messaggio a tempo: sparisce da tutti i telefoni dopo tanto, da quando è letto.
+     */
+    suspend fun sendText(contactId: Long, text: String, replyTo: String? = null, expireMs: Long? = null) = io {
         require(text.length <= MAX_TEXT_CHARS) { "Messaggio troppo lungo" }
-        insertOutgoing(contactId, UUID.randomUUID().toString(), MessageKind.TEXT, text, null, 0, null, replyTo)
+        insertOutgoing(contactId, UUID.randomUUID().toString(), MessageKind.TEXT, text, null, 0, null, replyTo, expireMs = expireMs)
     }
 
     /**
@@ -475,13 +477,19 @@ class TuIoRepository(
      * i metadati (posizione GPS, modello del telefono...): vedi [MediaMetadata].
      * [viewOnce] = foto/video "visualizza una volta".
      */
-    suspend fun sendFile(contactId: Long, uri: Uri, replyTo: String? = null, viewOnce: Boolean = false, hd: Boolean = true) = io {
+    suspend fun sendFile(
+        contactId: Long, uri: Uri, replyTo: String? = null, viewOnce: Boolean = false, hd: Boolean = true,
+        caption: String? = null, expireMs: Long? = null,
+    ) = io {
         val uuid = UUID.randomUUID().toString()
         // Qualità normale: foto e video ridotti (molto più veloci via Tor); altrimenti l'originale.
         val f = (if (hd) null else attachments.importShrunk(uri, uuid, MAX_FILE_SIZE))
             ?: attachments.import(uri, uuid, MAX_FILE_SIZE)
         val once = viewOnce && (f.mime.startsWith("image/") || f.mime.startsWith("video/")) && !isVault(contactId)
-        insertOutgoing(contactId, uuid, MessageKind.FILE, f.name, f.mime, f.size, f.sha256, replyTo, viewOnce = once)
+        insertOutgoing(
+            contactId, uuid, MessageKind.FILE, f.name, f.mime, f.size, f.sha256, replyTo, viewOnce = once,
+            expireMs = expireMs, caption = cleanCaption(caption),
+        )
     }
 
     /** Messaggio vocale appena registrato: cifrato nell'archivio, in coda, file in chiaro cancellato. */
@@ -667,6 +675,12 @@ class TuIoRepository(
         val shown = db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("hidden", 0) },
             "hidden = 1 AND timestamp < ?", arrayOf<Any>(now - HIDDEN_MAX_MS))
         if (shown > 0) notifyChanged()
+        // Miei messaggi a tempo di cui non è mai arrivata la conferma di lettura (l'altro le ha spente,
+        // o ha una versione vecchia): la mia copia sparisce comunque, dopo [TIMED_SENDER_MAX_MS].
+        db.execSQL(
+            "UPDATE messages SET expires_at = ? WHERE outgoing = 1 AND expire_ms IS NOT NULL AND expires_at IS NULL AND timestamp < ?",
+            arrayOf<Any>(now, now - TIMED_SENDER_MAX_MS),
+        )
         val where = "expires_at IS NOT NULL AND expires_at <= ? AND state != ?"
         val args = arrayOf<Any>(now, MessageState.RECEIVING.name)
         val keys = fileUuids(where, args)
@@ -806,65 +820,11 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    // ================================================================ Messaggi a tempo e notifiche
-
-    /**
-     * Messaggi a tempo per una chat ([ms] null = spenti). Vale per i messaggi nuovi, su entrambi i
-     * telefoni: l'altro (o gli altri membri del gruppo) ricevono la nuova impostazione.
-     */
-    suspend fun setDisappearing(contactId: Long, ms: Long?) = io {
-        val c = loadContact(contactId) ?: return@io
-        if (c.isVault || c.isGroupPeer || c.blocked) return@io
-        if (c.isGroup && !groups.isActiveGroup(contactId)) return@io
-        val value = ms?.takeIf { it in MIN_DISAPPEAR_MS..MAX_DISAPPEAR_MS }
-        db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
-            put("disappear_ms", value)
-            putNull("disappear_by")
-        }, "id = ?", arrayOf(contactId))
-        if (c.isGroup) groups.broadcastTimer(contactId, value)
-        else groups.enqueueControl(contactId, com.example.tuio.net.PeerProtocol.CHAT_TIMER, org.json.JSONObject().put("ms", value ?: 0L))
-        notifyChanged()
-        requestWork()
-    }
-
-    /** Messaggi a tempo scelti per tutte le chat (Impostazioni), null = spenti. */
-    @Volatile var defaultTimer: () -> Long? = { null }
-
-    /**
-     * Impostazioni → messaggi a tempo per tutte le chat: si applica a ogni chat con altri (come se
-     * lo scegliessi in ciascuna, quindi lo sanno anche gli altri). Restituisce quante chat.
-     */
-    suspend fun setDisappearingAll(ms: Long?): Int {
-        val ids = io {
-            db.query(
-                "SELECT id FROM contacts WHERE status IN (?, ?, ?) AND blocked = 0",
-                arrayOf(ContactStatus.ACTIVE.name, ContactStatus.PENDING_HANDSHAKE.name, ContactStatus.GROUP.name)
-            ).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
-        }
-        ids.forEach { setDisappearing(it, ms) }
-        return ids.size
-    }
-
-    /** Chat appena creata: prende i messaggi a tempo scelti per tutte le chat (se attivi). */
-    internal fun applyDefaultTimer(contactId: Long) {
-        val ms = defaultTimer()?.takeIf { it in MIN_DISAPPEAR_MS..MAX_DISAPPEAR_MS } ?: return
-        db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
-            put("disappear_ms", ms)
-            putNull("disappear_by")
-        }, "id = ?", arrayOf(contactId))
-        if (groups.isGroup(contactId)) groups.broadcastTimer(contactId, ms)
-        else groups.enqueueControl(contactId, com.example.tuio.net.PeerProtocol.CHAT_TIMER, org.json.JSONObject().put("ms", ms))
-    }
-
-    /** Il contatto ha cambiato i messaggi a tempo della nostra chat. */
-    suspend fun incomingTimer(contact: Contact, ms: Long) = io {
-        if (contact.blocked || contact.isGroupPeer) return@io
-        db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
-            put("disappear_ms", ms.takeIf { it in MIN_DISAPPEAR_MS..MAX_DISAPPEAR_MS })
-            put("disappear_by", contact.name)
-        }, "id = ?", arrayOf(contact.id))
-        notifyChanged()
-    }
+    // ================================================================ Notifiche
+    //
+    // (Dalla 1.12 i messaggi a tempo si scelgono per il singolo messaggio, dalla graffetta: non c'è
+    // più un timer della chat. Le impostazioni di chat inviate dalle versioni precedenti, CHAT_TIMER,
+    // vengono ignorate: i loro messaggi a tempo portano comunque la durata, e sono rispettati.)
 
     /** Notifiche silenziate fino a [until] (null = riattivate, [Long.MAX_VALUE] = sempre). */
     suspend fun setMuted(contactId: Long, until: Long?) = updateContact(contactId) { put("muted_until", until) }
@@ -991,7 +951,6 @@ class TuIoRepository(
             put("status", ContactStatus.ACTIVE.name)
             put("created_at", System.currentTimeMillis())
         })
-        applyDefaultTimer(id)
         notifyChanged()
         id
     }
@@ -1115,8 +1074,8 @@ class TuIoRepository(
             val m = loadMessage(id) ?: continue
             // "Visualizza una volta": non si inoltra (è fatto apposta per non circolare).
             if (m.state in NOT_FORWARDABLE || m.isViewOnce) continue
-            // Messaggio a tempo ricevuto: inoltrato diventerebbe permanente, contro la scelta di chi l'ha scritto.
-            if (!m.outgoing && m.expireMs != null) continue
+            // Messaggio a tempo (mio o ricevuto): inoltrato diventerebbe permanente, ed è fatto per sparire.
+            if (m.expireMs != null) continue
             when (m.kind) {
                 MessageKind.TEXT -> if (m.body.isNotBlank()) {
                     // Da un gruppo: le menzioni diventano i nomi (fuori dal gruppo i riferimenti non hanno senso).
@@ -1135,7 +1094,7 @@ class TuIoRepository(
                         }
                     }.isSuccess
                     if (!copied) { attachments.delete(uuid); continue }
-                    insertOutgoing(targetContactId, uuid, MessageKind.FILE, m.body, m.fileMime, m.fileSize, sha)
+                    insertOutgoing(targetContactId, uuid, MessageKind.FILE, m.body, m.fileMime, m.fileSize, sha, caption = m.caption)
                     count++
                 }
                 MessageKind.EVENT -> Unit // avvisi del gruppo: non si inoltrano
@@ -1541,6 +1500,17 @@ class TuIoRepository(
     }
 
     /**
+     * Miei messaggi a tempo appena letti (conferma di lettura): anche la mia copia comincia il conto
+     * alla rovescia, così sparisce da tutti i telefoni più o meno insieme.
+     */
+    internal fun startSenderTimers(where: String, args: Array<Any>, now: Long) {
+        db.execSQL(
+            "UPDATE messages SET expires_at = ? + expire_ms WHERE outgoing = 1 AND expire_ms IS NOT NULL AND expires_at IS NULL AND $where",
+            arrayOf<Any>(now, *args),
+        )
+    }
+
+    /**
      * Messaggi a tempo ricevuti: il conto alla rovescia parte quando li ho visti, cioè con la chat
      * aperta. Un file conta come visto solo quando è arrivato del tutto (prima non c'è nulla da
      * vedere); un "visualizza una volta" ancora da aprire aspetta. Restituisce quanti ne ha avviati.
@@ -1588,6 +1558,7 @@ class TuIoRepository(
                     "WHERE contact_id = ? AND outgoing = 1 AND uuid IN (${chunk.joinToString(",") { "?" }})",
                 arrayOf<Any>(now, now, contactId, *chunk.toTypedArray()),
             )
+            startSenderTimers("contact_id = ? AND uuid IN (${chunk.joinToString(",") { "?" }})", arrayOf<Any>(contactId, *chunk.toTypedArray()), now)
         }
         notifyChanged()
     }
@@ -1627,7 +1598,7 @@ class TuIoRepository(
      */
     suspend fun incomingFileOffer(
         contact: Contact, uuid: String, name: String, mime: String, size: Long, sha256: ByteArray, autoDownload: Boolean,
-        replyTo: String? = null, expireMs: Long? = null, viewOnce: Boolean = false,
+        replyTo: String? = null, expireMs: Long? = null, viewOnce: Boolean = false, caption: String? = null,
     ): Message? = io {
         if (contact.blocked || messageExists(contact.id, uuid) || isTombstoned(contact.id, uuid)) return@io null
         unarchive(contact.id)
@@ -1639,6 +1610,7 @@ class TuIoRepository(
         }
         val id = db.insert("messages", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply {
             putExpiry(expireMs)
+            cleanCaption(caption)?.let { put("caption", it) }
             // "Visualizza una volta" vale qualunque sia il tipo dedotto: non deve mai finire tra i file normali.
             if (viewOnce) put("view_once", 1)
             // Scaricamento automatico: il messaggio compare (e si notifica) solo quando il file è arrivato.
@@ -1911,21 +1883,19 @@ class TuIoRepository(
 
     private fun insertOutgoing(
         contactId: Long, uuid: String, kind: MessageKind, body: String, mime: String?, size: Long, sha: ByteArray?,
-        replyTo: String? = null, viewOnce: Boolean = false,
+        replyTo: String? = null, viewOnce: Boolean = false, expireMs: Long? = null, caption: String? = null,
     ) {
         // Nella Cassaforte non si invia nulla: la nota è subito "salvata", niente coda.
         val vault = isVault(contactId)
         val group = groups.isGroup(contactId)
         // Gruppo lasciato (o da cui sono stato rimosso): non si scrive più.
         check(!group || groups.isActiveGroup(contactId)) { "Gruppo non attivo" }
-        // Messaggi a tempo attivi nella chat: anche questo sparirà (da qui e dal telefono dell'altro).
-        val timer = if (vault) null else disappearOf(contactId)
-        val now = System.currentTimeMillis()
+        // Messaggio a tempo (scelto per QUESTO messaggio): sparirà da tutti i telefoni. Il conto alla
+        // rovescia parte quando è letto (anche qui: alla conferma di lettura, vedi markRead).
+        val timer = if (vault) null else expireMs?.takeIf { it in MIN_DISAPPEAR_MS..MAX_DISAPPEAR_MS }
         val messageId = db.insert("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
-            timer?.let {
-                put("expire_ms", it)
-                put("expires_at", now + it)
-            }
+            timer?.let { put("expire_ms", it) }
+            caption?.let { put("caption", it) }
             if (viewOnce) put("view_once", 1)
             put("uuid", uuid)
             put("contact_id", contactId)
@@ -1943,10 +1913,6 @@ class TuIoRepository(
         notifyChanged()
         if (!vault) requestWork(if (group) null else contactId)
     }
-
-    private fun disappearOf(contactId: Long): Long? =
-        db.query("SELECT disappear_ms FROM contacts WHERE id = ?", arrayOf(contactId))
-            .use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0).takeIf { ms -> ms > 0 } else null }
 
     /** Hash SHA-256 di un file in uscita (per l'header di trasferimento). */
     suspend fun fileSha256(messageId: Long): ByteArray? = io {
@@ -2140,9 +2106,23 @@ class TuIoRepository(
         viewOnce = long("view_once").toInt(),
         starred = long("starred") == 1L,
         hidden = getColumnIndex("hidden").let { it >= 0 && getLong(it) == 1L },
+        caption = strOrNull("caption")?.takeIf { it.isNotBlank() },
     )
 
     companion object {
+        /** Didascalia di una foto/video/file: al massimo tanti caratteri. */
+        const val MAX_CAPTION_CHARS = 1024
+
+        /**
+         * Didascalia ripulita (anche quelle in arrivo): niente caratteri di controllo (a capo sì),
+         * lunghezza limitata, null se vuota.
+         */
+        fun cleanCaption(raw: String?): String? =
+            raw?.filter { !it.isISOControl() || it == '\n' }?.trim()?.take(MAX_CAPTION_CHARS)?.takeIf { it.isNotBlank() }
+
+        /** Il mittente non ha saputo che il messaggio a tempo è stato letto: la sua copia sparisce comunque dopo tanto. */
+        const val TIMED_SENDER_MAX_MS = 30L * 24 * 60 * 60 * 1000
+
         const val INVITE_VALIDITY_HOURS = 48L
         /** Invito della chat sicura mandato dentro la chat Veloce: l'altro lo riceve appena è raggiungibile. */
         const val TWIN_INVITE_VALIDITY_MS = 30L * 24 * 60 * 60 * 1000

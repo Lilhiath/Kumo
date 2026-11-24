@@ -13,7 +13,4 @@
         <item quantity="other">%1$d mensagens temporárias apagadas</item>
     </plurals>
 
-    <string name="settings_timer_all">Mensagens temporárias</string>
-    <string name="settings_timer_all_body">Define o tempo para todas as suas conversas e para as novas. Cada conversa ainda pode ter um tempo diferente, pelo menu dela.</string>
-    <string name="settings_timer_all_done">Aplicado a todas as conversas</string>
 </resources>

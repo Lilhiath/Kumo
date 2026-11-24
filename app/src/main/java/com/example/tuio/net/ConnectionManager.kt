@@ -906,10 +906,14 @@ class ConnectionManager(
                 .withReply(m).withExtras(m)
         }
 
-        /** Messaggio a tempo ("x") e "visualizza una volta" ("v"): le versioni precedenti li ignorano. */
+        /**
+         * Messaggio a tempo ("x"), "visualizza una volta" ("v") e didascalia di un file ("cap"): le
+         * versioni precedenti li ignorano (la didascalia semplicemente non la vedono).
+         */
         private fun JSONObject.withExtras(m: Message) = apply {
             m.expireMs?.let { put("x", it) }
             if (m.isViewOnce && m.kind == MessageKind.FILE) put("v", 1)
+            if (m.kind == MessageKind.FILE) m.caption?.let { put("cap", it) }
         }
 
         private fun expireOf(j: JSONObject): Long? = j.optLong("x", 0).takeIf { it > 0 }
@@ -1019,9 +1023,8 @@ class ConnectionManager(
                         PeerProtocol.PEER_ACCEPT -> groups.onPeerAccept(contact())
                         PeerProtocol.GROUP_SEEN -> groups.onSeen(contact(), PeerProtocol.json(frame))
                         PeerProtocol.GROUP_READ -> groups.onRead(contact(), PeerProtocol.json(frame))
-                        PeerProtocol.CHAT_TIMER -> PeerProtocol.json(frame).let { j ->
-                            if (j.has("g")) groups.onTimer(contact(), j) else repo.incomingTimer(contact(), j.optLong("ms", 0))
-                        }
+                        // Timer della chat delle versioni precedenti: non esiste più (ora è per messaggio).
+                        PeerProtocol.CHAT_TIMER -> Unit
                         PeerProtocol.PIN -> PeerProtocol.json(frame).let { j ->
                             if (j.has("g")) groups.onPin(contact(), j)
                             else repo.incomingPin(contact(), j.optString("id").takeIf(Sanitize::isValidId))
@@ -1222,7 +1225,7 @@ class ConnectionManager(
                 else -> contact().let { now ->
                     repo.incomingFileOffer(
                         now, meta.uuid, meta.name, meta.mime, meta.size, meta.sha, autoDownload(meta.mime), meta.replyTo,
-                        expireOf(j), j.optInt("v", 0) == 1,
+                        expireOf(j), j.optInt("v", 0) == 1, caption = j.optString("cap").take(TuIoRepository.MAX_CAPTION_CHARS * 2),
                     )
                         // Scaricamento automatico: niente notifica ora, arriva quando il file è completo.
                         ?.takeIf { !it.hidden }

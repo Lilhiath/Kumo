@@ -261,6 +261,8 @@ data class Message(
     val hidden: Boolean = false,
     /** Gruppi: sondaggio con i voti di tutti (null = non è un sondaggio). */
     val poll: PollView? = null,
+    /** Didascalia di una foto, un video o un file (null = nessuna). */
+    val caption: String? = null,
 ) {
     val isReply get() = replyTo != null
     val isViewOnce get() = viewOnce != 0

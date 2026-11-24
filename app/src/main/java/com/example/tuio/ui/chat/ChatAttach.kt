@@ -81,14 +81,15 @@ val CaptureSaver: androidx.compose.runtime.saveable.Saver<Pair<java.io.File, and
 )
 
 /**
- * Conferma dell'invio di una foto o un video, con l'anteprima e la spunta HD: senza, Kumo invia
- * una copia ridotta (molto più veloce via Tor); con, l'originale. [defaultHd] = impostazione
- * "HD di default".
+ * Conferma dell'invio di una foto o un video, con l'anteprima, la didascalia facoltativa e la
+ * spunta HD: senza, Kumo invia una copia ridotta (molto più veloce via Tor); con, l'originale.
+ * [defaultHd] = impostazione "HD di default". "Visualizza una volta": niente didascalia (resterebbe).
  */
 @Composable
-fun SendMediaDialog(media: PendingMedia, defaultHd: Boolean, onSend: (hd: Boolean) -> Unit, onCancel: () -> Unit) {
+fun SendMediaDialog(media: PendingMedia, defaultHd: Boolean, onSend: (hd: Boolean, caption: String?) -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
     var hd by remember(media) { mutableStateOf(defaultHd) }
+    var caption by androidx.compose.runtime.saveable.rememberSaveable(media.uri.toString()) { mutableStateOf("") }
     val preview by produceState<android.graphics.Bitmap?>(null, media) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { mediaPreview(context, media) }
     }
@@ -118,6 +119,15 @@ fun SendMediaDialog(media: PendingMedia, defaultHd: Boolean, onSend: (hd: Boolea
                         )
                     }
                 }
+                if (!media.viewOnce) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = caption,
+                        onValueChange = { caption = it.take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS) },
+                        label = { Text(stringResource(R.string.caption_hint)) },
+                        maxLines = 4,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 Row(
                     Modifier.fillMaxWidth().clickable { hd = !hd },
                     verticalAlignment = Alignment.CenterVertically,
@@ -128,7 +138,7 @@ fun SendMediaDialog(media: PendingMedia, defaultHd: Boolean, onSend: (hd: Boolea
                 Text(stringResource(R.string.send_media_hd_hint), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
         },
-        confirmButton = { TextButton(onClick = { onSend(hd) }) { Text(stringResource(R.string.chat_send)) } },
+        confirmButton = { TextButton(onClick = { onSend(hd, caption.trim().takeIf { it.isNotEmpty() && !media.viewOnce }) }) { Text(stringResource(R.string.chat_send)) } },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

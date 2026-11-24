@@ -1,18 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Mensajes temporales -->
-    <string name="chat_action_timer">⏱ Mensajes temporales</string>
-    <string name="timer_title">Mensajes temporales</string>
-    <string name="timer_text">Los mensajes nuevos desaparecen tras el tiempo elegido: para quien los recibe, la cuenta atrás empieza cuando ha leído el mensaje o visto la foto o el vídeo; para quien los envía, desde el envío. En su lugar queda un pequeño aviso. Cualquiera en el chat puede cambiarlo. Ninguna app puede impedir que quien los recibe fotografíe la pantalla con otro teléfono.</string>
-    <string name="timer_off">Desactivados</string>
+    <!-- Mensaje temporal (clip) y pies de foto -->
+    <string name="chat_attach_timed">⏱ Mensaje temporal</string>
+    <string name="timed_title">Mensaje temporal</string>
+    <string name="timed_intro">Escribe el mensaje y, si quieres, adjunta una foto, un vídeo o un archivo. Elige cuánto debe durar después de leerlo: luego el mensaje y el adjunto desaparecen para siempre de todos los teléfonos. Ninguna app puede impedir que alguien fotografíe la pantalla con otro teléfono.</string>
+    <string name="timed_hint">Mensaje</string>
+    <string name="caption_hint">Pie de foto (opcional)</string>
+    <string name="timed_add_media">Foto o vídeo</string>
+    <string name="timed_add_file">Archivo</string>
+    <string name="timed_remove_attachment">Quitar el adjunto</string>
+    <string name="timed_duration">Desaparece después de leerlo:</string>
+    <string name="timer_1m">1 minuto</string>
+    <string name="timer_5m">5 minutos</string>
     <string name="timer_1h">1 hora</string>
     <string name="timer_1d">1 día</string>
     <string name="timer_1w">1 semana</string>
     <string name="timer_4w">4 semanas</string>
-    <string name="timer_banner_me">Mensajes temporales activos: %1$s. Los mensajes nuevos desaparecen de todos los teléfonos después de leerlos.</string>
-    <string name="timer_banner_by">%2$s activó los mensajes temporales: %1$s. Los mensajes nuevos desaparecen de todos los teléfonos después de leerlos.</string>
-    <string name="timer_1m">1 minuto</string>
-    <string name="timer_5m">5 minutos</string>
 
     <!-- Silenciar -->
     <string name="chat_action_mute">🔕 Silenciar notificaciones</string>

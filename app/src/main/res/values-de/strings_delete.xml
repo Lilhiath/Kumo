@@ -12,7 +12,4 @@
         <item quantity="other">%1$d selbstlöschende Nachrichten gelöscht</item>
     </plurals>
 
-    <string name="settings_timer_all">Selbstlöschende Nachrichten</string>
-    <string name="settings_timer_all_body">Legt die Zeit für alle deine Chats und für neue fest. Jeder Chat kann über sein Menü trotzdem eine andere Zeit haben.</string>
-    <string name="settings_timer_all_done">Auf alle Chats angewendet</string>
 </resources>

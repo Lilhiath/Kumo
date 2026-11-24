@@ -1,18 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Disappearing messages -->
-    <string name="chat_action_timer">⏱ Disappearing messages</string>
-    <string name="timer_title">Disappearing messages</string>
-    <string name="timer_text">New messages disappear after the chosen time: for whoever receives them, the countdown starts once they have read the message or seen the photo or video; for the sender, from when it is sent. In their place a short notice remains. Anyone in the chat can change it. No app can stop the recipient from photographing the screen with another phone.</string>
-    <string name="timer_off">Off</string>
+    <!-- Disappearing message (paperclip) and captions -->
+    <string name="chat_attach_timed">⏱ Disappearing message</string>
+    <string name="timed_title">Disappearing message</string>
+    <string name="timed_intro">Write the message and, if you like, attach a photo, video or file. Choose how long it lasts after being read: then the message and its attachment disappear forever from every phone. No app can stop someone from photographing the screen with another phone.</string>
+    <string name="timed_hint">Message</string>
+    <string name="caption_hint">Caption (optional)</string>
+    <string name="timed_add_media">Photo or video</string>
+    <string name="timed_add_file">File</string>
+    <string name="timed_remove_attachment">Remove attachment</string>
+    <string name="timed_duration">Disappears after reading:</string>
+    <string name="timer_1m">1 minute</string>
+    <string name="timer_5m">5 minutes</string>
     <string name="timer_1h">1 hour</string>
     <string name="timer_1d">1 day</string>
     <string name="timer_1w">1 week</string>
     <string name="timer_4w">4 weeks</string>
-    <string name="timer_banner_me">Disappearing messages on: %1$s. New messages disappear from every phone after being read.</string>
-    <string name="timer_banner_by">%2$s turned on disappearing messages: %1$s. New messages disappear from every phone after being read.</string>
-    <string name="timer_1m">1 minute</string>
-    <string name="timer_5m">5 minutes</string>
 
     <!-- Mute -->
     <string name="chat_action_mute">🔕 Mute notifications</string>

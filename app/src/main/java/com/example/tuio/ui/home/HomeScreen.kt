@@ -474,10 +474,11 @@ private fun previewBody(chat: ChatSummary): String {
         )
         last.kind == MessageKind.FILE -> when {
             last.isGif -> "GIF"
-            last.isImage -> stringResource(R.string.home_preview_photo)
-            last.isVideo -> stringResource(R.string.home_preview_video)
+            // Con didascalia: "Foto: <didascalia>" (si capisce cos'è e cosa dice).
+            last.isImage -> stringResource(R.string.home_preview_photo) + (last.caption?.let { ": " + it.replace('\n', ' ') } ?: "")
+            last.isVideo -> stringResource(R.string.home_preview_video) + (last.caption?.let { ": " + it.replace('\n', ' ') } ?: "")
             last.isAudio -> stringResource(R.string.home_preview_voice)
-            else -> last.body
+            else -> last.caption?.replace('\n', ' ') ?: last.body
         }
         // Sondaggio: la domanda (le opzioni sono sulle righe dopo).
         else -> com.example.tuio.data.Polls.plain(last.body).substringBefore('\n')

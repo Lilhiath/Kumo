@@ -78,7 +78,9 @@ const val ALBUM_GAP_MS = 3 * 60_000L
 /** Può far parte di un album: foto o video "normale" (non GIF, non "una volta", non risposta). */
 fun isAlbumMedia(m: Message): Boolean =
     m.kind == MessageKind.FILE && (m.isImage || m.isVideo) && !m.isAnimatable && !m.isViewOnce &&
-        m.replyTo == null && m.state != MessageState.PENDING_APPROVAL
+        m.replyTo == null && m.state != MessageState.PENDING_APPROVAL &&
+        // Con didascalia o a tempo: si mostra da sola (la didascalia e il timer non si perdono nell'album).
+        m.caption == null && m.expireMs == null
 
 /** Raggruppa le serie di foto/video consecutive dello stesso mittente (vedi [AlbumLayout]). */
 fun buildAlbums(messages: List<Message>): AlbumLayout {

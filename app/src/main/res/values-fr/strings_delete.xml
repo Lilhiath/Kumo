@@ -13,7 +13,4 @@
         <item quantity="other">%1$d messages éphémères supprimés</item>
     </plurals>
 
-    <string name="settings_timer_all">Messages éphémères</string>
-    <string name="settings_timer_all_body">Définit la durée pour toutes tes discussions et pour les nouvelles. Chaque discussion peut quand même avoir une durée différente, depuis son menu.</string>
-    <string name="settings_timer_all_done">Appliqué à toutes les discussions</string>
 </resources>

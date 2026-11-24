@@ -58,8 +58,6 @@ class AppContainer(app: Application) {
     val groupHub: StateFlow<Boolean> = settings.groupHub.stateIn(appScope, SharingStarted.Eagerly, true)
     /** Foto e video inviati in qualità originale (false = ridotti, molto più veloci via Tor). */
     val sendHd: StateFlow<Boolean> = settings.sendHd.stateIn(appScope, SharingStarted.Eagerly, false)
-    /** Messaggi a tempo per tutte le chat (ms, 0 = spenti). */
-    val defaultTimer: StateFlow<Long> = settings.defaultTimer.stateIn(appScope, SharingStarted.Eagerly, 0L)
 
     /** Scaricare subito un file di questo tipo? Immagini e video secondo le impostazioni, il resto sì. */
     fun autoDownload(mime: String?): Boolean = when {
@@ -70,9 +68,7 @@ class AppContainer(app: Application) {
     val attachments = AttachmentStore(app)
     val notifier by lazy { Notifier(app) }
     val database by lazy { SecureDatabase(app, vault) }
-    val repository by lazy {
-        TuIoRepository(database, identity, attachments).also { r -> r.defaultTimer = { defaultTimer.value.takeIf { it > 0 } } }
-    }
+    val repository by lazy { TuIoRepository(database, identity, attachments) }
     val backup by lazy { com.example.tuio.data.BackupManager(app, database, vault, attachments) }
     val tor by lazy { TorRuntime(app) }
     /** In carica e in Wi-Fi: il telefono fa da nodo per i propri gruppi (se l'utente non l'ha spento). */

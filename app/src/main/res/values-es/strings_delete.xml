@@ -13,7 +13,4 @@
         <item quantity="other">%1$d mensajes temporales eliminados</item>
     </plurals>
 
-    <string name="settings_timer_all">Mensajes temporales</string>
-    <string name="settings_timer_all_body">Establece el tiempo para todos tus chats y para los nuevos. Cada chat puede tener un tiempo distinto desde su menú.</string>
-    <string name="settings_timer_all_done">Aplicado a todos los chats</string>
 </resources>

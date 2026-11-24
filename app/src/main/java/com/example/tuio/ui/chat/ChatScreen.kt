@@ -257,15 +257,23 @@ class ChatViewModel(
 
     override fun onCleared() = onHidden()
 
-    /** [replyTo] = id del messaggio a cui si risponde (null = messaggio normale). */
-    fun send(text: String, replyTo: String? = null) = viewModelScope.launch { runCatching { repository.sendText(contactId, text, replyTo) } }
+    /** [replyTo] = id del messaggio a cui si risponde; [expireMs] = messaggio a tempo (dalla lettura). */
+    fun send(text: String, replyTo: String? = null, expireMs: Long? = null) = viewModelScope.launch {
+        runCatching { repository.sendText(contactId, text, replyTo, expireMs) }
+    }
 
-    /** Gli errori sono restituiti come id di risorsa: il testo viene tradotto dalla UI. */
-    fun sendFile(uri: Uri, onError: (Int) -> Unit, replyTo: String? = null, viewOnce: Boolean = false, hd: Boolean = true) = viewModelScope.launch {
+    /**
+     * Gli errori sono restituiti come id di risorsa: il testo viene tradotto dalla UI.
+     * [caption] = didascalia; [expireMs] = messaggio a tempo con allegato.
+     */
+    fun sendFile(
+        uri: Uri, onError: (Int) -> Unit, replyTo: String? = null, viewOnce: Boolean = false, hd: Boolean = true,
+        caption: String? = null, expireMs: Long? = null,
+    ) = viewModelScope.launch {
         // NonCancellable: ridurre un video o cifrare un file grande richiede tempo; uscendo dalla
         // chat nel frattempo l'invio deve continuare, non sparire in silenzio.
         withContext(NonCancellable) {
-            runCatching { repository.sendFile(contactId, uri, replyTo, viewOnce, hd) }
+            runCatching { repository.sendFile(contactId, uri, replyTo, viewOnce, hd, caption, expireMs) }
                 .onFailure { android.util.Log.w("ChatViewModel", "Invio file non riuscito: ${it.javaClass.simpleName}: ${it.message}") }
                 .onFailure { onError(if (it.message == "File troppo grande") R.string.chat_error_file_too_big else R.string.chat_error_file_read) }
         }
@@ -302,9 +310,9 @@ class ChatViewModel(
         }
     }
 
-    fun sendCaptured(file: File, uri: Uri, onError: (Int) -> Unit, replyTo: String? = null, hd: Boolean = true) = viewModelScope.launch {
+    fun sendCaptured(file: File, uri: Uri, onError: (Int) -> Unit, replyTo: String? = null, hd: Boolean = true, caption: String? = null) = viewModelScope.launch {
         withContext(NonCancellable) {
-            runCatching { repository.sendFile(contactId, uri, replyTo, hd = hd) }
+            runCatching { repository.sendFile(contactId, uri, replyTo, hd = hd, caption = caption) }
                 .onFailure { onError(if (it.message == "File troppo grande") R.string.chat_error_video_too_big else R.string.chat_error_capture_send) }
             withContext(Dispatchers.IO) { file.delete() }
         }
@@ -363,7 +371,6 @@ class ChatViewModel(
     suspend fun reactionDetails(m: Message) = repository.reactionDetails(m.id)
 
     // ------------------------------------------------ Funzioni 1.5
-    fun setTimer(ms: Long?) = viewModelScope.launch { repository.setDisappearing(contactId, ms) }
     fun setMuted(until: Long?) = viewModelScope.launch { repository.setMuted(contactId, until) }
     fun star(ids: Collection<Long>, starred: Boolean) = viewModelScope.launch { repository.setStarred(ids, starred) }
     fun pinMessage(uuid: String?) = viewModelScope.launch { repository.setPinnedMessage(contactId, uuid) }
@@ -599,7 +606,8 @@ fun ChatScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchPos by remember { mutableStateOf(0) }
-    var timerDialog by remember { mutableStateOf(false) }
+    // Graffetta → Messaggio a tempo (salvato: il riquadro resta aperto mentre si sceglie l'allegato).
+    var timedDialog by rememberSaveable { mutableStateOf(false) }
     var muteDialog by remember { mutableStateOf(false) }
     var pollDialog by remember { mutableStateOf(false) }
     var infoFor by remember { mutableStateOf<Message?>(null) }
@@ -918,7 +926,7 @@ fun ChatScreen(
             val editable = target != null && target.outgoing && target.kind == MessageKind.TEXT &&
                 target.state != MessageState.REJECTED && !c.blocked && com.example.tuio.data.Polls.parse(target.body) == null
             val chosen = messages.filter { it.id in selected }
-            val forwardable = chosen.any { it.state !in NOT_FORWARDABLE && !it.isViewOnce && (it.outgoing || it.expireMs == null) }
+            val forwardable = chosen.any { it.state !in NOT_FORWARDABLE && !it.isViewOnce && it.expireMs == null }
             val allStarred = chosen.isNotEmpty() && chosen.all { it.starred }
             // Menu ⋮ della selezione: fissa in cima, info messaggio (gruppi).
             val more = buildList<Pair<String, () -> Unit>> {
@@ -988,7 +996,6 @@ fun ChatScreen(
             ChatTopBar(
                 c, online, group, onBack, onOpenContact, onOpenMedia,
                 onSearch = { searching = true },
-                onTimer = if (canWrite && !c.isVault && !c.isInvited) ({ timerDialog = true }) else null,
                 onMute = { if (c.isMuted()) viewModel.setMuted(null) else muteDialog = true },
                 onWallpaper = { wallPicker = true },
                 onCall = if (c.canCall) startCall else null,
@@ -999,9 +1006,8 @@ fun ChatScreen(
                 }) else null,
             ) { onAction(it, c) }
         }
-        // Sotto la barra: messaggi a tempo attivi e messaggio fissato (tocca per andarci).
+        // Sotto la barra: proposta di chat sicura e messaggio fissato (tocca per andarci).
         if (!selectionMode && !searching) {
-            c.disappearMs?.let { ms -> TimerBanner(ms, c.disappearBy) { if (canWrite) timerDialog = true } }
             // Il contatto Veloce propone la chat sicura: si crea solo se accetto io.
             if (c.twinOffer != null) {
                 SecureTwinOfferBar(
@@ -1256,6 +1262,8 @@ fun ChatScreen(
                                     attachMenu = false
                                     pickOnce.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
                                 })
+                                // Messaggio a tempo: testo (e allegato) che sparisce dopo la lettura.
+                                KumoMenuItem(stringResource(R.string.chat_attach_timed), { attachMenu = false; timedDialog = true })
                             }
                             if (c.isGroup) {
                                 KumoMenuItem(stringResource(R.string.poll_create), { attachMenu = false; pollDialog = true })
@@ -1287,17 +1295,31 @@ fun ChatScreen(
                                 onCancel = { pendingAlbum = null },
                             )
                         }
+                        if (timedDialog) {
+                            TimedMessageDialog(
+                                onSend = { text, attachment, ms ->
+                                    timedDialog = false
+                                    if (attachment != null) {
+                                        if (!sendHd && isVideo(attachment)) toast(R.string.chat_preparing_video)
+                                        viewModel.sendFile(attachment, toast, takeReply(), hd = sendHd, caption = text, expireMs = ms)
+                                    } else {
+                                        viewModel.send(text, takeReply(), expireMs = ms)
+                                    }
+                                },
+                                onDismiss = { timedDialog = false },
+                            )
+                        }
                         pendingMedia?.let { media ->
                             SendMediaDialog(
                                 media = media,
                                 defaultHd = sendHd,
-                                onSend = { hd ->
+                                onSend = { hd, caption ->
                                     pendingMedia = null
                                     // Ridurre un video richiede qualche secondo: il messaggio compare quando è pronto.
                                     if (!hd && media.video) toast(R.string.chat_preparing_video)
                                     val capture = media.captureFile
-                                    if (capture != null) viewModel.sendCaptured(capture, media.uri, toast, takeReply(), hd = hd)
-                                    else viewModel.sendFile(media.uri, toast, takeReply(), viewOnce = media.viewOnce, hd = hd)
+                                    if (capture != null) viewModel.sendCaptured(capture, media.uri, toast, takeReply(), hd = hd, caption = caption)
+                                    else viewModel.sendFile(media.uri, toast, takeReply(), viewOnce = media.viewOnce, hd = hd, caption = caption)
                                 },
                                 onCancel = {
                                     pendingMedia = null
@@ -1421,9 +1443,6 @@ fun ChatScreen(
     }
     if (wallPicker) {
         WallpaperPicker(com.example.tuio.data.WallSlot.Chat(c.id), current = chatWall, onDismiss = { wallPicker = false })
-    }
-    if (timerDialog) {
-        TimerDialog(current = c.disappearMs, onPick = { viewModel.setTimer(it); timerDialog = false }, onDismiss = { timerDialog = false })
     }
     if (muteDialog) {
         MuteDialog(onPick = { viewModel.setMuted(it); muteDialog = false }, onDismiss = { muteDialog = false })
@@ -1705,8 +1724,6 @@ private fun ChatTopBar(
     onOpenContact: () -> Unit,
     onOpenMedia: () -> Unit,
     onSearch: () -> Unit = {},
-    /** null = non si possono cambiare (gruppo chiuso, contatto bloccato, Cassaforte). */
-    onTimer: (() -> Unit)? = null,
     onMute: () -> Unit = {},
     onWallpaper: () -> Unit = {},
     /** Chiamata vocale (null = non disponibile: gruppi, Cassaforte, chiamate non attivate). */
@@ -1828,9 +1845,6 @@ private fun ChatTopBar(
                             stringResource(if (c.twinId != null) R.string.chat_action_open_secure_twin else R.string.chat_action_secure_twin),
                             { menu = false; onSecureTwin() },
                         )
-                    }
-                    if (onTimer != null) {
-                        KumoMenuItem(stringResource(R.string.chat_action_timer), { menu = false; onTimer() })
                     }
                     if (!c.isVault) {
                         KumoMenuItem(stringResource(if (c.isMuted()) R.string.chat_action_unmute else R.string.chat_action_mute), { menu = false; onMute() })
@@ -2303,10 +2317,10 @@ private fun quoteSnippet(m: Message, nameOf: (String) -> String? = { null }): St
     m.kind == MessageKind.TEXT -> com.example.tuio.data.Polls.plain(Mentions.plain(m.body, nameOf)).replace('\n', ' ')
     m.isViewOnce -> stringResource(if (m.isVideo) R.string.view_once_video else R.string.view_once_photo)
     m.isGif -> "GIF"
-    m.isImage -> stringResource(R.string.home_preview_photo)
-    m.isVideo -> stringResource(R.string.home_preview_video)
+    m.isImage -> m.caption ?: stringResource(R.string.home_preview_photo)
+    m.isVideo -> m.caption ?: stringResource(R.string.home_preview_video)
     m.isAudio -> stringResource(R.string.home_preview_voice)
-    else -> m.body
+    else -> m.caption ?: m.body
 }
 
 /**
@@ -2510,6 +2524,15 @@ private fun FileContent(
         m.isImage || isVideo -> 250.dp
         else -> DOC_WIDTH
     }
+    // Didascalia sotto la foto/video/file (non per "visualizza una volta": resterebbe visibile).
+    if (!m.isViewOnce) m.caption?.let { cap ->
+        Text(
+            cap,
+            color = TextPrimary,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.width(width).padding(top = 6.dp, start = 2.dp, end = 2.dp),
+        )
+    }
     Row(Modifier.width(width).padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         // "Visualizza una volta": niente salva né apri con.
         if (available && !m.isViewOnce) {
@@ -2546,7 +2569,8 @@ private fun FileContent(
 @Composable
 private fun MessageMarks(m: Message) {
     if (m.starred) KumoIcon(KumoIcons.Star, null, 13.dp)
-    if (m.expiresAt != null) KumoIcon(KumoIcons.Timer, null, 13.dp)
+    // Messaggio a tempo: il segno c'è da subito (il conto alla rovescia parte alla lettura).
+    if (m.expireMs != null) KumoIcon(KumoIcons.Timer, null, 13.dp)
 }
 
 private val DOC_WIDTH = 240.dp

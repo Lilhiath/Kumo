@@ -14,8 +14,4 @@
         <item quantity="other">%1$d disappearing messages deleted</item>
     </plurals>
 
-    <!-- Settings: disappearing messages for all chats -->
-    <string name="settings_timer_all">Disappearing messages</string>
-    <string name="settings_timer_all_body">Sets the time for all your chats and for new ones. Each chat can still have a different time, from its menu.</string>
-    <string name="settings_timer_all_done">Applied to all chats</string>
 </resources>

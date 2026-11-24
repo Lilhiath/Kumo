@@ -1,18 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Messaggi a tempo -->
-    <string name="chat_action_timer">⏱ Messaggi a tempo</string>
-    <string name="timer_title">Messaggi a tempo</string>
-    <string name="timer_text">I nuovi messaggi spariscono dopo il tempo scelto: per chi li riceve, il conto alla rovescia parte quando ha letto il messaggio o visto la foto o il video; per chi li invia, dall\'invio. Al loro posto resta un piccolo avviso. Chiunque nella chat può cambiarlo. Nessuna app può impedire a chi li riceve di fotografare lo schermo con un altro telefono.</string>
-    <string name="timer_off">Disattivati</string>
+    <!-- Messaggio a tempo (graffetta) e didascalie -->
+    <string name="chat_attach_timed">⏱ Messaggio a tempo</string>
+    <string name="timed_title">Messaggio a tempo</string>
+    <string name="timed_intro">Scrivi il messaggio e, se vuoi, allega una foto, un video o un file. Scegli quanto deve durare dalla lettura: poi il messaggio e l\'allegato spariscono per sempre da tutti i telefoni. Nessuna app può impedire di fotografare lo schermo con un altro telefono.</string>
+    <string name="timed_hint">Messaggio</string>
+    <string name="caption_hint">Didascalia (facoltativa)</string>
+    <string name="timed_add_media">Foto o video</string>
+    <string name="timed_add_file">File</string>
+    <string name="timed_remove_attachment">Togli l\'allegato</string>
+    <string name="timed_duration">Sparisce dopo la lettura:</string>
+    <string name="timer_1m">1 minuto</string>
+    <string name="timer_5m">5 minuti</string>
     <string name="timer_1h">1 ora</string>
     <string name="timer_1d">1 giorno</string>
     <string name="timer_1w">1 settimana</string>
     <string name="timer_4w">4 settimane</string>
-    <string name="timer_banner_me">Messaggi a tempo attivi: %1$s. I nuovi messaggi spariscono da tutti i telefoni dopo la lettura.</string>
-    <string name="timer_banner_by">%2$s ha attivato i messaggi a tempo: %1$s. I nuovi messaggi spariscono da tutti i telefoni dopo la lettura.</string>
-    <string name="timer_1m">1 minuto</string>
-    <string name="timer_5m">5 minuti</string>
 
     <!-- Silenzia -->
     <string name="chat_action_mute">🔕 Silenzia notifiche</string>
