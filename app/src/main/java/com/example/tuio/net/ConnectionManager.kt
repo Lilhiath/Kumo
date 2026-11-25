@@ -999,7 +999,7 @@ class ConnectionManager(
                             wake()
                         }
                         PeerProtocol.GROUP_INVITE -> groups.onInvite(contact(), PeerProtocol.json(frame))
-                            ?.let { notifier.groupInvite(it.groupName) }
+                            ?.let { notifier.groupInvite(it.fromName, it.groupName) }
                         PeerProtocol.GROUP_JOIN -> groups.onJoin(contact(), PeerProtocol.json(frame))
                         PeerProtocol.GROUP_DECLINE -> groups.onDecline(contact(), PeerProtocol.json(frame))
                         PeerProtocol.GROUP_ROSTER -> groups.onRoster(contact(), PeerProtocol.json(frame))

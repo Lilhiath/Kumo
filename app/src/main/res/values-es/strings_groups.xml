@@ -3,7 +3,7 @@
     <string name="home_new_group">👥 Nuevo grupo</string>
     <string name="home_preview_group_new">Grupo creado</string>
     <string name="notif_group_invite_title">Invitación a un grupo</string>
-    <string name="notif_group_invited">Te han invitado al grupo «%1$s»</string>
+    <string name="notif_group_invited">%1$s te quiere en el grupo «%2$s»</string>
 
     <string name="group_action_info">👥 Info del grupo</string>
     <string name="group_action_delete">🚪 Salir y eliminar el grupo</string>

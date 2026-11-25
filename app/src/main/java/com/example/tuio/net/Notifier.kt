@@ -349,12 +349,12 @@ class Notifier(private val context: Context) {
     }
 
     /**
-     * Invito a un gruppo: solo il nome del gruppo (non chi invita). Si accetta o rifiuta
-     * dall'elenco delle chat.
+     * Invito a un gruppo: "Ivan ti vuole nel gruppo «Gita»" (frase senza genere). Si accetta o
+     * rifiuta dall'elenco delle chat.
      */
-    fun groupInvite(groupName: String) {
+    fun groupInvite(fromName: String, groupName: String) {
         val r = res
-        val text = r.getString(R.string.notif_group_invited, groupName)
+        val text = r.getString(R.string.notif_group_invited, fromName, groupName)
         val public = NotificationCompat.Builder(context, CH_MESSAGES)
             .setSmallIcon(R.drawable.ic_stat_kumo)
             .setContentTitle(r.getString(R.string.app_name))
