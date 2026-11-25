@@ -159,6 +159,12 @@ class GroupEvent(val type: String, val actor: String, val extra: String) {
         const val JOINED = "join"
         const val LEFT = "leave"
         const val REMOVED = "removed"
+        // x = nome del membro diventato amministratore (a vuoto = l'ho nominato io).
+        const val ADMIN = "admin"
+        // Sono diventato io amministratore.
+        const val ADMIN_YOU = "admin_you"
+        // x = nome della persona che ho invitato (solo sul telefono di chi invita).
+        const val INVITED = "invited"
         // Chiamate 1:1 (anche nelle chat singole): x = durata ("2:31").
         const val CALL_DONE = "call"
         const val CALL_OUT_NO_ANSWER = "call_noanswer"

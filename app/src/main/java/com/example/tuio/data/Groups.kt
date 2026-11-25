@@ -214,6 +214,8 @@ class GroupManager internal constructor(
                 put("created_at", System.currentTimeMillis())
             })
             enqueue(cid, PeerProtocol.GROUP_INVITE, JSONObject().put("g", b64(g.gid)).put("n", g.name).put("c", g.members.size))
+            // Avviso solo per me: "Hai invitato Pippo" (gli altri vedranno quando entra).
+            repo.insertGroupEvent(groupId, GroupEvent.INVITED, null, c.name)
             room--
             sent++
         }
@@ -284,6 +286,7 @@ class GroupManager internal constructor(
     suspend fun makeAdmin(groupId: Long, memberKey: ByteArray) = repo.io {
         val g = loadGroup(groupId)?.takeIf { it.iAmAdmin } ?: return@io
         val m = g.members.firstOrNull { it.key.contentEquals(memberKey) && !it.admin } ?: return@io
+        repo.insertGroupEvent(groupId, GroupEvent.ADMIN, null, m.name)
         memberRowId(groupId, m.key)?.let { row ->
             db.update("group_members", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("admin", 1) }, "rowid = ?", arrayOf(row))
         }
@@ -1294,6 +1297,12 @@ class GroupManager internal constructor(
                     .forEach { r -> repo.insertGroupEvent(groupId, GroupEvent.JOINED, knownContact(r.key, null)?.name ?: r.name) }
                 g.members.filter { m -> !m.isMe && roster.none { it.key.contentEquals(m.key) } }
                     .forEach { m -> repo.insertGroupEvent(groupId, GroupEvent.REMOVED, "?", m.name) }
+                // Nuovi amministratori (nominati da un admin, o al posto dell'ultimo admin uscito).
+                roster.filter { r -> r.admin && g.members.any { m -> !m.admin && m.key.contentEquals(r.key) } }
+                    .forEach { r ->
+                        if (r.key.contentEquals(me)) repo.insertGroupEvent(groupId, GroupEvent.ADMIN_YOU, "?")
+                        else repo.insertGroupEvent(groupId, GroupEvent.ADMIN, "?", knownContact(r.key, null)?.name ?: r.name)
+                    }
             }
             db.delete("group_members", "group_id = ?", arrayOf(groupId))
             roster.forEach { insertMember(groupId, it.key, it.onion, it.name, it.admin, it.joinedAt.takeIf { t -> t > 0 } ?: System.currentTimeMillis(), it.signKey) }

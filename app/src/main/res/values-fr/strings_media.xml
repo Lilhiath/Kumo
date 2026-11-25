@@ -11,6 +11,10 @@
     <string name="gev_left">%1$s a quitté le groupe</string>
     <string name="gev_removed_me">Tu as retiré %1$s</string>
     <string name="gev_removed">%1$s ne fait plus partie du groupe</string>
+    <string name="gev_admin_me">Tu as nommé %1$s admin</string>
+    <string name="gev_admin">%1$s est maintenant admin</string>
+    <string name="gev_admin_you">Tu es maintenant admin</string>
+    <string name="gev_invited_me">Tu as invité %1$s</string>
 
     <string name="send_quality_title">Qualité des photos et vidéos</string>
     <string name="send_quality_normal">Normale · rapide</string>
