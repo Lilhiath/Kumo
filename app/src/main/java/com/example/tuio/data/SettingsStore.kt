@@ -22,6 +22,12 @@ class SettingsStore(private val context: Context) {
     /** Conferme di lettura (doppia spunta): attive di default, disattivabili per privacy. */
     val readReceipts: Flow<Boolean> = context.settings.data.map { it[READ_RECEIPTS] ?: true }
 
+    /**
+     * Testo dei messaggi nelle notifiche: spento di default (solo "Nuovo messaggio"). Acceso, il
+     * testo esce dalla protezione di Kumo (lo vedono Android e le app con accesso alle notifiche).
+     */
+    val notificationPreview: Flow<Boolean> = context.settings.data.map { it[NOTIF_PREVIEW] ?: false }
+
     /** Download automatico di immagini e video ricevuti (se spenti, si chiede prima di scaricare). */
     val autoDownloadImages: Flow<Boolean> = context.settings.data.map { it[AUTO_IMAGES] ?: true }
     val autoDownloadVideos: Flow<Boolean> = context.settings.data.map { it[AUTO_VIDEOS] ?: true }
@@ -90,6 +96,7 @@ class SettingsStore(private val context: Context) {
     suspend fun setAppLock(enabled: Boolean) = context.settings.edit { it[APP_LOCK] = enabled }
     suspend fun setNotificationsAsked() = context.settings.edit { it[NOTIF_ASKED] = true }
     suspend fun setReadReceipts(enabled: Boolean) = context.settings.edit { it[READ_RECEIPTS] = enabled }
+    suspend fun setNotificationPreview(enabled: Boolean) = context.settings.edit { it[NOTIF_PREVIEW] = enabled }
     suspend fun setAutoDownloadImages(enabled: Boolean) = context.settings.edit { it[AUTO_IMAGES] = enabled }
     suspend fun setAutoDownloadVideos(enabled: Boolean) = context.settings.edit { it[AUTO_VIDEOS] = enabled }
     suspend fun setWarnLinks(enabled: Boolean) = context.settings.edit { it[WARN_LINKS] = enabled }
@@ -108,6 +115,7 @@ class SettingsStore(private val context: Context) {
         val APP_LOCK = booleanPreferencesKey("app_lock")
         val NOTIF_ASKED = booleanPreferencesKey("notifications_asked")
         val READ_RECEIPTS = booleanPreferencesKey("read_receipts")
+        val NOTIF_PREVIEW = booleanPreferencesKey("notification_preview")
         val AUTO_IMAGES = booleanPreferencesKey("auto_download_images")
         val AUTO_VIDEOS = booleanPreferencesKey("auto_download_videos")
         val LAST_BACKUP = androidx.datastore.preferences.core.stringPreferencesKey("last_backup_uri")

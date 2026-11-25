@@ -45,6 +45,12 @@
     <string name="backup_err_write">No se puede escribir el archivo</string>
     <string name="backup_err_read">No se puede leer el archivo</string>
     <string name="backup_err_password">Contraseña incorrecta o archivo de copia dañado</string>
+    <string name="backup_err_password_limit">Contraseña incorrecta %1$d veces. Para volver a intentarlo, elige de nuevo el archivo de copia.</string>
+    <plurals name="backup_err_password_retry">
+        <item quantity="one">Contraseña incorrecta. Te queda %d intento.</item>
+        <item quantity="many">Contraseña incorrecta. Te quedan %d intentos.</item>
+        <item quantity="other">Contraseña incorrecta. Te quedan %d intentos.</item>
+    </plurals>
     <string name="backup_err_invalid">Este archivo no es una copia de Kumo válida, o está dañado o incompleto</string>
     <string name="backup_err_version">Copia creada con otra versión de Kumo: actualiza la app en ambos teléfonos</string>
     <string name="backup_err_create">Error durante la copia de seguridad</string>

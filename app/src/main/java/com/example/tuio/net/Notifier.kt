@@ -16,6 +16,8 @@ import androidx.core.content.ContextCompat
 import com.example.tuio.MainActivity
 import com.example.tuio.R
 import com.example.tuio.data.Contact
+import com.example.tuio.data.Message
+import com.example.tuio.data.MessageKind
 import com.example.tuio.data.MessageState
 import com.example.tuio.ui.settings.AppLanguage
 import android.media.AudioAttributes
@@ -28,9 +30,15 @@ import android.media.RingtoneManager
  *   Può farlo solo l'utente: il canale è a importanza minima e l'app guida l'utente a spegnerlo
  *   una volta sola (vedi [serviceNotificationVisible]); dopo, il servizio gira senza notifica.
  * - Messaggi: una sola notifica per contatto ("3 nuovi messaggi"), che sparisce appena apri la
- *   chat; nessuna notifica se la chat è già aperta. Il contenuto non viene MAI mostrato.
+ *   chat; nessuna notifica se la chat è già aperta. Il contenuto si mostra SOLO se l'utente lo
+ *   sceglie nelle Impostazioni ([showPreview], spento di default), e mai per i messaggi a tempo,
+ *   "una volta" o da accettare. A telefono bloccato decide Android ("contenuti sensibili"):
+ *   altrimenti si vede la versione pubblica, sempre minima.
  */
 class Notifier(private val context: Context) {
+
+    /** Mostrare il testo dei messaggi nelle notifiche (impostazione dell'utente). */
+    @Volatile var showPreview: () -> Boolean = { false }
 
     /** Chat attualmente visibile sullo schermo (null = nessuna). */
     @Volatile var activeChatId: Long? = null
@@ -266,18 +274,23 @@ class Notifier(private val context: Context) {
      * [unreadCount] = messaggi non letti di quel contatto, letti dal database (sopravvive al
      * riavvio dell'app); il launcher lo usa per il numerino sull'icona.
      */
-    fun incomingMessage(contact: Contact, state: MessageState, unreadCount: Int, mentionedBy: String? = null) {
+    fun incomingMessage(
+        contact: Contact, message: Message, unreadCount: Int, mentionedBy: String? = null, readableText: String? = null,
+    ) {
         // Chat già aperta: il messaggio si vede subito, nessuna notifica.
         if (activeChatId == contact.id) return
         // Chat silenziata: nessuna notifica, tranne quando mi menzionano in un gruppo.
         if (contact.isMuted() && mentionedBy == null) return
         val count = unreadCount.coerceAtLeast(1)
         val r = res
+        val countText = r.resources.getQuantityString(R.plurals.notif_new_messages, count, count)
+        val preview = if (showPreview()) previewLine(message, readableText) else null
         val text = when {
-            // Gruppi: chi mi ha menzionato ("@io"), mai il testo del messaggio.
+            message.state == MessageState.PENDING_APPROVAL -> r.getString(R.string.notif_message_pending)
+            preview != null -> preview
+            // Gruppi: chi mi ha menzionato ("@io"), senza il testo del messaggio.
             mentionedBy != null -> r.getString(R.string.notif_mentioned, mentionedBy)
-            state == MessageState.PENDING_APPROVAL -> r.getString(R.string.notif_message_pending)
-            else -> r.resources.getQuantityString(R.plurals.notif_new_messages, count, count)
+            else -> countText
         }
         val public = NotificationCompat.Builder(context, CH_MESSAGES)
             .setSmallIcon(R.drawable.ic_stat_kumo)
@@ -289,6 +302,12 @@ class Notifier(private val context: Context) {
             .setColor(0xFF00A884.toInt())
             .setContentTitle(contact.name)
             .setContentText(text)
+            .apply {
+                if (preview != null) {
+                    setStyle(NotificationCompat.BigTextStyle().bigText(preview))
+                    if (count > 1) setSubText(countText)
+                }
+            }
             .setNumber(count)
             .setBadgeIconType(NotificationCompat.BADGE_ICON_SMALL)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
@@ -305,10 +324,37 @@ class Notifier(private val context: Context) {
         notify(MESSAGE_BASE_ID + contact.id.toInt(), n)
     }
 
-    /** Un contatto mi invita in un gruppo: si accetta o rifiuta dall'elenco delle chat. */
-    fun groupInvite(fromName: String, groupName: String) {
+    /**
+     * Anteprima del messaggio per la notifica (solo se l'utente l'ha scelta). null = niente
+     * contenuto: messaggi a tempo e "una volta" (resterebbero nelle notifiche dopo essere spariti),
+     * da accettare (nascosti finché non li accetti) e avvisi dei gruppi.
+     */
+    private fun previewLine(m: Message, readableText: String?): String? {
+        if (m.state == MessageState.PENDING_APPROVAL || m.isViewOnce || m.expireMs != null || m.hidden) return null
         val r = res
-        val text = r.getString(R.string.notif_group_invite, fromName, groupName)
+        fun withCaption(@androidx.annotation.StringRes label: Int) =
+            r.getString(label) + (m.caption?.let { ": " + it.replace('\n', ' ') } ?: "")
+        val body = when {
+            m.kind == MessageKind.TEXT -> (readableText ?: com.example.tuio.data.Polls.plain(m.body)).trim()
+            m.isGif -> "GIF"
+            m.isImage -> withCaption(R.string.home_preview_photo)
+            m.isVideo -> withCaption(R.string.home_preview_video)
+            m.isAudio -> r.getString(R.string.home_preview_voice)
+            m.kind == MessageKind.FILE -> (m.caption ?: m.body).replace('\n', ' ')
+            else -> return null
+        }.take(MAX_PREVIEW_CHARS)
+        if (body.isEmpty()) return null
+        // Gruppi: chi l'ha scritto, come nelle altre app.
+        return m.senderName?.let { "$it: $body" } ?: body
+    }
+
+    /**
+     * Invito a un gruppo: solo il nome del gruppo (non chi invita). Si accetta o rifiuta
+     * dall'elenco delle chat.
+     */
+    fun groupInvite(groupName: String) {
+        val r = res
+        val text = r.getString(R.string.notif_group_invited, groupName)
         val public = NotificationCompat.Builder(context, CH_MESSAGES)
             .setSmallIcon(R.drawable.ic_stat_kumo)
             .setContentTitle(r.getString(R.string.app_name))
@@ -317,9 +363,7 @@ class Notifier(private val context: Context) {
         val n = NotificationCompat.Builder(context, CH_MESSAGES)
             .setSmallIcon(R.drawable.ic_stat_kumo)
             .setColor(0xFF00A884.toInt())
-            .setContentTitle(r.getString(R.string.notif_group_invite_title))
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentTitle(text)
             .setCategory(NotificationCompat.CATEGORY_SOCIAL)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -389,6 +433,7 @@ class Notifier(private val context: Context) {
         private const val GROUP_INVITE_ID = 999
         private const val PEER_REQUEST_ID = 998
         private const val CALL_ID = 997
+        private const val MAX_PREVIEW_CHARS = 300
         const val CALL_ONGOING_ID = 996
         private const val REQ_CALL_SHOW = 900_001
         private const val REQ_CALL_ANSWER = 900_002

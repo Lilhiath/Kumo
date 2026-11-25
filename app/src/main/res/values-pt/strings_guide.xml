@@ -63,7 +63,7 @@
     <string-array name="guide_decide_points">
         <item>Quando um contato escreve pela primeira vez, você pode aceitar ou recusar cada mensagem ou arquivo, vendo antes quem enviou.</item>
         <item>Na primeira mensagem aceita você pode escolher \"Aceitar sempre\" para esse contato; pode revogar quando quiser na ficha dele.</item>
-        <item>As notificações nunca mostram o conteúdo, só quem escreveu.</item>
+        <item>Por padrão as notificações não mostram o conteúdo, só quem escreveu. Se preferir: Configurações → Notificações e bateria → Mostrar o texto nas notificações (nunca em mensagens temporárias, de visualização única ou ainda não aceitas): o texto sai então da proteção do Kumo.</item>
         <item>Vistos: ✓ enviado mas ainda não lido, ✓✓ azul lido. Você pode desativar as confirmações de leitura nas Configurações se não quiser que os outros saibam quando você lê.</item>
         <item>Usuário indesejado? Toque e segure a conversa (ou use ⋮ dentro da conversa) → Bloquear. Ele não poderá mais enviar nada nem ver quando você está online, e não será avisado. Você pode desbloquear em Configurações → Usuários bloqueados.</item>
         <item>Arquive uma conversa para tirá-la da lista sem apagá-la: você a encontra em Configurações → Conversas arquivadas. Se esse contato escrever, a conversa volta sozinha para a lista.</item>

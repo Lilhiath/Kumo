@@ -45,6 +45,12 @@
     <string name="backup_err_write">Não foi possível gravar o arquivo</string>
     <string name="backup_err_read">Não foi possível ler o arquivo</string>
     <string name="backup_err_password">Senha incorreta ou arquivo de backup danificado</string>
+    <string name="backup_err_password_limit">Senha incorreta %1$d vezes. Para tentar de novo, escolha novamente o arquivo de backup.</string>
+    <plurals name="backup_err_password_retry">
+        <item quantity="one">Senha incorreta. Resta %d tentativa.</item>
+        <item quantity="many">Senha incorreta. Restam %d tentativas.</item>
+        <item quantity="other">Senha incorreta. Restam %d tentativas.</item>
+    </plurals>
     <string name="backup_err_invalid">Este arquivo não é um backup válido do Kumo, ou está danificado ou incompleto</string>
     <string name="backup_err_version">Backup criado com outra versão do Kumo: atualize o app nos dois telefones</string>
     <string name="backup_err_create">Erro durante o backup</string>

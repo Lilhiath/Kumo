@@ -1166,32 +1166,42 @@ class TuIoRepository(
 
     /** Tutte le immagini presenti in Kumo (chat e Cassaforte), per scegliere la foto di un contatto. */
     suspend fun allImages(): List<Message> = io {
-        db.query(
-            "SELECT * FROM messages WHERE kind = 'FILE' AND file_mime LIKE 'image/%' AND view_once = 0 AND expire_ms IS NULL " +
-                "ORDER BY timestamp DESC LIMIT 600",
-            emptyArray()
-        ).use { c -> buildList { while (c.moveToNext()) add(c.toMessage()) } }
-            .filter { isReusable(it) && attachments.exists(it.storageKey) }
+        reusableFiles("file_mime LIKE 'image/%'")
     }
 
     /** Foto e video presenti in Kumo (chat e Cassaforte), per "Da Kumo" in chat. */
     suspend fun allMedia(): List<Message> = io {
-        db.query(
-            "SELECT * FROM messages WHERE kind = 'FILE' AND (file_mime LIKE 'image/%' OR file_mime LIKE 'video/%') " +
-                "AND view_once = 0 AND expire_ms IS NULL ORDER BY timestamp DESC LIMIT 600",
-            emptyArray()
-        ).use { c -> buildList { while (c.moveToNext()) add(c.toMessage()) } }
-            .filter { isReusable(it) && attachments.exists(it.storageKey) }
+        reusableFiles("(file_mime LIKE 'image/%' OR file_mime LIKE 'video/%')")
     }
 
     /** Documenti e video presenti in Kumo (chat e Cassaforte), per inviarli di nuovo da "Allega". */
     suspend fun allDocuments(): List<Message> = io {
-        db.query(
-            "SELECT * FROM messages WHERE kind = 'FILE' AND (file_mime IS NULL OR (file_mime NOT LIKE 'image/%' AND file_mime NOT LIKE 'audio/%')) " +
-                "AND view_once = 0 AND expire_ms IS NULL ORDER BY timestamp DESC LIMIT 600",
+        reusableFiles("(file_mime IS NULL OR (file_mime NOT LIKE 'image/%' AND file_mime NOT LIKE 'audio/%'))")
+    }
+
+    /**
+     * File riutilizzabili ([isReusable], ancora presenti), dal più recente. Lo stesso contenuto
+     * (ricevuto, inoltrato, reinviato: stessa impronta SHA-256) compare UNA volta sola, nella copia
+     * più recente. [where] è un filtro fisso scritto qui nel codice, mai input dell'utente.
+     */
+    private fun reusableFiles(where: String): List<Message> {
+        val seen = HashSet<java.nio.ByteBuffer>()
+        return db.query(
+            "SELECT * FROM messages WHERE kind = 'FILE' AND $where AND view_once = 0 AND expire_ms IS NULL " +
+                "ORDER BY timestamp DESC LIMIT 600",
             emptyArray()
-        ).use { c -> buildList { while (c.moveToNext()) add(c.toMessage()) } }
-            .filter { isReusable(it) && attachments.exists(it.storageKey) }
+        ).use { c ->
+            val shaCol = c.getColumnIndex("file_sha256")
+            buildList {
+                while (c.moveToNext()) {
+                    val m = c.toMessage()
+                    if (!isReusable(m) || !attachments.exists(m.storageKey)) continue
+                    val sha = if (shaCol >= 0 && !c.isNull(shaCol)) c.getBlob(shaCol) else null
+                    // ByteBuffer: confronta il contenuto dell'impronta, non il riferimento all'array.
+                    if (sha == null || sha.isEmpty() || seen.add(java.nio.ByteBuffer.wrap(sha))) add(m)
+                }
+            }
+        }
     }
 
     /**

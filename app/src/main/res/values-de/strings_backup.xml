@@ -45,6 +45,11 @@
     <string name="backup_err_write">Datei kann nicht geschrieben werden</string>
     <string name="backup_err_read">Datei kann nicht gelesen werden</string>
     <string name="backup_err_password">Falsches Passwort oder beschädigte Sicherungsdatei</string>
+    <string name="backup_err_password_limit">%1$d-mal falsches Passwort. Wähle die Sicherungsdatei erneut aus, um es noch einmal zu versuchen.</string>
+    <plurals name="backup_err_password_retry">
+        <item quantity="one">Falsches Passwort. Noch %d Versuch.</item>
+        <item quantity="other">Falsches Passwort. Noch %d Versuche.</item>
+    </plurals>
     <string name="backup_err_invalid">Diese Datei ist keine gültige Kumo-Sicherung oder ist beschädigt bzw. unvollständig</string>
     <string name="backup_err_version">Sicherung mit einer anderen Kumo-Version erstellt: Aktualisiere die App auf beiden Telefonen</string>
     <string name="backup_err_create">Fehler bei der Sicherung</string>

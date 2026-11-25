@@ -63,7 +63,7 @@
     <string-array name="guide_decide_points">
         <item>Quando un contatto ti scrive la prima volta, puoi accettare o rifiutare ogni messaggio o file, vedendo prima chi lo invia.</item>
         <item>Al primo messaggio accettato puoi scegliere \"Accetta sempre\" per quel contatto; puoi revocarlo quando vuoi dalla sua scheda.</item>
-        <item>Le notifiche non mostrano mai il contenuto, solo chi ti ha scritto.</item>
+        <item>Di base le notifiche non mostrano il contenuto, solo chi ti ha scritto. Se preferisci: Impostazioni → Notifiche e batteria → Mostra il testo nelle notifiche (mai per i messaggi a tempo, “visualizza una volta” o da accettare): il testo però esce dalla protezione di Kumo.</item>
         <item>Spunte: ✓ inviato ma non ancora letto, ✓✓ blu letto. Puoi disattivare le conferme di lettura da Impostazioni se non vuoi far sapere quando leggi.</item>
         <item>Utente sgradito? Tieni premuta la sua chat (o usa ⋮ dentro la chat) → Blocca. Non potrà più inviarti nulla né vedere quando sei online, e non ne verrà avvisato. Puoi sbloccarlo da Impostazioni → Utenti bloccati.</item>
         <item>Archivia una chat per toglierla dall\'elenco senza cancellarla: la trovi in Impostazioni → Chat archiviate. Se quel contatto ti scrive, la chat torna da sola nell\'elenco.</item>

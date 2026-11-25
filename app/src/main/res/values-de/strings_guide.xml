@@ -63,7 +63,7 @@
     <string-array name="guide_decide_points">
         <item>Wenn dir ein Kontakt zum ersten Mal schreibt, kannst du jede Nachricht oder Datei annehmen oder ablehnen und siehst vorher, wer sie sendet.</item>
         <item>Bei der ersten angenommenen Nachricht kannst du „Immer annehmen“ für diesen Kontakt wählen; du kannst das jederzeit in seinen Infos widerrufen.</item>
-        <item>Benachrichtigungen zeigen nie den Inhalt, nur wer dir geschrieben hat.</item>
+        <item>Standardmäßig zeigen Benachrichtigungen nicht den Inhalt, nur wer dir geschrieben hat. Wenn du möchtest: Einstellungen → Benachrichtigungen und Akku → Nachrichtentext in Benachrichtigungen zeigen (nie bei selbstlöschenden, „Einmal ansehen“- oder noch nicht angenommenen Nachrichten): Der Text verlässt dann den Schutz von Kumo.</item>
         <item>Haken: ✓ gesendet, aber noch nicht gelesen, blaue ✓✓ gelesen. Du kannst Lesebestätigungen in den Einstellungen ausschalten, wenn andere nicht wissen sollen, wann du liest.</item>
         <item>Unerwünschter Nutzer? Halte den Chat gedrückt (oder nutze ⋮ im Chat) → Blockieren. Die Person kann dir nichts mehr senden, nicht sehen, wann du online bist, und wird nicht benachrichtigt. Freigeben kannst du sie unter Einstellungen → Blockierte Nutzer.</item>
         <item>Archiviere einen Chat, um ihn aus der Liste zu nehmen, ohne ihn zu löschen: Du findest ihn unter Einstellungen → Archivierte Chats. Schreibt dir dieser Kontakt, kehrt der Chat von selbst zurück.</item>

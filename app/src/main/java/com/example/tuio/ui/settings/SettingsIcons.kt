@@ -87,6 +87,16 @@ object SettingsIcons {
         }
     }
 
+    /** Campanella: testo nelle notifiche. */
+    val Bell: ImageVector by lazy {
+        icon("Bell") {
+            moveTo(6f, 16.5f); lineTo(6f, 11f); arcTo(6f, 6f, 0f, false, true, 18f, 11f); lineTo(18f, 16.5f)
+            lineTo(19.5f, 18f); lineTo(4.5f, 18f); close()
+            moveTo(10f, 20.5f); arcTo(2.2f, 2.2f, 0f, false, false, 14f, 20.5f)
+            moveTo(12f, 3.2f); lineTo(12f, 5f)
+        }
+    }
+
     /** Scatola con freccia: backup cifrato. */
     val Backup: ImageVector by lazy {
         icon("Backup") {

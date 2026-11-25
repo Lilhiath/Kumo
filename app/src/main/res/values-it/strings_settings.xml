@@ -19,6 +19,8 @@
     <string name="settings_autodl_images">Immagini</string>
     <string name="settings_autodl_videos">Video</string>
     <string name="settings_receipts_title">Conferme di lettura</string>
+    <string name="settings_notif_preview_title">Mostra il testo nelle notifiche</string>
+    <string name="settings_notif_preview_body">Spento: la notifica dice solo “Nuovo messaggio”. Acceso: vedi anche il testo (mai per i messaggi a tempo, “visualizza una volta” o da accettare). Il testo però esce dalla protezione di Kumo: lo leggono Android e le app che hanno accesso alle notifiche (es. lo smartwatch). A telefono bloccato decide l\'impostazione di Android sulle notifiche sensibili.</string>
     <string name="settings_receipts_body">Se attive, i tuoi contatti vedono la doppia spunta blu quando leggi i loro messaggi. Se le disattivi, non sapranno se e quando li hai letti.</string>
     <string name="settings_storage">Spazio occupato</string>
     <string name="settings_identities_show">Visualizza le tue identità</string>

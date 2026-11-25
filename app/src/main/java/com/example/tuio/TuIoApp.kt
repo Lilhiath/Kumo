@@ -51,6 +51,8 @@ class AppContainer(app: Application) {
     val settings = SettingsStore(app)
     val appLock = AppLock(settings, appScope)
     val readReceipts: StateFlow<Boolean> = settings.readReceipts.stateIn(appScope, SharingStarted.Eagerly, true)
+    /** Testo dei messaggi nelle notifiche (spento di default). */
+    val notificationPreview: StateFlow<Boolean> = settings.notificationPreview.stateIn(appScope, SharingStarted.Eagerly, false)
     val autoDownloadImages: StateFlow<Boolean> = settings.autoDownloadImages.stateIn(appScope, SharingStarted.Eagerly, true)
     val autoDownloadVideos: StateFlow<Boolean> = settings.autoDownloadVideos.stateIn(appScope, SharingStarted.Eagerly, true)
     val warnLinks: StateFlow<Boolean> = settings.warnLinks.stateIn(appScope, SharingStarted.Eagerly, true)
@@ -66,7 +68,7 @@ class AppContainer(app: Application) {
         else -> true
     }
     val attachments = AttachmentStore(app)
-    val notifier by lazy { Notifier(app) }
+    val notifier by lazy { Notifier(app).also { n -> n.showPreview = { notificationPreview.value } } }
     val database by lazy { SecureDatabase(app, vault) }
     val repository by lazy { TuIoRepository(database, identity, attachments) }
     val backup by lazy { com.example.tuio.data.BackupManager(app, database, vault, attachments) }

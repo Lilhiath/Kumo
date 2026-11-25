@@ -20,6 +20,8 @@
     <string name="settings_autodl_images">Images</string>
     <string name="settings_autodl_videos">Videos</string>
     <string name="settings_receipts_title">Read receipts</string>
+    <string name="settings_notif_preview_title">Show message text in notifications</string>
+    <string name="settings_notif_preview_body">Off: notifications only say “New message”. On: you also see the text (never for disappearing, view once or not yet accepted messages). The text then leaves Kumo\'s protection: Android and apps with notification access (e.g. a smartwatch) can read it. On the lock screen, Android\'s setting for sensitive notifications decides.</string>
     <string name="settings_receipts_body">When on, your contacts see the blue double tick when you read their messages. If you turn them off, they won\'t know whether or when you read them.</string>
     <string name="settings_storage">Storage used</string>
     <string name="settings_identities_show">View your identities</string>

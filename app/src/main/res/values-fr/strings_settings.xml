@@ -19,6 +19,8 @@
     <string name="settings_autodl_images">Images</string>
     <string name="settings_autodl_videos">Vidéos</string>
     <string name="settings_receipts_title">Confirmations de lecture</string>
+    <string name="settings_notif_preview_title">Afficher le texte dans les notifications</string>
+    <string name="settings_notif_preview_body">Désactivé : la notification indique seulement « Nouveau message ». Activé : tu vois aussi le texte (jamais pour les messages éphémères, en vue unique ou pas encore acceptés). Le texte sort alors de la protection de Kumo : Android et les applis ayant accès aux notifications (ex. une montre connectée) peuvent le lire. Sur l\'écran de verrouillage, c\'est le réglage d\'Android sur les notifications sensibles qui décide.</string>
     <string name="settings_receipts_body">Si elles sont activées, tes contacts voient la double coche bleue quand tu lis leurs messages. Si tu les désactives, ils ne sauront pas si ni quand tu les as lus.</string>
     <string name="settings_storage">Espace utilisé</string>
     <string name="settings_identities_show">Voir tes identités</string>

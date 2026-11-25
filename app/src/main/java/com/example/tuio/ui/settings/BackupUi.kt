@@ -83,6 +83,8 @@ private fun rememberBackupFlows(fromOnboarding: Boolean = false): BackupFlows {
     var askCreatePassword by remember { mutableStateOf(false) }
     var createPassword by remember { mutableStateOf<CharArray?>(null) }
     var restoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    // Password sbagliate per il file scelto: dopo [MAX_RESTORE_ATTEMPTS] si deve sceglierlo di nuovo.
+    var restoreFailures by remember { mutableStateOf(0) }
     var job by remember { mutableStateOf<BackupJob?>(null) }
 
     val createFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
@@ -115,6 +117,7 @@ private fun rememberBackupFlows(fromOnboarding: Boolean = false): BackupFlows {
         }
     }
     val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        restoreFailures = 0
         restoreUri = uri
     }
 
@@ -133,7 +136,8 @@ private fun rememberBackupFlows(fromOnboarding: Boolean = false): BackupFlows {
     restoreUri?.let { uri ->
         RestorePasswordDialog(
             replacesData = !fromOnboarding,
-            onDismiss = { restoreUri = null },
+            attemptsLeft = (MAX_RESTORE_ATTEMPTS - restoreFailures).takeIf { restoreFailures > 0 },
+            onDismiss = { restoreUri = null; restoreFailures = 0 },
             onConfirm = { pwd ->
                 restoreUri = null
                 job = BackupJob.Running(res.getString(R.string.backup_preparing))
@@ -145,7 +149,20 @@ private fun rememberBackupFlows(fromOnboarding: Boolean = false): BackupFlows {
                             res.getString(R.string.backup_restored_text),
                             restoredFrom = uri,
                         )
-                    }.getOrElse { BackupJob.Failed(errorText(res, it, R.string.backup_err_restore)) }
+                    }.getOrElse { e ->
+                        if (e is BackupCrypto.WrongPasswordException) {
+                            restoreFailures++
+                            if (restoreFailures < MAX_RESTORE_ATTEMPTS) {
+                                // Password sbagliata: si riprova con lo stesso file.
+                                restoreUri = uri
+                                return@getOrElse null
+                            }
+                            restoreFailures = 0
+                            return@getOrElse BackupJob.Failed(res.getString(R.string.backup_err_password_limit, MAX_RESTORE_ATTEMPTS))
+                        }
+                        restoreFailures = 0
+                        BackupJob.Failed(errorText(res, e, R.string.backup_err_restore))
+                    }
                 }
             },
         )
@@ -260,7 +277,7 @@ private fun CreatePasswordDialog(onDismiss: () -> Unit, onConfirm: (CharArray) -
 }
 
 @Composable
-private fun RestorePasswordDialog(replacesData: Boolean, onDismiss: () -> Unit, onConfirm: (CharArray) -> Unit) {
+private fun RestorePasswordDialog(replacesData: Boolean, attemptsLeft: Int?, onDismiss: () -> Unit, onConfirm: (CharArray) -> Unit) {
     var pwd by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -279,6 +296,14 @@ private fun RestorePasswordDialog(replacesData: Boolean, onDismiss: () -> Unit, 
                     style = MaterialTheme.typography.bodySmall,
                 )
                 PasswordField(pwd, { pwd = it }, stringResource(R.string.backup_password_title))
+                // Dopo una password sbagliata: quanti tentativi restano con questo file.
+                attemptsLeft?.let { left ->
+                    Text(
+                        androidx.compose.ui.res.pluralStringResource(R.plurals.backup_err_password_retry, left, left),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         },
         confirmButton = {
@@ -321,6 +346,9 @@ private fun StrengthBar(strength: Int) {
         Text("  $label", style = MaterialTheme.typography.labelSmall, color = color)
     }
 }
+
+/** Password sbagliate consentite per lo stesso file di backup, poi lo si deve scegliere di nuovo. */
+private const val MAX_RESTORE_ATTEMPTS = 3
 
 /** Messaggio d'errore tradotto per l'utente. */
 private fun errorText(res: android.content.res.Resources, e: Throwable, @StringRes fallback: Int): String = when (e) {

@@ -19,6 +19,8 @@
     <string name="settings_autodl_images">Imagens</string>
     <string name="settings_autodl_videos">Vídeos</string>
     <string name="settings_receipts_title">Confirmações de leitura</string>
+    <string name="settings_notif_preview_title">Mostrar o texto nas notificações</string>
+    <string name="settings_notif_preview_body">Desativado: a notificação diz só “Nova mensagem”. Ativado: você vê também o texto (nunca em mensagens temporárias, de visualização única ou ainda não aceitas). O texto sai então da proteção do Kumo: o Android e os apps com acesso às notificações (ex.: um smartwatch) podem lê-lo. Na tela de bloqueio, quem decide é a configuração do Android sobre notificações sensíveis.</string>
     <string name="settings_receipts_body">Se ativadas, seus contatos veem o duplo visto azul quando você lê as mensagens deles. Se desativar, eles não saberão se nem quando você as leu.</string>
     <string name="settings_storage">Espaço ocupado</string>
     <string name="settings_identities_show">Ver suas identidades</string>

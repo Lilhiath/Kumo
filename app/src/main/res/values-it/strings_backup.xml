@@ -45,6 +45,12 @@
     <string name="backup_err_write">Impossibile scrivere il file</string>
     <string name="backup_err_read">Impossibile leggere il file</string>
     <string name="backup_err_password">Password errata o file di backup danneggiato</string>
+    <string name="backup_err_password_limit">Password sbagliata %1$d volte. Per riprovare scegli di nuovo il file di backup.</string>
+    <plurals name="backup_err_password_retry">
+        <item quantity="one">Password sbagliata. Resta %d tentativo.</item>
+        <item quantity="many">Password sbagliata. Restano %d tentativi.</item>
+        <item quantity="other">Password sbagliata. Restano %d tentativi.</item>
+    </plurals>
     <string name="backup_err_invalid">Questo file non è un backup Kumo valido, oppure è danneggiato o incompleto</string>
     <string name="backup_err_version">Backup creato con un\'altra versione di Kumo: aggiorna l\'app su entrambi i telefoni</string>
     <string name="backup_err_create">Errore durante il backup</string>

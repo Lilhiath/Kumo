@@ -291,6 +291,17 @@ fun SettingsScreen(
 
             // ------------------------------------------------ Batteria
             SEC_BATTERY -> {
+                // Testo dei messaggi nelle notifiche: scelta dell'utente, spenta di default.
+                val preview by container.notificationPreview.collectAsStateWithLifecycle()
+                SettingSwitchRow(
+                    SettingsIcons.Bell, stringResource(R.string.settings_notif_preview_title),
+                    stringResource(R.string.settings_notif_preview_body), checked = preview,
+                ) { v ->
+                    scope.launch { container.settings.setNotificationPreview(v) }
+                    // Le notifiche già presenti non mostrano subito il testo (né lo tengono
+                    // spegnendo): si aggiornano al prossimo messaggio.
+                }
+                SettingsDivider()
                 // Tutto ciò che può impedire la ricezione a schermo spento, con il pulsante che apre
                 // l'impostazione giusta (anche il risparmio energetico del produttore del telefono).
                 BackgroundChecklist(rememberBackgroundStatus())

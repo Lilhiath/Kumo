@@ -45,6 +45,12 @@
     <string name="backup_err_write">Impossible d\'écrire le fichier</string>
     <string name="backup_err_read">Impossible de lire le fichier</string>
     <string name="backup_err_password">Mot de passe incorrect ou fichier de sauvegarde endommagé</string>
+    <string name="backup_err_password_limit">Mot de passe incorrect %1$d fois. Pour réessayer, choisis à nouveau le fichier de sauvegarde.</string>
+    <plurals name="backup_err_password_retry">
+        <item quantity="one">Mot de passe incorrect. Il te reste %d essai.</item>
+        <item quantity="many">Mot de passe incorrect. Il te reste %d essais.</item>
+        <item quantity="other">Mot de passe incorrect. Il te reste %d essais.</item>
+    </plurals>
     <string name="backup_err_invalid">Ce fichier n\'est pas une sauvegarde Kumo valide, ou il est endommagé ou incomplet</string>
     <string name="backup_err_version">Sauvegarde créée avec une autre version de Kumo : mets à jour l\'app sur les deux téléphones</string>
     <string name="backup_err_create">Erreur pendant la sauvegarde</string>

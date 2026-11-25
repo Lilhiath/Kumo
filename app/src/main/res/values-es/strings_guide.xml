@@ -63,7 +63,7 @@
     <string-array name="guide_decide_points">
         <item>Cuando un contacto te escribe por primera vez, puedes aceptar o rechazar cada mensaje o archivo, viendo antes quién lo envía.</item>
         <item>En el primer mensaje aceptado puedes elegir \"Aceptar siempre\" para ese contacto; puedes revocarlo cuando quieras desde su ficha.</item>
-        <item>Las notificaciones nunca muestran el contenido, solo quién te ha escrito.</item>
+        <item>De forma predeterminada las notificaciones no muestran el contenido, solo quién te ha escrito. Si lo prefieres: Ajustes → Notificaciones y batería → Mostrar el texto en las notificaciones (nunca en mensajes temporales, de ver una vez o pendientes de aceptar): el texto sale entonces de la protección de Kumo.</item>
         <item>Checks: ✓ enviado pero aún no leído, ✓✓ azul leído. Puedes desactivar las confirmaciones de lectura en Ajustes si no quieres que los demás sepan cuándo lees.</item>
         <item>¿Usuario no deseado? Mantén pulsado su chat (o usa ⋮ dentro del chat) → Bloquear. Ya no podrá enviarte nada ni ver cuándo estás en línea, y no recibirá ningún aviso. Puedes desbloquearlo desde Ajustes → Usuarios bloqueados.</item>
         <item>Archiva un chat para quitarlo de la lista sin borrarlo: lo encontrarás en Ajustes → Chats archivados. Si ese contacto te escribe, el chat vuelve solo a la lista.</item>

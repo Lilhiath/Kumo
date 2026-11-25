@@ -999,7 +999,7 @@ class ConnectionManager(
                             wake()
                         }
                         PeerProtocol.GROUP_INVITE -> groups.onInvite(contact(), PeerProtocol.json(frame))
-                            ?.let { notifier.groupInvite(it.fromName, it.groupName) }
+                            ?.let { notifier.groupInvite(it.groupName) }
                         PeerProtocol.GROUP_JOIN -> groups.onJoin(contact(), PeerProtocol.json(frame))
                         PeerProtocol.GROUP_DECLINE -> groups.onDecline(contact(), PeerProtocol.json(frame))
                         PeerProtocol.GROUP_ROSTER -> groups.onRoster(contact(), PeerProtocol.json(frame))
@@ -1082,6 +1082,17 @@ class ConnectionManager(
          * Nuovo messaggio di gruppo salvato: notifica, ritrasmissione ai membri collegati in questo
          * momento (nessuna nuova connessione: batteria) e richiesta degli anelli mancanti.
          */
+        /**
+         * Notifica di un messaggio ricevuto. Se l'utente ha scelto di vedere il testo nelle notifiche,
+         * le menzioni dei gruppi diventano nomi ("@Anna") e i sondaggi testo leggibile.
+         */
+        private suspend fun notifyMessage(chat: Contact, m: com.example.tuio.data.Message, mentionedBy: String? = null) {
+            val readable = if (notifier.showPreview() && m.kind == MessageKind.TEXT) {
+                com.example.tuio.data.Polls.plain(if (chat.isGroup) groups.plainMentions(chat.id, m.body) else m.body)
+            } else null
+            notifier.incomingMessage(chat, m, repo.unreadCount(chat.id), mentionedBy, readable)
+        }
+
         private suspend fun onGroupIncoming(inc: GroupManager.Incoming) {
             lastGroupActivity = System.currentTimeMillis()
             val m = inc.message
@@ -1089,7 +1100,7 @@ class ConnectionManager(
             val myId = com.example.tuio.data.Mentions.id(identity.identity(ConnectionMode.HIDDEN).publicKey)
             val mentionedBy = m.senderName?.takeIf { m.kind == MessageKind.TEXT && com.example.tuio.data.Mentions.mentions(m.body, myId) }
             // File in scaricamento automatico: la notifica arriva quando è completo (vedi finishIncoming).
-            if (!m.hidden) notifier.incomingMessage(inc.group, m.state, repo.unreadCount(inc.group.id), mentionedBy)
+            if (!m.hidden) notifyMessage(inc.group, m, mentionedBy)
             val members = groups.memberPeers(inc.group.id)
             for ((id, link) in links) {
                 if (id != contactId && id != inc.message.senderId && id in members) link.relay(inc.message.id)
@@ -1163,7 +1174,7 @@ class ConnectionManager(
                 // (a meno che non abbia appena accettato la mia richiesta di contatto).
                 c.isGroupPeer && !groups.onPeerAccept(c) -> Unit
                 else -> contact().let { now ->
-                    repo.incomingText(now, uuid, body, replyTo, expireOf(j))?.let { notifier.incomingMessage(now, it.state, repo.unreadCount(now.id)) }
+                    repo.incomingText(now, uuid, body, replyTo, expireOf(j))?.let { notifyMessage(now, it) }
                 }
             }
             ack(uuid, gid)
@@ -1232,7 +1243,7 @@ class ConnectionManager(
                     )
                         // Scaricamento automatico: niente notifica ora, arriva quando il file è completo.
                         ?.takeIf { !it.hidden }
-                        ?.let { notifier.incomingMessage(now, it.state, repo.unreadCount(now.id)) }
+                        ?.let { notifyMessage(now, it) }
                 }
             }
             // Scaricamento automatico in corso (qui non si vede ancora nulla): conferma "parziale",
@@ -1332,7 +1343,7 @@ class ConnectionManager(
                 // stati notificati all'annuncio.
                 if (done != null && (wasHidden || !slot.fromOffer)) {
                     val chat = f.groupChat?.let { repo.getContact(it) } ?: c
-                    notifier.incomingMessage(chat, done.state, repo.unreadCount(chat.id))
+                    notifyMessage(chat, done)
                 }
                 // Era nascosto (l'annuncio era stato confermato solo "in parte"): ora è davvero
                 // consegnato. Il file arriva sempre dall'autore, cioè da questo collegamento.
