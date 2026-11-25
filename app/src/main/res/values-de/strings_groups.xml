@@ -3,7 +3,7 @@
     <string name="home_new_group">👥 Neue Gruppe</string>
     <string name="home_preview_group_new">Gruppe erstellt</string>
     <string name="notif_group_invite_title">Gruppeneinladung</string>
-    <string name="notif_group_invited">%1$s möchte dich in der Gruppe „%2$s“</string>
+    <string name="notif_group_invited">%1$s lädt dich in die Gruppe „%2$s“ ein</string>
 
     <string name="group_action_info">👥 Gruppeninfo</string>
     <string name="group_action_delete">🚪 Gruppe verlassen und löschen</string>
