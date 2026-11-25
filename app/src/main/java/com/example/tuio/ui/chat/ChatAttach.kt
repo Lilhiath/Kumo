@@ -102,7 +102,15 @@ fun SendMediaDialog(media: PendingMedia, defaultHd: Boolean, onSend: (hd: Boolea
     }
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(stringResource(if (media.video) R.string.send_media_video else R.string.send_media_photo)) },
+        // Visualizza una volta: lo dice il titolo, così non lo si scambia per un invio normale.
+        title = {
+            Text(stringResource(when {
+                media.viewOnce && media.video -> R.string.view_once_video
+                media.viewOnce -> R.string.view_once_photo
+                media.video -> R.string.send_media_video
+                else -> R.string.send_media_photo
+            }))
+        },
         text = {
             // Scorrevole: con la tastiera aperta o su schermi piccoli la didascalia resta raggiungibile.
             Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

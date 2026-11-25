@@ -10,7 +10,7 @@
     <string name="group_delete_title">Uscire da «%1$s» ed eliminarlo?</string>
     <string name="group_delete_text">Esci dal gruppo (gli altri lo vedranno) e la chat, con tutti i messaggi e i file, viene eliminata da questo telefono.</string>
     <string name="group_delete_chat">Elimina chat</string>
-    <string name="group_left_banner">Sei uscito da questo gruppo. Puoi ancora leggere i messaggi, ma non puoi più scrivere.</string>
+    <string name="group_left_banner">Hai lasciato questo gruppo. Puoi ancora leggere i messaggi, ma non puoi più scrivere.</string>
     <string name="group_removed_banner">Un amministratore ti ha rimosso da questo gruppo. Puoi ancora leggere i messaggi, ma non puoi più scrivere.</string>
     <string name="group_status_closed">Non fai più parte del gruppo</string>
     <string name="group_you">Tu</string>
@@ -36,7 +36,7 @@
     <string name="group_members_title">Membri</string>
     <string name="group_add_members">Aggiungi membri</string>
     <string name="group_invite_button">Invita %1$d</string>
-    <string name="group_invited_pending">Invitato · in attesa</string>
+    <string name="group_invited_pending">Invito inviato · in attesa</string>
     <string name="group_admin">Admin</string>
     <string name="group_member_stranger">Non è tra i tuoi contatti</string>
     <string name="group_member_not_contact">Non è tra i tuoi contatti: può scriverti solo in questo gruppo, mai in privato.</string>
@@ -45,14 +45,14 @@
     <string name="group_privacy_info">I membri vedono il tuo nome e si collegano a te tramite Tor solo per questo gruppo: il tuo indirizzo IP resta nascosto. Nome e foto del gruppo li scelgono gli admin e li vedono tutti i membri.</string>
     <string name="group_leave">🚪 Esci dal gruppo</string>
     <string name="group_leave_title">Uscire da «%1$s»?</string>
-    <string name="group_leave_text">Gli altri vedranno che sei uscito. La chat resta sul tuo telefono (in sola lettura) finché non la elimini.</string>
+    <string name="group_leave_text">Gli altri vedranno che hai lasciato il gruppo. La chat resta sul tuo telefono (in sola lettura) finché non la elimini.</string>
     <string name="group_leave_text_last_admin">Sei l\'unico amministratore: al tuo posto diventa amministratore il membro presente da più tempo. La chat resta sul tuo telefono (in sola lettura) finché non la elimini.</string>
 
     <string name="peer_request_button">➕ Aggiungi ai contatti</string>
     <string name="peer_request_sent">Richiesta inviata: quando %1$s accetta, sarete contatti.</string>
     <string name="peer_request_pending">Richiesta di contatto inviata</string>
     <string name="peer_request_from">Dal gruppo «%1$s» · vuole aggiungerti ai contatti</string>
-    <string name="peer_request_info">Avete già le chiavi l\'uno dell\'altro grazie al gruppo: se accetti diventate contatti (modalità Invisibile, tramite Tor) e potete scrivervi in privato. Per essere sicuro che sia proprio lui, confrontate il codice di sicurezza.</string>
+    <string name="peer_request_info">Avete già le chiavi l\'uno dell\'altro grazie al gruppo: se accetti diventate contatti (modalità Invisibile, tramite Tor) e potete scrivervi in privato. Per esserne certi, confrontate il codice di sicurezza.</string>
     <string name="notif_peer_request_title">Richiesta di contatto</string>
     <string name="notif_peer_request">%1$s (gruppo «%2$s») vuole aggiungerti ai contatti</string>
 

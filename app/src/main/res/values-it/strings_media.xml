@@ -6,9 +6,9 @@
     <string name="gev_photo_removed">%1$s ha tolto la foto del gruppo</string>
     <string name="gev_name_me">Hai rinominato il gruppo in “%1$s”</string>
     <string name="gev_name">%1$s ha rinominato il gruppo in “%2$s”</string>
-    <string name="gev_joined">%1$s è entrato nel gruppo</string>
-    <string name="gev_left_me">Sei uscito dal gruppo</string>
-    <string name="gev_left">%1$s è uscito dal gruppo</string>
+    <string name="gev_joined">%1$s fa ora parte del gruppo</string>
+    <string name="gev_left_me">Hai lasciato il gruppo</string>
+    <string name="gev_left">%1$s ha lasciato il gruppo</string>
     <string name="gev_removed_me">Hai rimosso %1$s</string>
     <string name="gev_removed">%1$s non fa più parte del gruppo</string>
 
