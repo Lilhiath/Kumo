@@ -344,6 +344,11 @@ class AttachmentStore(private val context: Context) {
      * resta quello vero (una GIF resta GIF: non viene ridotta). Oltre [maxBytes] = errore.
      */
     fun stagePasted(uri: Uri, maxBytes: Long): Pair<File, Uri> {
+        // Solo contenuti di altre app: mai i file temporanei di Kumo stessa (es. un link messo negli
+        // appunti da un'app malevola per far reinviare una copia decifrata), come per "Condividi".
+        if (uri.scheme != android.content.ContentResolver.SCHEME_CONTENT ||
+            uri.authority?.substringAfterLast('@')?.trim().equals("${context.packageName}.files", ignoreCase = true)
+        ) throw IOException("Origine non ammessa")
         val mime = context.contentResolver.getType(uri)?.lowercase()?.takeIf { it.startsWith("image/") }
             ?: throw IOException("Non è un'immagine")
         val ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "png"
