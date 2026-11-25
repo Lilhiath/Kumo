@@ -5,6 +5,11 @@
     <string name="report_privacy">Aucune information personnelle ne peut jamais être envoyée avec le journal d\'erreurs : ni messages, photos, vidéos, fichiers, contacts, noms, numéros, adresses ou clés.</string>
     <string name="report_intro">Si Kumo se ferme à cause d\'une erreur, il n\'enregistre que des données techniques : version de l\'app et d\'Android, modèle du téléphone, heure et endroits du code de Kumo où l\'erreur s\'est produite. Le journal reste chiffré sur ton téléphone et n\'est envoyé que si tu le décides. La pièce jointe est chiffrée pour que seul le développeur de Kumo puisse la lire.</string>
     <string name="report_none">Aucune erreur enregistrée.</string>
+    <string name="report_ask_title_crash">Kumo s\'est fermé à cause d\'une erreur</string>
+    <string name="report_ask_title">Envoyer le journal d\'erreurs ?</string>
+    <string name="report_ask_text">Veux-tu envoyer le journal d\'erreurs au développeur pour aider à résoudre le problème ? Il ne contient que des données techniques et il est chiffré pour que seul le développeur puisse le lire. Ton app de messagerie s\'ouvrira et c\'est toi qui décides de l\'envoyer.</string>
+    <string name="report_ask_later">Si tu annules, rien n\'est envoyé. Tu peux l\'envoyer plus tard depuis Paramètres, Signaler un problème.</string>
+    <string name="report_ask_send">Envoyer</string>
     <string name="report_count">Erreurs enregistrées : %1$d</string>
     <string name="report_preview">Afficher exactement ce qui est envoyé</string>
     <string name="report_send">Envoyer le journal chiffré</string>
@@ -20,6 +25,7 @@
     <string-array name="guide_report_points">
         <item>Quand Kumo se ferme à cause d\'une erreur, il n\'enregistre que des données techniques : version de l\'app et d\'Android, modèle du téléphone, heure et endroit du code où l\'erreur s\'est produite.</item>
         <item>Le journal est conservé chiffré sur le téléphone (au maximum les 20 dernières erreurs) et n\'est pas inclus dans la sauvegarde.</item>
+        <item>Après une erreur, la prochaine fois que tu ouvres Kumo, il te demande si tu veux envoyer le journal. Si tu annules, rien n\'est envoyé.</item>
         <item>Rien n\'est envoyé automatiquement. Dans Paramètres, Signaler un problème, tu peux d\'abord lire exactement ce qui serait envoyé.</item>
         <item>Le fichier que tu envoies est chiffré avec la clé du développeur : quiconque voit l\'e-mail, même ton fournisseur de messagerie, ne peut pas le lire.</item>
         <item>Tu peux effacer le journal à tout moment.</item>

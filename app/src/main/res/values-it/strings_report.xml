@@ -5,6 +5,11 @@
     <string name="report_privacy">Nessuna informazione personale può mai essere inviata con il registro errori: niente messaggi, foto, video, file, contatti, nomi, numeri, indirizzi o chiavi.</string>
     <string name="report_intro">Se Kumo si chiude per un errore, registra solo dati tecnici: versione dell\'app e di Android, modello del telefono, ora e punti del codice di Kumo in cui è avvenuto l\'errore. Il registro resta cifrato sul telefono e si invia solo se lo decidi tu. L\'allegato è cifrato in modo che solo lo sviluppatore di Kumo possa leggerlo.</string>
     <string name="report_none">Nessun errore registrato.</string>
+    <string name="report_ask_title_crash">Kumo si è chiuso per un errore</string>
+    <string name="report_ask_title">Inviare il registro errori?</string>
+    <string name="report_ask_text">Vuoi inviare il registro degli errori allo sviluppatore per aiutare a risolvere il problema? Contiene solo dati tecnici ed è cifrato in modo che solo lo sviluppatore possa leggerlo. Si aprirà la tua app di posta e decidi tu se spedirlo.</string>
+    <string name="report_ask_later">Se annulli, non viene inviato nulla. Puoi inviarlo più tardi da Impostazioni, Segnala un problema.</string>
+    <string name="report_ask_send">Invia</string>
     <string name="report_count">Errori registrati: %1$d</string>
     <string name="report_preview">Mostra esattamente cosa viene inviato</string>
     <string name="report_send">Invia il registro cifrato</string>
@@ -20,6 +25,7 @@
     <string-array name="guide_report_points">
         <item>Quando Kumo si chiude per un errore, salva solo dati tecnici: versione dell\'app e di Android, modello del telefono, ora e punto del codice in cui è avvenuto l\'errore.</item>
         <item>Il registro è conservato cifrato sul telefono (al massimo gli ultimi 20 errori) e non entra nel backup.</item>
+        <item>Dopo un errore, alla successiva apertura Kumo ti chiede se vuoi inviare il registro. Se annulli, non viene inviato nulla.</item>
         <item>Non viene inviato nulla in automatico. In Impostazioni, Segnala un problema, puoi prima leggere esattamente cosa verrebbe inviato.</item>
         <item>Il file che invii è cifrato con la chiave dello sviluppatore: chi vede l\'email, anche il tuo provider di posta, non può leggerlo.</item>
         <item>Puoi cancellare il registro in qualsiasi momento.</item>

@@ -6,6 +6,11 @@
     <string name="report_privacy">No personal information can ever be sent with the error log: no messages, photos, videos, files, contacts, names, numbers, addresses or keys.</string>
     <string name="report_intro">If Kumo closes because of an error, it records only technical details: the app and Android version, the phone model, the time, and the points in Kumo\'s code where the error happened. The log stays encrypted on your phone and is sent only if you decide to. The attachment is encrypted so that only the Kumo developer can read it.</string>
     <string name="report_none">No errors recorded.</string>
+    <string name="report_ask_title_crash">Kumo closed because of an error</string>
+    <string name="report_ask_title">Send the error log?</string>
+    <string name="report_ask_text">Do you want to send the error log to the developer to help fix the problem? It contains only technical details and is encrypted so that only the developer can read it. Your email app will open and you decide whether to send it.</string>
+    <string name="report_ask_later">If you cancel, nothing is sent. You can send it later from Settings, Report a problem.</string>
+    <string name="report_ask_send">Send</string>
     <string name="report_count">Errors recorded: %1$d</string>
     <string name="report_preview">Show exactly what is sent</string>
     <string name="report_send">Send the encrypted log</string>
@@ -22,6 +27,7 @@
     <string-array name="guide_report_points">
         <item>When Kumo closes because of an error, it saves only technical details: app and Android version, phone model, time, and where in the code the error happened.</item>
         <item>The log is kept encrypted on your phone (at most the last 20 errors) and is not included in backups.</item>
+        <item>After an error, the next time you open Kumo it asks whether you want to send the log. If you cancel, nothing is sent.</item>
         <item>Nothing is sent automatically. In Settings, Report a problem, you can first read exactly what would be sent.</item>
         <item>The file you send is encrypted with the developer\'s key: whoever sees the email, even your email provider, cannot read it.</item>
         <item>You can delete the log at any time.</item>

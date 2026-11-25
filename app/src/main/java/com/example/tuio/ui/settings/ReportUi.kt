@@ -53,6 +53,7 @@ internal fun ReportSection() {
     val scope = rememberCoroutineScope()
     var count by remember { mutableIntStateOf(0) }
     var preview by remember { mutableStateOf<String?>(null) }
+    var confirmSend by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { count = withContext(Dispatchers.IO) { CrashLog.count(container.vault) } }
 
     // Dichiarazione ben visibile: mai dati personali.
@@ -77,33 +78,19 @@ internal fun ReportSection() {
     )
     SettingsActionRow(
         SettingsIcons.Report, stringResource(R.string.report_send), stringResource(R.string.report_send_sub),
-        onClick = if (count == 0) null else ({
-            scope.launch {
-                val uri = withContext(Dispatchers.IO) {
-                    val text = CrashLog.fullText(container.vault)
-                    val dir = File(context.cacheDir, "report").apply { deleteRecursively(); mkdirs() }
-                    val file = File(dir, "kumo-errors.kumolog")
-                    file.writeBytes(CrashLog.encryptForDeveloper(context, text))
-                    FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-                }
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = "application/octet-stream"
-                    putExtra(Intent.EXTRA_EMAIL, arrayOf(CrashLog.EMAIL))
-                    putExtra(Intent.EXTRA_SUBJECT, res.getString(R.string.report_subject))
-                    putExtra(Intent.EXTRA_TEXT, res.getString(R.string.report_body))
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    // Solo le app di posta (non chat, cloud o Kumo stessa).
-                    selector = Intent(Intent.ACTION_SENDTO, "mailto:".toUri())
-                }
-                try {
-                    context.startActivity(Intent.createChooser(send, res.getString(R.string.report_send)))
-                } catch (_: ActivityNotFoundException) {
-                    Toast.makeText(context, R.string.report_no_app, Toast.LENGTH_LONG).show()
-                }
-            }
-        }),
+        // Prima si chiede conferma (con la garanzia: nessun dato personale), poi si apre la posta.
+        onClick = if (count == 0) null else ({ confirmSend = true }),
     )
+    if (confirmSend) {
+        CrashReportDialog(
+            afterCrash = false,
+            onSend = {
+                confirmSend = false
+                scope.launch { sendCrashLog(context, res) }
+            },
+            onDismiss = { confirmSend = false },
+        )
+    }
     SettingsActionRow(
         SettingsIcons.Block, stringResource(R.string.report_clear), null,
         onClick = if (count == 0) null else ({
@@ -148,3 +135,93 @@ internal fun ReportSection() {
 }
 
 private fun Modifier.padding4(): Modifier = this.padding(horizontal = 4.dp, vertical = 4.dp)
+
+/**
+ * Dopo un errore (all'avvio successivo, a Kumo sbloccato): si chiede UNA volta se inviare il
+ * registro, con la garanzia che non contiene dati personali. Annulla = non parte nulla; il
+ * registro resta (cifrato) e si può inviare più tardi da Impostazioni → Segnala un problema.
+ */
+@Composable
+internal fun CrashReportPrompt() {
+    val context = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
+    val container = appContainer()
+    val scope = rememberCoroutineScope()
+    var ask by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        ask = withContext(Dispatchers.IO) { runCatching { CrashLog.unprompted(container.vault) > 0 }.getOrDefault(false) }
+    }
+    if (!ask) return
+    val answered = {
+        ask = false
+        scope.launch(Dispatchers.IO) { runCatching { CrashLog.markPrompted(container.vault) } }
+    }
+    CrashReportDialog(
+        afterCrash = true,
+        onSend = {
+            answered()
+            scope.launch { sendCrashLog(context, res) }
+        },
+        onDismiss = { answered() },
+    )
+}
+
+/** Conferma prima di inviare: spiegazione, garanzia sui dati personali, Invia / Annulla. */
+@Composable
+private fun CrashReportDialog(afterCrash: Boolean, onSend: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (afterCrash) R.string.report_ask_title_crash else R.string.report_ask_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.report_ask_text), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.report_privacy),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+                if (afterCrash) {
+                    Text(
+                        stringResource(R.string.report_ask_later),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onSend) { Text(stringResource(R.string.report_ask_send)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/**
+ * Cifra il registro con la chiave pubblica dello sviluppatore e apre l'app di posta con il file
+ * allegato: l'utente vede l'email e decide lui se spedirla.
+ */
+private suspend fun sendCrashLog(context: android.content.Context, res: android.content.res.Resources) {
+    val container = (context.applicationContext as com.example.tuio.TuIoApp).container
+    val uri = withContext(Dispatchers.IO) {
+        val text = CrashLog.fullText(container.vault)
+        val dir = File(context.cacheDir, "report").apply { deleteRecursively(); mkdirs() }
+        val file = File(dir, "kumo-errors.kumolog")
+        file.writeBytes(CrashLog.encryptForDeveloper(context, text))
+        FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    }
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "application/octet-stream"
+        putExtra(Intent.EXTRA_EMAIL, arrayOf(CrashLog.EMAIL))
+        putExtra(Intent.EXTRA_SUBJECT, res.getString(R.string.report_subject))
+        putExtra(Intent.EXTRA_TEXT, res.getString(R.string.report_body))
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // Solo le app di posta (non chat, cloud o Kumo stessa).
+        selector = Intent(Intent.ACTION_SENDTO, "mailto:".toUri())
+    }
+    try {
+        context.startActivity(Intent.createChooser(send, res.getString(R.string.report_send)))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, R.string.report_no_app, Toast.LENGTH_LONG).show()
+    }
+}

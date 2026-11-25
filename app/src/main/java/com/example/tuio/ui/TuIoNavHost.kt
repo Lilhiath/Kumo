@@ -193,6 +193,8 @@ private fun MainNavHost(nav: NavHostController, container: AppContainer) {
                     }
                 },
             )
+            // Dopo un errore: si chiede (una volta) se inviare il registro. Nulla parte senza un sì.
+            com.example.tuio.ui.settings.CrashReportPrompt()
         }
         composable(Routes.GUIDE) {
             GuideScreen(onboarding = false) { back() }

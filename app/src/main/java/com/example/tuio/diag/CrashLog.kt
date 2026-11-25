@@ -62,13 +62,34 @@ object CrashLog {
     /** Quanti errori sono registrati. */
     fun count(vault: KeyVault): Int = vault.names(PREFIX).size
 
+    /** Ora dell'ultimo errore per cui si è già chiesto all'utente se inviare (fuori da [PREFIX]). */
+    private const val PROMPTED = "crashmeta.prompted"
+
+    /**
+     * Errori nuovi, per cui non si è ancora chiesto all'utente se inviare il registro (all'avvio
+     * dopo un errore Kumo lo chiede una volta sola; nulla parte senza il suo sì).
+     */
+    fun unprompted(vault: KeyVault): Int {
+        val seen = runCatching { vault.get(PROMPTED)?.toString(Charsets.UTF_8)?.toLongOrNull() }.getOrNull() ?: 0L
+        return vault.names(PREFIX).count { (it.removePrefix(PREFIX).toLongOrNull() ?: 0L) > seen }
+    }
+
+    /** L'utente ha risposto (Invia o Annulla): per questi errori non si chiede più. */
+    fun markPrompted(vault: KeyVault) {
+        val last = vault.names(PREFIX).maxOfOrNull { it.removePrefix(PREFIX).toLongOrNull() ?: 0L } ?: return
+        vault.put(PROMPTED, last.toString().toByteArray())
+    }
+
     /** Testo completo che verrebbe inviato (quello che l'utente vede prima di inviare). */
     fun fullText(vault: KeyVault): String =
         vault.names(PREFIX).sortedBy { it.removePrefix(PREFIX).toLongOrNull() ?: 0L }
             .mapNotNull { runCatching { vault.get(it)?.toString(Charsets.UTF_8) }.getOrNull() }
             .joinToString("\n\n")
 
-    fun clear(vault: KeyVault) = vault.names(PREFIX).forEach(vault::remove)
+    fun clear(vault: KeyVault) {
+        vault.names(PREFIX).forEach(vault::remove)
+        vault.remove(PROMPTED)
+    }
 
     /** Cifra [text] per lo sviluppatore (solo lui può decifrarlo). */
     fun encryptForDeveloper(context: Context, text: String): ByteArray =

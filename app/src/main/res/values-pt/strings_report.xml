@@ -5,6 +5,11 @@
     <string name="report_privacy">Nenhuma informação pessoal pode ser enviada com o registro de erros: nada de mensagens, fotos, vídeos, arquivos, contatos, nomes, números, endereços ou chaves.</string>
     <string name="report_intro">Se o Kumo fechar por causa de um erro, ele registra apenas dados técnicos: versão do app e do Android, modelo do telefone, hora e os pontos do código do Kumo onde o erro aconteceu. O registro fica criptografado no seu telefone e só é enviado se você decidir. O anexo é criptografado para que apenas o desenvolvedor do Kumo possa lê-lo.</string>
     <string name="report_none">Nenhum erro registrado.</string>
+    <string name="report_ask_title_crash">O Kumo fechou por causa de um erro</string>
+    <string name="report_ask_title">Enviar o registro de erros?</string>
+    <string name="report_ask_text">Você quer enviar o registro de erros ao desenvolvedor para ajudar a resolver o problema? Ele contém apenas dados técnicos e é criptografado para que só o desenvolvedor possa lê-lo. Seu app de e-mail vai abrir e você decide se quer enviá-lo.</string>
+    <string name="report_ask_later">Se cancelar, nada é enviado. Você pode enviá-lo mais tarde em Configurações, Relatar um problema.</string>
+    <string name="report_ask_send">Enviar</string>
     <string name="report_count">Erros registrados: %1$d</string>
     <string name="report_preview">Mostrar exatamente o que é enviado</string>
     <string name="report_send">Enviar o registro criptografado</string>
@@ -20,6 +25,7 @@
     <string-array name="guide_report_points">
         <item>Quando o Kumo fecha por causa de um erro, ele salva apenas dados técnicos: versão do app e do Android, modelo do telefone, hora e o ponto do código onde o erro aconteceu.</item>
         <item>O registro fica guardado criptografado no telefone (no máximo os últimos 20 erros) e não entra no backup.</item>
+        <item>Depois de um erro, na próxima vez que você abrir o Kumo, ele pergunta se você quer enviar o registro. Se cancelar, nada é enviado.</item>
         <item>Nada é enviado automaticamente. Em Configurações, Relatar um problema, você pode ler antes exatamente o que seria enviado.</item>
         <item>O arquivo que você envia é criptografado com a chave do desenvolvedor: quem vir o e-mail, até mesmo seu provedor de e-mail, não consegue lê-lo.</item>
         <item>Você pode apagar o registro a qualquer momento.</item>
