@@ -66,7 +66,9 @@ fun ShareTargetScreen(onDone: (Long?) -> Unit) {
     var sending by remember { mutableStateOf(false) }
     val payload = share
     // Con dei file: il testo condiviso (modificabile) diventa la didascalia dell'ultimo, come in chat.
-    var caption by rememberSaveable(payload?.uris?.size) { mutableStateOf(payload?.text.orEmpty().take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS)) }
+    // Un testo più lungo di una didascalia non si taglia: parte come messaggio a sé (come prima).
+    val longText = (payload?.text?.length ?: 0) > com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS
+    var caption by rememberSaveable(payload?.uris?.size) { mutableStateOf(if (longText) "" else payload?.text.orEmpty()) }
 
     val cancel = {
         container.pendingShare.value = null
@@ -85,7 +87,7 @@ fun ShareTargetScreen(onDone: (Long?) -> Unit) {
                     if (payload.uris.isNotEmpty()) {
                         Text(pluralStringResource(R.plurals.share_target_files, payload.uris.size, payload.uris.size), style = MaterialTheme.typography.bodyMedium)
                     }
-                    if (payload.uris.isEmpty()) payload.text?.let {
+                    if (payload.uris.isEmpty() || longText) payload.text?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                     Text(stringResource(R.string.share_target_note), style = MaterialTheme.typography.labelSmall, color = TextSecondary, modifier = Modifier.padding(top = 6.dp))
@@ -122,7 +124,7 @@ fun ShareTargetScreen(onDone: (Long?) -> Unit) {
                                     // Nello scope dell'app: l'invio finisce anche se si cambia schermata.
                                     container.appScope.launch {
                                         var failed = 0
-                                        if (payload.uris.isEmpty()) {
+                                        if (payload.uris.isEmpty() || longText) {
                                             payload.text?.let { runCatching { repo.sendText(t.id, it) }.onFailure { failed++ } }
                                         }
                                         val cap = caption.trim().takeIf { it.isNotEmpty() }

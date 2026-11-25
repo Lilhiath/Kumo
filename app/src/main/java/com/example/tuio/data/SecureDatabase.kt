@@ -160,6 +160,8 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
             addColumn(db, "messages", "caption", "TEXT")
         // Versione 25: più foto/video inviati insieme come messaggio a tempo condividono un solo timer.
         addColumn(db, "messages", "timed_group", "TEXT")
+        // Solo le righe con un gruppo (poche): il timer condiviso non scorre tutta la tabella.
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_messages_timed_group ON messages(contact_id, timed_group) WHERE timed_group IS NOT NULL")
             // "Elimina per tutti" arrivato prima del messaggio (gruppi): vale solo se il messaggio,
             // quando arriva, è davvero di chi ha chiesto di eliminarlo.
             db.execSQL(

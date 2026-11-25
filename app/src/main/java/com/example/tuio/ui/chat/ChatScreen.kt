@@ -321,6 +321,16 @@ class ChatViewModel(
 
     fun discardCapture(file: File) = viewModelScope.launch(Dispatchers.IO) { file.delete() }
 
+    /**
+     * Immagine dalla tastiera o incollata: copiata subito in un file privato (il permesso della
+     * tastiera è temporaneo e scadrebbe mentre si scrive la didascalia). null = non leggibile.
+     */
+    suspend fun stagePasted(uri: Uri): Pair<File, Uri>? = withContext(Dispatchers.IO) {
+        runCatching { store.stagePasted(uri, PASTE_MAX_BYTES) }
+            .onFailure { android.util.Log.w("ChatViewModel", "Immagine incollata non leggibile: ${it.javaClass.simpleName}") }
+            .getOrNull()
+    }
+
     fun accept(id: Long) = viewModelScope.launch { repository.approveMessage(id, autoDownload) }
     fun download(id: Long) = viewModelScope.launch { repository.requestDownload(id) }
     fun delete(ids: Collection<Long>) = viewModelScope.launch { repository.deleteMessages(contactId, ids) }
@@ -1304,7 +1314,18 @@ fun ChatScreen(
                         modifier = Modifier
                             .weight(1f)
                             .focusRequester(inputFocus)
-                            .receiveImages { uri -> sendMedia(uri, false) },
+                            .receiveImages { uri ->
+                                // Copia subito (vedi stagePasted), poi la solita finestra con didascalia.
+                                scope.launch {
+                                    val staged = viewModel.stagePasted(uri)
+                                    if (staged == null) toast(R.string.chat_error_file_read)
+                                    else {
+                                        // Una precedente ancora in attesa (mai inviata): la sua copia si cancella.
+                                        pendingMedia?.captureFile?.let(viewModel::discardCapture)
+                                        pendingMedia = PendingMedia(staged.second, false, viewOnce = false, captureFile = staged.first)
+                                    }
+                                }
+                            },
                     )
                     Box {
                         val attachLabel = stringResource(R.string.chat_attach)
@@ -2337,6 +2358,9 @@ internal const val FULL_IMAGE_PX = 2560
 private const val ALBUM_THUMB_PX = 360
 /** Foto/video o documenti scelti insieme al massimo. */
 private const val MAX_PICK = 30
+
+/** Immagini/GIF dalla tastiera: oltre questa dimensione non si accettano. */
+private const val PASTE_MAX_BYTES = 25L * 1024 * 1024
 
 /** Si può salvare nel telefono: non "una volta" e non a tempo (sono fatti per sparire). */
 internal fun canSave(m: Message): Boolean = !m.isViewOnce && m.expireMs == null

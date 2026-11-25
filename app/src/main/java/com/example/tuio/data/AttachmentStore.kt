@@ -338,6 +338,40 @@ class AttachmentStore(private val context: Context) {
     }
 
     /**
+     * Immagine/GIF/sticker inserita dalla tastiera o incollata: il permesso di lettura concesso
+     * dalla tastiera è temporaneo, quindi la si copia SUBITO in un file privato (stessa cartella
+     * della fotocamera, cancellato dopo l'invio o l'annullamento e comunque alla pulizia). Il tipo
+     * resta quello vero (una GIF resta GIF: non viene ridotta). Oltre [maxBytes] = errore.
+     */
+    fun stagePasted(uri: Uri, maxBytes: Long): Pair<File, Uri> {
+        val mime = context.contentResolver.getType(uri)?.lowercase()?.takeIf { it.startsWith("image/") }
+            ?: throw IOException("Non è un'immagine")
+        val ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "png"
+        val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+        val file = File(dir, "PASTE_${System.nanoTime()}.$ext")
+        try {
+            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Non leggibile")
+            input.use { src ->
+                FileOutputStream(file).use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = src.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > maxBytes) throw IOException("File troppo grande")
+                        out.write(buf, 0, n)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            file.delete()
+            throw e
+        }
+        return file to FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    }
+
+    /**
      * Ripiego per la riproduzione: copia decifrata in una cartella PRIVATA dell'app (non
      * condivisa con altre app), cancellata alla chiusura del video e a ogni avvio.
      */
