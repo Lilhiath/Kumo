@@ -25,8 +25,15 @@ android {
 
     buildTypes {
         release {
-            // Nessun simbolo di debug nativo: le librerie native (Tor, SQLCipher) arrivano già
-            // compilate e senza simboli, quindi l'avviso di Play Console si può ignorare.
+            // Simboli di debug nativi per Play Console. Verificato (26/11/2026): libtor, libsqlcipher e
+            // libgojni (IPtProxy) arrivano già senza .symtab né .debug_info, solo .dynsym (che resta
+            // nella libreria e basta a Play per i nomi delle funzioni esportate). Oggi quindi l'.aab
+            // non contiene simboli e l'avviso di Play Console si può ignorare; l'impostazione resta
+            // perché se una libreria arriverà con i simboli verranno inclusi da soli. Non finiscono
+            // mai sul telefono dell'utente. Il mapping.txt di R8 (codice Kotlin) è un'altra cosa.
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             // Ottimizzazione R8 sull'app intera. NON limitarla con packageScope: ottimizzando solo
             // androidx/kotlin/kotlinx, R8 spostava classi Kotlin fuori dal loro pacchetto e l'app
             // si chiudeva all'avvio (IllegalAccessError su kotlin.sequences) solo nella release.
