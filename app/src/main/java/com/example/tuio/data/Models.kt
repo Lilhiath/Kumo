@@ -158,7 +158,10 @@ class GroupEvent(val type: String, val actor: String, val extra: String) {
         const val NAME = "name"
         const val JOINED = "join"
         const val LEFT = "leave"
+        // x = nome del membro tolto; a vuoto = l'ho tolto io, "?" = non si sa chi, altrimenti l'admin.
         const val REMOVED = "removed"
+        // Un admin mi ha tolto dal gruppo (a = il suo nome, "?" = non si sa).
+        const val REMOVED_YOU = "removed_you"
         // x = nome del membro diventato amministratore (a vuoto = l'ho nominato io).
         const val ADMIN = "admin"
         // Sono diventato io amministratore.

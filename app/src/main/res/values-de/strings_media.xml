@@ -11,6 +11,9 @@
     <string name="gev_left">%1$s hat die Gruppe verlassen</string>
     <string name="gev_removed_me">Du hast %1$s entfernt</string>
     <string name="gev_removed">%1$s ist nicht mehr in der Gruppe</string>
+    <string name="gev_removed_by">%1$s hat %2$s aus der Gruppe entfernt</string>
+    <string name="gev_removed_you">Du bist nicht mehr in der Gruppe</string>
+    <string name="gev_removed_you_by">%1$s hat dich aus der Gruppe entfernt</string>
     <string name="gev_admin_me">Du hast %1$s zum Admin gemacht</string>
     <string name="gev_admin">%1$s ist jetzt Admin</string>
     <string name="gev_admin_you">Du bist jetzt Admin</string>

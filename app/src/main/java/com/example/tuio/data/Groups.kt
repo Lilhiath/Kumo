@@ -304,7 +304,7 @@ class GroupManager internal constructor(
         deleteMember(groupId, m.key)
         repo.insertGroupEvent(groupId, GroupEvent.REMOVED, null, m.name)
         bumpEpoch(groupId)
-        broadcastRoster(groupId, extra = listOfNotNull(removedPeer))
+        broadcastRoster(groupId, extra = listOfNotNull(removedPeer), removedKey = m.key)
         dropQueuedForNonMembers(groupId)
         repo.notifyChanged()
         repo.requestWork()
@@ -1277,6 +1277,9 @@ class GroupManager internal constructor(
         }
         val me = myKey()
         val includesMe = roster.any { it.key.contentEquals(me) }
+        // Nome (nella mia rubrica, se c'è) dell'admin che mi ha mandato questa lista.
+        val sendingAdmin = g?.members?.firstOrNull { !it.isMe && it.admin && it.key.contentEquals(from.publicKey) }
+            ?.let { knownContact(it.key, null)?.name ?: it.name }
         if (existingId == null && !includesMe) return@io
         val name = Sanitize.displayText(j.optString("n"), MAX_NAME).trim().ifBlank { g?.name ?: invite?.groupName ?: "?" }
         val groupId = existingId ?: createGroupRow(name, gid)
@@ -1295,8 +1298,13 @@ class GroupManager internal constructor(
             if (g != null && g.isActive) {
                 roster.filter { r -> g.members.none { it.key.contentEquals(r.key) } && !r.key.contentEquals(me) }
                     .forEach { r -> repo.insertGroupEvent(groupId, GroupEvent.JOINED, knownContact(r.key, null)?.name ?: r.name) }
+                // Chi non c'è più: "rimosso da Ivan" solo se l'admin che manda la lista lo dichiara.
+                val removedByAdmin = bytes(j, "rm")
                 g.members.filter { m -> !m.isMe && roster.none { it.key.contentEquals(m.key) } }
-                    .forEach { m -> repo.insertGroupEvent(groupId, GroupEvent.REMOVED, "?", m.name) }
+                    .forEach { m ->
+                        val by = sendingAdmin?.takeIf { removedByAdmin?.contentEquals(m.key) == true } ?: "?"
+                        repo.insertGroupEvent(groupId, GroupEvent.REMOVED, by, m.name)
+                    }
                 // Nuovi amministratori (nominati da un admin, o al posto dell'ultimo admin uscito).
                 roster.filter { r -> r.admin && g.members.any { m -> !m.admin && m.key.contentEquals(r.key) } }
                     .forEach { r ->
@@ -1319,6 +1327,8 @@ class GroupManager internal constructor(
             }
             if (existingId == null) repo.unarchive(groupId)
         } else {
+            // Un admin mi ha tolto dal gruppo: avviso in chat (oltre alla barra in basso).
+            if (g != null && g.isActive) repo.insertGroupEvent(groupId, GroupEvent.REMOVED_YOU, sendingAdmin ?: "?")
             dropAllQueued(groupId)
             db.delete("group_pending", "group_id = ?", arrayOf(groupId))
         }
@@ -2102,7 +2112,9 @@ class GroupManager internal constructor(
             .mapNotNull { repo.findContactIdByKey(it) }
     }
 
-    private fun broadcastRoster(groupId: Long, extra: Collection<Long> = emptyList(), exclude: Set<Long> = emptySet()) {
+    private fun broadcastRoster(
+        groupId: Long, extra: Collection<Long> = emptyList(), exclude: Set<Long> = emptySet(), removedKey: ByteArray? = null,
+    ) {
         val g = loadGroup(groupId) ?: return
         ensurePeers(groupId)
         val payload = JSONObject()
@@ -2110,6 +2122,9 @@ class GroupManager internal constructor(
             .put("e", g.epoch)
             .put("n", g.name)
             .put("s", b64(myKey())) // la mia identità di gruppo (serve a chi riceve la lista sul canale 1:1)
+            // Membro appena tolto da me (admin): gli altri vedono "Ivan ha rimosso Pippo", non lo
+            // confondono con chi esce da sé. Le versioni precedenti ignorano il campo.
+            .apply { removedKey?.let { put("rm", b64(it)) } }
             .put("m", JSONArray().apply {
                 g.members.forEach { m ->
                     put(JSONObject().put("k", b64(m.key)).put("o", b64(m.onionKey)).put("n", m.rosterName).put("a", m.admin).put("t", m.joinedAt)

@@ -32,7 +32,13 @@ fun groupEventText(context: Context, body: String): String {
         GroupEvent.NAME -> if (e.byMe) context.getString(R.string.gev_name_me, e.extra) else context.getString(R.string.gev_name, who, e.extra)
         GroupEvent.JOINED -> context.getString(R.string.gev_joined, who)
         GroupEvent.LEFT -> if (e.byMe) context.getString(R.string.gev_left_me) else context.getString(R.string.gev_left, who)
-        GroupEvent.REMOVED -> if (e.byMe) context.getString(R.string.gev_removed_me, e.extra) else context.getString(R.string.gev_removed, e.extra)
+        GroupEvent.REMOVED -> when {
+            e.byMe -> context.getString(R.string.gev_removed_me, e.extra)
+            who == "?" -> context.getString(R.string.gev_removed, e.extra)
+            else -> context.getString(R.string.gev_removed_by, who, e.extra)
+        }
+        GroupEvent.REMOVED_YOU -> if (who == "?" || who.isEmpty()) context.getString(R.string.gev_removed_you)
+            else context.getString(R.string.gev_removed_you_by, who)
         GroupEvent.ADMIN -> if (e.byMe) context.getString(R.string.gev_admin_me, e.extra) else context.getString(R.string.gev_admin, e.extra)
         GroupEvent.ADMIN_YOU -> context.getString(R.string.gev_admin_you)
         GroupEvent.INVITED -> context.getString(R.string.gev_invited_me, e.extra)
