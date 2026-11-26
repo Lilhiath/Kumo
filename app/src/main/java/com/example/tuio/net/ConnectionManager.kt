@@ -991,6 +991,7 @@ class ConnectionManager(
                         PeerProtocol.DELETE -> PeerProtocol.json(frame).let { j ->
                             val gid = groupIdOf(j)
                             if (gid != null) groups.incomingDelete(contact(), gid, remoteId(j)) else repo.incomingDelete(contact(), remoteId(j))
+                            dropStalePreview(gid)
                         }
                         PeerProtocol.FILE_OFFER -> onFileOffer(PeerProtocol.json(frame))
                         PeerProtocol.FILE_REQUEST -> {
@@ -1194,6 +1195,18 @@ class ConnectionManager(
             if (body.isBlank() || body.length > TuIoRepository.MAX_INCOMING_TEXT_CHARS) throw IOException("Modifica non valida")
             val gid = groupIdOf(j)
             if (gid != null) groups.incomingEdit(contact(), gid, uuid, body) else repo.incomingEdit(contact(), uuid, body)
+            dropStalePreview(gid)
+        }
+
+        /**
+         * Messaggio eliminato "per tutti" o modificato: se le notifiche mostrano il testo, quella
+         * della chat potrebbe contenere ancora la versione vecchia. Si toglie (la chat resta con i
+         * non letti nell'elenco); senza testo nelle notifiche non c'è nulla da nascondere.
+         */
+        private suspend fun dropStalePreview(gid: ByteArray?) {
+            if (!notifier.showPreview()) return
+            val chatId = if (gid != null) groups.chatIdOf(gid) else contact().id
+            chatId?.let(notifier::clearForContact)
         }
 
         /** Reazione del contatto: solo un'emoji corta, senza caratteri di controllo ("" = tolta). */

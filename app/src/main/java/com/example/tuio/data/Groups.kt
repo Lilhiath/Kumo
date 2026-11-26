@@ -2064,6 +2064,9 @@ class GroupManager internal constructor(
         repo.isAwaitingFile(groupId, uuid)
     }
 
+    /** Chat locale del gruppo con questo id di rete (null = non ne faccio parte). */
+    suspend fun chatIdOf(gid: ByteArray): Long? = repo.io { groupIdByGid(gid) }
+
     private fun groupIdByGid(gid: ByteArray): Long? =
         db.query("SELECT contact_id FROM chat_groups WHERE gid = ?", arrayOf(gid))
             .use { if (it.moveToFirst()) it.getLong(0) else null }
