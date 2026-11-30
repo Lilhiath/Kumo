@@ -3,18 +3,18 @@ package com.example.tuio.crypto
 import java.security.MessageDigest
 
 /**
- * Un simbolo del codice di sicurezza. [index] (0..63) seleziona anche il nome da leggere a voce,
- * tradotto nella lingua dell'app (res/values-xx/strings_sas.xml, array "sas_names"): le emoji
- * sono uguali su tutti i telefoni, i nomi cambiano solo con la lingua.
+ * One symbol of the safety code. [index] (0..63) also selects the name to read aloud, translated
+ * into the app language (res/values-xx/strings_sas.xml, array "sas_names"): the emoji are the
+ * same on every phone, only the names change with the language.
  */
 data class SafetyEmoji(val emoji: String, val index: Int)
 
 /**
- * Codice di sicurezza (SAS - Short Authentication String).
+ * Safety code (SAS - Short Authentication String).
  *
- * Deriva da entrambe le chiavi pubbliche, ordinate, quindi i due utenti vedono lo STESSO codice.
- * Se qualcuno avesse sostituito una chiave durante l'invito (man-in-the-middle), i codici
- * sarebbero diversi. Si confronta a voce: un attaccante non può imitare la voce dell'amico.
+ * Derived from both public keys, sorted, so both users see the SAME code. If someone had swapped
+ * a key during the invite (man-in-the-middle), the codes would differ. It is compared by voice:
+ * an attacker cannot imitate a friend's voice.
  */
 object SafetyCode {
 
@@ -23,13 +23,13 @@ object SafetyCode {
     fun compute(keyA: ByteArray, keyB: ByteArray): List<SafetyEmoji> {
         val (first, second) = if (compareKeys(keyA, keyB) <= 0) keyA to keyB else keyB to keyA
         val digest = MessageDigest.getInstance("SHA-256").run {
-            // Costante di protocollo: NON cambiarla (cambierebbe i codici di tutti i contatti).
+            // Protocol constant: do NOT change it (it would change every contact's code).
             update("TuIo-SAS-v1".toByteArray())
             update(first)
             update(second)
             digest()
         }
-        // 6 simboli × 6 bit = 36 bit, presi dai primi 5 byte dell'hash.
+        // 6 symbols × 6 bits = 36 bits, taken from the first 5 bytes of the hash.
         var bits = 0L
         for (i in 0 until 5) bits = (bits shl 8) or (digest[i].toLong() and 0xFF)
         return (0 until SYMBOLS).map { i ->
@@ -46,13 +46,13 @@ object SafetyCode {
         return a.size - b.size
     }
 
-    /** Impronta breve di una chiave, per mostrarla in modo leggibile. */
+    /** Short fingerprint of a key, to display it in a readable way. */
     fun fingerprint(key: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(key).take(10)
             .joinToString("") { "%02X".format(it) }
             .chunked(4).joinToString(" ")
 
-    /** Le 64 emoji, nello stesso ordine dei nomi in "sas_names". L'ordine NON va mai cambiato. */
+    /** The 64 emoji, in the same order as the names in "sas_names". NEVER change the order. */
     private val EMOJI = listOf(
         "🐶", "🐱", "🦁", "🐴", "🦄", "🐷", "🐘", "🐰",
         "🐼", "🐓", "🐧", "🐢", "🐟", "🐙", "🦋", "🌷",

@@ -10,13 +10,13 @@ import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
 
 /**
- * Cassaforte locale dei segreti.
+ * Local vault for secrets.
  *
- * - Una chiave master vive nell'Android Keystore (hardware TEE / StrongBox se presente) e non
- *   lascia mai il chip di sicurezza.
- * - Con quella chiave Tink protegge un keyset AES-256-GCM, usato per cifrare tutti i segreti
- *   dell'app (chiavi private, passphrase del database).
- * - Nelle SharedPreferences finiscono SOLO dati già cifrati.
+ * - A master key lives in the Android Keystore (hardware TEE / StrongBox if available) and never
+ *   leaves the security chip.
+ * - With that key Tink protects an AES-256-GCM keyset, used to encrypt all of the app's secrets
+ *   (private keys, database passphrase).
+ * - ONLY already-encrypted data is written to SharedPreferences.
  */
 class KeyVault(context: Context) {
 
@@ -34,8 +34,8 @@ class KeyVault(context: Context) {
     }
 
     /**
-     * Cifra e salva [value]; il nome del campo è usato come dato associato (AAD).
-     * [now] = scrittura immediata su disco (es. durante un crash, prima che il processo muoia).
+     * Encrypts and stores [value]; the field name is used as associated data (AAD).
+     * [now] = write to disk immediately (e.g. during a crash, before the process dies).
      */
     fun put(name: String, value: ByteArray, now: Boolean = false) {
         val ct = aead.encrypt(value, name.toByteArray())
@@ -44,7 +44,7 @@ class KeyVault(context: Context) {
 
     fun remove(name: String) = prefs.edit { remove(name) }
 
-    /** Nomi dei segreti che iniziano con [prefix] (senza decifrarli). */
+    /** Names of the secrets starting with [prefix] (without decrypting them). */
     fun names(prefix: String): List<String> = prefs.all.keys.filter { it.startsWith(prefix) }
 
     fun get(name: String): ByteArray? {
@@ -54,11 +54,11 @@ class KeyVault(context: Context) {
 
     fun contains(name: String): Boolean = prefs.contains(name)
 
-    /** Tutti i segreti il cui nome inizia con [prefix], decifrati (usato solo dal backup cifrato). */
+    /** All secrets whose name starts with [prefix], decrypted (used only by the encrypted backup). */
     fun entries(prefix: String): Map<String, ByteArray> =
         prefs.all.keys.filter { it.startsWith(prefix) }.associateWith { requireNotNull(get(it)) }
 
-    /** Cancella tutti i segreti (es. "elimina account"). */
+    /** Deletes all secrets (e.g. "delete account"). */
     fun wipe() = prefs.edit { clear() }
 
     private companion object {

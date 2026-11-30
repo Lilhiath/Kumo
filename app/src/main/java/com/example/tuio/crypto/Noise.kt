@@ -20,15 +20,15 @@ import javax.crypto.spec.SecretKeySpec
  *   -> e, es, s, ss
  *   <- e, ee, se
  *
- * - Chi si collega conosce già la chiave statica dell'altro (dall'invito o dal contatto).
- * - Entrambi si autenticano con la propria chiave statica: nessun intermediario può
- *   impersonare un contatto.
- * - Le chiavi effimere danno forward secrecy: rubare le chiavi in futuro non permette di
- *   decifrare connessioni passate.
+ * - The initiator already knows the other side's static key (from the invite or the contact).
+ * - Both sides authenticate with their own static key: no intermediary can impersonate a
+ *   contact.
+ * - Ephemeral keys provide forward secrecy: stealing the keys in the future does not allow
+ *   decrypting past connections.
  */
 object Noise {
 
-    private const val PROTOCOL = "Noise_IK_25519_ChaChaPoly_SHA256" // esattamente 32 byte
+    private const val PROTOCOL = "Noise_IK_25519_ChaChaPoly_SHA256" // exactly 32 bytes
     private val PROLOGUE = "TuIo/1".toByteArray()
     private const val DH_LEN = 32
     private const val TAG_LEN = 16
@@ -36,7 +36,7 @@ object Noise {
 
     class Result(val channel: SecureChannel, val remoteStatic: ByteArray, val remotePayload: ByteArray)
 
-    /** Lato che apre la connessione. */
+    /** Side that opens the connection. */
     fun initiate(socket: Socket, local: KeyPair, remoteStatic: ByteArray, payload: ByteArray): Result {
         val io = FrameIO(socket)
         val ss = SymmetricState().apply { mixHash(PROLOGUE); mixHash(remoteStatic) }
@@ -66,9 +66,9 @@ object Noise {
     }
 
     /**
-     * Lato che riceve la connessione. [authorize] riceve la chiave statica e il payload del
-     * peer e restituisce il payload di risposta, oppure null per rifiutare (connessione chiusa
-     * senza rispondere).
+     * Side that receives the connection. [authorize] gets the peer's static key and payload and
+     * returns the response payload, or null to refuse (the connection is closed without a
+     * reply).
      */
     suspend fun respond(
         socket: Socket,
@@ -104,7 +104,7 @@ object Noise {
         return Result(SecureChannel(socket, io, send = c2, recv = c1), rs, payload)
     }
 
-    // ------------------------------------------------------------------ Primitive Noise
+    // ------------------------------------------------------------------ Noise primitives
 
     class CipherState(private val key: ByteArray?) {
         private var nonce = 0L
@@ -127,7 +127,7 @@ object Noise {
             if (n == -1L) throw IOException("Nonce esaurito")
             val iv = ByteArray(12)
             for (i in 0 until 8) iv[4 + i] = (n ushr (8 * i)).toByte() // little-endian
-            // Android (Conscrypt) usa il primo nome, la JVM desktop (test) il secondo.
+            // Android (Conscrypt) uses the first name, the desktop JVM (tests) the second.
             val c = runCatching { Cipher.getInstance("ChaCha20/Poly1305/NoPadding") }
                 .getOrElse { Cipher.getInstance("ChaCha20-Poly1305") }
             return c.apply {
@@ -175,7 +175,7 @@ object Noise {
     }
 }
 
-/** Messaggi con prefisso di lunghezza (2 byte, big-endian) su un socket. */
+/** Length-prefixed messages (2 bytes, big-endian) over a socket. */
 class FrameIO(socket: Socket) {
     private val input = DataInputStream(socket.getInputStream().buffered())
     private val output = DataOutputStream(socket.getOutputStream().buffered())
@@ -193,7 +193,7 @@ class FrameIO(socket: Socket) {
     }
 }
 
-/** Canale cifrato e autenticato dopo l'handshake. Thread-safe in scrittura. */
+/** Encrypted and authenticated channel after the handshake. Thread-safe for writes. */
 class SecureChannel internal constructor(
     private val socket: Socket,
     private val io: FrameIO,
@@ -203,7 +203,7 @@ class SecureChannel internal constructor(
     private val writeLock = Any()
     private val empty = ByteArray(0)
 
-    /** Massimo testo in chiaro per frame. */
+    /** Maximum plaintext per frame. */
     val maxPlaintext = Noise.MAX_MESSAGE - 16
 
     fun send(plaintext: ByteArray) = synchronized(writeLock) {

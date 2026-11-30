@@ -1,9 +1,9 @@
 package com.example.tuio.crypto
 
 /**
- * SHA3-256 (FIPS 202). Serve solo per il checksum degli indirizzi .onion v3, perché Android
- * non garantisce SHA3 in MessageDigest su tutte le versioni supportate (minSdk 28).
- * Verificato contro l'implementazione della JVM nei test unitari.
+ * SHA3-256 (FIPS 202). Needed only for the checksum of v3 .onion addresses, because Android does
+ * not guarantee SHA3 in MessageDigest on all supported versions (minSdk 28).
+ * Verified against the JVM implementation in the unit tests.
  */
 object Sha3 {
 
@@ -53,7 +53,7 @@ object Sha3 {
                 val t = bc[(i + 4) % 5] xor bc[(i + 1) % 5].rotateLeft(1)
                 for (j in 0 until 25 step 5) s[j + i] = s[j + i] xor t
             }
-            // ρ e π
+            // ρ and π
             var t = s[1]
             for (i in 0 until 24) {
                 val j = PILN[i]

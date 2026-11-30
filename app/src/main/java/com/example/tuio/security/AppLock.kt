@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * Blocco dell'app con impronta / volto / PIN del telefono.
- * Si attiva all'apertura e dopo [RELOCK_AFTER_MS] in background.
+ * App lock with the phone's fingerprint / face / PIN.
+ * Triggers on launch and after [RELOCK_AFTER_MS] in the background.
  */
 class AppLock(settings: SettingsStore, scope: CoroutineScope) {
 
@@ -62,10 +62,10 @@ class AppLock(settings: SettingsStore, scope: CoroutineScope) {
         private const val RELOCK_AFTER_MS = 30_000L
 
         /**
-         * WEAK include anche STRONG: così vale qualunque sblocco impostato sul telefono, compreso
-         * il riconoscimento del volto, che sulla maggior parte dei telefoni (Samsung, Xiaomi, ecc.)
-         * è di classe 2 "debole" e con solo STRONG verrebbe escluso. Il blocco protegge lo schermo,
-         * non le chiavi (nessun CryptoObject), quindi WEAK è adeguato. PIN/sequenza come riserva.
+         * WEAK also includes STRONG: this way any unlock method set on the phone works, including
+         * face recognition, which on most phones (Samsung, Xiaomi, etc.) is class 2 "weak" and
+         * would be excluded with STRONG only. The lock protects the screen, not the keys (no
+         * CryptoObject), so WEAK is adequate. PIN/pattern as a fallback.
          */
         const val AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
 

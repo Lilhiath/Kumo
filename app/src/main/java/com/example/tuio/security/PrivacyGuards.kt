@@ -10,10 +10,9 @@ import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 
 /**
- * Tastiera in incognito (come Signal): a TUTTI i campi di testo di Kumo si chiede alla tastiera di
- * non imparare e non salvare quello che scriviamo (niente suggerimenti personalizzati costruiti sui
- * messaggi, niente dizionario o cronologia nel cloud della tastiera). Le tastiere serie, come Gboard
- * e SwiftKey, lo rispettano.
+ * Incognito keyboard (like Signal): for ALL of Kumo's text fields the keyboard is asked not to
+ * learn or store what we type (no personalized suggestions built from messages, no dictionary or
+ * history in the keyboard's cloud). Reputable keyboards, such as Gboard and SwiftKey, honor it.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -34,10 +33,10 @@ fun IncognitoKeyboard(content: @Composable () -> Unit) {
 }
 
 /**
- * Contenuto nascosto ai servizi di accessibilità che non sono veri strumenti di accessibilità
- * (Android 14+). Le app malevole che si spacciano per \"accessibilità\" per leggere lo schermo
- * (il trucco dei trojan bancari) non vedono più le chat; i lettori di schermo veri (TalkBack,
- * Select to Speak...) continuano a funzionare normalmente.
+ * Content hidden from accessibility services that are not real accessibility tools
+ * (Android 14+). Malicious apps posing as "accessibility" to read the screen (the banking-trojan
+ * trick) can no longer see the chats; real screen readers (TalkBack, Select to Speak...) keep
+ * working normally.
  */
 fun View.hideFromNonAccessibilityTools() {
     if (Build.VERSION.SDK_INT >= 34) setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES)

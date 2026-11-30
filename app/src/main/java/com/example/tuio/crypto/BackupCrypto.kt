@@ -16,23 +16,23 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Cifratura dei backup protetti da password.
+ * Encryption of password-protected backups.
  *
- * Formato file:
+ * File format:
  * ```
- * "TUIOBAK1" | versione(1) | iterazioni PBKDF2 (4) | sale (16) | prefisso nonce (8)
- * poi blocchi:  ultimo(1) | lunghezza(4) | AES-256-GCM(blocco ≤ 64 KB)
+ * "TUIOBAK1" | version(1) | PBKDF2 iterations (4) | salt (16) | nonce prefix (8)
+ * then chunks:  last(1) | length(4) | AES-256-GCM(chunk ≤ 64 KB)
  * ```
- * - Chiave = PBKDF2-HMAC-SHA256(password, sale, 600.000 iterazioni): rende lentissimo provare
- *   password a caso.
- * - Nonce = prefisso casuale + contatore del blocco: i blocchi non si possono riordinare.
- * - Dato associato = intestazione + flag "ultimo blocco": un file troncato o manomesso viene
- *   rifiutato, e una password sbagliata si scopre al primo blocco.
+ * - Key = PBKDF2-HMAC-SHA256(password, salt, 600,000 iterations): makes guessing passwords
+ *   extremely slow.
+ * - Nonce = random prefix + chunk counter: chunks cannot be reordered.
+ * - Associated data = header + "last chunk" flag: a truncated or tampered file is rejected,
+ *   and a wrong password is detected at the first chunk.
  */
 object BackupCrypto {
 
-    // Firma del formato: resta "TUIOBAK1" anche dopo il cambio di nome in Kumo, così i backup
-    // già creati restano leggibili. Non va mai cambiata.
+    // Format signature: stays "TUIOBAK1" even after the rename to Kumo, so that existing backups
+    // remain readable. Never change it.
     private val MAGIC = "TUIOBAK1".toByteArray()
     private const val VERSION: Byte = 1
     const val ITERATIONS = 600_000
@@ -42,10 +42,10 @@ object BackupCrypto {
     private const val TAG_BITS = 128
     private val random = SecureRandom()
 
-    // I messaggi sono solo per i log: l'interfaccia mostra un testo tradotto in base al tipo.
+    // The messages are for logs only: the UI shows a translated text based on the type.
     class WrongPasswordException : IOException("Wrong password or damaged backup")
 
-    /** File che non è un backup Kumo, di versione non supportata, danneggiato o troncato. */
+    /** File that is not a Kumo backup, has an unsupported version, or is damaged or truncated. */
     class InvalidBackupException(message: String) : IOException(message)
 
     fun deriveKey(password: CharArray, salt: ByteArray, iterations: Int): ByteArray {
@@ -57,7 +57,7 @@ object BackupCrypto {
         }
     }
 
-    /** Stream che cifra tutto ciò che vi si scrive. Va SEMPRE chiuso (scrive il blocco finale). */
+    /** Stream that encrypts everything written to it. ALWAYS close it (it writes the final chunk). */
     fun encrypt(out: OutputStream, password: CharArray, iterations: Int = ITERATIONS): OutputStream {
         val salt = ByteArray(SALT_LEN).also(random::nextBytes)
         val prefix = ByteArray(PREFIX_LEN).also(random::nextBytes)
@@ -67,7 +67,7 @@ object BackupCrypto {
         return EncryptingStream(DataOutputStream(out), deriveKey(password, salt, iterations), header, prefix)
     }
 
-    /** Stream che decifra un backup; lancia [WrongPasswordException] se la password è sbagliata. */
+    /** Stream that decrypts a backup; throws [WrongPasswordException] if the password is wrong. */
     fun decrypt(input: InputStream, password: CharArray): InputStream {
         val data = DataInputStream(input)
         val magic = ByteArray(MAGIC.size).also { data.readFully(it) }
@@ -192,7 +192,7 @@ object BackupCrypto {
         }
     }
 
-    /** Valutazione semplice della robustezza della password (0 = inaccettabile … 4 = ottima). */
+    /** Simple password strength estimate (0 = unacceptable … 4 = excellent). */
     fun strength(password: String): Int {
         if (password.length < 12) return 0
         val classes = listOf(

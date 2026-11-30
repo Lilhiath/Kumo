@@ -3,13 +3,13 @@ package com.example.tuio.crypto
 import java.security.MessageDigest
 import java.util.Base64
 
-/** Utilità per gli onion service Tor v3 (indirizzi .onion derivati da una chiave Ed25519). */
+/** Utilities for Tor v3 onion services (.onion addresses derived from an Ed25519 key). */
 object Onion {
 
     private const val VERSION: Byte = 3
     private const val BASE32 = "abcdefghijklmnopqrstuvwxyz234567"
 
-    /** Indirizzo `xxxxxxxx….onion` (56 caratteri + suffisso) di una chiave pubblica Ed25519. */
+    /** `xxxxxxxx….onion` address (56 characters + suffix) of an Ed25519 public key. */
     fun address(publicKey: ByteArray): String {
         require(publicKey.size == 32)
         val checksum = Sha3.sha256(".onion checksum".toByteArray() + publicKey + VERSION).copyOf(2)
@@ -17,8 +17,8 @@ object Onion {
     }
 
     /**
-     * Chiave privata nel formato richiesto da ADD_ONION ("ED25519-V3:<base64>"):
-     * SHA-512 del seed, con i primi 32 byte "clamped" come da RFC 8032.
+     * Private key in the format required by ADD_ONION ("ED25519-V3:<base64>"):
+     * SHA-512 of the seed, with the first 32 bytes "clamped" as per RFC 8032.
      */
     fun torKeyBlob(seed: ByteArray): String {
         require(seed.size == 32)
