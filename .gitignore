@@ -23,6 +23,19 @@ local.properties
 *.pem
 keystore.properties
 signing.properties
+# Chiave PRIVATA dei registri errori (sta in %USERPROFILE%\KumoKeys, mai qui) e copie per sbaglio.
+KumoKeys/
+*private-keyset*.json
+crashlog-private*
+# Registri errori ricevuti e decifrati, backup di Kumo, mapping di R8: dati di utenti o di una release.
+*.kumolog
+*.retraced.txt
+*.kumobak
+mapping*.txt
+# Segreti generici.
+.env
+.env.*
+google-services.json
 
 # Build pubblicate: AAB/APK e mapping di R8 (si rigenerano a ogni versione).
 /app/release/
