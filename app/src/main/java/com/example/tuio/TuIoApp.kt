@@ -24,26 +24,26 @@ class TuIoApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Processo isolato di decodifica delle immagini (DecoderService): niente dati, niente rete,
-        // nessun accesso ai file. Non va inizializzato nulla. NB: il nome del processo isolato
-        // è "app.kumo.messenger:decoder:<classe del servizio>" (non finisce con ":decoder"):
-        // si usa il controllo di Android fatto apposta, più il nome come riserva.
+        // Isolated image-decoding process (DecoderService): no data, no network, no file access.
+        // Nothing must be initialized. NB: the isolated process name is
+        // "app.kumo.messenger:decoder:<service class>" (it does not end with ":decoder"):
+        // we use Android's dedicated check, plus the name as a fallback.
         if (android.os.Process.isIsolated() || getProcessName().contains(":decoder")) return
         container = AppContainer(this)
-        // Registro degli errori: senza dati personali, cifrato sul telefono, si invia solo a scelta.
-        // Mai bloccare l'avvio dell'app per lui.
+        // Error log: no personal data, encrypted on the phone, sent only if the user chooses.
+        // Never let it block app startup.
         runCatching { com.example.tuio.diag.CrashLog.install(container.vault) }
-        // Le copie in chiaro aperte con altre app non sopravvivono a un riavvio.
+        // Plaintext copies opened with other apps don't survive a restart.
         container.attachments.clearViewCache()
-        // Foto/video ridotti rimasti a metà (app chiusa durante la preparazione).
+        // Half-finished downscaled photos/videos (app closed during preparation).
         com.example.tuio.media.MediaCompressor.clearTemp(this)
     }
 }
 
-/** Testo e/o file condivisi da un'altra app ("Condividi → Kumo"). */
+/** Text and/or files shared from another app ("Share → Kumo"). */
 class SharePayload(val text: String?, val uris: List<android.net.Uri>)
 
-/** Dipendenze dell'app (DI manuale). Gli oggetti pesanti sono creati solo al primo uso. */
+/** App dependencies (manual DI). Heavy objects are created only on first use. */
 class AppContainer(app: Application) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val vault by lazy { KeyVault(app) }
@@ -51,17 +51,17 @@ class AppContainer(app: Application) {
     val settings = SettingsStore(app)
     val appLock = AppLock(settings, appScope)
     val readReceipts: StateFlow<Boolean> = settings.readReceipts.stateIn(appScope, SharingStarted.Eagerly, true)
-    /** Testo dei messaggi nelle notifiche (spento di default). */
+    /** Message text in notifications (off by default). */
     val notificationPreview: StateFlow<Boolean> = settings.notificationPreview.stateIn(appScope, SharingStarted.Eagerly, false)
     val autoDownloadImages: StateFlow<Boolean> = settings.autoDownloadImages.stateIn(appScope, SharingStarted.Eagerly, true)
     val autoDownloadVideos: StateFlow<Boolean> = settings.autoDownloadVideos.stateIn(appScope, SharingStarted.Eagerly, true)
     val warnLinks: StateFlow<Boolean> = settings.warnLinks.stateIn(appScope, SharingStarted.Eagerly, true)
     val warnOpenExternal: StateFlow<Boolean> = settings.warnOpenExternal.stateIn(appScope, SharingStarted.Eagerly, true)
     val groupHub: StateFlow<Boolean> = settings.groupHub.stateIn(appScope, SharingStarted.Eagerly, true)
-    /** Foto e video inviati in qualità originale (false = ridotti, molto più veloci via Tor). */
+    /** Photos and videos sent in original quality (false = downscaled, much faster over Tor). */
     val sendHd: StateFlow<Boolean> = settings.sendHd.stateIn(appScope, SharingStarted.Eagerly, false)
 
-    /** Scaricare subito un file di questo tipo? Immagini e video secondo le impostazioni, il resto sì. */
+    /** Download a file of this type right away? Images and videos per the settings, everything else yes. */
     fun autoDownload(mime: String?): Boolean = when {
         mime?.startsWith("image/") == true -> autoDownloadImages.value
         mime?.startsWith("video/") == true -> autoDownloadVideos.value
@@ -73,22 +73,22 @@ class AppContainer(app: Application) {
     val repository by lazy { TuIoRepository(database, identity, attachments) }
     val backup by lazy { com.example.tuio.data.BackupManager(app, database, vault, attachments) }
     val tor by lazy { TorRuntime(app) }
-    /** In carica e in Wi-Fi: il telefono fa da nodo per i propri gruppi (se l'utente non l'ha spento). */
+    /** While charging on Wi-Fi: the phone acts as a node for its groups (unless the user turned it off). */
     val hub by lazy { com.example.tuio.net.HubMonitor(app, groupHub, appScope) }
     val connections by lazy {
         ConnectionManager(app, repository, identity, attachments, tor, notifier, appScope, ::autoDownload, hub).also { cm ->
-            // Le chiamate viaggiano sui collegamenti del gestore delle connessioni.
+            // Calls travel over the connection manager's links.
             cm.calls = com.example.tuio.net.CallManager(app, repository, notifier, appScope)
                 .also { it.transport = cm.callTransport }
         }
     }
-    /** Chiamate vocali (sperimentali). */
+    /** Voice calls (experimental). */
     val calls: com.example.tuio.net.CallManager get() = connections.calls!!
-    /** Contenuto condiviso da un'altra app, in attesa che l'utente scelga la chat (solo in memoria). */
+    /** Content shared from another app, waiting for the user to pick the chat (in memory only). */
     val pendingShare = kotlinx.coroutines.flow.MutableStateFlow<SharePayload?>(null)
     val chatActions by lazy { com.example.tuio.ui.components.ChatActions(repository, connections, appScope).also { it.wallpapers = wallpapers } }
-    /** "Rispondi in privato": testo da mettere nel campo di scrittura della chat che si apre (solo in memoria). */
+    /** "Reply privately": text to put in the input field of the chat being opened (in memory only). */
     val pendingDraft = kotlinx.coroutines.flow.MutableStateFlow<Pair<Long, String>?>(null)
-    /** Sfondi delle chat (solo su questo telefono). */
+    /** Chat wallpapers (on this phone only). */
     val wallpapers by lazy { com.example.tuio.data.WallpaperStore(settings, attachments, repository) }
 }

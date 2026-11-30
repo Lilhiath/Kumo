@@ -14,16 +14,16 @@ import android.system.OsConstants
 import java.nio.ByteBuffer
 
 /**
- * Decodifica delle immagini RICEVUTE in un processo isolato (android:isolatedProcess): nessun
- * permesso, nessun accesso ai file di Kumo (chiavi, database, allegati), niente rete.
+ * Decoding of RECEIVED images in an isolated process (android:isolatedProcess): no permissions,
+ * no access to Kumo's files (keys, database, attachments), no network.
  *
- * I decoder di immagini di Android sono codice nativo e storicamente il modo più usato per attaccare
- * i telefoni con un'immagine costruita ad arte. Se un'immagine sfruttasse un difetto del decoder,
- * resterebbe chiusa qui dentro: al massimo questo processo si chiude e l'immagine non si vede.
+ * Android's image decoders are native code and historically the most common way to attack phones
+ * with a crafted image. If an image exploited a decoder bug, it would stay locked in here: at
+ * worst this process dies and the image is not shown.
  *
- * Riceve i byte dell'immagine (già decifrati dal processo principale) in una memoria condivisa e
- * restituisce solo pixel grezzi RGBA: il processo principale li copia in una Bitmap senza
- * interpretare nulla (vedi [SafeDecoder]).
+ * It receives the image bytes (already decrypted by the main process) in shared memory and
+ * returns only raw RGBA pixels: the main process copies them into a Bitmap without interpreting
+ * anything (see [SafeDecoder]).
  */
 class DecoderService : Service() {
 
@@ -58,7 +58,7 @@ class DecoderService : Service() {
             reply.writeInt(result.height)
             reply.writeIntArray(result.durations)
             result.pixels.writeToParcel(reply, 0)
-            result.pixels.close() // il Parcel ne ha già una copia del descrittore
+            result.pixels.close() // the Parcel already holds a copy of the descriptor
             return true
         }
     }
@@ -67,7 +67,7 @@ class DecoderService : Service() {
 
     private class Decoded(val width: Int, val height: Int, val durations: IntArray, val pixels: SharedMemory)
 
-    /** Immagine fissa, ridotta in modo che il lato più lungo non superi [maxPx]. */
+    /** Still image, downscaled so that the longest side does not exceed [maxPx]. */
     private fun decodeStatic(bytes: ByteArray, maxPx: Int): Decoded {
         val bmp = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { d, info, _ ->
             val w = info.size.width
@@ -83,8 +83,8 @@ class DecoderService : Service() {
     }
 
     /**
-     * GIF animata: i fotogrammi vengono disegnati qui (a intervalli regolari) e mandati come pixel.
-     * Altri formati animati (WebP) diventano un'immagine fissa.
+     * Animated GIF: the frames are drawn here (at regular intervals) and sent as pixels.
+     * Other animated formats (WebP) become a still image.
      */
     @Suppress("DEPRECATION")
     private fun decodeAnimated(bytes: ByteArray, maxPx: Int): Decoded? {
@@ -99,7 +99,7 @@ class DecoderService : Service() {
         val w = (w0 * scale).toInt().coerceAtLeast(1)
         val h = (h0 * scale).toInt().coerceAtLeast(1)
         val duration = movie.duration().coerceAtMost(SafeDecoder.MAX_ANIMATION_MS)
-        // Fotogrammi entro un tetto di memoria: animazioni lunghe o grandi hanno meno fotogrammi.
+        // Frames within a memory cap: long or large animations get fewer frames.
         val budget = (SafeDecoder.MAX_ANIMATION_BYTES / (w.toLong() * h * 4)).toInt().coerceAtLeast(1)
         val count = minOf(budget, duration / SafeDecoder.FRAME_MS + 1, SafeDecoder.MAX_FRAMES).coerceAtLeast(1)
         val step = (duration / count).coerceAtLeast(1)
@@ -118,7 +118,7 @@ class DecoderService : Service() {
     private fun Bitmap.toArgb(): Bitmap =
         if (config == Bitmap.Config.ARGB_8888) this else copy(Bitmap.Config.ARGB_8888, false)
 
-    /** Tutti i fotogrammi (pixel ARGB), uno dopo l'altro, in una memoria condivisa in sola lettura. */
+    /** All frames (ARGB pixels), one after another, in read-only shared memory. */
     private fun pack(frames: List<Bitmap>, durations: IntArray): Decoded {
         val w = frames[0].width
         val h = frames[0].height

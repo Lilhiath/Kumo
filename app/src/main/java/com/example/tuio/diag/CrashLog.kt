@@ -15,33 +15,33 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * Registro degli errori (crash) di Kumo, per aiutare lo sviluppatore a correggerli.
+ * Kumo's error (crash) log, to help the developer fix crashes.
  *
- * NESSUN dato personale, mai: si salvano solo versione dell'app, versione di Android, marca e
- * modello del telefono, data/ora (al minuto, UTC) e i punti del codice in cui l'errore è avvenuto
- * (nomi di classi e metodi, numeri di riga). I testi delle eccezioni NON si salvano (potrebbero
- * contenere dati), né messaggi, contatti, nomi, media, chiavi, indirizzi o identificativi.
+ * NO personal data, ever: only the app version, Android version, phone make and model,
+ * date/time (to the minute, UTC) and the code locations where the error happened (class and
+ * method names, line numbers) are stored. Exception messages are NOT stored (they could contain
+ * data), nor are messages, contacts, names, media, keys, addresses or identifiers.
  *
- * - Sul telefono: ogni errore è cifrato nella cassaforte di Kumo ([KeyVault], chiave nel chip di
- *   sicurezza), al massimo [MAX_ENTRIES]. Non entra nel backup.
- * - Invio (solo se l'utente lo sceglie): il testo viene mostrato per intero, poi cifrato con la
- *   chiave PUBBLICA dello sviluppatore (HPKE X25519 + AES-256-GCM): solo chi ha la chiave privata
- *   (lo sviluppatore, fuori dall'app) può leggerlo. Chiunque altro vede solo byte casuali.
+ * - On the phone: each error is encrypted in Kumo's vault ([KeyVault], key in the security chip),
+ *   at most [MAX_ENTRIES]. It is not included in the backup.
+ * - Sending (only if the user chooses to): the text is shown in full, then encrypted with the
+ *   developer's PUBLIC key (HPKE X25519 + AES-256-GCM): only the holder of the private key (the
+ *   developer, outside the app) can read it. Anyone else sees only random bytes.
  */
 object CrashLog {
     private const val PREFIX = "crash."
     const val MAX_ENTRIES = 20
     private const val MAX_FRAMES = 40
     private const val MAX_CAUSES = 3
-    /** Indirizzo a cui l'utente può inviare il registro (sempre cifrato): lo stesso contatto pubblico
-     *  della privacy policy e della scheda dello store. */
+    /** Address the user can send the log to (always encrypted): the same public contact as in the
+     *  privacy policy and the store listing. */
     const val EMAIL = "kumo.app@protonmail.com"
-    /** Contesto dell'HPKE: deve coincidere con lo strumento di lettura dello sviluppatore. */
+    /** HPKE context: must match the developer's reading tool. */
     private val CONTEXT = "kumo-crashlog-v1".toByteArray()
 
     @Volatile private var vault: KeyVault? = null
 
-    /** Da chiamare all'avvio: registra gli errori non gestiti, poi lascia fare ad Android. */
+    /** Call at startup: records uncaught errors, then lets Android handle them. */
     fun install(vault: KeyVault) {
         this.vault = vault
         val previous = Thread.getDefaultUncaughtExceptionHandler()
@@ -55,33 +55,33 @@ object CrashLog {
         val v = vault ?: return
         val now = System.currentTimeMillis()
         v.put("$PREFIX$now", report(thread.name, error, now).toByteArray(), now = true)
-        // Solo gli ultimi errori: i più vecchi si cancellano.
+        // Only the latest errors: the oldest are deleted.
         v.names(PREFIX).sortedBy { it.removePrefix(PREFIX).toLongOrNull() ?: 0L }
             .dropLast(MAX_ENTRIES).forEach(v::remove)
     }
 
-    /** Quanti errori sono registrati. */
+    /** How many errors are recorded. */
     fun count(vault: KeyVault): Int = vault.names(PREFIX).size
 
-    /** Ora dell'ultimo errore per cui si è già chiesto all'utente se inviare (fuori da [PREFIX]). */
+    /** Time of the last error the user has already been asked about (outside [PREFIX]). */
     private const val PROMPTED = "crashmeta.prompted"
 
     /**
-     * Errori nuovi, per cui non si è ancora chiesto all'utente se inviare il registro (all'avvio
-     * dopo un errore Kumo lo chiede una volta sola; nulla parte senza il suo sì).
+     * New errors the user has not been asked about yet (on the launch after an error Kumo asks
+     * only once; nothing is sent without the user's yes).
      */
     fun unprompted(vault: KeyVault): Int {
         val seen = runCatching { vault.get(PROMPTED)?.toString(Charsets.UTF_8)?.toLongOrNull() }.getOrNull() ?: 0L
         return vault.names(PREFIX).count { (it.removePrefix(PREFIX).toLongOrNull() ?: 0L) > seen }
     }
 
-    /** L'utente ha risposto (Invia o Annulla): per questi errori non si chiede più. */
+    /** The user has answered (Send or Cancel): don't ask again for these errors. */
     fun markPrompted(vault: KeyVault) {
         val last = vault.names(PREFIX).maxOfOrNull { it.removePrefix(PREFIX).toLongOrNull() ?: 0L } ?: return
         vault.put(PROMPTED, last.toString().toByteArray())
     }
 
-    /** Testo completo che verrebbe inviato (quello che l'utente vede prima di inviare). */
+    /** Full text that would be sent (what the user sees before sending). */
     fun fullText(vault: KeyVault): String =
         vault.names(PREFIX).sortedBy { it.removePrefix(PREFIX).toLongOrNull() ?: 0L }
             .mapNotNull { runCatching { vault.get(it)?.toString(Charsets.UTF_8) }.getOrNull() }
@@ -92,21 +92,21 @@ object CrashLog {
         vault.remove(PROMPTED)
     }
 
-    /** Cifra [text] per lo sviluppatore (solo lui può decifrarlo). */
+    /** Encrypts [text] for the developer (only the developer can decrypt it). */
     fun encryptForDeveloper(context: Context, text: String): ByteArray =
         encrypt(context.resources.openRawResource(R.raw.crashlog_public_keyset).bufferedReader().use { it.readText() }, text)
 
     internal fun encrypt(publicKeysetJson: String, text: String): ByteArray {
         HybridConfig.register()
-        @Suppress("DEPRECATION") // legge solo chiavi pubbliche: va bene così
+        @Suppress("DEPRECATION") // reads public keys only: this is fine
         val public = TinkJsonProtoKeysetFormat.parseKeysetWithoutSecret(publicKeysetJson)
         return public.getPrimitive(RegistryConfiguration.get(), HybridEncrypt::class.java)
             .encrypt(text.toByteArray(Charsets.UTF_8), CONTEXT)
     }
 
     /**
-     * Rapporto di un errore, SENZA testi delle eccezioni né altri dati: solo tipo di errore e
-     * punti del codice. Pubblico per i test.
+     * Report of one error, WITHOUT exception messages or any other data: only the error type and
+     * the code locations. Internal for tests.
      */
     internal fun report(threadName: String, error: Throwable, time: Long): String = buildString {
         val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("UTC") }
@@ -125,10 +125,10 @@ object CrashLog {
         }
     }.trimEnd()
 
-    /** Solo caratteri "tecnici": niente che possa contenere testo libero. */
+    /** Only "technical" characters: nothing that could contain free text. */
     private fun safe(s: String?): String = s.orEmpty().filter { it.isLetterOrDigit() || it in " _-." }.take(40)
 
-    /** Nome del thread solo se è un nome tecnico (es. "main", "DefaultDispatcher-worker-3"). */
+    /** Thread name only if it is a technical name (e.g. "main", "DefaultDispatcher-worker-3"). */
     internal fun safeThread(name: String): String =
         if (name.length <= 40 && name.all { it.isLetterOrDigit() || it in "_-. " }) name.replace(Regex("\\d+"), "#") else "other"
 }

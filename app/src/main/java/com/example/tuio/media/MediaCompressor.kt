@@ -27,44 +27,44 @@ import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 
 /**
- * Qualità "normale" di invio: foto e video ridotti prima di entrare nell'archivio cifrato.
- * Attraverso Tor la banda è poca (spesso meno di 1 Mbit/s) e nei gruppi l'autore manda il file a
- * ogni membro: una foto da 7 MB diventa ~300 KB e arriva 20 volte prima, un video da 1080p a 720p
- * pesa 3-5 volte meno. A qualità massima si invia l'originale (vedi impostazioni).
+ * "Normal" sending quality: photos and videos are downscaled before entering the encrypted store.
+ * Bandwidth over Tor is low (often under 1 Mbit/s) and in groups the author sends the file to
+ * every member: a 7 MB photo becomes ~300 KB and arrives 20 times sooner, a video from 1080p to
+ * 720p is 3-5 times smaller. At maximum quality the original is sent (see settings).
  *
- * Il risultato è un file temporaneo in chiaro nella cache privata dell'app: chi chiama lo cifra
- * nell'archivio e lo cancella subito. Se qualcosa va storto si invia l'originale.
+ * The result is a plaintext temporary file in the app's private cache: the caller encrypts it
+ * into the store and deletes it right away. If anything goes wrong the original is sent.
  */
 object MediaCompressor {
     private const val TAG = "MediaCompressor"
 
-    /** Lato più lungo delle foto ridotte (come le app di messaggistica più diffuse). */
+    /** Longest side of downscaled photos (like the most popular messaging apps). */
     const val IMAGE_MAX_PX = 1600
     private const val IMAGE_QUALITY = 80
 
-    /** Lato corto dei video ridotti (720p) e bitrate video: ~9 MB al minuto con l'audio. */
+    /** Short side of downscaled videos (720p) and video bitrate: ~9 MB per minute with audio. */
     private const val VIDEO_SHORT_SIDE = 720
     private const val VIDEO_BITRATE = 1_200_000
 
-    /** Tipi di foto che si riducono; PNG con trasparenza, GIF e WebP (sticker) restano originali. */
+    /** Photo types that get downscaled; PNG with transparency, GIF and WebP (stickers) stay original. */
     private val IMAGE_TYPES = setOf("image/jpeg", "image/jpg", "image/heic", "image/heif", "image/avif", "image/png")
 
     fun isImage(mime: String) = mime.lowercase() in IMAGE_TYPES
     fun isVideo(mime: String) = mime.lowercase().startsWith("video/")
 
-    /** Cartella dei file temporanei (svuotata a ogni avvio, vedi [clearTemp]). */
+    /** Temporary files folder (emptied at every launch, see [clearTemp]). */
     private fun tempDir(context: Context) = File(context.cacheDir, "shrink").apply { mkdirs() }
 
     fun newTempFile(context: Context, ext: String): File = File.createTempFile("shrink", ".$ext", tempDir(context))
 
-    /** File temporanei rimasti da un'esportazione interrotta (app chiusa a metà). */
+    /** Temporary files left over from an interrupted export (app closed halfway). */
     fun clearTemp(context: Context) {
         tempDir(context).listFiles()?.forEach { it.delete() }
     }
 
     /**
-     * Foto ridotta (al massimo [IMAGE_MAX_PX], JPEG) in [out]. false = va inviato l'originale
-     * (tipo non adatto, foto già piccola, errore).
+     * Downscaled photo (at most [IMAGE_MAX_PX], JPEG) in [out]. false = send the original
+     * (unsuitable type, photo already small, error).
      */
     fun shrinkImage(context: Context, uri: Uri, mime: String, originalSize: Long, out: File): Boolean {
         if (!isImage(mime)) return false
@@ -81,9 +81,9 @@ object MediaCompressor {
                 d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
             try {
-                // Trasparenza (sticker, loghi): in JPEG diventerebbe nera.
+                // Transparency (stickers, logos): in JPEG it would turn black.
                 if (mime.lowercase() == "image/png" && bmp.hasAlpha()) return false
-                // Già piccola: non vale la pena ricomprimerla.
+                // Already small: not worth recompressing.
                 if (longest <= IMAGE_MAX_PX && originalSize in 1..SMALL_IMAGE_BYTES) return false
                 out.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, IMAGE_QUALITY, it) }
             } finally {
@@ -94,14 +94,14 @@ object MediaCompressor {
     }
 
     /**
-     * Video ridotto a 720p H.264/AAC in [out]. false = va inviato l'originale (già leggero,
-     * formato non supportato dal telefono, errore).
+     * Video downscaled to 720p H.264/AAC in [out]. false = send the original (already light,
+     * format not supported by the phone, error).
      */
     @OptIn(UnstableApi::class)
     suspend fun shrinkVideo(context: Context, uri: Uri, out: File): Boolean {
         val (shortSide, bitrate) = withContext(Dispatchers.IO) {
             runCatching {
-                // Niente use{}: MediaMetadataRetriever è AutoCloseable solo da Android 10.
+                // No use{}: MediaMetadataRetriever is AutoCloseable only since Android 10.
                 val r = MediaMetadataRetriever()
                 try {
                     r.setDataSource(context, uri)
@@ -115,7 +115,7 @@ object MediaCompressor {
             }.getOrDefault(0 to 0)
         }
         if (shortSide <= 0) return false
-        // Già leggero (piccolo e con pochi bit al secondo): nessun guadagno.
+        // Already light (small and with a low bitrate): nothing to gain.
         if (shortSide <= VIDEO_SHORT_SIDE && bitrate in 1..(VIDEO_BITRATE * 3 / 2)) return false
         val result = withContext(Dispatchers.Main) {
             suspendCancellableCoroutine { cont ->
@@ -148,6 +148,6 @@ object MediaCompressor {
         return result && out.length() > 0
     }
 
-    /** Foto sotto questa dimensione (e già entro [IMAGE_MAX_PX]) si inviano così come sono. */
+    /** Photos below this size (and already within [IMAGE_MAX_PX]) are sent as they are. */
     private const val SMALL_IMAGE_BYTES = 500L * 1024
 }

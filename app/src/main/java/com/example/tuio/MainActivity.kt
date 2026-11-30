@@ -22,38 +22,38 @@ import com.example.tuio.security.IncognitoKeyboard
 import com.example.tuio.security.hideFromNonAccessibilityTools
 
 /**
- * AppCompatActivity (una FragmentActivity): BiometricPrompt richiede FragmentActivity e AppCompat
- * permette di cambiare la lingua dell'app anche su Android < 13.
+ * AppCompatActivity (a FragmentActivity): BiometricPrompt requires a FragmentActivity, and AppCompat
+ * allows changing the app language on Android < 13 too.
  */
 class MainActivity : AppCompatActivity() {
 
-    /** Invito (kumo://i/...) aperto da SMS o da un'altra app, in attesa di essere gestito. */
+    /** Invite (kumo://i/...) opened from an SMS or another app, waiting to be handled. */
     private var pendingInviteLink by mutableStateOf<String?>(null)
 
-    /** Chat da aprire (tocco su una notifica). */
+    /** Chat to open (tap on a notification). */
     private var pendingChatId by mutableStateOf<Long?>(null)
 
     private val appLock get() = (application as TuIoApp).container.appLock
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Niente screenshot, registrazioni schermo o anteprime nelle app recenti. Solo nella build
-        // di debug sono permessi, per fare gli screenshot e il video richiesti da Google Play.
+        // No screenshots, screen recordings or previews in recent apps. Allowed only in the debug
+        // build, to take the screenshots and the video required by Google Play.
         if (!BuildConfig.DEBUG) {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }
-        // Barre di sistema scure con icone chiare, coerenti con il tema.
+        // Dark system bars with light icons, consistent with the theme.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         if (savedInstanceState == null) handleIntent(intent)
-        // Le chat non si leggono con finti servizi di accessibilità (Android 14+).
+        // Chats cannot be read by fake accessibility services (Android 14+).
         window.decorView.hideFromNonAccessibilityTools()
 
         setContent {
             TuIoTheme {
-                // Tastiera in incognito in tutta l'app: non impara e non salva ciò che scrivi.
+                // Incognito keyboard across the whole app: it neither learns nor stores what you type.
                 IncognitoKeyboard {
                     TuIoRoot(
                         pendingInviteLink = pendingInviteLink,
@@ -82,22 +82,22 @@ class MainActivity : AppCompatActivity() {
         if (!isChangingConfigurations) {
             com.example.tuio.net.AppVisibility.set(false)
             appLock.onAppBackground()
-            // Le anteprime decifrate non restano in memoria con l'app in background.
+            // Decrypted thumbnails don't stay in memory while the app is in the background.
             runCatching { (application as TuIoApp).container.attachments.clearThumbnails() }
         }
     }
 
     private fun handleIntent(intent: Intent) {
-        // Invito kumo://i/… (o il vecchio tuio://i/…) toccato in un SMS o in un'altra app.
+        // Invite kumo://i/… (or the old tuio://i/…) tapped in an SMS or another app.
         intent.dataString?.takeIf { intent.action == Intent.ACTION_VIEW && Invite.parse(it) != null }
             ?.let { pendingInviteLink = it }
-        // "Condividi → Kumo" da un'altra app: si sceglie poi la chat (vedi ShareTargetScreen).
+        // "Share → Kumo" from another app: the chat is chosen afterwards (see ShareTargetScreen).
         parseShare(intent)?.let { (application as TuIoApp).container.pendingShare.value = it }
-        // Apertura di una chat: solo dalle nostre notifiche (vedi Notifier.LAUNCH_TOKEN).
+        // Opening a chat: only from our own notifications (see Notifier.LAUNCH_TOKEN).
         if (intent.getStringExtra(EXTRA_LAUNCH_TOKEN) == Notifier.LAUNCH_TOKEN) {
             intent.getLongExtra(EXTRA_CONTACT_ID, -1).takeIf { it > 0 }?.let { pendingChatId = it }
-            // "Rispondi" nella notifica di chiamata: risponde la schermata di chiamata (che chiede
-            // il microfono se manca).
+            // "Answer" in the call notification: the call screen answers (and asks for the
+            // microphone permission if missing).
             if (intent.getBooleanExtra(EXTRA_CALL_ANSWER, false)) {
                 (application as TuIoApp).container.connections.calls?.answerRequested?.value = true
             }
@@ -105,11 +105,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Contenuto condiviso da un'altra app. Controlli di sicurezza:
-     * - solo file offerti tramite content:// (mai percorsi file:// diretti);
-     * - mai i file di Kumo stessa (il nostro FileProvider): un'app malevola non può farci inviare
-     *   per sbaglio i nostri file interni;
-     * - al massimo [MAX_SHARED_FILES] file e un testo non più lungo di un messaggio.
+     * Content shared from another app. Security checks:
+     * - only files offered via content:// (never direct file:// paths);
+     * - never Kumo's own files (our FileProvider): a malicious app cannot trick us into sending
+     *   our internal files;
+     * - at most [MAX_SHARED_FILES] files and a text no longer than one message.
      */
     private fun parseShare(intent: Intent): SharePayload? {
         val multiple = intent.action == Intent.ACTION_SEND_MULTIPLE
@@ -129,10 +129,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Il file appartiene a un provider di Kumo stessa? Android accetta anche "0@autorità" (utente
-     * 0) e le maiuscole: si confronta con tutte le autorità dei provider di Kumo (anche quelli
-     * aggiunti dalle librerie), senza "utente@" e senza distinguere maiuscole.
-     * Nel dubbio (autorità mancante o errore) il file si rifiuta.
+     * Does the file belong to one of Kumo's own providers? Android also accepts "0@authority"
+     * (user 0) and upper case: we compare against all of Kumo's provider authorities (including
+     * those added by libraries), without "user@" and case-insensitively.
+     * When in doubt (missing authority or error) the file is rejected.
      */
     private fun isOwnProvider(uri: Uri): Boolean {
         val authority = uri.authority?.substringAfterLast('@')?.trim()?.takeIf { it.isNotEmpty() } ?: return true
