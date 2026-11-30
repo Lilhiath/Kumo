@@ -12,28 +12,28 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Strumenti dello SVILUPPATORE per il registro errori (girano solo sul PC, come test; senza le
- * variabili d'ambiente non fanno nulla e risultano "saltati").
+ * DEVELOPER tools for the error log (they run only on the PC, as tests; without the environment
+ * variables they do nothing and are reported as "skipped").
  *
- * 1) Generare la coppia di chiavi (una volta sola):
+ * 1) Generate the key pair (only once):
  *      set KUMO_CRASHLOG_GENKEY=1
  *      gradlew :app:testDebugUnitTest --tests "*CrashLogTool*"
- *    La chiave PRIVATA va in %USERPROFILE%\KumoKeys\crashlog-private-keyset.json (MAI nel progetto,
- *    MAI su GitHub: conservala con cura, senza di lei i registri non si leggono). La pubblica viene
- *    stampata e va in app/src/main/res/raw/crashlog_public_keyset.json.
+ *    The PRIVATE key goes in %USERPROFILE%\KumoKeys\crashlog-private-keyset.json (NEVER in the project,
+ *    NEVER on GitHub: keep it safe, without it the logs cannot be read). The public one is
+ *    printed and goes in app/src/main/res/raw/crashlog_public_keyset.json.
  *
- * 2) Leggere un registro ricevuto per email (file .kumolog):
- *      set KUMO_CRASHLOG_FILE=C:\percorso\kumo-errors-....kumolog
+ * 2) Read a log received by email (.kumolog file):
+ *      set KUMO_CRASHLOG_FILE=C:\path\kumo-errors-....kumolog
  *      gradlew :app:testDebugUnitTest --tests "*CrashLogTool*"
- *    Il testo decifrato viene salvato accanto, con estensione .txt.
- *    Nelle versioni release i nomi del codice sono offuscati da R8: per renderli leggibili indica
- *    anche il mapping.txt DI QUELLA VERSIONE (app/build/outputs/mapping/release/mapping.txt,
- *    da conservare a ogni pubblicazione):
- *      set KUMO_CRASHLOG_MAPPING=C:\percorso\mapping-1.11.0-24.txt
- *    e verrà creato anche il file .retraced.txt.
+ *    The decrypted text is saved next to it, with a .txt extension.
+ *    In release builds code names are obfuscated by R8: to make them readable also pass the
+ *    mapping.txt OF THAT VERSION (app/build/outputs/mapping/release/mapping.txt, to be kept for
+ *    every release):
+ *      set KUMO_CRASHLOG_MAPPING=C:\path\mapping-1.11.0-24.txt
+ *    and a .retraced.txt file will be created too.
  *
- * 3) Verifica automatica (solo sul PC dello sviluppatore, se la chiave privata c'è): un registro
- *    cifrato con la chiave pubblica dell'app si decifra con la privata.
+ * 3) Automatic check (only on the developer's PC, if the private key is present): a log encrypted
+ *    with the app's public key is decrypted with the private one.
  */
 class CrashLogTool {
 
@@ -69,7 +69,7 @@ class CrashLogTool {
         System.getenv("KUMO_CRASHLOG_MAPPING")?.let { mapping -> retrace(File(mapping), out) }
     }
 
-    /** De-offusca i nomi con lo strumento retrace dell'SDK Android (cmdline-tools). */
+    /** De-obfuscates names with the Android SDK retrace tool (cmdline-tools). */
     private fun retrace(mapping: File, log: File) {
         val sdk = System.getenv("ANDROID_HOME") ?: File(System.getProperty("user.home"), "AppData/Local/Android/Sdk").path
         val tool = File(sdk, "cmdline-tools/latest/bin/" + if (File.separatorChar == '\\') "retrace.bat" else "retrace")
@@ -93,7 +93,7 @@ class CrashLogTool {
     }
 
     companion object {
-        /** Deve coincidere con CrashLog.CONTEXT nell'app. */
+        /** Must match CrashLog.CONTEXT in the app. */
         val CONTEXT = "kumo-crashlog-v1".toByteArray()
     }
 }

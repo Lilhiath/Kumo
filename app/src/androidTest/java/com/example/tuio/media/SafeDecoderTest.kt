@@ -11,9 +11,9 @@ import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 
 /**
- * Le immagini (chat, gruppi, foto dei contatti, galleria) passano TUTTE dal processo isolato di
- * decodifica: se quel processo non parte, nessuna immagine si vede. Questo test lo verifica davvero.
- * (Nella 1.11 di sviluppo il processo si chiudeva all'avvio perché l'app ci inizializzava la cassaforte.)
+ * Images (chats, groups, contact photos, gallery) ALL go through the isolated decoding process: if
+ * that process does not start, no image is shown. This test really checks it.
+ * (In the 1.11 development build the process crashed at startup because the app initialized the vault in it.)
  */
 @RunWith(AndroidJUnit4::class)
 class SafeDecoderTest {
@@ -22,7 +22,7 @@ class SafeDecoderTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val src = Bitmap.createBitmap(40, 20, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
         val png = ByteArrayOutputStream().also { src.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
-        // Fuori dal thread principale, come nell'app.
+        // Off the main thread, as in the app.
         var result: Bitmap? = null
         val t = Thread { result = SafeDecoder.decodeBitmap(context, png, 64) }
         t.start(); t.join(15_000)

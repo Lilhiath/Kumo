@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Parti dei codec della voce verificabili senza i codec di sistema. */
+/** Parts of the voice codecs testable without the system codecs. */
 class VoiceCodecTest {
 
     @Test
@@ -25,10 +25,10 @@ class VoiceCodecTest {
     @Test
     fun malformedOpusPacketsAreRejected() {
         assertNull(OpusCodec.unpack(ByteArray(0)))
-        assertNull(OpusCodec.unpack(byteArrayOf(0)))                  // nessun pacchetto
-        assertNull(OpusCodec.unpack(byteArrayOf(1, 0, 10, 1, 2)))     // lunghezza oltre la fine
-        assertNull(OpusCodec.unpack(byteArrayOf(1, 0, 1, 7, 99)))     // byte in più in fondo
-        assertNull(OpusCodec.unpack(byteArrayOf(50, 0, 1, 7)))        // troppi pacchetti
+        assertNull(OpusCodec.unpack(byteArrayOf(0)))                  // no packet
+        assertNull(OpusCodec.unpack(byteArrayOf(1, 0, 10, 1, 2)))     // length past the end
+        assertNull(OpusCodec.unpack(byteArrayOf(1, 0, 1, 7, 99)))     // extra bytes at the end
+        assertNull(OpusCodec.unpack(byteArrayOf(50, 0, 1, 7)))        // too many packets
     }
 
     @Test

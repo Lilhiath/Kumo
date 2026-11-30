@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Controllo di base: l'app di test è Kumo. */
+/** Basic check: the app under test is Kumo. */
 @RunWith(AndroidJUnit4::class)
 class ExampleInstrumentedTest {
     @Test

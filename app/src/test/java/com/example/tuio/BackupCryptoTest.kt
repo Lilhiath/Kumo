@@ -13,7 +13,7 @@ import kotlin.random.Random
 
 class BackupCryptoTest {
 
-    // Poche iterazioni solo per velocizzare i test (minimo accettato in lettura: 100.000).
+    // Few iterations only to speed up the tests (minimum accepted when reading: 100,000).
     private val iterations = 100_000
 
     private fun encrypt(data: ByteArray, password: String): ByteArray {
@@ -51,7 +51,7 @@ class BackupCryptoTest {
             decrypt(file.copyOf(file.size - 30_000), "Password-Lunga-2026!")
             fail("Doveva fallire")
         } catch (e: IOException) {
-            // atteso: troncato o blocco non autentico
+            // expected: truncated or non-authentic block
         }
     }
 

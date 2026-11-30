@@ -13,7 +13,7 @@ class MentionsTest {
 
     @Test
     fun `ognuno vede il nome che ha scelto lui`() {
-        // Io l'ho salvato come Pippo, lui si chiama Giuseppe.
+        // I saved him as Pippo, his own name is Giuseppe.
         val sent = Mentions.tokenize("@Pippo ciao", listOf("Pippo" to giuseppe))
         assertEquals("@[k:$giuseppe] ciao", sent)
         assertEquals("@Giuseppe ciao", Mentions.plain(sent) { if (it == giuseppe) "Giuseppe" else null })
@@ -25,7 +25,7 @@ class MentionsTest {
         val names = listOf("Anna" to anna, "Anna Maria" to annaMaria)
         assertEquals("@[k:$annaMaria] ok", Mentions.tokenize("@anna maria ok", names))
         assertEquals("@[k:$anna], ci sei?", Mentions.tokenize("@Anna, ci sei?", names))
-        // Indirizzi email e nomi più lunghi non sono menzioni.
+        // Email addresses and longer names are not mentions.
         assertEquals("scrivi a mario@anna.it", Mentions.tokenize("scrivi a mario@anna.it", names))
         assertEquals("@Annalisa", Mentions.tokenize("@Annalisa", names))
     }

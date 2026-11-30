@@ -70,7 +70,7 @@ class NoiseTest {
             val bobSide = async(Dispatchers.IO) {
                 runCatching { Noise.respond(server, bob) { _, _ -> ByteArray(0) } }
             }
-            // Alice crede di parlare con "impostor" ma risponde Bob: Bob non riesce a decifrare.
+            // Alice thinks she is talking to "impostor" but Bob answers: Bob cannot decrypt.
             runCatching { client.soTimeout = 2_000; Noise.initiate(client, alice, impostor.publicKey, ByteArray(0)) }
             val r = bobSide.await()
             if (r.isSuccess) fail("Il responder non doveva accettare")

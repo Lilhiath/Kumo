@@ -5,13 +5,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Ritaglio della foto profilo: lo spostamento non deve mai far chiudere l'app. */
+/** Profile photo crop: panning must never crash the app. */
 class AvatarCropTest {
 
     @Test
     fun smallImageExactlyFillingCircleDoesNotCrash() {
-        // Foto piccola ingrandita per riempire il cerchio: per arrotondamento la sua lunghezza
-        // può risultare appena più corta del cerchio (prima: coerceIn con limiti invertiti → crash).
+        // Small photo scaled up to fill the circle: by rounding its length may end up just
+        // slightly shorter than the circle (before: coerceIn with inverted bounds → crash).
         val d = 928.8f
         for (side in listOf(48, 64, 37, 101, 3)) {
             val scale = d / side
@@ -31,7 +31,7 @@ class AvatarCropTest {
 
     @Test
     fun largeImageIsClampedToCoverTheCircle() {
-        // Cerchio da 300 a 700; immagine larga 1000: il bordo sinistro sta tra -300 e 300.
+        // Circle from 300 to 700; image 1000 wide: the left edge lies between -300 and 300.
         assertEquals(300f, cropAxis(800f, 500f, 400f, 1000f), 0f)
         assertEquals(-300f, cropAxis(-900f, 500f, 400f, 1000f), 0f)
         assertEquals(10f, cropAxis(10f, 500f, 400f, 1000f), 0f)

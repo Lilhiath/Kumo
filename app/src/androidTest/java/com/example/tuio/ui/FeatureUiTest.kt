@@ -18,9 +18,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Test dell'interfaccia (Compose) sui punti delicati: il messaggio a tempo (graffetta) e i testi
- * degli avvisi al posto dei messaggi eliminati. Eseguire con
- * `-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true` per non perdere i dati dell'app.
+ * UI (Compose) tests on delicate spots: the timed message (paperclip) and the notice texts in
+ * place of deleted messages. Run with
+ * `-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true` so the app's data is not lost.
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureUiTest {
@@ -42,11 +42,11 @@ class FeatureUiTest {
             androidx.compose.ui.test.hasContentDescription(context.getString(R.string.chat_send)),
             useUnmergedTree = true,
         )
-        // Vuoto: non si può inviare (niente invio al tocco).
+        // Empty: cannot send (tapping does not send).
         send.performClick()
         compose.runOnIdle { assertNull(sent) }
         compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("segreto")
-        // Selettore della durata: parte da 1 ora, si apre la tendina e si sceglie 5 minuti.
+        // Duration selector: starts at 1 hour, open the dropdown and choose 5 minutes.
         compose.onNodeWithText(context.getString(R.string.timer_1h)).performClick()
         compose.onNodeWithText(context.getString(R.string.timer_1m)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.timer_5m)).performClick()

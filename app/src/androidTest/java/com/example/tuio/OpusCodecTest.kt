@@ -12,9 +12,9 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * Opus con i codec di sistema (sul telefono/emulatore): una "voce" sintetica codificata e
- * decodificata deve tornare con la stessa durata e con il suono (non silenzio), e i pacchetti
- * devono essere molto più piccoli del μ-law (che usa 1 byte per campione a 8 kHz).
+ * Opus with the system codecs (on the phone/emulator): a synthetic "voice" encoded and decoded
+ * must come back with the same duration and with sound (not silence), and the packets must be
+ * much smaller than μ-law (which uses 1 byte per sample at 8 kHz).
  */
 @RunWith(AndroidJUnit4::class)
 class OpusCodecTest {
@@ -41,9 +41,9 @@ class OpusCodecTest {
                 decodedSamples += back.size
                 for (s in back) energy += abs(s.toInt())
             }
-            // Almeno 1,5 s di audio tornato indietro (il codec ha un piccolo ritardo iniziale).
+            // At least 1.5 s of audio back (the codec has a small initial delay).
             assertTrue("campioni decodificati: $decodedSamples", decodedSamples >= c.sampleRate * 3 / 2)
-            // Non è silenzio.
+            // It is not silence.
             assertTrue("energia media: ${energy / decodedSamples}", energy / decodedSamples > 500)
             // μ-law in 2 s: 16.000 byte. Opus a ~18 kbit/s: circa 4.500 byte.
             assertTrue("byte inviati: $sentBytes", sentBytes < 8_000)

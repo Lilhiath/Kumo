@@ -26,7 +26,7 @@ class MediaMetadataTest {
         return byteArrayOf(0xFF.toByte(), marker.toByte(), (len shr 8).toByte(), len.toByte()) + payload
     }
 
-    /** EXIF big-endian con orientamento 6 e un finto blocco GPS. */
+    /** Big-endian EXIF with orientation 6 and a fake GPS block. */
     private fun exif(): ByteArray {
         val tiff = byteArrayOf(
             'M'.code.toByte(), 'M'.code.toByte(), 0, 0x2A, 0, 0, 0, 8,
@@ -52,8 +52,8 @@ class MediaMetadataTest {
         assertFalse(out.contains("xmpmeta"))
         assertFalse(out.contains("commento"))
         assertTrue(out.contains("JFIF"))
-        assertTrue(out.contains("Exif")) // EXIF minimo, solo con l'orientamento
-        // I dati dell'immagine restano identici, in fondo al file.
+        assertTrue(out.contains("Exif")) // minimal EXIF, orientation only
+        // The image data stays identical, at the end of the file.
         assertArrayEquals(image, out.copyOfRange(out.size - image.size, out.size))
     }
 
@@ -91,7 +91,7 @@ class MediaMetadataTest {
         val mdat = box("mdat", ByteArray(100) { 5 })
         val mp4 = box("ftyp", "isom".toByteArray()) + moov + mdat
         val out = strip("video/mp4", mp4)
-        assertEquals(mp4.size, out.size) // stesse dimensioni: nessun box spostato
+        assertEquals(mp4.size, out.size) // same size: no box moved
         assertFalse(out.contains("45.4642"))
         assertFalse(out.contains("009.19"))
         assertTrue(out.contains("mdat"))
@@ -114,7 +114,7 @@ class MediaMetadataTest {
         assertTrue(poll.multi)
         assertEquals(listOf(0, 2), Polls.validChoices(poll, listOf(2, 0, 9, -1, 0)))
         assertTrue(Polls.plain(body).startsWith("Dove ci vediamo?\n• Bar"))
-        // Un normale messaggio non è un sondaggio; una sola opzione non basta.
+        // A normal message is not a poll; a single option is not enough.
         assertNull(Polls.parse("📊 Dove?\n• Bar\n• Parco"))
         assertNull(Polls.encode("Domanda", listOf("solo una"), multi = false))
         val single = Polls.parse(Polls.encode("Sì o no?", listOf("Sì", "No"), multi = false)!!)!!

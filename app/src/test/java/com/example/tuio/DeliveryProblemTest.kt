@@ -43,7 +43,7 @@ class DeliveryProblemTest {
 
     @Test
     fun `collegato dopo l'invio - non irraggiungibile`() {
-        // Si è collegato dopo che il messaggio è stato messo in coda: è vivo, magari era solo occupato.
+        // They connected after the message was queued: they are alive, maybe just busy.
         assertNull(deliveryProblem(contact(lastSeen = now - hour), oldestQueuedAt = now - 60 * hour, now = now))
     }
 
@@ -57,7 +57,7 @@ class DeliveryProblemTest {
 
     @Test
     fun `contatto bloccato - nessun avviso di consegna`() {
-        // Lo abbiamo bloccato noi: non ha senso avvisare che i messaggi in coda non partono.
+        // We blocked them ourselves: no point warning that queued messages are not sent.
         assertNull(
             deliveryProblem(contact(lastSeen = now - 100 * hour, blocked = true), oldestQueuedAt = now - UNREACHABLE_AFTER_MS - hour, now = now),
         )

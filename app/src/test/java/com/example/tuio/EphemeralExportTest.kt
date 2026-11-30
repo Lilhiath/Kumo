@@ -9,7 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Messaggi a tempo e "una volta": mai salvati nel telefono, foto/video mai aperti con altre app. */
+/** Timed and "once" messages: never saved to the phone, photos/videos never opened with other apps. */
 class EphemeralExportTest {
 
     private fun file(mime: String, expireMs: Long? = null, viewOnce: Int = 0) = Message(

@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
 
-/** Codec G.711 μ-law delle chiamate: codifica + decodifica deve restituire quasi lo stesso suono. */
+/** Call G.711 μ-law codec: encode + decode must give back almost the same sound. */
 class CallAudioTest {
 
     @Test
@@ -14,7 +14,7 @@ class CallAudioTest {
         for (s in -32768..32767 step 37) {
             val back = CallAudio.ulawDecode(CallAudio.ulawEncode(s.toShort())).toInt()
             val expected = s.coerceIn(-32635, 32635)
-            // μ-law: errore relativo ~ 3% (più grande sui suoni forti, minimo su quelli deboli).
+            // μ-law: relative error ~ 3% (larger on loud sounds, minimal on quiet ones).
             val tolerance = maxOf(16, abs(expected) / 16)
             assertTrue("campione $s → $back", abs(back - expected) <= tolerance)
         }
@@ -39,7 +39,7 @@ class CallAudioTest {
         val c2 = CallAudio.concealFrame(last, 2, 5)!!
         // 1° frame rovesciato: comincia dall'ultimo campione vero (giunzione continua).
         assertEquals(last.last().toInt(), c1.first().toInt())
-        // La fine del 1° e l'inizio del 2° provengono dallo stesso campione (last[0]).
+        // The end of the 1st and the start of the 2nd come from the same sample (last[0]).
         assertTrue(abs(c1.last() - c2.first()) <= abs(last.first().toInt()) / 4 + 1)
     }
 

@@ -15,7 +15,7 @@ import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import kotlin.random.Random
 
-/** Riproduce come video e vocali leggono gli allegati cifrati (streaming con seek). */
+/** Reproduces how videos and voice notes read encrypted attachments (streaming with seek). */
 class SeekableDecryptTest {
 
     private fun aead(): StreamingAead {
@@ -32,7 +32,7 @@ class SeekableDecryptTest {
         val file = File.createTempFile("tuio", ".bin").apply { deleteOnExit() }
         aead.newEncryptingStream(FileOutputStream(file), aad).use { it.write(data) }
 
-        // Come fa il lettore: apre, chiede la dimensione, si posiziona e legge.
+        // As the player does: open, ask for the size, seek and read.
         val ch = primeSeekable(aead.newSeekableDecryptingChannel(FileInputStream(file).channel, aad))
         assertEquals(data.size.toLong(), ch.size())
         ch.position(100_000)

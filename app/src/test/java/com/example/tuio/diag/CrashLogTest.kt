@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Il registro errori non deve MAI contenere testi delle eccezioni (potrebbero contenere dati). */
+/** The error log must NEVER contain exception messages (they could contain data). */
 class CrashLogTest {
     @Test
     fun reportHasNoExceptionMessages() {

@@ -7,18 +7,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Regole di connessione e limiti: logica pura, senza rete né database. */
+/** Connection rules and limits: pure logic, no network nor database. */
 class ConnectionPolicyTest {
 
     @Test
     fun retryIsFastAtFirstThenBacksOff() {
         assertEquals(15_000L, ConnectionManager.retryDelay(1))
-        // I primi minuti: si riprova spesso (il contatto potrebbe tornare a momenti).
+        // The first minutes: retry often (the contact might be back any moment).
         for (n in 2..6) assertEquals(30_000L, ConnectionManager.retryDelay(n))
-        // Poi sempre meno spesso, per la batteria.
+        // Then less and less often, for the battery.
         assertEquals(60_000L, ConnectionManager.retryDelay(7))
         assertEquals(120_000L, ConnectionManager.retryDelay(8))
-        // Mai più di 15 minuti, anche dopo moltissimi tentativi.
+        // Never more than 15 minutes, even after very many attempts.
         assertEquals(15 * 60_000L, ConnectionManager.retryDelay(50))
         for (n in 1..100) assertTrue(ConnectionManager.retryDelay(n) <= 15 * 60_000L)
         for (n in 1..99) assertTrue(ConnectionManager.retryDelay(n + 1) >= ConnectionManager.retryDelay(n))
@@ -26,9 +26,9 @@ class ConnectionPolicyTest {
 
     @Test
     fun longestTextFitsInOneEncryptedFrame() {
-        // Caso peggiore: ogni carattere scritto da JSON come \\uXXXX (6 byte), più id, risposta,
-        // timer e nomi dei campi (abbondanti 400 byte). Il frame ne ha 65535, meno il tag di
-        // cifratura (16) e il byte del tipo.
+        // Worst case: every character written by JSON as \\uXXXX (6 bytes), plus id, reply,
+        // timer and field names (a generous 400 bytes). The frame has 65535, minus the
+        // encryption tag (16) and the type byte.
         val worst = TuIoRepository.MAX_TEXT_CHARS * 6 + 400
         assertTrue(worst <= 65_535 - 16 - 1)
     }
@@ -38,6 +38,6 @@ class ConnectionPolicyTest {
         assertEquals("App lock", "🔒 App lock".noEmoji())
         assertEquals("Read receipts", "✓✓ Read receipts".noEmoji())
         assertEquals("Plain title", "Plain title".noEmoji())
-        assertEquals("🔒", "🔒".noEmoji()) // solo emoji: resta com'è
+        assertEquals("🔒", "🔒".noEmoji()) // emoji only: stays as is
     }
 }

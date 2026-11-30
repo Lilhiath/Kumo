@@ -45,7 +45,7 @@ class SanitizeTest {
     fun `indirizzi diretti - solo IP letterali e porte valide`() {
         assertEquals("192.168.1.10:40000", Sanitize.directEndpoint("192.168.1.10:40000"))
         assertEquals("[2001:db8::1]:40000", Sanitize.directEndpoint("[2001:db8::1]:40000"))
-        assertNull(Sanitize.directEndpoint("example.com:40000"))   // nome host: niente DNS fuori da Tor
+        assertNull(Sanitize.directEndpoint("example.com:40000"))   // host name: no DNS outside Tor
         assertNull(Sanitize.directEndpoint("127.0.0.1:40000"))     // loopback
         assertNull(Sanitize.directEndpoint("192.168.1.10:22"))     // porta privilegiata
         assertNull(Sanitize.directEndpoint("224.0.0.1:40000"))     // multicast

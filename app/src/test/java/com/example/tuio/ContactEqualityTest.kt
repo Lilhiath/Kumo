@@ -10,8 +10,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Contact.equals decide se la UI si aggiorna (StateFlow scarta i valori "uguali"): ogni campo
- * mostrato deve contare. Era il bug dell'interruttore delle chiamate, che non si aggiornava.
+ * Contact.equals decides whether the UI updates (StateFlow drops "equal" values): every displayed
+ * field must count. This was the bug of the calls switch, which did not update.
  */
 class ContactEqualityTest {
 
@@ -30,7 +30,7 @@ class ContactEqualityTest {
         assertNotEquals(contact(callsDisabled = false), contact(callsDisabled = true))
     }
 
-    /** Cassaforte: i messaggi non partono mai, quindi nessun avviso "non consegnati da 2 giorni". */
+    /** Vault: messages are never sent, so no "not delivered for 2 days" warning. */
     @Test
     fun vaultNeverShowsDeliveryWarning() {
         val threeDaysAgo = System.currentTimeMillis() - 3L * 24 * 60 * 60 * 1000

@@ -9,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Raggruppamento di foto e video consecutivi in album (solo visivo). */
+/** Grouping of consecutive photos and videos into albums (visual only). */
 class AlbumTest {
 
     private var nextId = 1L
@@ -75,10 +75,10 @@ class AlbumTest {
         val list = listOf(
             media(t0), // normale
             media(t0 + 1, expireMs = 60_000, timedGroup = g),
-            // dello stesso gruppo, arrivato molto dopo: resta nello stesso album
+            // same batch, arrived much later: stays in the same album
             media(t0 + 2 + ALBUM_GAP_MS * 5, expireMs = 60_000, timedGroup = g),
-            media(t0 + 3 + ALBUM_GAP_MS * 5, expireMs = 60_000), // a tempo da solo
-            media(t0 + 4 + ALBUM_GAP_MS * 5, expireMs = 60_000), // a tempo da solo
+            media(t0 + 3 + ALBUM_GAP_MS * 5, expireMs = 60_000), // timed, on its own
+            media(t0 + 4 + ALBUM_GAP_MS * 5, expireMs = 60_000), // timed, on its own
         )
         val a = buildAlbums(list)
         assertEquals(setOf(list[1].id), a.anchors.keys)
@@ -89,7 +89,7 @@ class AlbumTest {
     fun viewOnceAndRepliesAreNeverGrouped() {
         val list = listOf(media(t0), media(t0 + 1, viewOnce = 1), media(t0 + 2, replyTo = "x"), media(t0 + 3), media(t0 + 4))
         val a = buildAlbums(list)
-        // Solo le ultime due (normali e vicine) fanno un album; le altre restano da sole.
+        // Only the last two (normal and close together) make an album; the others stay on their own.
         assertEquals(setOf(list[3].id), a.anchors.keys)
         assertEquals(setOf(list[4].id), a.hidden)
     }
