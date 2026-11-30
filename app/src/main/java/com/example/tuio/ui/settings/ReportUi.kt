@@ -42,8 +42,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Impostazioni → Segnala un problema: registro degli errori dell'app, SENZA dati personali.
- * Si vede per intero ciò che verrebbe inviato; l'allegato è cifrato per lo sviluppatore.
+ * Settings → Report a problem: the app's error log, WITHOUT personal data.
+ * Everything that would be sent is shown in full; the attachment is encrypted for the developer.
  */
 @Composable
 internal fun ReportSection() {
@@ -56,7 +56,7 @@ internal fun ReportSection() {
     var confirmSend by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { count = withContext(Dispatchers.IO) { CrashLog.count(container.vault) } }
 
-    // Dichiarazione ben visibile: mai dati personali.
+    // Clearly visible statement: never personal data.
     Text(
         stringResource(R.string.report_privacy),
         style = MaterialTheme.typography.bodyMedium,
@@ -78,7 +78,7 @@ internal fun ReportSection() {
     )
     SettingsActionRow(
         SettingsIcons.Report, stringResource(R.string.report_send), stringResource(R.string.report_send_sub),
-        // Prima si chiede conferma (con la garanzia: nessun dato personale), poi si apre la posta.
+        // First ask for confirmation (with the guarantee: no personal data), then open the mail app.
         onClick = if (count == 0) null else ({ confirmSend = true }),
     )
     if (confirmSend) {
@@ -105,7 +105,7 @@ internal fun ReportSection() {
         }),
     )
 
-    // SOLO DEBUG: errore di prova per verificare il registro (non esiste nella release).
+    // DEBUG ONLY: test error to check the log (does not exist in release).
     if (com.example.tuio.BuildConfig.DEBUG) {
         TextButton(onClick = { throw IllegalStateException("crash di prova con dati finti: Bea +39 333") }) {
             Text("Test crash (debug only)")
@@ -137,9 +137,9 @@ internal fun ReportSection() {
 private fun Modifier.padding4(): Modifier = this.padding(horizontal = 4.dp, vertical = 4.dp)
 
 /**
- * Dopo un errore (all'avvio successivo, a Kumo sbloccato): si chiede UNA volta se inviare il
- * registro, con la garanzia che non contiene dati personali. Annulla = non parte nulla; il
- * registro resta (cifrato) e si può inviare più tardi da Impostazioni → Segnala un problema.
+ * After an error (at the next launch, with Kumo unlocked): ask ONCE whether to send the log, with
+ * the guarantee that it contains no personal data. Cancel = nothing is sent; the log stays
+ * (encrypted) and can be sent later from Settings → Report a problem.
  */
 @Composable
 internal fun CrashReportPrompt() {
@@ -166,7 +166,7 @@ internal fun CrashReportPrompt() {
     )
 }
 
-/** Conferma prima di inviare: spiegazione, garanzia sui dati personali, Invia / Annulla. */
+/** Confirmation before sending: explanation, personal-data guarantee, Send / Cancel. */
 @Composable
 private fun CrashReportDialog(afterCrash: Boolean, onSend: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
@@ -197,8 +197,8 @@ private fun CrashReportDialog(afterCrash: Boolean, onSend: () -> Unit, onDismiss
 }
 
 /**
- * Cifra il registro con la chiave pubblica dello sviluppatore e apre l'app di posta con il file
- * allegato: l'utente vede l'email e decide lui se spedirla.
+ * Encrypts the log with the developer's public key and opens the mail app with the file
+ * attached: the user sees the email and decides whether to send it.
  */
 private suspend fun sendCrashLog(context: android.content.Context, res: android.content.res.Resources) {
     val container = (context.applicationContext as com.example.tuio.TuIoApp).container
@@ -216,7 +216,7 @@ private suspend fun sendCrashLog(context: android.content.Context, res: android.
         putExtra(Intent.EXTRA_TEXT, res.getString(R.string.report_body))
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        // Solo le app di posta (non chat, cloud o Kumo stessa).
+        // Mail apps only (not chat, cloud or Kumo itself).
         selector = Intent(Intent.ACTION_SENDTO, "mailto:".toUri())
     }
     try {

@@ -10,8 +10,8 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 /**
- * Icone lineari monocromatiche per la barra della selezione (stile delle app di messaggistica):
- * tratto arrotondato, nessuna sfumatura. Si mostrano con `Icon(...)`, che le colora con il tint.
+ * Monochrome line icons for the selection bar (messaging-app style): rounded stroke, no gradient.
+ * Shown with `Icon(...)`, which colors them with the tint.
  */
 object BarIcons {
     private const val STROKE = 2.1f
@@ -81,7 +81,7 @@ object BarIcons {
         }
     }
 
-    /** Inoltra: freccia curva con doppia punta. */
+    /** Forward: curved arrow with a double head. */
     val Forward: ImageVector by lazy {
         icon("BarForward") {
             line { moveTo(2.8f, 18.5f); lineTo(2.8f, 17f); arcTo(5.5f, 5.5f, 0f, false, true, 8.3f, 11.5f); lineTo(15.2f, 11.5f) }

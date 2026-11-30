@@ -46,15 +46,15 @@ import com.example.tuio.ui.components.appContainer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Stato di un'operazione di backup/ripristino in corso o conclusa. */
+/** State of a backup/restore operation in progress or completed. */
 private sealed interface BackupJob {
     data class Running(val message: String) : BackupJob
-    /** [restoredFrom] = file appena ripristinato, da proporre di cancellare subito. */
+    /** [restoredFrom] = file just restored, to offer deleting it right away. */
     data class Done(val title: String, val message: String, val restoredFrom: android.net.Uri? = null) : BackupJob
     data class Failed(val message: String) : BackupJob
 }
 
-/** Pagina "Backup cifrato" delle Impostazioni (il titolo è già in alto): spiegazione e le due azioni. */
+/** Settings "Encrypted backup" page (the title is already at the top): explanation and the two actions. */
 @Composable
 fun BackupSection() {
     val backup = rememberBackupFlows()
@@ -64,7 +64,7 @@ fun BackupSection() {
     SettingsActionRow(SettingsIcons.Restore, stringResource(R.string.backup_restore), null, backup.startRestore)
 }
 
-/** Pulsante per il primo avvio: "Ho un backup". */
+/** First-launch button: "I have a backup". */
 @Composable
 fun RestoreFromBackupButton(modifier: Modifier = Modifier) {
     val backup = rememberBackupFlows(fromOnboarding = true)
@@ -83,7 +83,7 @@ private fun rememberBackupFlows(fromOnboarding: Boolean = false): BackupFlows {
     var askCreatePassword by remember { mutableStateOf(false) }
     var createPassword by remember { mutableStateOf<CharArray?>(null) }
     var restoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    // Password sbagliate per il file scelto: dopo [MAX_RESTORE_ATTEMPTS] si deve sceglierlo di nuovo.
+    // Wrong passwords for the chosen file: after [MAX_RESTORE_ATTEMPTS] it must be chosen again.
     var restoreFailures by remember { mutableStateOf(0) }
     var job by remember { mutableStateOf<BackupJob?>(null) }
 
@@ -95,7 +95,7 @@ private fun rememberBackupFlows(fromOnboarding: Boolean = false): BackupFlows {
         scope.launch {
             job = try {
                 container.backup.export(uri, password) { msg -> job = BackupJob.Running(msg) }
-                // Un solo backup alla volta: il nuovo è completo, ora si cancella il precedente.
+                // Only one backup at a time: the new one is complete, now delete the previous one.
                 container.backup.rememberAccess(uri)
                 val previous = container.settings.lastBackupUri.first()
                 val note = when {
@@ -110,7 +110,7 @@ private fun rememberBackupFlows(fromOnboarding: Boolean = false): BackupFlows {
                     res.getString(R.string.backup_created_text) + note,
                 )
             } catch (e: Exception) {
-                // File incompleto: meglio cancellarlo che lasciare un backup inutilizzabile.
+                // Incomplete file: better delete it than leave an unusable backup.
                 container.backup.deleteBackupFile(uri)
                 BackupJob.Failed(errorText(res, e, R.string.backup_err_create))
             }
@@ -128,7 +128,7 @@ private fun rememberBackupFlows(fromOnboarding: Boolean = false): BackupFlows {
             onConfirm = { pwd ->
                 askCreatePassword = false
                 createPassword = pwd
-                // Nome fisso e riconoscibile: il backup precedente viene comunque cancellato.
+                // Fixed, recognizable name: the previous backup is deleted anyway.
                 createFile.launch("Kumo-backup.kumobak")
             },
         )
@@ -153,7 +153,7 @@ private fun rememberBackupFlows(fromOnboarding: Boolean = false): BackupFlows {
                         if (e is BackupCrypto.WrongPasswordException) {
                             restoreFailures++
                             if (restoreFailures < MAX_RESTORE_ATTEMPTS) {
-                                // Password sbagliata: si riprova con lo stesso file.
+                                // Wrong password: retry with the same file.
                                 restoreUri = uri
                                 return@getOrElse null
                             }
@@ -183,8 +183,8 @@ private fun rememberBackupFlows(fromOnboarding: Boolean = false): BackupFlows {
         )
         is BackupJob.Done -> {
             val restored = j.restoredFrom
-            // Dopo il ripristino l'app va riavviata; l'identità ripristinata sostituisce la creazione
-            // di una nuova (onboarding completato).
+            // After the restore the app must restart; the restored identity replaces creating a
+            // new one (onboarding completed).
             val finishRestore: (Boolean) -> Unit = { deleteFile ->
                 scope.launch {
                     if (deleteFile && restored != null) {
@@ -296,7 +296,7 @@ private fun RestorePasswordDialog(replacesData: Boolean, attemptsLeft: Int?, onD
                     style = MaterialTheme.typography.bodySmall,
                 )
                 PasswordField(pwd, { pwd = it }, stringResource(R.string.backup_password_title))
-                // Dopo una password sbagliata: quanti tentativi restano con questo file.
+                // After a wrong password: how many attempts remain with this file.
                 attemptsLeft?.let { left ->
                     Text(
                         androidx.compose.ui.res.pluralStringResource(R.plurals.backup_err_password_retry, left, left),
@@ -321,7 +321,7 @@ private fun PasswordField(value: String, onChange: (String) -> Unit, label: Stri
         label = { Text(label) },
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
-        // Niente suggerimenti/autocompletamento della tastiera per la password.
+        // No keyboard suggestions/autocomplete for the password.
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
         modifier = Modifier.fillMaxWidth(),
     )
@@ -347,7 +347,7 @@ private fun StrengthBar(strength: Int) {
     }
 }
 
-/** Password sbagliate consentite per lo stesso file di backup, poi lo si deve scegliere di nuovo. */
+/** Wrong passwords allowed for the same backup file, after which it must be chosen again. */
 private const val MAX_RESTORE_ATTEMPTS = 3
 
 /** Messaggio d'errore tradotto per l'utente. */
@@ -358,7 +358,7 @@ private fun errorText(res: android.content.res.Resources, e: Throwable, @StringR
     else -> res.getString(fallback) + (e.message?.let { "\n\n($it)" } ?: "")
 }
 
-/** Riavvia l'app dopo un ripristino: connessioni e servizio ripartono con l'identità ripristinata. */
+/** Restarts the app after a restore: connections and service restart with the restored identity. */
 private fun restartApp(context: Context) {
     val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
     context.startActivity(Intent.makeRestartActivityTask(launch.component))

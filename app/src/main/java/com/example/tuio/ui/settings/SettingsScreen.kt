@@ -88,11 +88,11 @@ fun SettingsScreen(
         }
     }
 
-    // Pagina principale: un elenco ordinato di sezioni; ogni sezione apre la sua pagina.
+    // Main page: an ordered list of sections; each section opens its own page.
     var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
-    // Licenze open source: si entra da Note legali; [openLicense] = componente di cui leggo la licenza.
+    // Open source licenses: entered from Legal notes; [openLicense] = component whose license is shown.
     var openLicense by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
-    // Indietro torna di un livello: testo licenza → elenco licenze → Note legali → Impostazioni.
+    // Back goes up one level: license text → license list → Legal notes → Settings.
     val goBack: () -> Unit = {
         when {
             openLicense != null -> openLicense = null
@@ -121,7 +121,7 @@ fun SettingsScreen(
     val licenseShown = if (section == SEC_LICENSES) ossComponent(openLicense) else null
     ScrollScreen(licenseShown?.name ?: stringResource(sectionTitle), goBack) {
         when (section) {
-            // ------------------------------------------------ Profilo: nome e identità
+            // ------------------------------------------------ Profile: name and identity
             SEC_PROFILE -> {
                 MyPhotoSection(name)
                 SettingsDivider()
@@ -173,7 +173,7 @@ fun SettingsScreen(
                         confirmButton = { TextButton(onClick = { showIdentities = false }) { Text(stringResource(R.string.action_close)) } },
                     )
                 }
-                // SOLO DEBUG: chat di fantasia per gli screenshot di Google Play (non esiste nella release).
+                // DEBUG ONLY: made-up chats for the Google Play screenshots (does not exist in release).
                 if (com.example.tuio.BuildConfig.DEBUG) {
                     TextButton(onClick = {
                         val italian = res.configuration.locales[0].language == "it"
@@ -194,7 +194,7 @@ fun SettingsScreen(
                     if (!AppLock.isAvailable(activity)) {
                         Toast.makeText(context, R.string.settings_lock_unavailable, Toast.LENGTH_LONG).show()
                     } else {
-                        // Anche per cambiare l'impostazione serve autenticarsi.
+                        // Changing the setting also requires authentication.
                         val title = res.getString(if (enable) R.string.settings_lock_enable else R.string.settings_lock_disable)
                         container.appLock.authenticate(activity, title) {
                             scope.launch { container.settings.setAppLock(enable) }
@@ -206,7 +206,7 @@ fun SettingsScreen(
                     stringResource(R.string.settings_receipts_body), checked = readReceipts,
                 ) { v -> scope.launch { container.settings.setReadReceipts(v) } }
 
-                // Avvisi di sicurezza (riattivabili dopo "Non mostrare più").
+                // Security warnings (can be re-enabled after "Don't show again").
                 SettingsGroupLabel(stringResource(R.string.settings_warnings_title).noEmoji(), stringResource(R.string.settings_warnings_body))
                 SettingSwitchRow(SettingsIcons.Link, stringResource(R.string.settings_warn_links), null, checked = warnLinks) { v ->
                     scope.launch { container.settings.setWarnLinks(v) }
@@ -215,7 +215,7 @@ fun SettingsScreen(
                     scope.launch { container.settings.setWarnOpenExternal(v) }
                 }
                 SettingsDivider()
-                // Bridge Tor: spenti di default, per le reti dove Tor è bloccato.
+                // Tor bridges: off by default, for networks where Tor is blocked.
                 BridgesRow()
                 SettingsDivider()
 
@@ -223,7 +223,7 @@ fun SettingsScreen(
                 val blockedCount = blockedFlow.collectAsStateWithLifecycle(initialValue = emptyList()).value.size
                 SettingsActionRow(SettingsIcons.Block, stringResource(R.string.settings_blocked, blockedCount).noEmoji(), null, onOpenBlocked)
 
-                // Inviti non ancora usati: chi ne possiede uno può ancora aggiungerti (una volta).
+                // Unused invites: whoever holds one can still add you (once).
                 val invitesFlow = remember { container.repository.observePendingInvites() }
                 val pendingInvites = invitesFlow.collectAsStateWithLifecycle(initialValue = 0).value
                 SettingsActionRow(
@@ -243,7 +243,7 @@ fun SettingsScreen(
 
             // ------------------------------------------------ Chat: sfondi e archivio
             SEC_CHATS -> {
-                // Sfondo di tutte le chat (ogni chat può averne uno suo dal menu ⋮) e dell'elenco chat.
+                // Wallpaper for all chats (each chat can have its own from the ⋮ menu) and for the chat list.
                 var wallPicker by remember { mutableStateOf<WallSlot?>(null) }
                 val currentWall by container.settings.wallpaper.collectAsStateWithLifecycle(initialValue = "")
                 val homeWall by container.settings.homeWallpaper.collectAsStateWithLifecycle(initialValue = "")
@@ -256,8 +256,8 @@ fun SettingsScreen(
                 val archivedFlow = remember { container.repository.observeChats(archived = true) }
                 val archivedCount = archivedFlow.collectAsStateWithLifecycle(initialValue = emptyList()).value.size
                 SettingsActionRow(SettingsIcons.Archive, stringResource(R.string.settings_archived, archivedCount).noEmoji(), null, onOpenArchived)
-                // Android 14+: senza questo permesso, a telefono bloccato le chiamate arrivano solo
-                // come notifica. La riga compare solo se manca; si ricontrolla tornando qui.
+                // Android 14+: without this permission, on a locked phone calls arrive only as a
+                // notification. The row appears only if missing; rechecked when coming back here.
                 var fullScreenOk by remember { mutableStateOf(container.notifier.canUseFullScreenCalls()) }
                 androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
                     fullScreenOk = container.notifier.canUseFullScreenCalls()
@@ -284,7 +284,7 @@ fun SettingsScreen(
                 SettingSwitchRow(SettingsIcons.Video, stringResource(R.string.settings_autodl_videos).noEmoji(), null, checked = autoVideos) { v ->
                     scope.launch { container.settings.setAutoDownloadVideos(v) }
                 }
-                // Qualità di invio: spento = foto e video ridotti (veloci via Tor), acceso = originali.
+                // Send quality: off = downscaled photos and videos (fast over Tor), on = originals.
                 val sendHd by container.sendHd.collectAsStateWithLifecycle()
                 SettingsGroupLabel(stringResource(R.string.send_quality_title).noEmoji(), stringResource(R.string.send_quality_text))
                 SettingSwitchRow(
@@ -293,7 +293,7 @@ fun SettingsScreen(
                 ) { v -> scope.launch { container.settings.setSendHd(v) } }
             }
 
-            // ------------------------------------------------ Nodo per i gruppi
+            // ------------------------------------------------ Hub for groups
             SEC_GROUPS -> {
                 SettingSwitchRow(
                     SettingsIcons.Groups, stringResource(R.string.settings_group_hub_title).noEmoji(),
@@ -303,26 +303,26 @@ fun SettingsScreen(
 
             // ------------------------------------------------ Batteria
             SEC_BATTERY -> {
-                // Testo dei messaggi nelle notifiche: scelta dell'utente, spenta di default.
+                // Message text in notifications: user's choice, off by default.
                 val preview by container.notificationPreview.collectAsStateWithLifecycle()
                 SettingSwitchRow(
                     SettingsIcons.Bell, stringResource(R.string.settings_notif_preview_title),
                     stringResource(R.string.settings_notif_preview_body), checked = preview,
                 ) { v ->
                     scope.launch { container.settings.setNotificationPreview(v) }
-                    // Le notifiche già presenti non mostrano subito il testo (né lo tengono
-                    // spegnendo): si aggiornano al prossimo messaggio.
+                    // Existing notifications don't show the text right away (nor keep it when
+                    // turning it off): they update at the next message.
                 }
                 SettingsDivider()
-                // Tutto ciò che può impedire la ricezione a schermo spento, con il pulsante che apre
-                // l'impostazione giusta (anche il risparmio energetico del produttore del telefono).
+                // Everything that may prevent reception with the screen off, with the button that opens
+                // the right setting (including the phone maker's battery saver).
                 BackgroundChecklist(rememberBackgroundStatus())
             }
 
-            // ------------------------------------------------ Backup cifrato
+            // ------------------------------------------------ Encrypted backup
             SEC_BACKUP -> BackupSection()
 
-            // ------------------------------------------------ Registro errori (cifrato, senza dati personali)
+            // ------------------------------------------------ Error log (encrypted, no personal data)
             SEC_REPORT -> ReportSection()
 
             // ------------------------------------------------ Note legali e condizioni d'uso
@@ -364,20 +364,20 @@ private const val SEC_LEGAL = "legal"
 private const val SEC_REPORT = "report"
 private const val SEC_LICENSES = "licenses"
 
-/** Toglie l'emoji iniziale dai testi (es. "🔒 Blocco app" → "Blocco app"): qui l'icona c'è già. */
+/** Strips the leading emoji from texts (e.g. "🔒 App lock" → "App lock"): the icon is already here. */
 internal fun String.noEmoji(): String {
     val t = trimStart()
     return if (t.isNotEmpty() && !t[0].isLetterOrDigit()) t.substringAfter(' ', t).trim() else t
 }
 
 /**
- * Pagina principale delle Impostazioni: in alto il profilo, poi le sezioni (icona sobria a tratto,
- * titolo e cosa contiene), come negli elenchi delle impostazioni di Android.
+ * Main Settings page: the profile at the top, then the sections (understated line icon, title and
+ * what it contains), as in Android's settings lists.
  */
 @Composable
 private fun SettingsHome(name: String, onOpen: (String) -> Unit, onBack: () -> Unit) {
     ScrollScreen(stringResource(R.string.settings_title), onBack) {
-        // Profilo: nome e identità.
+        // Profile: name and identity.
         Row(
             Modifier
                 .fillMaxWidth()
@@ -413,7 +413,7 @@ private fun SettingsHome(name: String, onOpen: (String) -> Unit, onBack: () -> U
     }
 }
 
-/** La mia foto profilo (o l'iniziale del nome se non c'è); si aggiorna appena la cambio. */
+/** My profile photo (or the name's initial if none); updates as soon as I change it. */
 @Composable
 private fun MyAvatar(name: String, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
     val repo = appContainer().repository
@@ -434,9 +434,9 @@ private fun MyAvatar(name: String, size: androidx.compose.ui.unit.Dp, modifier: 
 }
 
 /**
- * Foto profilo (facoltativa): la scelgo dalla fotocamera, dal telefono o da Kumo, la ritaglio nel
- * cerchio e decido se condividerla con i miei contatti. Gli altri non possono cambiarla: la loro
- * foto la scelgono loro.
+ * Profile photo (optional): I pick it from the camera, the phone or Kumo, crop it to the circle
+ * and decide whether to share it with my contacts. Others cannot change it: they choose their own
+ * photo.
  */
 @Composable
 private fun MyPhotoSection(name: String) {
@@ -458,7 +458,7 @@ private fun MyPhotoSection(name: String) {
     ) { uri ->
         uri?.let { scope.launch { repo.loadAvatarSourceFromUri(it)?.let { b -> cropSource = b } ?: photoError() } }
     }
-    // Fotocamera: l'app fotocamera scrive in un file temporaneo di Kumo, cancellato subito dopo.
+    // Camera: the camera app writes to a temporary Kumo file, deleted right afterwards.
     var cameraFile by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = com.example.tuio.ui.chat.CaptureSaver) {
         mutableStateOf<Pair<java.io.File, android.net.Uri>?>(null)
     }
@@ -565,7 +565,7 @@ private fun SettingsIconBox(icon: ImageVector) {
     Icon(icon, contentDescription = null, tint = TextSecondary, modifier = Modifier.padding(end = 22.dp).size(26.dp))
 }
 
-/** Voce delle pagine interne: icona, titolo, sottotitolo e (facoltativo) qualcosa a destra. */
+/** Inner-page item: icon, title, subtitle and (optionally) something on the right. */
 @Composable
 internal fun SettingsActionRow(
     icon: ImageVector,
@@ -591,7 +591,7 @@ internal fun SettingsActionRow(
     }
 }
 
-/** Voce con interruttore: si tocca tutta la riga o lo switch. */
+/** Item with a switch: tap the whole row or the switch. */
 @Composable
 private fun SettingSwitchRow(icon: ImageVector, title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     SettingsActionRow(icon, title, subtitle, onClick = { onChange(!checked) }, trailing = {
@@ -600,7 +600,7 @@ private fun SettingSwitchRow(icon: ImageVector, title: String, subtitle: String?
     })
 }
 
-/** Piccola intestazione di un gruppo di voci, con spiegazione facoltativa. */
+/** Small header for a group of items, with an optional explanation. */
 @Composable
 private fun SettingsGroupLabel(title: String, body: String? = null) {
     Column(Modifier.padding(top = 14.dp, start = 4.dp, end = 4.dp, bottom = 2.dp)) {
@@ -614,7 +614,7 @@ private fun SettingsDivider() {
     HorizontalDivider(Modifier.padding(vertical = 4.dp), color = TextSecondary.copy(alpha = 0.15f))
 }
 
-/** Schermata mostrata quando l'app è bloccata. */
+/** Screen shown when the app is locked. */
 @Composable
 fun LockScreen(onUnlock: () -> Unit) {
     LaunchedEffect(Unit) { onUnlock() }

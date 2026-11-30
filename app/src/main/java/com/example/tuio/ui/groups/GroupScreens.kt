@@ -86,7 +86,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-// ==================================================================== Nuovo gruppo
+// ==================================================================== New group
 
 class NewGroupViewModel(private val repository: TuIoRepository) : ViewModel() {
     suspend fun candidates(): List<Contact> = repository.groups.candidates()
@@ -99,8 +99,8 @@ class NewGroupViewModel(private val repository: TuIoRepository) : ViewModel() {
 }
 
 /**
- * Nuovo gruppo: nome e contatti da invitare (massimo [MAX_GROUP_MEMBERS] persone, me compreso).
- * Gli invitati entrano solo quando accettano.
+ * New group: name and contacts to invite (at most [MAX_GROUP_MEMBERS] people, me included).
+ * Invitees join only when they accept.
  */
 @Composable
 fun NewGroupScreen(viewModel: NewGroupViewModel, onBack: () -> Unit, onCreated: (Long) -> Unit) {
@@ -152,7 +152,7 @@ fun NewGroupScreen(viewModel: NewGroupViewModel, onBack: () -> Unit, onCreated: 
     }
 }
 
-/** Elenco di contatti con la spunta (al massimo [max] scelti). */
+/** Contact list with checkboxes (at most [max] chosen). */
 @Composable
 private fun ContactChecklist(contacts: List<Contact>, selected: SnapshotStateList<Long>, max: Int, modifier: Modifier = Modifier) {
     LazyColumn(modifier) {
@@ -182,7 +182,7 @@ private fun ContactChecklist(contacts: List<Contact>, selected: SnapshotStateLis
     }
 }
 
-// ==================================================================== Info gruppo
+// ==================================================================== Group info
 
 class GroupViewModel(private val repository: TuIoRepository, private val groupId: Long) : ViewModel() {
     val contact: StateFlow<Contact?> = repository.observeContact(groupId)
@@ -197,15 +197,15 @@ class GroupViewModel(private val repository: TuIoRepository, private val groupId
     fun makeAdmin(m: GroupMember) = viewModelScope.launch { repository.groups.makeAdmin(groupId, m.key) }
     fun remove(m: GroupMember) = viewModelScope.launch { repository.groups.removeMember(groupId, m.key) }
     fun leave() = viewModelScope.launch { repository.groups.leave(groupId) }
-    /** Chiedo a un membro (non ancora contatto) di aggiungerci ai contatti. */
+    /** I ask a member (not yet a contact) to add each other as contacts. */
     fun requestContact(m: GroupMember) = viewModelScope.launch { m.contactId?.let { repository.groups.requestContact(it) } }
 
-    // Foto del gruppo: la sceglie un admin e arriva a tutti i membri (cifrata, solo dentro il gruppo).
+    // Group photo: chosen by an admin and sent to all members (encrypted, only within the group).
     suspend fun allImages() = repository.allImages()
-    // Prima si carica l'immagine, poi l'admin la ritaglia nel cerchio, poi si salva e si manda a tutti.
+    // First the image is loaded, then the admin crops it to the circle, then it is saved and sent to all.
     suspend fun avatarSourceFromMessage(messageId: Long) = repository.loadAvatarSourceFromMessage(messageId)
     suspend fun avatarSourceFromUri(uri: android.net.Uri) = repository.loadAvatarSourceFromUri(uri)
-    /** Foto appena scattata: caricata per il ritaglio, poi la copia in chiaro viene cancellata. */
+    /** Photo just taken: loaded for cropping, then the plaintext copy is deleted. */
     suspend fun avatarSourceFromCamera(file: java.io.File, uri: android.net.Uri): android.graphics.Bitmap? = try {
         repository.loadAvatarSourceFromUri(uri)
     } finally {
@@ -238,15 +238,15 @@ fun GroupInfoScreen(
     var adding by rememberSaveable { mutableStateOf(false) }
     var memberMenu by remember { mutableStateOf<GroupMember?>(null) }
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
-    // Immagine scelta, in attesa del ritaglio nel cerchio (solo in memoria).
+    // Chosen image, waiting to be cropped to the circle (memory only).
     var cropSource by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val avatarError = { Toast.makeText(context, R.string.avatar_error, Toast.LENGTH_LONG).show() }
     val pickFromPhone = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let { scope.launch { viewModel.avatarSourceFromUri(it)?.let { b -> cropSource = b } ?: avatarError() } }
     }
-    // Foto del gruppo dalla fotocamera: l'app fotocamera scrive in un file temporaneo di Kumo,
-    // cancellato appena la foto è stata ridotta e salvata cifrata.
+    // Group photo from the camera: the camera app writes to a temporary Kumo file, deleted as soon
+    // as the photo has been downscaled and saved encrypted.
     val store = appContainer().attachments
     var cameraFile by rememberSaveable(stateSaver = com.example.tuio.ui.chat.CaptureSaver) { mutableStateOf<Pair<java.io.File, android.net.Uri>?>(null) }
     val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -280,8 +280,8 @@ fun GroupInfoScreen(
     ScrollScreen(stringResource(R.string.group_info_title), onBack) {
         // ------------------------------------------------ Intestazione
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            // La foto del gruppo la vedono tutti (tocco = ingrandita); la cambiano solo gli admin (📷,
-            // o tocco sul cerchio vuoto quando non c'è ancora).
+            // Everyone sees the group photo (tap = enlarged); only admins change it (📷,
+            // or a tap on the empty circle when there is none yet).
             var viewAvatar by remember { mutableStateOf(false) }
             Box {
                 ContactAvatar(
@@ -304,7 +304,7 @@ fun GroupInfoScreen(
                 modifier = Modifier.padding(top = 12.dp).clickable(enabled = g.iAmAdmin) { renaming = c.name },
             ) {
                 Text(c.name, style = MaterialTheme.typography.headlineSmall)
-                // I gruppi passano sempre e solo da Tor.
+                // Groups always go through Tor only.
                 com.example.tuio.ui.components.SecureBadge(20.dp, Modifier.padding(start = 8.dp))
                 if (g.iAmAdmin) {
                     Icon(
@@ -394,8 +394,8 @@ fun GroupInfoScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (!m.isContact) Text(stringResource(R.string.group_member_not_contact), style = MaterialTheme.typography.bodySmall)
-                    // Non ci siamo mai scambiati le chiavi di persona: le abbiamo già dal gruppo, basta che
-                    // entrambi siamo d'accordo.
+                    // We never exchanged keys in person: we already have them from the group, it is enough
+                    // that we both agree.
                     if (!m.isContact && m.contactId != null && !m.blocked && g.isActive) {
                         if (m.contactRequested) {
                             Text(stringResource(R.string.peer_request_sent, m.name), style = MaterialTheme.typography.bodySmall, color = Accent)
@@ -415,7 +415,7 @@ fun GroupInfoScreen(
                             Text(stringResource(R.string.group_remove_member), color = MaterialTheme.colorScheme.error)
                         }
                     }
-                    // Chi non è un mio contatto si può bloccare: i suoi messaggi nel gruppo non arrivano più.
+                    // Someone who is not my contact can be blocked: their group messages no longer arrive.
                     if (!m.isContact && m.contactId != null) {
                         TextButton(onClick = {
                             if (m.blocked) actions.unblock(m.contactId) else actions.block(m.contactId, AfterBlock.KEEP)

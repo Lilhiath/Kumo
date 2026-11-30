@@ -50,7 +50,7 @@ class StorageViewModel(private val repository: TuIoRepository) : ViewModel() {
     private val _stats = MutableStateFlow<StorageStats?>(null)
     val stats: StateFlow<StorageStats?> = _stats.asStateFlow()
 
-    /** Risultato dell'ultima pulizia: messaggi eliminati e byte liberati. */
+    /** Result of the last cleanup: messages deleted and bytes freed. */
     private val _lastCleanup = MutableStateFlow<Pair<Int, Long>?>(null)
     val lastCleanup: StateFlow<Pair<Int, Long>?> = _lastCleanup.asStateFlow()
 
@@ -70,7 +70,7 @@ class StorageViewModel(private val repository: TuIoRepository) : ViewModel() {
     }
 }
 
-/** Età per la pulizia: tutto, oppure solo ciò che è più vecchio di N giorni. */
+/** Age for the cleanup: everything, or only what is older than N days. */
 private enum class Age(@StringRes val label: Int, @StringRes val sentence: Int, val days: Int?) {
     ALL(R.string.storage_age_all, R.string.storage_when_all, null),
     MONTH(R.string.storage_age_month, R.string.storage_when_month, 30),
@@ -78,7 +78,7 @@ private enum class Age(@StringRes val label: Int, @StringRes val sentence: Int, 
     YEAR(R.string.storage_age_year, R.string.storage_when_year, 365),
 }
 
-/** Cosa eliminare, scelto dall'utente e da confermare. */
+/** What to delete, chosen by the user and to be confirmed. */
 private class Cleanup(val contact: ChatStorage?, val category: MediaCategory?, val age: Age)
 
 @Composable
@@ -199,5 +199,5 @@ fun StorageScreen(viewModel: StorageViewModel, onBack: () -> Unit) {
     }
 }
 
-/** Sotto questa soglia di spazio libero l'app avvisa l'utente. */
+/** Below this free-space threshold the app warns the user. */
 const val LOW_SPACE = 500L * 1024 * 1024

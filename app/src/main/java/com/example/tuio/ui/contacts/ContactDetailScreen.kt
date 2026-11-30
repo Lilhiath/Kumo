@@ -63,8 +63,8 @@ class ContactViewModel(private val repository: TuIoRepository, private val conta
     fun markVerified() = viewModelScope.launch { repository.markVerified(contactId, VerificationMethod.SAFETY_CODE) }
     fun rename(name: String) = viewModelScope.launch { repository.renameContact(contactId, name) }
 
-    // Info personali: solo su questo telefono, mai inviate al contatto. (La foto la sceglie il
-    // contatto stesso e la condivide lui: qui si può solo guardare.)
+    // Personal info: on this phone only, never sent to the contact. (The photo is chosen and
+    // shared by the contact themselves: here it can only be viewed.)
     fun setExtraInfo(fields: List<com.example.tuio.data.ContactField>) = viewModelScope.launch { repository.setExtraInfo(contactId, fields) }
 }
 
@@ -81,13 +81,13 @@ fun ContactDetailScreen(
     val code = remember(c.publicKey, c.mode) { viewModel.safetyCode(c) }
     var renaming by rememberSaveable { mutableStateOf<String?>(null) }
     var showCode by rememberSaveable { mutableStateOf(false) }
-    // Blocca / archivia / svuota / elimina: stessi dialoghi del menu della chat.
+    // Block / archive / clear / delete: same dialogs as the chat menu.
     val onAction = rememberChatActionHandler(onDeleted = onDeleted)
 
     ScrollScreen(stringResource(R.string.contact_title), onBack) {
-        // Intestazione: avatar grande e nome modificabile (anche se preso dalla rubrica).
+        // Header: large avatar and editable name (even if taken from the address book).
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            // La foto la sceglie (e la condivide) il contatto: tocco = la si vede ingrandita.
+            // The contact chooses (and shares) the photo: tap = view it enlarged.
             var viewAvatar by remember { mutableStateOf(false) }
             com.example.tuio.ui.components.ContactAvatar(
                 c, 96.dp,
@@ -124,20 +124,20 @@ fun ContactDetailScreen(
             InfoBox(stringResource(R.string.contact_pending_info))
         }
 
-        // ------------------------------------------------ Media della chat
+        // ------------------------------------------------ Chat media
         OutlinedButton(onClick = onOpenMedia, modifier = Modifier.fillMaxWidth()) {
             com.example.tuio.ui.components.KumoLabel(stringResource(R.string.chat_media))
         }
 
         if (c.isInvited) {
-            // Invito non ancora accettato: chiavi sconosciute, niente codice né verifica.
+            // Invite not yet accepted: unknown keys, no code nor verification.
             InfoBox(
                 if (c.inviteExpired()) stringResource(R.string.chat_invite_expired_banner, c.name)
                 else stringResource(R.string.contact_invited_info)
             )
         } else {
-        // ------------------------------------------------ Verifica
-        // Il codice non è mostrato subito: si apre in un popup solo quando serve.
+        // ------------------------------------------------ Verification
+        // The code is not shown right away: it opens in a popup only when needed.
         when (c.verification) {
             VerificationMethod.QR_IN_PERSON -> InfoBox(stringResource(R.string.contact_verified_qr))
             VerificationMethod.SAFETY_CODE -> InfoBox(stringResource(R.string.contact_verified_code))
@@ -149,7 +149,7 @@ fun ContactDetailScreen(
         }
         }
 
-        // ------------------------------------------------ Le mie info (solo locali)
+        // ------------------------------------------------ My info (local only)
         ExtraInfoCard(c.extraInfo) { viewModel.setExtraInfo(it) }
 
         // ------------------------------------------------ Ricezione automatica
@@ -167,7 +167,7 @@ fun ContactDetailScreen(
             }
         }
 
-        // ------------------------------------------------ Chiamate (disattivabili per questa chat)
+        // ------------------------------------------------ Calls (can be disabled for this chat)
         if (!c.isInvited) ElevatedCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -196,7 +196,7 @@ fun ContactDetailScreen(
         ) {
             com.example.tuio.ui.components.KumoLabel(stringResource(if (c.blocked) R.string.chat_action_unblock else R.string.chat_action_block))
         }
-        // "Elimina messaggi": apre la chat con la selezione attiva (anche "Tutti").
+        // "Delete messages": opens the chat with selection active ("All" too).
         OutlinedButton(onClick = onSelectMessages, modifier = Modifier.fillMaxWidth()) {
             com.example.tuio.ui.components.KumoLabel(stringResource(R.string.chat_action_select_delete))
         }

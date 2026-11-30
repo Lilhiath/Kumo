@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
 private val OkColor = Color(0xFF4FA98A)
 private val WarnColor = Color(0xFFE0A84A)
 
-/** Stato dei controlli, ricalcolato ogni volta che si torna nell'app (es. dalle impostazioni di sistema). */
+/** State of the checks, recomputed every time you return to the app (e.g. from system settings). */
 @Composable
 fun rememberBackgroundStatus(): List<BackgroundHealth.Status> {
     val context = LocalContext.current
@@ -58,7 +58,7 @@ fun rememberBackgroundStatus(): List<BackgroundHealth.Status> {
     return remember(tick, makerDone) { BackgroundHealth.checks(context, makerDone) }
 }
 
-/** Elenco dei controlli con, per ognuno che non va, il pulsante che apre l'impostazione giusta. */
+/** List of checks with, for each failing one, the button that opens the right setting. */
 @Composable
 fun BackgroundChecklist(statuses: List<BackgroundHealth.Status>) {
     val context = LocalContext.current
@@ -95,7 +95,7 @@ fun BackgroundChecklist(statuses: List<BackgroundHealth.Status>) {
                             TextButton(onClick = { BackgroundHealth.open(context, s.check) }) {
                                 Text(stringResource(if (s.ok) R.string.bg_open else R.string.bg_fix))
                             }
-                            // Il risparmio del produttore non si può verificare: lo conferma l'utente.
+                            // The maker's battery saver cannot be verified: the user confirms it.
                             if (s.check == Check.MAKER && !s.ok) {
                                 TextButton(onClick = { container.appScope.launch { container.settings.setBackgroundMakerDone(true) } }) {
                                     Text(stringResource(R.string.bg_done))
@@ -110,11 +110,11 @@ fun BackgroundChecklist(statuses: List<BackgroundHealth.Status>) {
     }
 }
 
-/** Avviso in cima all'elenco chat quando qualcosa può impedire la ricezione in background. */
+/** Warning at the top of the chat list when something may prevent background reception. */
 @Composable
 fun BackgroundBanner(modifier: Modifier = Modifier) {
     val statuses = rememberBackgroundStatus()
-    // Le notifiche spente hanno già il loro avviso in home: qui il resto.
+    // Disabled notifications already have their own warning on home: the rest goes here.
     if (statuses.all { it.ok || it.check == Check.NOTIFICATIONS }) return
     var open by remember { mutableStateOf(false) }
     Surface(

@@ -29,9 +29,9 @@ import com.example.tuio.ui.settings.LanguageButton
 import com.example.tuio.ui.theme.TextSecondary
 
 /**
- * Condizioni d'uso, solo al primo avvio (prima della guida e del nome). Consenso "passivo": nessuna
- * casella da spuntare, si avvisa che continuando e usando Kumo le si accetta (altrimenti si
- * disinstalla). Restano consultabili in Impostazioni → Note legali.
+ * Terms of use, only on first launch (before the guide and the name). "Passive" consent: no
+ * checkbox, the user is told that by continuing and using Kumo they accept them (otherwise
+ * uninstall). They remain available in Settings → Legal notes.
  */
 @Composable
 fun TermsScreen(onContinue: () -> Unit) = TermsContent(onContinue) { LanguageButton() }
@@ -40,7 +40,7 @@ fun TermsScreen(onContinue: () -> Unit) = TermsContent(onContinue) { LanguageBut
 private fun TermsContent(onContinue: () -> Unit, language: @Composable () -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            // La lingua si può scegliere già qui (le condizioni vanno lette nella propria lingua).
+            // The language can already be chosen here (the terms should be read in one's own language).
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 language()
             }

@@ -41,7 +41,7 @@ import com.example.tuio.ui.components.listTime
 import com.example.tuio.ui.theme.Accent
 import com.example.tuio.ui.theme.TextSecondary
 
-/** Un messaggio trovato: chat (e chi l'ha scritto), testo e data. */
+/** A found message: chat (and who wrote it), text and date. */
 @Composable
 fun FoundMessageRow(found: TuIoRepository.FoundMessage, onClick: () -> Unit) {
     val m = found.message
@@ -89,7 +89,7 @@ fun FoundMessageRow(found: TuIoRepository.FoundMessage, onClick: () -> Unit) {
     }
 }
 
-/** Risultati della ricerca dall'elenco chat: chat per nome e messaggi che contengono il testo. */
+/** Search results from the chat list: chats by name and messages containing the text. */
 @Composable
 fun SearchResults(
     query: String,
@@ -142,7 +142,7 @@ private fun Hint(text: String) {
     }
 }
 
-/** ⭐ Messaggi importanti di tutte le chat (solo su questo telefono). Tocca per andarci. */
+/** ⭐ Starred messages of all chats (on this phone only). Tap to go there. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StarredScreen(onBack: () -> Unit, onOpenMessage: (Long, Long) -> Unit) {

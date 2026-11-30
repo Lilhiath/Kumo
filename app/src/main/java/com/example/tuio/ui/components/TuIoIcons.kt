@@ -6,9 +6,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
-/** Icone disegnate in app (non presenti in material-icons-core). */
+/** Icons drawn in the app (not in material-icons-core). */
 object TuIoIcons {
-    /** Freccia verso il basso su una base: "scarica / salva sul telefono". */
+    /** Down arrow onto a base: "download / save to the phone". */
     val Download: ImageVector by lazy {
         ImageVector.Builder(
             name = "Download",

@@ -5,7 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-/** TuIo usa sempre il tema scuro: più discreto e coerente con un'app orientata alla privacy. */
+/** Kumo always uses the dark theme: more discreet and consistent with a privacy-oriented app. */
 private val TuIoColors = darkColorScheme(
     primary = Accent,
     onPrimary = Color(0xFF0B141A),

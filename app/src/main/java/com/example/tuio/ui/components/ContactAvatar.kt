@@ -31,8 +31,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Foto dei contatti decifrate, tenute in memoria per non rileggerle a ogni scorrimento della
- * lista. Solo in RAM: sparisce alla chiusura dell'app.
+ * Decrypted contact photos, kept in memory so they are not reread on every list scroll.
+ * RAM only: gone when the app closes.
  */
 private object AvatarCache {
     private val cache = LruCache<String, ImageBitmap>(64)
@@ -41,8 +41,8 @@ private object AvatarCache {
 }
 
 /**
- * Foto profilo (contatto o gruppo) a schermo intero, solo da guardare: si ingrandisce con due
- * dita e si chiude con ✕, Indietro o un tocco. Decifrata solo in memoria.
+ * Full-screen profile photo (contact or group), view only: zoom with two fingers, close with ✕,
+ * Back or a tap. Decrypted only in memory.
  */
 @Composable
 fun AvatarViewer(contact: Contact, onDismiss: () -> Unit) {
@@ -104,7 +104,7 @@ fun AvatarViewer(contact: Contact, onDismiss: () -> Unit) {
     }
 }
 
-/** Avatar di un gruppo senza foto. */
+/** Avatar of a group without a photo. */
 @Composable
 fun GroupAvatar(size: Dp = 48.dp, modifier: Modifier = Modifier) {
     androidx.compose.foundation.layout.Box(
@@ -123,8 +123,7 @@ fun GroupAvatar(size: Dp = 48.dp, modifier: Modifier = Modifier) {
 }
 
 /**
- * Avatar di un contatto: la foto scelta da me (solo su questo telefono) oppure, se non c'è,
- * l'iniziale colorata.
+ * Contact avatar: the photo I chose (on this phone only) or, if none, the colored initial.
  */
 @Composable
 fun ContactAvatar(contact: Contact, size: Dp = 48.dp, modifier: Modifier = Modifier) {
@@ -134,9 +133,9 @@ fun ContactAvatar(contact: Contact, size: Dp = 48.dp, modifier: Modifier = Modif
         return
     }
     val store = appContainer().attachments
-    // Alla foto nuova (chiave nuova) produceState riparte ma conserva il valore precedente: la
-    // foto va sempre ricaricata per la chiave attuale, altrimenti resterebbe quella vecchia
-    // finché non si esce dalla schermata.
+    // With a new photo (new key) produceState restarts but keeps the previous value: the photo
+    // must always be reloaded for the current key, otherwise the old one would stay until
+    // leaving the screen.
     val bmp by produceState(AvatarCache.get(key), key) {
         value = AvatarCache.get(key)
             ?: withContext(Dispatchers.IO) { store.loadAvatar(key) }?.asImageBitmap()?.also { AvatarCache.put(key, it) }
@@ -149,7 +148,7 @@ fun ContactAvatar(contact: Contact, size: Dp = 48.dp, modifier: Modifier = Modif
             image,
             contentDescription = contact.name,
             contentScale = ContentScale.Crop,
-            // Prima il ritaglio rotondo, poi l'eventuale tocco: l'effetto del tocco resta nel cerchio.
+            // Round clip first, then any click: the ripple stays inside the circle.
             modifier = Modifier.size(size).clip(CircleShape).then(modifier),
         )
     }

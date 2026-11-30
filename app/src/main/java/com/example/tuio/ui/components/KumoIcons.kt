@@ -27,17 +27,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Icone di Kumo: lineari, a tratto arrotondato e di un solo colore chiaro (stile sobrio e
- * professionale, come la barra della selezione). Disegnate in vettoriale: nitide a qualsiasi
- * dimensione. Uniche eccezioni: le spunte di lettura (blu, hanno un significato) e le icone
- * bianche sui pulsanti tondi colorati (invio, microfono, modalità).
- * Si mostrano con [KumoIcon].
+ * Kumo icons: line icons, rounded stroke and a single light color (understated, professional
+ * style, like the selection bar). Drawn as vectors: sharp at any size. Only exceptions: the read
+ * ticks (blue, they carry meaning) and the white icons on colored round buttons (send,
+ * microphone, mode).
+ * Shown with [KumoIcon].
  */
 object KumoIcons {
     // ------------------------------------------------------------------ Colori
     private val Mono = SolidColor(Color(0xFFE9EDEF))
     private val White = SolidColor(Color.White)
-    private const val W = 1.8f   // spessore del tratto
+    private const val W = 1.8f   // stroke width
 
     val Mic: ImageVector by lazy {
         icon("Mic") {
@@ -61,7 +61,7 @@ object KumoIcons {
         }
     }
 
-    /** Aeroplanino di carta bianco (sul pulsante tondo sfumato di invio). */
+    /** White paper plane (on the gradient round send button). */
     val SendPlane: ImageVector by lazy {
         icon("Send") {
             fill(White) { moveTo(3f, 11.2f); lineTo(21f, 3.2f); lineTo(15.4f, 20.8f); lineTo(11.6f, 13.2f); close() }
@@ -71,7 +71,7 @@ object KumoIcons {
         }
     }
 
-    /** Microfono bianco (sul pulsante tondo sfumato, campo di testo vuoto). */
+    /** White microphone (on the gradient round button, empty text field). */
     val MicWhite: ImageVector by lazy {
         icon("MicWhite") {
             fill(White) { roundRect(8.8f, 3f, 6.4f, 11f, 3.2f) }
@@ -208,7 +208,7 @@ object KumoIcons {
         lineTo(3.5f, 9.3f); lineTo(9.4f, 8.6f); close()
     }
 
-    /** Stella piena (messaggio importante). */
+    /** Filled star (starred message). */
     val Star: ImageVector by lazy { icon("Star") { fill(Mono) { star() }; line { star() } } }
     val StarOutline: ImageVector by lazy { icon("StarOutline") { line { star() } } }
 
@@ -225,7 +225,7 @@ object KumoIcons {
     val Edit: ImageVector get() = BarIcons.Edit
     val Delete: ImageVector get() = BarIcons.Delete
 
-    /** Una semplice "i" stilizzata: puntino, asta con piccolo trattino in alto e base. */
+    /** A simple stylized "i": dot, stem with a small serif on top and a base. */
     val Info: ImageVector by lazy {
         icon("Info") {
             fill(Mono) { circle(12f, 5.2f, 1.5f) }
@@ -350,12 +350,12 @@ object KumoIcons {
         }
     }
 
-    /** Fulmine bianco (modalità Veloce, sui pulsanti colorati). */
+    /** White lightning bolt (Fast mode, on colored buttons). */
     val BoltWhite: ImageVector by lazy {
         icon("Bolt") { fill(White) { moveTo(13.5f, 2f); lineTo(4.5f, 13.5f); lineTo(11f, 13.5f); lineTo(9.8f, 22f); lineTo(19.5f, 9.8f); lineTo(12.8f, 9.8f); close() } }
     }
 
-    /** Cipolla stilizzata bianca (Tor, modalità Invisibile, sui pulsanti colorati). */
+    /** White stylized onion (Tor, Invisible mode, on colored buttons). */
     val OnionWhite: ImageVector by lazy {
         icon("Onion") {
             line(White, 1.8f) { moveTo(12f, 3f); quadTo(11f, 5f, 12f, 6.5f) }
@@ -396,7 +396,7 @@ object KumoIcons {
         }
     }
 
-    /** Smartphone (allegato "dal telefono"). */
+    /** Smartphone (attachment "from the phone"). */
     val Smartphone: ImageVector by lazy {
         icon("Smartphone") {
             line { roundRect(6.5f, 2.5f, 11f, 19f, 2.6f) }
@@ -405,24 +405,24 @@ object KumoIcons {
     }
 
     /**
-     * Simbolo di Kumo semplificato: la K del logo con il lucchetto al centro (allegato "da Kumo",
-     * cioè dall'archivio cifrato).
+     * Simplified Kumo symbol: the logo's K with the padlock in the middle (attachment "from Kumo",
+     * i.e. from the encrypted storage).
      */
     val KumoMark: ImageVector by lazy {
         icon("KumoMark") {
-            // Asta della K.
+            // Stem of the K.
             line { moveTo(5f, 3f); lineTo(5f, 21f) }
-            // Lucchetto al centro, dove si incontrano i bracci (come nel logo), unito all'asta.
+            // Padlock in the middle, where the arms meet (as in the logo), joined to the stem.
             line { moveTo(5f, 14f); lineTo(8f, 14f) }
             line(Mono, 1.5f) { moveTo(9.6f, 11.4f); lineTo(9.6f, 10.2f); arcTo(1.8f, 1.8f, 0f, false, true, 13.2f, 10.2f); lineTo(13.2f, 11.4f) }
             fill(Mono) { roundRect(8f, 11.4f, 6.8f, 5.2f, 1.2f) }
-            // Bracci della K, dagli angoli del lucchetto.
+            // Arms of the K, from the padlock's corners.
             line { moveTo(14.4f, 11.2f); lineTo(19.5f, 3f) }
             line { moveTo(14.4f, 16.8f); lineTo(19.5f, 21f) }
         }
     }
 
-    /** Microfono barrato (chiamata: microfono spento). */
+    /** Crossed-out microphone (call: mic muted). */
     val MicOff: ImageVector by lazy {
         icon("MicOff") {
             line { roundRect(9f, 3f, 6f, 11f, 3f) }
@@ -432,7 +432,7 @@ object KumoIcons {
         }
     }
 
-    /** Altoparlante con onde (chiamata: vivavoce). */
+    /** Speaker with waves (call: speakerphone). */
     val Speaker: ImageVector by lazy {
         icon("Speaker") {
             line { moveTo(4f, 9.5f); lineTo(7.5f, 9.5f); lineTo(12f, 5.5f); lineTo(12f, 18.5f); lineTo(7.5f, 14.5f); lineTo(4f, 14.5f); close() }
@@ -441,7 +441,7 @@ object KumoIcons {
         }
     }
 
-    /** Più (altre reazioni). */
+    /** Plus (more reactions). */
     val Plus: ImageVector by lazy {
         icon("Plus") {
             line { moveTo(12f, 5f); lineTo(12f, 19f) }
@@ -449,12 +449,12 @@ object KumoIcons {
         }
     }
 
-    /** Freccia giù (riduci la chiamata). */
+    /** Down arrow (minimize the call). */
     val ChevronDown: ImageVector by lazy {
         icon("ChevronDown") { line { moveTo(6f, 9f); lineTo(12f, 15f); lineTo(18f, 9f) } }
     }
 
-    /** Scudo con lucchetto: chat sicura, solo Tor (si mostra verde con [SecureBadge]). */
+    /** Shield with padlock: secure chat, Tor only (shown green with [SecureBadge]). */
     val Shield: ImageVector by lazy {
         icon("Shield") {
             line(Mono, 2f) {
@@ -467,7 +467,7 @@ object KumoIcons {
         }
     }
 
-    /** Spunte dei messaggi: in coda (orologio), inviato, consegnato, letto (blu). */
+    /** Message ticks: queued (clock), sent, delivered, read (blue). */
     private val TickGray = SolidColor(Color(0xFF9AA7B4))
     private val TickBlue = Brush.linearGradient(listOf(Color(0xFF6BB8F0), Color(0xFF3A78C9)), Offset(0f, 0f), Offset(24f, 24f))
 
@@ -486,7 +486,7 @@ object KumoIcons {
         line(brush, 2.3f) { moveTo(10.6f, 16f); lineTo(11.6f, 17f); lineTo(20.8f, 7.4f) }
     }
 
-    /** Pulsante tondo principale (invio, nuovo contatto): sfumatura blu petrolio → blu notte. */
+    /** Main round button (send, new contact): teal-blue → midnight-blue gradient. */
     val ActionGradient: Brush = Brush.linearGradient(listOf(Color(0xFF2E7FA8), Color(0xFF1E3F73)))
 
     // ------------------------------------------------------------------ Costruzione
@@ -517,8 +517,8 @@ object KumoIcons {
     }
 
     /**
-     * Icona per una voce di menu che inizia con un'emoji (es. "🔕 Silenzia"): l'emoji non viene
-     * mostrata, al suo posto compare questa icona. null = nessuna icona.
+     * Icon for a menu item starting with an emoji (e.g. "🔕 Mute"): the emoji is not shown, this
+     * icon appears in its place. null = no icon.
      */
     fun forEmoji(emoji: String): ImageVector? = when (emoji.replace("️", "")) {
         "👤" -> Person
@@ -558,7 +558,7 @@ object KumoIcons {
     }
 }
 
-/** Anteprima (solo Android Studio) di tutte le icone. */
+/** Preview (Android Studio only) of all icons. */
 @androidx.compose.ui.tooling.preview.Preview(widthDp = 560, heightDp = 260, backgroundColor = 0xFF0B141A, showBackground = true)
 @Composable
 private fun KumoIconsPreview() {
@@ -582,8 +582,8 @@ private fun KumoIconsPreview() {
 }
 
 /**
- * Voce di menu con icona lineare. Se [icon] è null e il testo inizia con un'emoji, l'emoji non
- * viene mai mostrata nel testo: diventa l'icona (se ne esiste una corrispondente).
+ * Menu item with a line icon. If [icon] is null and the text starts with an emoji, the emoji is
+ * never shown in the text: it becomes the icon (if a matching one exists).
  */
 @Composable
 fun KumoMenuItem(label: String, onClick: () -> Unit, icon: ImageVector? = null, color: Color = Color.Unspecified) {
@@ -596,7 +596,7 @@ fun KumoMenuItem(label: String, onClick: () -> Unit, icon: ImageVector? = null, 
     )
 }
 
-/** Testo di un pulsante senza l'emoji iniziale, con la relativa icona lineare (se esiste). */
+/** Button text without the leading emoji, with the matching line icon (if any). */
 @Composable
 fun KumoLabel(label: String, color: Color = Color.Unspecified) {
     val (icon, text) = splitMenuLabel(label)
@@ -609,21 +609,21 @@ fun KumoLabel(label: String, color: Color = Color.Unspecified) {
     }
 }
 
-/** Mostra un'icona di Kumo. */
+/** Shows a Kumo icon. */
 @Composable
 fun KumoIcon(icon: ImageVector, contentDescription: String?, size: Dp = 24.dp, modifier: Modifier = Modifier) {
     Image(rememberVectorPainter(icon), contentDescription = contentDescription, modifier = modifier.size(size))
 }
 
 /**
- * Separa l'eventuale emoji iniziale di una voce (es. "🔕 Silenzia notifiche"): restituisce
- * l'icona corrispondente (o null) e il testo SENZA emoji (anche se l'emoji non è conosciuta).
+ * Splits off an item's leading emoji (e.g. "🔕 Mute notifications"): returns the matching
+ * icon (or null) and the text WITHOUT the emoji (even if the emoji is unknown).
  */
 fun splitMenuLabel(label: String): Pair<ImageVector?, String> {
     val space = label.indexOf(' ')
     if (space <= 0 || space > 4) return null to label
     val head = label.substring(0, space)
-    // "ℹ" (info) per Android è una lettera: va comunque trattato come emoji.
+    // "ℹ" (info) is a letter for Android: it must still be treated as an emoji.
     if (head.any { it.isLetterOrDigit() && it != 'ℹ' }) return null to label
     return KumoIcons.forEmoji(head) to label.substring(space).trimStart()
 }

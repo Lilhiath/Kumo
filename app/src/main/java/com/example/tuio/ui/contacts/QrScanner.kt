@@ -10,8 +10,8 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 
 /**
- * Restituisce una funzione che apre lo scanner QR. La fotocamera viene richiesta solo ora,
- * e l'immagine non viene mai salvata: si legge solo il contenuto del codice.
+ * Returns a function that opens the QR scanner. The camera is requested only now, and the image
+ * is never saved: only the code's content is read.
  */
 @Composable
 fun rememberQrScanner(isOwn: (Invite) -> Boolean, onInvite: (Invite) -> Unit): () -> Unit {

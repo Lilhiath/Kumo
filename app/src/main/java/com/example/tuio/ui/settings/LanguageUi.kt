@@ -31,12 +31,12 @@ import androidx.core.os.LocaleListCompat
 import com.example.tuio.R
 
 /**
- * Lingua dell'app. Di default segue quella del telefono (se non è tra quelle disponibili si usa
- * l'inglese); l'utente può sceglierne un'altra. Su Android 13+ la scelta è condivisa con le
- * impostazioni di sistema (Impostazioni → App → Kumo → Lingua).
+ * App language. By default it follows the phone's (if not among the available ones, English is
+ * used); the user can choose another. On Android 13+ the choice is shared with the system
+ * settings (Settings → Apps → Kumo → Language).
  */
 object AppLanguage {
-    /** Lingue disponibili, ciascuna con il nome nella propria lingua. */
+    /** Available languages, each with its name in its own language. */
     val available = listOf(
         "en" to "English",
         "it" to "Italiano",
@@ -46,13 +46,13 @@ object AppLanguage {
         "pt" to "Português",
     )
 
-    /** Codice della lingua scelta nell'app, oppure null se segue il telefono. */
+    /** Code of the language chosen in the app, or null if it follows the phone. */
     fun current(): String? {
         val locales = AppCompatDelegate.getApplicationLocales()
         return if (locales.isEmpty) null else locales[0]?.language
     }
 
-    /** Imposta la lingua (null = lingua del telefono). L'interfaccia si aggiorna da sola. */
+    /** Sets the language (null = phone language). The UI updates by itself. */
     fun set(tag: String?) {
         AppCompatDelegate.setApplicationLocales(
             if (tag == null) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag)
@@ -62,9 +62,9 @@ object AppLanguage {
     fun displayName(tag: String?): String? = available.firstOrNull { it.first == tag }?.second
 
     /**
-     * Context con la lingua scelta nell'app, per testi creati fuori da un'Activity (notifiche,
-     * servizio, operazioni in background): su Android < 13 il context dell'applicazione userebbe
-     * sempre la lingua del telefono.
+     * Context with the language chosen in the app, for texts created outside an Activity
+     * (notifications, service, background work): on Android < 13 the application context would
+     * always use the phone's language.
      */
     fun localized(context: Context): Context {
         val locales = AppCompatDelegate.getApplicationLocales()
@@ -75,7 +75,7 @@ object AppLanguage {
     }
 }
 
-/** Pulsante compatto "🌐 Lingua" (usato al primo avvio). */
+/** Compact "🌐 Language" button (used on first launch). */
 @Composable
 fun LanguageButton() {
     var open by remember { mutableStateOf(false) }
@@ -90,7 +90,7 @@ fun LanguageButton() {
     if (open) LanguageDialog(onDismiss = { open = false })
 }
 
-/** Pagina "Lingua" delle Impostazioni: l'elenco delle lingue, si tocca quella voluta. */
+/** Settings "Language" page: the list of languages, tap the one you want. */
 @Composable
 fun LanguageList() {
     val current = AppLanguage.current()

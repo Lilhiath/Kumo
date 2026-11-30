@@ -47,8 +47,8 @@ import com.example.tuio.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
 
 /**
- * \"Condividi → Kumo\" da un'altra app: si sceglie la chat (contatto, gruppo o Cassaforte) e il
- * contenuto viene copiato cifrato e messo in coda come un normale messaggio.
+ * \"Share → Kumo\" from another app: pick the chat (contact, group or Vault) and the content is
+ * copied encrypted and queued like a normal message.
  */
 @Composable
 fun ShareTargetScreen(onDone: (Long?) -> Unit) {
@@ -65,8 +65,8 @@ fun ShareTargetScreen(onDone: (Long?) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     val payload = share
-    // Con dei file: il testo condiviso (modificabile) diventa la didascalia dell'ultimo, come in chat.
-    // Un testo più lungo di una didascalia non si taglia: parte come messaggio a sé (come prima).
+    // With files: the shared text (editable) becomes the caption of the last one, as in the chat.
+    // A text longer than a caption is not cut: it is sent as a separate message (as before).
     val longText = (payload?.text?.length ?: 0) > com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS
     var caption by rememberSaveable(payload?.uris?.size) { mutableStateOf(if (longText) "" else payload?.text.orEmpty()) }
 
@@ -81,7 +81,7 @@ fun ShareTargetScreen(onDone: (Long?) -> Unit) {
                 Text(stringResource(R.string.share_target_nothing), color = TextSecondary, modifier = Modifier.padding(vertical = 16.dp))
                 return@Column
             }
-            // Cosa si sta inviando: numero di file e/o inizio del testo.
+            // What is being sent: number of files and/or start of the text.
             Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     if (payload.uris.isNotEmpty()) {
@@ -121,7 +121,7 @@ fun ShareTargetScreen(onDone: (Long?) -> Unit) {
                                 .clip(MaterialTheme.shapes.small)
                                 .clickable {
                                     sending = true
-                                    // Nello scope dell'app: l'invio finisce anche se si cambia schermata.
+                                    // In the app scope: sending completes even if the screen changes.
                                     container.appScope.launch {
                                         var failed = 0
                                         if (payload.uris.isEmpty() || longText) {

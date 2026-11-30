@@ -49,10 +49,10 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 /**
- * Guida a pagine.
- * - Primo avvio: [onboarding] = true → mini guida di 3 pagine ([QUICK_GUIDE_PAGES]), poi l'ultima
- *   pagina chiede il nome e crea l'identità.
- * - Dal menu o dalle Impostazioni: guida completa ([GUIDE_PAGES]); l'ultima pagina la chiude.
+ * Paged guide.
+ * - First launch: [onboarding] = true → 3-page mini guide ([QUICK_GUIDE_PAGES]), then the last
+ *   page asks for the name and creates the identity.
+ * - From the menu or Settings: full guide ([GUIDE_PAGES]); the last page closes it.
  */
 @Composable
 fun GuideScreen(
@@ -74,7 +74,7 @@ fun GuideScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Al primo avvio si può scegliere subito la lingua (di default quella del telefono).
+                // On first launch the language can be chosen right away (default: the phone's).
                 if (onboarding) LanguageButton() else Spacer(Modifier.height(48.dp))
                 if (!isLast) {
                     TextButton(onClick = { scope.launch { pager.animateScrollToPage(pageCount - 1) } }) {
@@ -216,12 +216,12 @@ private fun SetupPage(name: String, onNameChange: (String) -> Unit) {
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(16.dp))
-        // Nuovo telefono? Si può ripartire da un backup cifrato invece di creare una nuova identità.
+        // New phone? You can start from an encrypted backup instead of creating a new identity.
         com.example.tuio.ui.settings.RestoreFromBackupButton()
     }
 }
 
-/** Icona lineare della pagina, in un cerchio tenue con il colore principale. */
+/** The page's line icon, in a soft circle with the primary color. */
 @Composable
 private fun GuideIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) {
     Box(

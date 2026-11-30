@@ -39,7 +39,7 @@ fun BackTopBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.
     )
 }
 
-/** Schermata scorrevole con barra "indietro", centrata e a larghezza limitata su tablet. */
+/** Scrollable screen with a "back" bar, centered and width-limited on tablets. */
 @Composable
 fun ScrollScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Scaffold(topBar = { BackTopBar(title, onBack) }) { padding ->

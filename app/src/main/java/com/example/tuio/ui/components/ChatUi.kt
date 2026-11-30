@@ -28,7 +28,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-/** Avatar rotondo con l'iniziale e un colore stabile derivato dal nome. */
+/** Round avatar with the initial and a stable color derived from the name. */
 @Composable
 fun Avatar(name: String, size: Dp = 48.dp, modifier: Modifier = Modifier) {
     val color = AvatarColors[(name.hashCode() and 0x7FFFFFFF) % AvatarColors.size]
@@ -49,12 +49,12 @@ fun Avatar(name: String, size: Dp = 48.dp, modifier: Modifier = Modifier) {
 }
 
 /**
- * Spunte di un messaggio in uscita:
- * - 🕓 in coda sul telefono (contatto non raggiungibile)
- * - ✓  inviato / arrivato, ma non ancora letto
- * - ✓✓ letto (blu)
- * Nei gruppi ([group]), come nelle altre app: ✓ arrivato ad alcuni, ✓✓ grigie arrivato a tutti,
- * ✓✓ blu letto da tutti.
+ * Ticks of an outgoing message:
+ * - 🕓 queued on the phone (contact unreachable)
+ * - ✓  sent / arrived, but not read yet
+ * - ✓✓ read (blue)
+ * In groups ([group]), as in other apps: ✓ arrived to some, grey ✓✓ arrived to all,
+ * blue ✓✓ read by all.
  */
 @Composable
 fun StatusTicks(state: MessageState, group: Boolean = false) {
@@ -68,12 +68,12 @@ fun StatusTicks(state: MessageState, group: Boolean = false) {
     KumoIcon(icon, null, 16.dp)
 }
 
-/** Lingua attuale dell'app (quella scelta nelle Impostazioni o del telefono), per date e orari. */
+/** Current app language (chosen in Settings or the phone's), for dates and times. */
 @Composable
 private fun appLocale(): Locale =
     androidx.core.os.ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.ROOT
 
-/** Orario per la lista chat: "14:32", "Ieri", "lunedì" o la data breve nel formato della lingua. */
+/** Time for the chat list: "14:32", "Yesterday", "Monday" or the short date in the language's format. */
 @Composable
 fun listTime(timestamp: Long): String {
     val locale = appLocale()
@@ -88,7 +88,7 @@ fun listTime(timestamp: Long): String {
     }
 }
 
-/** Separatore di giorno nella chat: "Oggi", "Ieri" o la data estesa nella lingua dell'app. */
+/** Day separator in the chat: "Today", "Yesterday" or the full date in the app's language. */
 @Composable
 fun dayLabel(timestamp: Long): String = when {
     DateUtils.isToday(timestamp) -> stringResource(R.string.date_today)

@@ -75,7 +75,7 @@ import com.example.tuio.ui.components.label
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.lifecycle.compose.LifecycleResumeEffect
 
-// ============================================================================ Scelta del metodo
+// ============================================================================ Method choice
 
 @Composable
 fun AddContactScreen(
@@ -91,8 +91,8 @@ fun AddContactScreen(
     var pasted by rememberSaveable { mutableStateOf("") }
     val scan = rememberQrScanner(viewModel::isOwn) { onInviteFound(it, VerificationMethod.QR_IN_PERSON) }
 
-    // Invito ricevuto via SMS/altra app: si legge dagli appunti (l'utente ha copiato il messaggio).
-    // Se non c'è un invito valido negli appunti si apre il campo per incollarlo a mano.
+    // Invite received via SMS/another app: read from the clipboard (the user copied the message).
+    // If there is no valid invite in the clipboard, the field to paste it manually opens.
     val pasteFromClipboard: () -> Unit = {
         val clip = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip
         val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
@@ -132,7 +132,7 @@ fun AddContactScreen(
     }
 
     val colors = MaterialTheme.colorScheme
-    // Passo 1: si sceglie la modalità (due pulsanti grandi). Passo 2: come scambiarsi le chiavi.
+    // Step 1: choose the mode (two large buttons). Step 2: how to exchange keys.
     var modeChosen by rememberSaveable { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = modeChosen) { modeChosen = false }
 
@@ -153,7 +153,7 @@ fun AddContactScreen(
             ) { mode = ConnectionMode.HIDDEN; modeChosen = true }
             Text(stringResource(R.string.add_mode_note), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
 
-            // Invito ricevuto: non dipende dalla modalità (la decide chi l'ha creato).
+            // Invite received: does not depend on the mode (its creator decides it).
             HorizontalDivider(Modifier.padding(top = 12.dp, bottom = 4.dp), color = colors.outlineVariant)
             MethodCard(
                 title = stringResource(R.string.add_received_title),
@@ -170,7 +170,7 @@ fun AddContactScreen(
     }
 
     ScrollScreen(stringResource(R.string.add_title), { modeChosen = false }) {
-        // Modalità scelta, con la possibilità di cambiarla.
+        // Chosen mode, with the option to change it.
         val fast = mode == ConnectionMode.FAST
         Surface(color = (if (fast) FastGreen else HiddenRed).copy(alpha = 0.18f), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -188,7 +188,7 @@ fun AddContactScreen(
             }
         }
 
-        // --- Scambio delle chiavi
+        // --- Key exchange
         SectionHeader(stringResource(R.string.add_step2), Modifier.padding(top = 12.dp))
 
         MethodCard(
@@ -228,11 +228,11 @@ fun AddContactScreen(
     }
 }
 
-/** Colori delle due modalità: verde Veloce, rosso Invisibile (toni sobri). */
+/** Colors of the two modes: green Fast, red Invisible (muted tones). */
 private val FastGreen = Color(0xFF2E7D5B)
 private val HiddenRed = Color(0xFF9E3B3B)
 
-/** Pulsante grande per scegliere la modalità: icona, nome e spiegazione. */
+/** Large button to choose the mode: icon, name and explanation. */
 @Composable
 private fun ModeBigButton(title: String, body: String, color: Color, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     Surface(
@@ -255,7 +255,7 @@ private fun ModeBigButton(title: String, body: String, color: Color, icon: andro
     }
 }
 
-/** Titolo di sezione con una barretta colorata a sinistra. */
+/** Section title with a colored bar on the left. */
 @Composable
 private fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -269,7 +269,7 @@ private fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Metodo di collegamento: fascia superiore tinta con il colore [accent], poi testo e azioni. */
+/** Connection method: top band tinted with [accent], then text and actions. */
 @Composable
 private fun MethodCard(
     title: String,
@@ -307,7 +307,7 @@ private fun MethodCard(
     }
 }
 
-// ============================================================================ Il mio QR (di persona)
+// ============================================================================ My QR (in person)
 
 @Composable
 fun MyQrScreen(
@@ -350,9 +350,9 @@ fun ShareInviteScreen(mode: ConnectionMode, viewModel: InviteViewModel, onBack: 
     var phone by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
 
-    // Dopo l'invio (app SMS o altra app) si torna qui: invece del modulo compare "Invito inviato"
-    // con il pulsante per tornare alle chat, così nessuno resta a premere Indietro senza sapere
-    // cosa fare.
+    // After sending (SMS app or another app) we come back here: instead of the form, "Invite sent"
+    // appears with a button to go back to the chats, so nobody is left pressing Back not knowing
+    // what to do.
     var launched by rememberSaveable { mutableStateOf(false) }
     var done by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
@@ -363,8 +363,8 @@ fun ShareInviteScreen(mode: ConnectionMode, viewModel: InviteViewModel, onBack: 
         onPauseOrDispose { }
     }
 
-    // Selettore della rubrica di sistema: nessun permesso necessario, TuIo riceve solo il
-    // contatto scelto (accesso temporaneo a quel singolo numero).
+    // System contact picker: no permission needed, Kumo receives only the chosen contact
+    // (temporary access to that single number).
     val pickContact = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data ?: return@rememberLauncherForActivityResult
         runCatching {
@@ -395,16 +395,16 @@ fun ShareInviteScreen(mode: ConnectionMode, viewModel: InviteViewModel, onBack: 
     ScrollScreen(stringResource(R.string.share_title, mode.label()), onBack) {
         InfoBox(stringResource(R.string.share_cost_warning), warning = true)
 
-        // Pulsante principale della schermata (pieno, colorato, alto): gli utenti non vedevano
-        // la versione con il solo bordo.
+        // The screen's main button (filled, colored, tall): users did not notice the
+        // outlined version.
         androidx.compose.material3.Button(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 16.dp),
             shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
             onClick = {
                 runCatching {
-                    // Un solo contatto: selezionato quello, la rubrica si chiude e si torna qui.
-                    // (ALLOW_MULTIPLE = false per le rubriche, come alcune Samsung, che
-                    // altrimenti propongono la selezione multipla.)
+                    // A single contact: once selected, the picker closes and we return here.
+                    // (ALLOW_MULTIPLE = false for pickers, such as some Samsung ones, that
+                    // otherwise offer multiple selection.)
                     pickContact.launch(
                         Intent(Intent.ACTION_PICK)
                             .setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE)
@@ -447,9 +447,9 @@ fun ShareInviteScreen(mode: ConnectionMode, viewModel: InviteViewModel, onBack: 
 
         val current = invite?.takeIf { it.mode == mode }
 
-        // Il nome scelto qui si salva subito sull'invito (anche se lo scrivi DOPO averlo inviato):
-        // quando il contatto accetta, nella tua chat comparirà con questo nome, non con il suo.
-        // Nome se non ne scegli uno (finché l'altro non accetta; poi si usa il suo).
+        // The name chosen here is saved on the invite right away (even if typed AFTER sending it):
+        // when the contact accepts, they appear in your chat with this name, not their own.
+        // Name if you don't choose one (until the other accepts; then theirs is used).
         val fallbackName = stringResource(R.string.invited_default_name)
         LaunchedEffect(current, name, phone) {
             if (current == null) return@LaunchedEffect
@@ -461,12 +461,12 @@ fun ShareInviteScreen(mode: ConnectionMode, viewModel: InviteViewModel, onBack: 
             enabled = current != null,
             modifier = Modifier.fillMaxWidth(),
             onClick = {
-                // Poche parole + UN link https cliccabile (Kumo installata: si apre l'app; altrimenti
-                // la pagina del sito). Testo SENZA emoji né lettere fuori dall'alfabeto SMS
-                // standard (GSM-7): così resta 2 SMS invece di 5.
+                // A few words + ONE clickable https link (Kumo installed: the app opens; otherwise
+                // the website page). Text WITHOUT emoji or letters outside the standard SMS
+                // alphabet (GSM-7): this way it stays 2 SMS instead of 5.
                 val body = resources.getString(R.string.share_message, current!!.toLink())
                 val number = phone.replace(" ", "")
-                // La chat compare subito nell'elenco, con il nome scelto, "in attesa".
+                // The chat appears in the list right away, with the chosen name, "pending".
                 viewModel.inviteSent(name.trim(), number, fallbackName) {
                     val intent = Intent(Intent.ACTION_SENDTO, "smsto:$number".toUri()).putExtra("sms_body", body)
                     runCatching { context.startActivity(intent); launched = true }
@@ -509,7 +509,7 @@ private fun MergeOption(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Riquadro mostrato al ritorno dall'app SMS / di condivisione: cosa succede ora e "Torna alle chat". */
+/** Box shown on return from the SMS / share app: what happens now and "Back to chats". */
 @Composable
 private fun InviteSentPanel(name: String, onDone: () -> Unit, onSendAgain: () -> Unit) {
     Column(
@@ -537,7 +537,7 @@ private fun InviteSentPanel(name: String, onDone: () -> Unit, onSendAgain: () ->
     }
 }
 
-// ============================================================================ Conferma nuovo contatto
+// ============================================================================ New contact confirmation
 
 @Composable
 fun ConfirmContactScreen(
@@ -583,12 +583,12 @@ fun ConfirmContactScreen(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        // Inviti incrociati: se avevo già invitato io questa persona, le due chat diventano una.
+        // Crossed invites: if I had already invited this person, the two chats become one.
         val pending by androidx.compose.runtime.produceState<List<com.example.tuio.data.Contact>>(emptyList()) {
             value = viewModel.invitedContacts()
         }
         LaunchedEffect(pending) {
-            // Proposta automatica solo se il nome coincide con quello che avevo scelto.
+            // Automatic suggestion only if the name matches the one I had chosen.
             if (mergeWith == null) pending.singleOrNull { it.name.equals(name.trim(), ignoreCase = true) }?.let { mergeWith = it.id }
         }
         if (pending.isNotEmpty()) {

@@ -7,9 +7,9 @@ import com.example.tuio.R
 import com.example.tuio.ui.settings.SettingsIcons
 
 /**
- * Una pagina della guida. I testi sono risorse tradotte (res/values-xx/strings_guide.xml e
- * strings_quickguide.xml), senza emoji. [icon] = icona lineare in cima alla pagina;
- * [warning] = riquadro rosso di avvertenza; [note] = riquadro neutro.
+ * A guide page. Texts are translated resources (res/values-xx/strings_guide.xml and
+ * strings_quickguide.xml), without emoji. [icon] = line icon at the top of the page;
+ * [warning] = red warning box; [note] = neutral box.
  */
 data class GuidePage(
     val icon: ImageVector,
@@ -21,8 +21,8 @@ data class GuidePage(
 )
 
 /**
- * Mini guida del primo avvio: 3 pagine, l'essenziale con l'accento sulla sicurezza. La guida
- * completa ([GUIDE_PAGES]) resta in Menu → Guida e sicurezza e in Impostazioni.
+ * First-launch mini guide: 3 pages, the essentials with a focus on security. The full guide
+ * ([GUIDE_PAGES]) stays in Menu → Guide and security and in Settings.
  */
 val QUICK_GUIDE_PAGES: List<GuidePage> by lazy {
     listOf(
@@ -35,7 +35,7 @@ val QUICK_GUIDE_PAGES: List<GuidePage> by lazy {
     )
 }
 
-/** Guida completa: dal menu e dalle Impostazioni. */
+/** Full guide: from the menu and from Settings. */
 val GUIDE_PAGES: List<GuidePage> by lazy {
     listOf(
         GuidePage(SettingsIcons.Shield, R.string.guide_welcome_title, R.string.guide_welcome_intro, R.array.guide_welcome_points),

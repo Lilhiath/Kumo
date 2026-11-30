@@ -10,8 +10,8 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 /**
- * Icone delle Impostazioni: a tratto sottile, di un solo colore (si colorano con Icon/tint),
- * sobrie e lineari. Disegnate per Kumo.
+ * Settings icons: thin stroke, single color (colored with Icon/tint), understated line icons.
+ * Drawn for Kumo.
  */
 object SettingsIcons {
     private fun icon(name: String, block: PathBuilder.() -> Unit): ImageVector =
@@ -36,7 +36,7 @@ object SettingsIcons {
         lineTo(x, y + r); arcTo(r, r, 0f, false, true, x + r, y); close()
     }
 
-    /** Scudo con serratura: privacy e sicurezza. */
+    /** Shield with keyhole: privacy and security. */
     val Shield: ImageVector by lazy {
         icon("Shield") {
             moveTo(12f, 2.8f); lineTo(19.5f, 5.6f); lineTo(19.5f, 11.5f)
@@ -58,7 +58,7 @@ object SettingsIcons {
         }
     }
 
-    /** Disco con settore: spazio e dati. */
+    /** Disk with a sector: storage and data. */
     val Storage: ImageVector by lazy {
         icon("Storage") {
             circle(12f, 12f, 8.5f)
@@ -66,7 +66,7 @@ object SettingsIcons {
         }
     }
 
-    /** Tre persone: gruppi. */
+    /** Three people: groups. */
     val Groups: ImageVector by lazy {
         icon("Groups") {
             circle(12f, 8f, 2.8f)
@@ -78,7 +78,7 @@ object SettingsIcons {
         }
     }
 
-    /** Campanella con fulmine: notifiche e batteria. */
+    /** Bell with lightning: notifications and battery. */
     val Battery: ImageVector by lazy {
         icon("Battery") {
             roundRect(7f, 4.5f, 10f, 16.5f, 2f)
@@ -87,7 +87,7 @@ object SettingsIcons {
         }
     }
 
-    /** Campanella: testo nelle notifiche. */
+    /** Bell: text in notifications. */
     val Bell: ImageVector by lazy {
         icon("Bell") {
             moveTo(6f, 16.5f); lineTo(6f, 11f); arcTo(6f, 6f, 0f, false, true, 18f, 11f); lineTo(18f, 16.5f)
@@ -97,7 +97,7 @@ object SettingsIcons {
         }
     }
 
-    /** Scatola con freccia: backup cifrato. */
+    /** Box with arrow: encrypted backup. */
     val Backup: ImageVector by lazy {
         icon("Backup") {
             moveTo(6.5f, 18.5f); arcTo(4.5f, 4.5f, 0f, false, true, 6.8f, 9.6f); arcTo(5.6f, 5.6f, 0f, false, true, 17.6f, 9.4f)
@@ -135,7 +135,7 @@ object SettingsIcons {
         }
     }
 
-    /** Doppia spunta: conferme di lettura. */
+    /** Double tick: read receipts. */
     val Ticks: ImageVector by lazy {
         icon("Ticks") {
             moveTo(2.5f, 12.5f); lineTo(6.5f, 16.5f); lineTo(14.5f, 7.5f)
@@ -143,7 +143,7 @@ object SettingsIcons {
         }
     }
 
-    /** Anelli di catena: link. */
+    /** Chain links: links. */
     val Link: ImageVector by lazy {
         icon("Link") {
             moveTo(10.5f, 13.5f); curveTo(11.8f, 14.8f, 13.7f, 14.8f, 15f, 13.5f); lineTo(18.2f, 10.3f)
@@ -153,7 +153,7 @@ object SettingsIcons {
         }
     }
 
-    /** Riquadro con freccia verso l'esterno: aprire con un'altra app. */
+    /** Box with outward arrow: open with another app. */
     val External: ImageVector by lazy {
         icon("External") {
             moveTo(18.5f, 13.5f); lineTo(18.5f, 18f); arcTo(1.5f, 1.5f, 0f, false, true, 17f, 19.5f); lineTo(6f, 19.5f)
@@ -180,7 +180,7 @@ object SettingsIcons {
         }
     }
 
-    /** Quadro con montagne: sfondi e immagini. */
+    /** Picture with mountains: wallpapers and images. */
     val Image: ImageVector by lazy {
         icon("Image") {
             roundRect(3.5f, 4.5f, 17f, 15f, 2f)
@@ -189,7 +189,7 @@ object SettingsIcons {
         }
     }
 
-    /** Telefono con righe: elenco chat. */
+    /** Phone with lines: chat list. */
     val Phone: ImageVector by lazy {
         icon("Phone") {
             roundRect(6.5f, 2.8f, 11f, 18.4f, 2.2f)
@@ -218,7 +218,7 @@ object SettingsIcons {
         }
     }
 
-    /** Freccia circolare: ripristina. */
+    /** Circular arrow: restore. */
     val Restore: ImageVector by lazy {
         icon("Restore") {
             moveTo(4.5f, 12f); arcTo(7.5f, 7.5f, 0f, true, true, 6.7f, 17.3f)
@@ -235,7 +235,7 @@ object SettingsIcons {
         }
     }
 
-    /** Foglio con righe: note legali. */
+    /** Sheet with lines: legal notes. */
     val Legal: ImageVector by lazy {
         icon("Legal") {
             moveTo(6f, 3f); lineTo(14.5f, 3f); lineTo(18.5f, 7f); lineTo(18.5f, 21f); lineTo(6f, 21f); close()
@@ -246,7 +246,7 @@ object SettingsIcons {
         }
     }
 
-    /** Chiave: identità e codici. */
+    /** Key: identity and codes. */
     val Key: ImageVector by lazy {
         icon("Key") {
             circle(7.5f, 12f, 3.6f)
@@ -255,7 +255,7 @@ object SettingsIcons {
         }
     }
 
-    /** Ponte: bridge Tor (collegarsi dove Tor è bloccato). */
+    /** Bridge: Tor bridges (connect where Tor is blocked). */
     val Bridge: ImageVector by lazy {
         icon("Bridge") {
             moveTo(2.5f, 15f); lineTo(21.5f, 15f)
@@ -266,7 +266,7 @@ object SettingsIcons {
         }
     }
 
-    /** Cronometro: messaggi a tempo. */
+    /** Stopwatch: timed messages. */
     val Timer: ImageVector by lazy {
         icon("Timer") {
             circle(12f, 13.5f, 7.5f)
@@ -277,7 +277,7 @@ object SettingsIcons {
         }
     }
 
-    /** Fumetto con punto esclamativo: segnala un problema. */
+    /** Speech bubble with exclamation mark: report a problem. */
     val Report: ImageVector by lazy {
         icon("Report") {
             roundRect(3.5f, 4f, 17f, 12.5f, 2.2f)

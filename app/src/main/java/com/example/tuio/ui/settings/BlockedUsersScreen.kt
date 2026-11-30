@@ -29,7 +29,7 @@ import com.example.tuio.ui.components.label
 import com.example.tuio.ui.components.rememberChatActionHandler
 import com.example.tuio.ui.theme.TextSecondary
 
-/** Impostazioni → Utenti bloccati: elenco dei contatti bloccati con il pulsante per sbloccarli. */
+/** Settings → Blocked users: list of blocked contacts with the button to unblock them. */
 @Composable
 fun BlockedUsersScreen(onBack: () -> Unit) {
     val repo = appContainer().repository

@@ -102,7 +102,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
-/** Elenco delle chat: quello principale oppure, con [archived], quello delle chat archiviate. */
+/** Chat list: the main one or, with [archived], the archived chats. */
 class HomeViewModel(
     private val repository: TuIoRepository,
     connections: ConnectionManager,
@@ -118,13 +118,13 @@ class HomeViewModel(
 
     fun setNotificationsAsked() = viewModelScope.launch { settings.setNotificationsAsked() }
 
-    /** Inviti ai gruppi ricevuti dai miei contatti (si accettano o rifiutano dall'elenco). */
+    /** Group invites received from my contacts (accepted or declined from the list). */
     val groupInvites: StateFlow<List<GroupInvite>> = repository.groups.observeInvites()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun acceptInvite(id: Long) = viewModelScope.launch { repository.groups.acceptInvite(id) }
 
-    /** Membri dei miei gruppi che chiedono di aggiungerci ai contatti. */
+    /** Members of my groups asking to add each other as contacts. */
     val peerRequests: StateFlow<List<PeerRequest>> = repository.groups.observePeerRequests()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -132,7 +132,7 @@ class HomeViewModel(
     fun declinePeer(id: Long) = viewModelScope.launch { repository.groups.declinePeerRequest(id) }
     fun declineInvite(id: Long) = viewModelScope.launch { repository.groups.declineInvite(id) }
 
-    /** Ricerca nei messaggi di tutte le chat (solo sul telefono). */
+    /** Search in the messages of all chats (on the phone only). */
     suspend fun search(query: String) = repository.searchMessages(query)
 }
 
@@ -150,17 +150,17 @@ fun HomeScreen(
     onOpenVault: () -> Unit,
     onNewGroup: () -> Unit,
     onOpenStarred: () -> Unit = {},
-    /** Apre la chat su un messaggio preciso (id chat, id messaggio). */
+    /** Opens the chat at a specific message (chat id, message id). */
     onOpenMessage: (Long, Long) -> Unit = { id, _ -> onOpenChat(id) },
 ) {
     val chats by viewModel.chats.collectAsStateWithLifecycle()
-    // Ricerca: chat per nome e messaggi di tutte le chat.
+    // Search: chats by name and messages of all chats.
     var searching by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var found by remember { mutableStateOf<List<TuIoRepository.FoundMessage>>(emptyList()) }
     LaunchedEffect(query, searching) {
         if (!searching) return@LaunchedEffect
-        kotlinx.coroutines.delay(250) // si cerca quando si smette di scrivere
+        kotlinx.coroutines.delay(250) // search when typing stops
         found = viewModel.search(query)
     }
     androidx.activity.compose.BackHandler(enabled = searching) { searching = false; query = "" }
@@ -171,7 +171,7 @@ fun HomeScreen(
     val notificationsAsked by viewModel.notificationsAsked.collectAsStateWithLifecycle()
     var menuOpen by remember { mutableStateOf(false) }
 
-    // Permesso notifiche (Android 13+), chiesto una sola volta.
+    // Notification permission (Android 13+), asked only once.
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.setNotificationsAsked()
     }
@@ -181,12 +181,12 @@ fun HomeScreen(
         }
     }
 
-    // Controllo a ogni ritorno nell'app: se le notifiche dei messaggi sono spente o silenziate
-    // (permesso negato, canale disattivato, risparmio di alcune marche) lo diciamo chiaramente.
+    // Check on every return to the app: if message notifications are off or silenced
+    // (permission denied, channel disabled, some makers' battery savers) we say so clearly.
     val notifier = appContainer().notifier
     val context = LocalContext.current
     var alertsEnabled by remember { mutableStateOf(true) }
-    // Spazio libero sul telefono: sotto la soglia l'utente viene avvisato.
+    // Free space on the phone: below the threshold the user is warned.
     val attachments = appContainer().attachments
     var freeSpace by remember { mutableStateOf(Long.MAX_VALUE) }
     LifecycleResumeEffect(Unit) {
@@ -195,7 +195,7 @@ fun HomeScreen(
         onPauseOrDispose { }
     }
 
-    // Menu a pressione lunga (archivia, blocca, svuota, elimina): stesse azioni del menu ⋮ in chat.
+    // Long-press menu (archive, block, clear, delete): same actions as the ⋮ menu in the chat.
     val onAction = rememberChatActionHandler(onOpenInfo = onOpenContact, onSelectMessages = onSelectMessages)
 
     Scaffold(
@@ -215,7 +215,7 @@ fun HomeScreen(
                     IconButton(onClick = { searching = true }, modifier = Modifier.semantics { contentDescription = searchLabel }) {
                         KumoIcon(KumoIcons.Search, null, 26.dp)
                     }
-                    // Cassaforte personale: pulsante piccolo e discreto, sempre a portata di mano.
+                    // Personal Vault: small, discreet button, always at hand.
                     val vaultLabel = stringResource(R.string.vault_open)
                     IconButton(
                         onClick = onOpenVault,
@@ -240,14 +240,14 @@ fun HomeScreen(
             )
         },
         floatingActionButton = {
-            // Pulsante "nuovo contatto": quadrato morbido con la sfumatura principale di Kumo.
+            // "New contact" button: soft square with Kumo's main gradient.
             FloatingActionButton(
                 onClick = onAddContact,
                 containerColor = androidx.compose.ui.graphics.Color.Transparent,
                 contentColor = androidx.compose.ui.graphics.Color.White,
                 shape = RoundedCornerShape(18.dp),
-                // Niente ombra del pulsante (trasparente: restava un quadrato scuro dietro);
-                // l'ombra la disegna shadow() con la stessa forma arrotondata del gradiente.
+                // No button shadow (transparent: a dark square stayed behind);
+                // shadow() draws it with the same rounded shape as the gradient.
                 elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
                 modifier = Modifier
                     .shadow(6.dp, RoundedCornerShape(18.dp))
@@ -256,8 +256,8 @@ fun HomeScreen(
             ) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.home_new_contact), modifier = Modifier.size(28.dp)) }
         },
     ) { padding ->
-        // Sfondo dell'elenco chat (sotto la barra in alto, mai sopra): scurito perché i nomi e le
-        // anteprime stanno direttamente sopra.
+        // Chat list wallpaper (below the top bar, never above it): darkened because names and
+        // previews sit directly on it.
         val homeWall by appContainer().settings.homeWallpaper.collectAsStateWithLifecycle(initialValue = "")
         if (homeWall.isNotEmpty()) {
             com.example.tuio.ui.chat.ChatBackdrop(homeWall, Modifier.padding(padding).fillMaxSize(), dim = 0.45f)
@@ -278,7 +278,7 @@ fun HomeScreen(
                     })
                 }
             }
-            // Qualcosa (risparmio batteria, restrizioni, produttore) può fermare la ricezione a schermo spento.
+            // Something (battery saver, restrictions, maker) may stop reception with the screen off.
             item(key = "background") {
                 com.example.tuio.ui.settings.BackgroundBanner(Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
             }
@@ -323,7 +323,7 @@ private fun statusText(tor: TorState): String = when (tor) {
     TorState.Off -> stringResource(R.string.home_status_off)
 }
 
-/** Riga di una chat nell'elenco (principale o archiviate). Pressione lunga = menu azioni. */
+/** A chat row in the list (main or archived). Long press = actions menu. */
 @Composable
 fun ChatRow(
     chat: ChatSummary,
@@ -348,7 +348,7 @@ fun ChatRow(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Tocco sulla foto (se c'è): la si vede ingrandita, senza aprire la chat.
+        // Tap on the photo (if any): view it enlarged, without opening the chat.
         var viewAvatar by remember { mutableStateOf(false) }
         Box {
             com.example.tuio.ui.components.ContactAvatar(
@@ -372,8 +372,8 @@ fun ChatRow(
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Nome e, per le chat solo Tor, lo scudo verde subito dopo (il nome si accorcia
-                // con "…" se serve, lo scudo resta sempre visibile).
+                // Name and, for Tor-only chats, the green shield right after (the name is shortened
+                // with "…" if needed, the shield always stays visible).
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         c.name + if (c.isVerified) " ✓" else "",
@@ -448,7 +448,7 @@ private val WarningOrange = androidx.compose.ui.graphics.Color(0xFFFFA726)
 private fun preview(chat: ChatSummary): String {
     val last = chat.lastMessage
     val text = previewBody(chat)
-    // Gruppi: chi ha scritto l'ultimo messaggio ("Mario: ciao").
+    // Groups: who wrote the last message ("Mario: hi").
     return if (chat.contact.isGroup && last != null && !last.outgoing && last.senderName != null) "${last.senderName}: $text" else text
 }
 
@@ -457,7 +457,7 @@ private fun previewBody(chat: ChatSummary): String {
     val last = chat.lastMessage
     return when {
         chat.contact.isGroup && last == null -> stringResource(R.string.home_preview_group_new)
-        // Invito inviato: la chat esiste già con il nome scelto, in attesa che l'altro accetti.
+        // Invite sent: the chat already exists with the chosen name, waiting for the other to accept.
         chat.contact.inviteExpired() -> stringResource(R.string.home_preview_invite_expired)
         chat.contact.isInvited -> stringResource(R.string.home_preview_invited)
         chat.pendingCount > 0 -> stringResource(R.string.home_preview_pending)
@@ -474,18 +474,18 @@ private fun previewBody(chat: ChatSummary): String {
         )
         last.kind == MessageKind.FILE -> when {
             last.isGif -> "GIF"
-            // Con didascalia: "Foto: <didascalia>" (si capisce cos'è e cosa dice).
+            // With caption: "Photo: <caption>" (clear what it is and what it says).
             last.isImage -> stringResource(R.string.home_preview_photo) + (last.caption?.let { ": " + it.replace('\n', ' ') } ?: "")
             last.isVideo -> stringResource(R.string.home_preview_video) + (last.caption?.let { ": " + it.replace('\n', ' ') } ?: "")
             last.isAudio -> stringResource(R.string.home_preview_voice)
             else -> last.caption?.replace('\n', ' ') ?: last.body
         }
-        // Sondaggio: la domanda (le opzioni sono sulle righe dopo).
+        // Poll: the question (the options are on the following lines).
         else -> com.example.tuio.data.Polls.plain(last.body).substringBefore('\n')
     }
 }
 
-/** Barra di ricerca al posto del titolo nell'elenco chat. */
+/** Search bar in place of the title in the chat list. */
 @Composable
 private fun SearchTopBar(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -518,8 +518,8 @@ private fun SearchTopBar(query: String, onQuery: (String) -> Unit, onClose: () -
 
 
 /**
- * Invito a un gruppo: chi invita, il gruppo, e cosa comporta entrare (gli altri membri vedranno
- * il mio nome e potranno collegarsi a me via Tor, solo per il gruppo).
+ * Group invite: who invites, the group, and what joining implies (the other members will see
+ * my name and will be able to connect to me via Tor, for the group only).
  */
 @Composable
 private fun GroupInviteCard(invite: GroupInvite, onAccept: () -> Unit, onDecline: () -> Unit) {
@@ -543,7 +543,7 @@ private fun GroupInviteCard(invite: GroupInvite, onAccept: () -> Unit, onDecline
             }
             if (invite.accepted) {
                 Text(stringResource(R.string.group_invite_waiting, invite.fromName), style = MaterialTheme.typography.bodySmall)
-                // Si può sempre rinunciare (chi invitava potrebbe non rispondere mai): l'invito sparisce.
+                // You can always give up (the inviter might never answer): the invite disappears.
                 OutlinedButton(onClick = onDecline) { Text(stringResource(R.string.action_cancel)) }
             } else {
                 Text(stringResource(R.string.group_invite_privacy), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
@@ -556,7 +556,7 @@ private fun GroupInviteCard(invite: GroupInvite, onAccept: () -> Unit, onDecline
     }
 }
 
-/** Un membro di un mio gruppo chiede di aggiungerci ai contatti (le chiavi le abbiamo già dal gruppo). */
+/** A member of one of my groups asks to add each other as contacts (we already have the keys from the group). */
 @Composable
 private fun PeerRequestCard(req: PeerRequest, onAccept: () -> Unit, onDecline: () -> Unit) {
     Surface(

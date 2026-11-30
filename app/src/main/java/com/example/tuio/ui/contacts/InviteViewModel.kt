@@ -13,15 +13,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** Crea il proprio invito (QR / SMS / link) e importa quelli ricevuti. */
+/** Creates one's own invite (QR / SMS / link) and imports received ones. */
 class InviteViewModel(private val repository: TuIoRepository) : ViewModel() {
 
     private val _myInvite = MutableStateFlow<Invite?>(null)
     val myInvite: StateFlow<Invite?> = _myInvite.asStateFlow()
 
     /**
-     * Genera (una sola volta per istanza e modalità) l'invito monouso dell'utente.
-     * [inPerson] = QR mostrato di persona: scade molto prima dell'invito via SMS.
+     * Generates (only once per instance and mode) the user's one-time invite.
+     * [inPerson] = QR shown in person: expires much sooner than the SMS invite.
      */
     fun prepareInvite(mode: ConnectionMode, inPerson: Boolean) {
         if (_myInvite.value?.mode == mode) return
@@ -31,8 +31,8 @@ class InviteViewModel(private val repository: TuIoRepository) : ViewModel() {
     fun isOwn(invite: Invite) = repository.isOwnInvite(invite)
 
     /**
-     * Ricorda a chi è destinato l'invito (mentre si scrive il nome): quando si collegherà, il
-     * contatto apparirà con il nome scelto qui e NON con quello che si è dato da solo.
+     * Remembers who the invite is for (while typing the name): when they connect, the contact
+     * will appear with the name chosen here and NOT with the one they gave themselves.
      */
     fun labelInvite(name: String, phone: String, fallbackName: String) {
         val invite = _myInvite.value ?: return
@@ -40,8 +40,8 @@ class InviteViewModel(private val repository: TuIoRepository) : ViewModel() {
     }
 
     /**
-     * L'invito sta per essere inviato: nome salvato e chat "in attesa" creata subito nell'elenco.
-     * [then] (aprire l'app SMS o la condivisione) parte solo dopo, così nulla va perso.
+     * The invite is about to be sent: name saved and "pending" chat created in the list right away.
+     * [then] (opening the SMS app or share sheet) runs only afterwards, so nothing is lost.
      */
     fun inviteSent(name: String, phone: String, fallbackName: String, then: () -> Unit) {
         val invite = _myInvite.value ?: return
@@ -55,10 +55,10 @@ class InviteViewModel(private val repository: TuIoRepository) : ViewModel() {
     fun safetyCode(invite: Invite): List<SafetyEmoji> =
         SafetyCode.compute(repository.myPublicKey(invite.mode), invite.publicKey)
 
-    /** Chat "in attesa" (inviti che ho mandato io): potrebbe essere la stessa persona. */
+    /** "Pending" chats (invites I sent): it could be the same person. */
     suspend fun invitedContacts() = repository.invitedContacts()
 
-    /** [mergeWith] = chat "in attesa" da unire a questa (inviti incrociati): una sola chat. */
+    /** [mergeWith] = "pending" chat to merge into this one (crossed invites): a single chat. */
     fun save(
         invite: Invite,
         name: String,

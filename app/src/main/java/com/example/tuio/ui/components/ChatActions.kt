@@ -32,15 +32,15 @@ import com.example.tuio.net.ConnectionManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Azioni disponibili su una chat. */
+/** Actions available on a chat. */
 enum class ChatAction { INFO, PIN, UNPIN, ARCHIVE, UNARCHIVE, BLOCK, UNBLOCK, SELECT_MESSAGES, CLEAR, DELETE }
 
-/** Cosa fare della chat quando si blocca un contatto. */
+/** What to do with the chat when a contact is blocked. */
 enum class AfterBlock { KEEP, ARCHIVE, DELETE_CHAT }
 
 /**
- * Operazioni sulle chat, uguali ovunque (pressione lunga nell'elenco, menu ⋮ in chat, scheda
- * contatto). Girano nello scope dell'app: completano anche se l'utente lascia la schermata.
+ * Chat operations, the same everywhere (long press in the list, ⋮ menu in the chat, contact
+ * sheet). They run in the app scope: they complete even if the user leaves the screen.
  */
 class ChatActions(
     private val repo: TuIoRepository,
@@ -49,14 +49,14 @@ class ChatActions(
 ) {
     fun setArchived(contactId: Long, archived: Boolean) = scope.launch { repo.setArchived(contactId, archived) }
 
-    /** Fissa/sblocca in cima alla lista. [onLimit] se ci sono già 4 chat fissate. */
+    /** Pin/unpin at the top of the list. [onLimit] if 4 chats are already pinned. */
     fun setPinned(contactId: Long, pinned: Boolean, onLimit: () -> Unit) = scope.launch {
         if (!repo.setPinned(contactId, pinned)) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onLimit() }
     }
 
     fun block(contactId: Long, then: AfterBlock) = scope.launch {
         repo.setBlocked(contactId, true)
-        // Una sessione eventualmente aperta viene chiusa subito: da ora non arriva più nulla.
+        // Any open session is closed right away: from now on nothing arrives.
         connections.disconnect(contactId)
         when (then) {
             AfterBlock.KEEP -> Unit
@@ -75,15 +75,15 @@ class ChatActions(
     fun delete(contactId: Long) = scope.launch {
         connections.disconnect(contactId)
         repo.deleteContact(contactId)
-        // Lo sfondo scelto per quella chat (e l'eventuale immagine cifrata) non serve più.
+        // The wallpaper chosen for that chat (and any encrypted image) is no longer needed.
         runCatching { wallpapers?.forget(contactId) }
     }
 
-    /** Impostato dal contenitore: sfondi delle chat (per pulire quello di una chat eliminata). */
+    /** Set by the container: chat wallpapers (to clean up a deleted chat's one). */
     var wallpapers: com.example.tuio.data.WallpaperStore? = null
 }
 
-/** Voci del menu di una chat (in un DropdownMenu). [withInfo] = mostra anche "Info contatto". */
+/** A chat's menu items (in a DropdownMenu). [withInfo] = also show "Contact info". */
 @Composable
 fun ChatActionMenuItems(contact: Contact, withInfo: Boolean, onPick: (ChatAction) -> Unit) {
     if (withInfo) {
@@ -99,7 +99,7 @@ fun ChatActionMenuItems(contact: Contact, withInfo: Boolean, onPick: (ChatAction
     } else {
         KumoMenuItem(stringResource(R.string.chat_action_archive), { onPick(ChatAction.ARCHIVE) })
     }
-    // Un gruppo non si blocca: si esce (i singoli membri si bloccano dalla scheda del gruppo).
+    // A group is not blocked: you leave it (single members are blocked from the group sheet).
     if (contact.isGroup) {
         // niente
     } else if (contact.blocked) {
@@ -107,7 +107,7 @@ fun ChatActionMenuItems(contact: Contact, withInfo: Boolean, onPick: (ChatAction
     } else {
         KumoMenuItem(stringResource(R.string.chat_action_block), { onPick(ChatAction.BLOCK) })
     }
-    // "Elimina messaggi": si entra nella selezione e si sceglie cosa eliminare (anche tutti).
+    // "Delete messages": enter selection mode and choose what to delete (all, too).
     KumoMenuItem(stringResource(R.string.chat_action_select_delete), { onPick(ChatAction.SELECT_MESSAGES) })
     KumoMenuItem(
         stringResource(if (contact.isGroup) R.string.group_action_delete else R.string.chat_action_delete),
@@ -117,14 +117,14 @@ fun ChatActionMenuItems(contact: Contact, withInfo: Boolean, onPick: (ChatAction
 }
 
 /**
- * Gestore delle azioni: esegue subito quelle innocue (archivia) e chiede conferma per le altre.
- * Restituisce la funzione da chiamare quando l'utente sceglie un'azione dal menu.
+ * Action handler: runs harmless ones right away (archive) and asks for confirmation for the others.
+ * Returns the function to call when the user picks an action from the menu.
  */
 @Composable
 fun rememberChatActionHandler(
     onOpenInfo: (Long) -> Unit = {},
     onDeleted: () -> Unit = {},
-    /** "Elimina messaggi": apre la chat con la selezione dei messaggi attiva. */
+    /** "Delete messages": opens the chat with message selection active. */
     onSelectMessages: (Long) -> Unit = {},
 ): (ChatAction, Contact) -> Unit {
     val context = LocalContext.current
@@ -170,7 +170,7 @@ fun rememberChatActionHandler(
         }
     }
 
-    // Letto qui (nel contesto Compose) e non dentro la lambda: segue i cambi di lingua/configurazione.
+    // Read here (in the Compose context) and not inside the lambda: follows language/configuration changes.
     val pinLimitText = stringResource(R.string.pin_limit, TuIoRepository.MAX_PINNED)
     return { action, contact ->
         when (action) {
@@ -181,7 +181,7 @@ fun rememberChatActionHandler(
             }
             ChatAction.UNPIN -> actions.setPinned(contact.id, false) {}
             ChatAction.ARCHIVE -> {
-                // Una chat archiviata non resta fissata in cima.
+                // An archived chat does not stay pinned at the top.
                 if (contact.isPinned) actions.setPinned(contact.id, false) {}
                 actions.setArchived(contact.id, true)
                 Toast.makeText(context, R.string.chat_archived_toast, Toast.LENGTH_LONG).show()
@@ -217,7 +217,7 @@ private fun ConfirmDialog(
     )
 }
 
-/** Blocco con scelta: lascia la chat, archiviala o eliminala. */
+/** Block with a choice: keep the chat, archive it or delete it. */
 @Composable
 private fun BlockDialog(name: String, onDismiss: () -> Unit, onConfirm: (AfterBlock) -> Unit) {
     var choice by remember { mutableStateOf(AfterBlock.KEEP) }

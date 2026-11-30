@@ -24,11 +24,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Un componente open source incluso in Kumo. [asset] = testo completo della licenza in
- * assets/licenses/ (null = pubblico dominio, nessun testo da mostrare).
+ * An open-source component included in Kumo. [asset] = full license text in assets/licenses/
+ * (null = public domain, no text to show).
  *
- * Le versioni dei componenti nativi (dentro libtor.so, libsqlcipher.so, libgojni.so) sono quelle
- * verificate nell'APK della 1.15.x: aggiornale quando cambiano tor-android, SQLCipher o IPtProxy.
+ * The versions of the native components (inside libtor.so, libsqlcipher.so, libgojni.so) are the
+ * ones verified in the 1.15.x APK: update them when tor-android, SQLCipher or IPtProxy change.
  */
 class OssComponent(
     val id: String,
@@ -39,15 +39,15 @@ class OssComponent(
     val url: String,
 )
 
-/** Codice sorgente di Kumo (GPLv3: va indicato nell'app). */
+/** Kumo's source code (GPLv3: must be stated in the app). */
 const val KUMO_SOURCE_URL = "https://github.com/Lilhiath/Kumo"
 
-/** Kumo stessa: la sua licenza (GPLv3) arriva dalla LICENSE del repository, copiata dal build. */
+/** Kumo itself: its license (GPLv3) comes from the repository's LICENSE, copied by the build. */
 val KUMO_COMPONENT = OssComponent(
     "kumo", "Kumo", "Copyright (C) 2026 Kumo developers", "GNU GPL v3.0", "gpl-3.0.txt", KUMO_SOURCE_URL,
 )
 
-/** Componenti di terze parti, nell'ordine in cui compaiono. */
+/** Third-party components, in display order. */
 val OSS_COMPONENTS = listOf(
     OssComponent("tor", "Tor 0.4.9", "The Tor Project, Inc., Roger Dingledine, Nick Mathewson", "BSD 3-Clause", "tor.txt", "https://www.torproject.org"),
     OssComponent("tor-android", "tor-android", "The Guardian Project", "BSD 3-Clause", "tor-android.txt", "https://github.com/guardianproject/tor-android"),
@@ -74,8 +74,8 @@ fun ossComponent(id: String?): OssComponent? =
     if (id == KUMO_COMPONENT.id) KUMO_COMPONENT else OSS_COMPONENTS.firstOrNull { it.id == id }
 
 /**
- * Pagina "Licenze open source": l'avviso della GPL per Kumo (copyright, nessuna garanzia, dove
- * trovare il codice e la licenza) e l'elenco dei componenti; toccandone uno si legge la licenza.
+ * "Open source licenses" page: Kumo's GPL notice (copyright, no warranty, where to find the code
+ * and the license) and the list of components; tapping one shows its license.
  */
 @Composable
 fun LicensesList(onOpen: (OssComponent) -> Unit) {
@@ -119,7 +119,7 @@ private fun LicenseRow(c: OssComponent, onOpen: (OssComponent) -> Unit) {
     }
 }
 
-/** Testo completo di una licenza, letto dagli asset (in inglese, come l'originale). */
+/** Full text of a license, read from the assets (in English, as the original). */
 @Composable
 fun LicenseText(c: OssComponent) {
     val context = LocalContext.current

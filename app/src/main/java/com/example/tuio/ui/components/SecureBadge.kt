@@ -21,17 +21,17 @@ import com.example.tuio.data.Contact
 import com.example.tuio.ui.theme.Accent
 
 /**
- * Chat in cui tutto (messaggi, file, chiamate) passa SOLO da Tor: contatti Invisibili e gruppi
- * (che usano sempre l'identità Invisibile). La Cassaforte non viaggia in rete: niente scudo.
+ * Chats where everything (messages, files, calls) goes ONLY through Tor: Invisible contacts and
+ * groups (which always use the Invisible identity). The Vault never travels the network: no shield.
  */
 val Contact.isTorOnly: Boolean get() = !isVault && (isGroup || mode == ConnectionMode.HIDDEN)
 
-/** Scudo verde con lucchetto accanto al nome: "chat sicura, solo Tor". */
+/** Green shield with padlock next to the name: "secure chat, Tor only". */
 @Composable
 fun SecureBadge(
     size: Dp = 15.dp,
     modifier: Modifier = Modifier,
-    /** Verde di default; bianco sulla barra rossa delle chat sicure (contrasto). */
+    /** Green by default; white on the red bar of secure chats (contrast). */
     tint: androidx.compose.ui.graphics.Color = Accent,
 ) {
     Icon(
@@ -42,7 +42,7 @@ fun SecureBadge(
     )
 }
 
-/** Pallino con la fotocamera sull'avatar: "cambia foto" (profilo, gruppo). */
+/** Camera dot on the avatar: "change photo" (profile, group). */
 @Composable
 fun CameraBadge(contentDescription: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(

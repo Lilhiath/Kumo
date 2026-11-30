@@ -58,9 +58,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Ritaglio della foto profilo (contatto o gruppo): l'immagine si sposta trascinandola e si
- * ingrandisce con due dita; ciò che sta nel cerchio diventa la foto. L'immagine copre sempre
- * tutto il cerchio (niente bordi vuoti). [onCrop] riceve il ritaglio quadrato.
+ * Profile photo crop (contact or group): the image is moved by dragging and zoomed with two
+ * fingers; what is inside the circle becomes the photo. The image always covers the whole circle
+ * (no empty edges). [onCrop] receives the square crop.
  */
 @Composable
 fun AvatarCropDialog(source: Bitmap, onCrop: (Bitmap) -> Unit, onDismiss: () -> Unit) {
@@ -88,7 +88,7 @@ fun AvatarCropDialog(source: Bitmap, onCrop: (Bitmap) -> Unit, onDismiss: () -> 
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val w = constraints.maxWidth.toFloat()
                     val h = constraints.maxHeight.toFloat()
-                    // Cerchio al centro; l'immagine parte "a riempimento" del cerchio, centrata.
+                    // Circle in the middle; the image starts "filling" the circle, centered.
                     val d = minOf(w, h) * 0.86f
                     val cx = w / 2
                     val cy = h / 2
@@ -97,10 +97,10 @@ fun AvatarCropDialog(source: Bitmap, onCrop: (Bitmap) -> Unit, onDismiss: () -> 
                     var offset by remember(w, h) {
                         mutableStateOf(androidx.compose.ui.geometry.Offset(cx - bw * minScale / 2, cy - bh * minScale / 2))
                     }
-                    // Il cerchio deve restare sempre coperto dall'immagine. Se su un asse l'immagine
-                    // è grande quanto il cerchio (foto piccole o quadrate: per arrotondamento il
-                    // minimo può superare il massimo di un soffio) resta centrata: coerceIn con
-                    // limiti invertiti lancerebbe un'eccezione e farebbe chiudere l'app.
+                    // The circle must always stay covered by the image. If on one axis the image is
+                    // as large as the circle (small or square photos: by rounding the minimum can
+                    // exceed the maximum by a hair) it stays centered: coerceIn with inverted
+                    // bounds would throw and crash the app.
                     fun clamp(s: Float, o: androidx.compose.ui.geometry.Offset) = androidx.compose.ui.geometry.Offset(
                         cropAxis(o.x, cx, d, bw * s),
                         cropAxis(o.y, cy, d, bh * s),
@@ -110,7 +110,7 @@ fun AvatarCropDialog(source: Bitmap, onCrop: (Bitmap) -> Unit, onDismiss: () -> 
                             detectTransformGestures { centroid, pan, zoom, _ ->
                                 val newScale = (scale * zoom).coerceIn(minScale, minScale * MAX_CROP_ZOOM)
                                 val f = newScale / scale
-                                // Zoom attorno al punto tra le dita, poi lo spostamento.
+                                // Zoom around the point between the fingers, then the pan.
                                 val zoomed = androidx.compose.ui.geometry.Offset(
                                     centroid.x - (centroid.x - offset.x) * f,
                                     centroid.y - (centroid.y - offset.y) * f,
@@ -125,7 +125,7 @@ fun AvatarCropDialog(source: Bitmap, onCrop: (Bitmap) -> Unit, onDismiss: () -> 
                             dstOffset = androidx.compose.ui.unit.IntOffset(offset.x.toInt(), offset.y.toInt()),
                             dstSize = androidx.compose.ui.unit.IntSize((bw * scale).toInt(), (bh * scale).toInt()),
                         )
-                        // Fuori dal cerchio: scurito.
+                        // Outside the circle: darkened.
                         val circle = androidx.compose.ui.geometry.Rect(cx - d / 2, cy - d / 2, cx + d / 2, cy + d / 2)
                         val mask = androidx.compose.ui.graphics.Path().apply {
                             fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
@@ -138,14 +138,14 @@ fun AvatarCropDialog(source: Bitmap, onCrop: (Bitmap) -> Unit, onDismiss: () -> 
                             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
                         )
                     }
-                    // Conferma qui dentro: servono scala e posizione attuali per calcolare il ritaglio.
+                    // Confirm in here: the current scale and position are needed to compute the crop.
                     Row(
                         Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), color = Color.White) }
                         androidx.compose.material3.Button(onClick = {
-                            // Dal cerchio sullo schermo al quadrato nei pixel dell'immagine.
+                            // From the on-screen circle to the square in image pixels.
                             val side = (d / scale).toInt().coerceIn(1, minOf(source.width, source.height))
                             val left = ((cx - d / 2 - offset.x) / scale).toInt().coerceIn(0, source.width - side)
                             val top = ((cy - d / 2 - offset.y) / scale).toInt().coerceIn(0, source.height - side)
@@ -158,13 +158,13 @@ fun AvatarCropDialog(source: Bitmap, onCrop: (Bitmap) -> Unit, onDismiss: () -> 
     }
 }
 
-/** Ingrandimento massimo nel ritaglio (rispetto all'immagine che riempie il cerchio). */
+/** Maximum zoom in the crop (relative to the image filling the circle). */
 private const val MAX_CROP_ZOOM = 6f
 
 /**
- * Posizione (bordo sinistro o superiore) dell'immagine lunga [len] su un asse, perché copra
- * sempre il cerchio di diametro [d] centrato in [c]. Se l'immagine non è più grande del cerchio
- * (anche solo per arrotondamento) resta centrata, invece di chiamare coerceIn con limiti invertiti.
+ * Position (left or top edge) of the image of length [len] on an axis, so that it always covers
+ * the circle of diameter [d] centered at [c]. If the image is not larger than the circle (even just
+ * by rounding) it stays centered, instead of calling coerceIn with inverted bounds.
  */
 internal fun cropAxis(o: Float, c: Float, d: Float, len: Float): Float {
     val lo = c + d / 2 - len
@@ -173,8 +173,8 @@ internal fun cropAxis(o: Float, c: Float, d: Float, len: Float): Float {
 }
 
 /**
- * Scelta della foto di un contatto: da un'immagine già in Kumo o importata dal telefono.
- * Resta solo su questo telefono: il contatto non la riceve mai.
+ * Choosing a contact's photo: from an image already in Kumo or imported from the phone.
+ * It stays on this phone only: the contact never receives it.
  */
 @Composable
 fun AvatarOptionsDialog(
@@ -183,11 +183,11 @@ fun AvatarOptionsDialog(
     onFromPhone: () -> Unit,
     onRemove: () -> Unit,
     onDismiss: () -> Unit,
-    /** Scatto con la fotocamera (null = opzione non mostrata). */
+    /** Take a photo with the camera (null = option not shown). */
     onCamera: (() -> Unit)? = null,
-    /** Nota sotto il titolo (di default: la foto resta solo su questo telefono). */
+    /** Note under the title (default: the photo stays on this phone only). */
     note: String? = null,
-    /** Titolo (di default: foto del contatto). */
+    /** Title (default: contact photo). */
     title: String? = null,
 ) {
     AlertDialog(
@@ -219,7 +219,7 @@ fun AvatarOptionsDialog(
     )
 }
 
-/** Griglia di tutte le immagini presenti in Kumo (chat e Cassaforte), decifrate solo in memoria. */
+/** Grid of all images in Kumo (chats and Vault), decrypted only in memory. */
 @Composable
 fun KumoImagePickerDialog(
     loadImages: suspend () -> List<Message>,
@@ -277,8 +277,8 @@ private fun ImageTile(m: Message, onClick: () -> Unit) {
 }
 
 /**
- * Le mie info sul contatto (compleanno, indirizzo, note...): solo su questo telefono, mai
- * inviate. Il testo non è selezionabile/copiabile e le schermate sono protette da screenshot.
+ * My info about the contact (birthday, address, notes...): on this phone only, never sent.
+ * The text is not selectable/copyable and the screens are protected from screenshots.
  */
 @Composable
 fun ExtraInfoCard(fields: List<ContactField>, onChange: (List<ContactField>) -> Unit) {

@@ -15,7 +15,7 @@ import com.example.tuio.ui.components.ScrollScreen
 import com.example.tuio.ui.components.rememberChatActionHandler
 import com.example.tuio.ui.theme.TextSecondary
 
-/** Impostazioni → Chat archiviate: stesso elenco della Home, ma solo le chat archiviate. */
+/** Settings → Archived chats: same list as Home, but only archived chats. */
 @Composable
 fun ArchivedChatsScreen(
     viewModel: HomeViewModel,

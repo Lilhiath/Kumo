@@ -47,7 +47,7 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 fun appContainer(): AppContainer =
     (LocalContext.current.applicationContext as TuIoApp).container
 
-/** QR code nero su bianco (sempre, anche in tema scuro, per essere leggibile dagli scanner). */
+/** Black-on-white QR code (always, even in dark theme, to be readable by scanners). */
 @Composable
 fun QrCode(content: String, size: Dp = 260.dp, modifier: Modifier = Modifier) {
     val bitmap = remember(content) {
@@ -72,7 +72,7 @@ fun QrCode(content: String, size: Dp = 260.dp, modifier: Modifier = Modifier) {
     )
 }
 
-/** Scelta Veloce / Invisibile con spiegazione delle differenze. */
+/** Fast / Invisible choice with an explanation of the differences. */
 @Composable
 fun ModeSelector(selected: ConnectionMode, onSelect: (ConnectionMode) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -120,7 +120,7 @@ fun ConnectionMode.label(): String = stringResource(
     }
 )
 
-/** I 6 simboli del codice di sicurezza, con il nome da leggere a voce. */
+/** The 6 symbols of the safety code, with the name to read aloud. */
 @Composable
 fun SafetyCodeView(code: List<SafetyEmoji>, modifier: Modifier = Modifier) {
     Card(
@@ -143,7 +143,7 @@ fun SafetyCodeView(code: List<SafetyEmoji>, modifier: Modifier = Modifier) {
     }
 }
 
-/** Riquadro informativo/di avviso usato in più schermate. */
+/** Info/warning box used in several screens. */
 @Composable
 fun InfoBox(text: String, warning: Boolean = false, modifier: Modifier = Modifier) {
     Card(

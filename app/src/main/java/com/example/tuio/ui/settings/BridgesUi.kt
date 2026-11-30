@@ -39,8 +39,8 @@ import com.example.tuio.net.Bridges
 import com.example.tuio.ui.theme.TextSecondary
 
 /**
- * Impostazioni → Privacy e sicurezza → Bridge Tor. Spenti di default; servono dove Tor è
- * bloccato. Cambiarli richiede di riavviare Tor, cioè Kumo (si riapre da solo).
+ * Settings → Privacy and security → Tor bridges. Off by default; needed where Tor is blocked.
+ * Changing them requires restarting Tor, i.e. Kumo (it reopens by itself).
  */
 @Composable
 internal fun BridgesRow() {
@@ -129,7 +129,7 @@ private fun BridgesDialog(initial: BridgeMode, initialCustom: String, onDismiss:
     )
 }
 
-/** Riapre Kumo da capo: Tor riparte con la nuova configurazione (non si riavvia nello stesso processo). */
+/** Reopens Kumo from scratch: Tor restarts with the new configuration (it cannot restart in the same process). */
 private fun restartApp(context: Context) {
     val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
     context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
