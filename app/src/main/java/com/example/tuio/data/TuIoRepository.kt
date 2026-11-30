@@ -18,21 +18,21 @@ import java.security.SecureRandom
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-/** Unico punto di accesso ai dati: contatti, messaggi, inviti, allegati. Tutto cifrato a riposo. */
+/** Single access point to the data: contacts, messages, invites, attachments. All encrypted at rest. */
 class TuIoRepository(
     private val database: SecureDatabase,
     private val identity: IdentityManager,
     private val attachments: AttachmentStore,
 ) {
-    /** Incrementato ad ogni scrittura: i Flow osservati dalla UI si aggiornano. */
+    /** Incremented on every write: the Flows observed by the UI refresh. */
     internal val changes = MutableStateFlow(0L)
     internal val db get() = database.db
     private val random = SecureRandom()
 
-    /** Gruppi (vedi [GroupManager]). */
+    /** Groups (see [GroupManager]). */
     val groups: GroupManager by lazy { GroupManager(this, identity) }
 
-    /** Segnala al gestore delle connessioni che c'è qualcosa da inviare. */
+    /** Tells the connection manager there is something to send. */
     private val _workSignal = Channel<Unit>(Channel.CONFLATED)
     val workSignal: ReceiveChannel<Unit> get() = _workSignal
 
@@ -40,25 +40,25 @@ class TuIoRepository(
         _workSignal.trySend(Unit)
     }
 
-    /** Contatti per cui l'utente ha appena fatto qualcosa: ci si collega subito (vedi [takeUrgent]). */
+    /** Contacts the user just did something with: connect right away (see [takeUrgent]). */
     private val urgent: MutableSet<Long> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
-    /** Come [requestWork], ma il collegamento a [contactId] parte subito anche dopo tentativi falliti. */
+    /** Like [requestWork], but the connection to [contactId] starts right away even after failed attempts. */
     fun requestWork(contactId: Long?) {
         contactId?.let(urgent::add)
         requestWork()
     }
 
-    /** Contatti urgenti (e svuota l'elenco). */
+    /** Urgent contacts (and clears the list). */
     fun takeUrgent(): List<Long> = urgent.toList().also { urgent.removeAll(it.toSet()) }
 
-    // ================================================================ Osservazione (UI)
+    // ================================================================ Observation (UI)
 
-    /** Chat dell'elenco principale ([archived] = false) o dell'archivio ([archived] = true). */
+    /** Chats of the main list ([archived] = false) or of the archive ([archived] = true). */
     fun observeChats(archived: Boolean = false): Flow<List<ChatSummary>> =
         changes.map { loadChats(archived) }.flowOn(Dispatchers.IO)
 
-    /** Contatti bloccati, per la schermata Impostazioni → Utenti bloccati. */
+    /** Blocked contacts, for the Settings → Blocked users screen. */
     fun observeBlocked(): Flow<List<Contact>> = changes.map {
         db.query("SELECT * FROM contacts WHERE blocked = 1 ORDER BY name COLLATE NOCASE", emptyArray())
             .use { c -> buildList { while (c.moveToNext()) add(c.toContact()) } }
@@ -73,12 +73,12 @@ class TuIoRepository(
         }.flowOn(Dispatchers.IO)
 
 
-    // ================================================================ Inviti
+    // ================================================================ Invites
 
     /**
-     * Crea un invito monouso per la modalità scelta. Il QR mostrato di persona scade dopo
-     * [QR_VALIDITY_MINUTES] (si usa subito); l'invito a distanza dopo [INVITE_VALIDITY_HOURS]
-     * (l'altro deve avere il tempo di installare l'app). Un invito usato non vale più.
+     * Creates a one-time invite for the chosen mode. The QR shown in person expires after
+     * [QR_VALIDITY_MINUTES] (it is used right away); the remote invite after [INVITE_VALIDITY_HOURS]
+     * (the other person needs time to install the app). A used invite is no longer valid.
      */
     suspend fun createInvite(mode: ConnectionMode, inPerson: Boolean, validityMs: Long? = null): Invite = io {
         purgeExpiredInvites()
@@ -97,9 +97,9 @@ class TuIoRepository(
     }
 
     /**
-     * Associa all'invito il nome/numero del destinatario (es. scelto dalla rubrica): quando si
-     * collegherà, il contatto apparirà con questo nome invece di quello che si è dato da solo.
-     * Se la chat "in attesa" esiste già (invito già inviato), si aggiorna anche il suo nome.
+     * Attaches the recipient's name/number to the invite (e.g. picked from the address book): when
+     * they connect, the contact will appear with this name instead of the one they gave themselves.
+     * If the "pending" chat already exists (invite already sent), its name is updated too.
      */
     suspend fun labelInvite(token: ByteArray, label: String?, phone: String?, fallbackName: String) = io {
         val rowId = inviteRowId(token) ?: return@io
@@ -119,9 +119,9 @@ class TuIoRepository(
     }
 
     /**
-     * L'invito è stato inviato (SMS o altra app): la chat compare subito, con il nome scelto da
-     * noi, "in attesa" finché l'altro non lo accetta (vedi [authorizePeer]). Una sola chat per
-     * invito, anche se lo si invia più volte. Restituisce l'id del contatto.
+     * The invite was sent (SMS or another app): the chat appears right away, with the name we chose,
+     * "pending" until the other person accepts it (see [authorizePeer]). Only one chat per invite,
+     * even if it is sent several times. Returns the contact id.
      */
     suspend fun createInvitedContact(
         token: ByteArray, mode: ConnectionMode, label: String?, phone: String?, fallbackName: String,
@@ -130,8 +130,8 @@ class TuIoRepository(
         val cleanLabel = label?.trim()?.takeIf { it.isNotBlank() }?.take(40)
         val cleanPhone = phone?.takeIf { it.isNotBlank() }
         invitedContactId(token)?.let { return@io it }
-        // Le chiavi dell'altro arriveranno solo quando accetta: per ora segnaposto casuali (la
-        // colonna public_key è UNIQUE e NOT NULL). Un contatto INVITED non viene mai contattato.
+        // The other person's keys arrive only when they accept: random placeholders for now (the
+        // public_key column is UNIQUE and NOT NULL). An INVITED contact is never contacted.
         val placeholder = ByteArray(32).also(random::nextBytes)
         val id = db.insert("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("name", cleanLabel ?: cleanPhone ?: fallbackName)
@@ -149,15 +149,15 @@ class TuIoRepository(
         id
     }
 
-    /** Inviti creati, non ancora usati e non scaduti: chi li ha può ancora collegarsi a noi. */
+    /** Invites created, not yet used and not expired: whoever holds one can still connect to us. */
     fun observePendingInvites(): Flow<Int> = changes.map {
         db.query("SELECT COUNT(*) FROM invites WHERE used = 0 AND expires_at > ?", arrayOf(System.currentTimeMillis()))
             .use { if (it.moveToFirst()) it.getInt(0) else 0 }
     }.flowOn(Dispatchers.IO)
 
     /**
-     * Annulla tutti gli inviti non ancora usati: nessuno potrà più usarli per collegarsi. Le chat
-     * "in attesa" di quegli inviti non avrebbero più senso e vengono eliminate.
+     * Revokes all unused invites: nobody will be able to use them to connect anymore. The "pending"
+     * chats of those invites would no longer make sense and are deleted.
      */
     suspend fun revokePendingInvites() = io {
         db.delete("invites", "used = 0", emptyArray())
@@ -167,19 +167,19 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    /** Gli inviti scaduti non servono più a nulla: si eliminano. */
+    /** Expired invites are useless: delete them. */
     private fun purgeExpiredInvites() {
         db.delete("invites", "used = 0 AND expires_at <= ?", arrayOf(System.currentTimeMillis()))
     }
 
-    /** true se l'invito è nostro (l'utente ha scansionato/aperto il proprio codice). */
+    /** true if the invite is ours (the user scanned/opened their own code). */
     fun isOwnInvite(invite: Invite): Boolean =
         ConnectionMode.entries.any { identity.identity(it).publicKey.contentEquals(invite.publicKey) }
 
     /**
-     * Aggiunge (o aggiorna) un contatto da un invito ricevuto. La modalità è quella dell'invito.
-     * [mergeWith] = la chat "in attesa" che avevo creato invitando io la stessa persona (inviti
-     * incrociati): viene unita a questa, così resta una sola chat verso quell'utente.
+     * Adds (or updates) a contact from a received invite. The mode is the invite's.
+     * [mergeWith] = the "pending" chat I had created by inviting the same person (crossed
+     * invites): it is merged into this one, so only one chat with that user remains.
      */
     suspend fun addContactFromInvite(
         invite: Invite,
@@ -194,7 +194,7 @@ class TuIoRepository(
             db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
                 put("name", name)
                 put("onion_key", invite.onionKey)
-                // Era solo un membro di un mio gruppo: ora diventa un contatto vero.
+                // They were just a member of one of my groups: now they become a real contact.
                 if (wasGroupPeer) {
                     put("status", ContactStatus.PENDING_HANDSHAKE.name)
                     put("mode", invite.mode.name)
@@ -202,8 +202,8 @@ class TuIoRepository(
                     phone?.takeIf { it.isNotBlank() }?.let { put("phone", it) }
                 }
                 if (verification != VerificationMethod.NONE) put("verification", verification.name)
-                // Lo presento al prossimo collegamento: se dall'altra parte c'è una chat "in
-                // attesa" creata con questo invito, viene unita alla nostra (niente doppioni).
+                // Presented at the next connection: if the other side has a "pending" chat created
+                // with this invite, it is merged into ours (no duplicates).
                 put("invite_token", invite.token)
             }, "id = ?", arrayOf(existing))
             existing
@@ -222,7 +222,7 @@ class TuIoRepository(
             })
         }
         if (mergeWith != null && mergeWith != id) {
-            // L'invito che avevo mandato io non serve più: annullato, così nessuno può usarlo.
+            // The invite I had sent is no longer needed: revoked, so nobody can use it.
             loadContact(mergeWith)?.takeIf { it.isInvited }?.inviteToken?.let(::inviteRowId)?.let { rowId ->
                 db.delete("invites", "rowid = ? AND used = 0", arrayOf(rowId))
             }
@@ -233,14 +233,14 @@ class TuIoRepository(
         id
     }
 
-    // ================================================================ Chat sicura dalla chat Veloce
+    // ================================================================ Secure chat from the Fast chat
 
     /**
-     * Dalla chat Veloce con una persona crea la chat sicura (Invisibile, solo Tor) con la stessa
-     * persona, senza SMS: l'invito Invisibile monouso viaggia DENTRO il collegamento cifrato e
-     * autenticato della chat Veloce, e il telefono dell'altro lo accetta da solo. Chi presenta il
-     * token non può che essere lui, quindi la nuova chat eredita la verifica del codice e la
-     * ricezione automatica. Restituisce l'id della chat sicura (quella esistente, se c'è già).
+     * From the Fast chat with a person, creates the secure chat (Invisible, Tor only) with the same
+     * person, without SMS: the one-time Invisible invite travels INSIDE the Fast chat's encrypted
+     * and authenticated connection, and the other phone accepts it on its own. Whoever presents the
+     * token can only be them, so the new chat inherits the code verification and auto-accept.
+     * Returns the id of the secure chat (the existing one, if there is already one).
      */
     suspend fun createSecureTwin(fastId: Long): Long? {
         val c = getContact(fastId) ?: return null
@@ -265,10 +265,10 @@ class TuIoRepository(
     }
 
     /**
-     * Il contatto Veloce mi propone la chat sicura (dalla nostra chat cifrata). NON si accetta da
-     * sola: accettando, lui conoscerà anche la mia identità Invisibile e potrà collegarla a quella
-     * Veloce. Lo decido io, con un tocco ([acceptSecureTwinOffer]). Solo inviti Invisibili, solo da
-     * un contatto Veloce attivo e non bloccato.
+     * The Fast contact offers me the secure chat (through our encrypted chat). It is NOT accepted
+     * automatically: by accepting, they will also learn my Invisible identity and be able to link it
+     * to the Fast one. I decide, with a tap ([acceptSecureTwinOffer]). Invisible invites only, only
+     * from an active, non-blocked Fast contact.
      */
     suspend fun incomingSecureInvite(contact: Contact, encoded: String) {
         if (contact.blocked || contact.mode != ConnectionMode.FAST || contact.status != ContactStatus.ACTIVE) return
@@ -280,23 +280,23 @@ class TuIoRepository(
         }
     }
 
-    /** Rifiuto (o ignoro) la proposta di chat sicura: nessuna risposta, lui non saprà nulla. */
+    /** I decline (or ignore) the secure-chat offer: no reply, they will know nothing. */
     suspend fun declineSecureTwinOffer(contactId: Long) = io {
         db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { putNull("twin_offer") }, "id = ?", arrayOf(contactId))
         notifyChanged()
     }
 
-    /** Accetto la proposta: creo la chat sicura con lui e il telefono si collega via Tor. Restituisce l'id. */
+    /** I accept the offer: create the secure chat with them and the phone connects over Tor. Returns the id. */
     suspend fun acceptSecureTwinOffer(contactId: Long): Long? {
         val contact = getContact(contactId) ?: return null
         val encoded = contact.twinOffer ?: return null
-        declineSecureTwinOffer(contactId) // la proposta si usa una volta sola
+        declineSecureTwinOffer(contactId) // the offer can be used only once
         if (contact.blocked || contact.mode != ConnectionMode.FAST || contact.status != ContactStatus.ACTIVE) return null
         val invite = Invite.parse(Invite.SCHEME_PREFIX + encoded)?.takeIf { it.mode == ConnectionMode.HIDDEN } ?: return null
-        // Una sola chat sicura per contatto.
+        // Only one secure chat per contact.
         contact.twinId?.let { id -> if (getContact(id) != null) return id }
-        // Mai una chiave già nota: un contatto non deve poter "agganciare" la sua chat Veloce alla
-        // chat sicura di un'altra persona (scriveresti a lei credendo di scrivere a lui).
+        // Never an already-known key: a contact must not be able to "hook" their Fast chat to
+        // someone else's secure chat (you would write to her believing you were writing to him).
         if (io { findContactIdByKey(invite.publicKey) } != null) return null
         val id = addContactFromInvite(invite, contact.name, contact.phone, contact.verification)
         io {
@@ -312,16 +312,16 @@ class TuIoRepository(
         return id
     }
 
-    /** Chat "in attesa" (inviti che ho mandato e che nessuno ha ancora accettato). */
+    /** "Pending" chats (invites I sent that nobody has accepted yet). */
     suspend fun invitedContacts(): List<Contact> = io {
         db.query("SELECT * FROM contacts WHERE status = ? ORDER BY created_at DESC", arrayOf(ContactStatus.INVITED.name))
             .use { c -> buildList { while (c.moveToNext()) add(c.toContact()) } }
     }
 
     /**
-     * Unisce una chat "in attesa" ([fromId]) alla chat vera con la stessa persona ([intoId]):
-     * i messaggi scritti nell'attesa passano alla chat vera (e partono), foto e info personali
-     * si conservano, la chat in attesa sparisce. Una sola chat verso lo stesso utente.
+     * Merges a "pending" chat ([fromId]) into the real chat with the same person ([intoId]):
+     * messages written while waiting move to the real chat (and get sent), photo and personal info
+     * are kept, the pending chat disappears. Only one chat with the same user.
      */
     private fun mergeContactInto(fromId: Long, intoId: Long) {
         if (fromId == intoId) return
@@ -343,17 +343,17 @@ class TuIoRepository(
     }
 
     /**
-     * Un contatto già noto si collega presentando un mio invito (inviti incrociati: ci eravamo
-     * invitati a vicenda). L'invito si consuma e la chat "in attesa" creata con quell'invito
-     * viene unita alla chat esistente.
+     * An already-known contact connects presenting one of my invites (crossed invites: we had
+     * invited each other). The invite is consumed and the "pending" chat created with it is merged
+     * into the existing chat.
      */
     private fun consumeInviteFor(contactId: Long, token: ByteArray, mode: ConnectionMode) {
         val rowId = db.query("SELECT rowid FROM invites WHERE token = ? AND mode = ? AND used = 0", arrayOf(token, mode.name))
             .use { if (it.moveToFirst()) it.getLong(0) else null } ?: return
         db.update("invites", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("used", 1) }, "rowid = ?", arrayOf(rowId))
         val placeholder = invitedContactId(token)
-        // Un membro di un mio gruppo (non ancora contatto) usa un mio invito: diventa un contatto
-        // vero, con il nome che avevo scelto per l'invito.
+        // A member of one of my groups (not a contact yet) uses one of my invites: they become a
+        // real contact, with the name I had chosen for the invite.
         if (loadContact(contactId)?.isGroupPeer == true) {
             db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
                 put("status", ContactStatus.ACTIVE.name)
@@ -365,7 +365,7 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    // ================================================================ Contatti (UI)
+    // ================================================================ Contacts (UI)
 
     fun myPublicKey(mode: ConnectionMode): ByteArray = identity.identity(mode).publicKey
 
@@ -382,8 +382,8 @@ class TuIoRepository(
     }
 
     /**
-     * Blocca/sblocca un contatto. Da bloccato non ci si collega più a lui e le sue connessioni
-     * vengono rifiutate (vedi [authorizePeer]); sbloccandolo, i messaggi in coda ripartono.
+     * Blocks/unblocks a contact. While blocked we no longer connect to them and their connections
+     * are refused (see [authorizePeer]); when unblocked, queued messages are sent again.
      */
     suspend fun setBlocked(contactId: Long, blocked: Boolean) {
         updateContact(contactId) { put("blocked", if (blocked) 1 else 0) }
@@ -394,14 +394,14 @@ class TuIoRepository(
         put("archived", if (archived) 1 else 0)
     }
 
-    /** Disattiva/riattiva le chiamate con questo contatto (solo su questo telefono). */
+    /** Disables/re-enables calls with this contact (on this phone only). */
     suspend fun setCallsDisabled(contactId: Long, disabled: Boolean) = updateContact(contactId) {
         put("calls_disabled", if (disabled) 1 else 0)
     }
 
     /**
-     * Fissa (o sblocca) una chat in cima alla lista. Restituisce false se ce ne sono già
-     * [MAX_PINNED] fissate: l'utente deve prima toglierne una.
+     * Pins (or unpins) a chat at the top of the list. Returns false if [MAX_PINNED] are already
+     * pinned: the user must unpin one first.
      */
     suspend fun setPinned(contactId: Long, pinned: Boolean): Boolean = io {
         if (pinned) {
@@ -416,11 +416,11 @@ class TuIoRepository(
         true
     }
 
-    // ================================================================ Cassaforte
+    // ================================================================ Vault
 
     /**
-     * La Cassaforte: una "chat" con se stessi per note, foto, video e file privati. Si crea al
-     * primo uso; [name] è solo un'etichetta (es. per la schermata Spazio occupato).
+     * The Vault: a "chat" with yourself for private notes, photos, videos and files. Created on
+     * first use; [name] is just a label (e.g. for the Storage usage screen).
      */
     suspend fun ensureVault(name: String): Long = io {
         db.query("SELECT id FROM contacts WHERE status = ? LIMIT 1", arrayOf(ContactStatus.VAULT.name))
@@ -428,7 +428,7 @@ class TuIoRepository(
             ?.let { return@io it }
         val id = db.insert("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("name", name)
-            // Chiavi segnaposto: la Cassaforte non si collega mai a nessuno.
+            // Placeholder keys: the Vault never connects to anyone.
             put("public_key", ByteArray(32).also(random::nextBytes))
             put("onion_key", ByteArray(32))
             put("mode", ConnectionMode.HIDDEN.name)
@@ -447,9 +447,9 @@ class TuIoRepository(
 
     suspend fun deleteContact(contactId: Long) = io {
         val contact = loadContact(contactId)
-        // Gruppo: prima si esce (gli altri lo sanno), poi si elimina la chat.
+        // Group: leave first (the others are told), then delete the chat.
         if (contact?.isGroup == true) groups.leaveNow(contactId)
-        // Chat "in attesa": si annulla anche l'invito, così nessuno può più usarlo.
+        // "Pending" chat: revoke the invite too, so nobody can use it anymore.
         contact?.takeIf { it.isInvited }?.inviteToken?.let(::inviteRowId)?.let { rowId ->
             db.delete("invites", "rowid = ? AND used = 0", arrayOf(rowId))
         }
@@ -461,11 +461,11 @@ class TuIoRepository(
         requestWork()
     }
 
-    // ================================================================ Messaggi (UI)
+    // ================================================================ Messages (UI)
 
     /**
-     * [replyTo] = id del messaggio a cui si risponde (citato sopra la risposta).
-     * [expireMs] = messaggio a tempo: sparisce da tutti i telefoni dopo tanto, da quando è letto.
+     * [replyTo] = id of the message being replied to (quoted above the reply).
+     * [expireMs] = timed message: disappears from all phones this long after it is read.
      */
     suspend fun sendText(contactId: Long, text: String, replyTo: String? = null, expireMs: Long? = null) = io {
         require(text.length <= MAX_TEXT_CHARS) { "Messaggio troppo lungo" }
@@ -473,20 +473,20 @@ class TuIoRepository(
     }
 
     /**
-     * Importa (cifrando) il file scelto e lo mette in coda. Dalle foto e dai video vengono tolti
-     * i metadati (posizione GPS, modello del telefono...): vedi [MediaMetadata].
-     * [viewOnce] = foto/video "visualizza una volta".
+     * Imports (encrypting) the chosen file and queues it. Metadata (GPS location, phone model...)
+     * is stripped from photos and videos: see [MediaMetadata].
+     * [viewOnce] = "view once" photo/video.
      */
     suspend fun sendFile(
         contactId: Long, uri: Uri, replyTo: String? = null, viewOnce: Boolean = false, hd: Boolean = true,
         caption: String? = null, expireMs: Long? = null, timedGroup: String? = null,
     ) = io {
         val uuid = UUID.randomUUID().toString()
-        // Qualità normale: foto e video ridotti (molto più veloci via Tor); altrimenti l'originale.
+        // Normal quality: downscaled photos and videos (much faster over Tor); otherwise the original.
         val f = (if (hd) null else attachments.importShrunk(uri, uuid, MAX_FILE_SIZE))
             ?: attachments.import(uri, uuid, MAX_FILE_SIZE)
         val media = f.mime.startsWith("image/") || f.mime.startsWith("video/")
-        // A tempo: solo foto e video (un file si legge con altre app, che potrebbero tenerne una copia).
+        // Timed: photos and videos only (a file is opened with other apps, which might keep a copy).
         if (expireMs != null && !media) {
             attachments.delete(uuid)
             throw IllegalArgumentException("Solo foto e video a tempo")
@@ -498,7 +498,7 @@ class TuIoRepository(
         )
     }
 
-    /** Messaggio vocale appena registrato: cifrato nell'archivio, in coda, file in chiaro cancellato. */
+    /** Freshly recorded voice message: encrypted into storage, queued, plaintext file deleted. */
     suspend fun sendVoice(contactId: Long, recording: java.io.File, replyTo: String? = null) = io {
         try {
             val uuid = UUID.randomUUID().toString()
@@ -510,8 +510,8 @@ class TuIoRepository(
     }
 
     /**
-     * Accetta un messaggio in attesa. Per i file accettati parte il download se quello
-     * automatico è attivo per quel tipo ([autoDownload]), altrimenti resta "da scaricare".
+     * Accepts a pending message. For accepted files the download starts if auto-download is
+     * enabled for that type ([autoDownload]), otherwise it stays "to download".
      */
     suspend fun approveMessage(messageId: Long, autoDownload: (String?) -> Boolean) = io {
         val m = loadMessage(messageId) ?: return@io
@@ -526,7 +526,7 @@ class TuIoRepository(
         else -> MessageState.OFFERED
     }
 
-    /** L'utente tocca "Scarica": il file verrà chiesto al mittente appena raggiungibile. */
+    /** The user taps "Download": the file will be requested from the sender as soon as reachable. */
     suspend fun requestDownload(messageId: Long) = io {
         db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("state", MessageState.REQUESTED.name)
@@ -535,7 +535,7 @@ class TuIoRepository(
         requestWork(loadMessage(messageId)?.let { it.senderId ?: it.contactId })
     }
 
-    /** Elimina i messaggi scelti da QUESTO telefono (testo sovrascritto, allegati cancellati). */
+    /** Deletes the chosen messages from THIS phone (text overwritten, attachments deleted). */
     suspend fun deleteMessages(contactId: Long, ids: Collection<Long>) = io {
         ids.chunked(200).forEach { chunk ->
             val placeholders = chunk.joinToString(",") { "?" }
@@ -548,8 +548,8 @@ class TuIoRepository(
     }
 
     /**
-     * Si possono eliminare "per tutti" solo messaggi MIEI, in una chat con altri (non la
-     * Cassaforte) a cui posso ancora scrivere.
+     * Only MY messages can be deleted "for everyone", in a chat with others (not the
+     * Vault) that I can still write to.
      */
     suspend fun canDeleteForEveryone(contactId: Long, ids: Collection<Long>): Boolean = io {
         val c = loadContact(contactId) ?: return@io false
@@ -559,9 +559,9 @@ class TuIoRepository(
     }
 
     /**
-     * Elimina "per tutti" i miei messaggi scelti: spariscono da qui e, appena raggiungibili, dai
-     * telefoni degli altri (dove resta l'avviso "messaggio eliminato"). Un messaggio ancora in coda
-     * non è mai partito: si cancella e basta.
+     * Deletes my chosen messages "for everyone": they disappear from here and, once reachable, from
+     * the others' phones (where a "message deleted" notice remains). A message still queued was
+     * never sent: it is simply deleted.
      */
     suspend fun deleteForEveryone(contactId: Long, ids: Collection<Long>) = io {
         val c = loadContact(contactId) ?: return@io
@@ -581,8 +581,8 @@ class TuIoRepository(
     }
 
     /**
-     * Un contatto ha eliminato "per tutti" un SUO messaggio della nostra chat 1:1: lo tolgo e lascio
-     * l'avviso. Se non mi era ancora arrivato, ne ricordo l'id perché non compaia più tardi.
+     * A contact deleted one of THEIR messages in our 1:1 chat "for everyone": remove it and leave
+     * the notice. If it had not arrived yet, remember its id so it does not show up later.
      */
     suspend fun incomingDelete(contact: Contact, uuid: String) = io {
         if (contact.blocked || contact.isGroupPeer || !Sanitize.isValidId(uuid)) return@io
@@ -590,8 +590,8 @@ class TuIoRepository(
     }
 
     /**
-     * Toglie il messaggio [uuid] (solo se corrisponde a [authorWhere], cioè è davvero dell'autore
-     * che lo chiede) e mette l'avviso al suo posto. Usato anche dai gruppi.
+     * Removes message [uuid] (only if it matches [authorWhere], i.e. it really belongs to the
+     * requesting author) and puts the notice in its place. Also used by groups.
      */
     internal fun removeDeletedByAuthor(chatId: Long, uuid: String, authorWhere: String, authorArgs: Array<Any>, actor: String, pendingSender: Long?) {
         val m = db.query(
@@ -599,12 +599,12 @@ class TuIoRepository(
             arrayOf<Any>(chatId, uuid, *authorArgs)
         ).use { if (it.moveToFirst()) it.toMessage() else null }
         if (m == null) {
-            // Non ancora arrivato: se poi arriva, non deve comparire. Con un limite, perché nessuno
-            // possa riempire il database di richieste per messaggi inesistenti.
-            if (messageExists(chatId, uuid)) return // c'è, ma non è suo: si ignora
+            // Not arrived yet: if it arrives later, it must not appear. With a limit, so nobody
+            // can fill the database with requests for nonexistent messages.
+            if (messageExists(chatId, uuid)) return // it exists, but is not theirs: ignore
             val now = System.currentTimeMillis()
             if (pendingSender == null) {
-                // Chat 1:1: nella nostra chat solo lui scrive i messaggi in arrivo.
+                // 1:1 chat: in our chat only they write the incoming messages.
                 val recent = db.query("SELECT COUNT(*) FROM msg_tombstones WHERE contact_id = ? AND created_at > ?", arrayOf<Any>(chatId, now - TOMBSTONE_KEEP_MS))
                     .use { if (it.moveToFirst()) it.getInt(0) else 0 }
                 if (recent >= MAX_EARLY_DELETES) return
@@ -612,8 +612,8 @@ class TuIoRepository(
                     put("contact_id", chatId); put("uuid", uuid); put("created_at", now)
                 })
             } else {
-                // Gruppi: NON si scarta l'id per tutti (un membro potrebbe così censurare i messaggi
-                // degli altri): vale solo se il messaggio, quando arriva, è proprio di [pendingSender].
+                // Groups: the id is NOT discarded for everyone (a member could then censor others'
+                // messages): it applies only if the message, when it arrives, is from [pendingSender].
                 val recent = db.query("SELECT COUNT(*) FROM pending_deletes WHERE chat_id = ? AND sender_id = ?", arrayOf<Any>(chatId, pendingSender))
                     .use { if (it.moveToFirst()) it.getInt(0) else 0 }
                 if (recent >= MAX_EARLY_DELETES) return
@@ -628,12 +628,12 @@ class TuIoRepository(
             put("contact_id", chatId); put("uuid", uuid); put("created_at", System.currentTimeMillis())
         })
         db.delete("messages", "id = ?", arrayOf(m.id))
-        // Un messaggio rifiutato o mai visto (in attesa di approvazione) sparisce senza avviso.
+        // A rejected or never-seen message (awaiting approval) disappears without a notice.
         if (m.state != MessageState.REJECTED) insertGroupEvent(chatId, GroupEvent.DELETED, actor, timestamp = m.timestamp)
         notifyChanged()
     }
 
-    /** Svuota tutta la chat con un contatto (il contatto resta). */
+    /** Clears the whole chat with a contact (the contact stays). */
     suspend fun clearChat(contactId: Long) = io {
         fileUuids("contact_id = ?", arrayOf(contactId)).forEach(attachments::delete)
         tombstone("contact_id = ?", arrayOf(contactId))
@@ -642,8 +642,8 @@ class TuIoRepository(
     }
 
     /**
-     * Gruppi: ricordo gli id dei messaggi eliminati (a mano o a tempo), così la sincronizzazione
-     * con gli altri membri non me li riporta indietro. Solo l'id, nessun contenuto.
+     * Groups: remember the ids of deleted messages (manually or by timer), so syncing with the
+     * other members does not bring them back. Only the id, no content.
      */
     private fun tombstone(where: String, args: Array<Any>) {
         db.execSQL(
@@ -657,8 +657,8 @@ class TuIoRepository(
         db.query("SELECT 1 FROM msg_tombstones WHERE contact_id = ? AND uuid = ?", arrayOf<Any>(contactId, uuid)).use { it.moveToFirst() }
 
     /**
-     * Gruppi: l'autore [senderId] aveva già eliminato "per tutti" questo messaggio prima che mi
-     * arrivasse? Se sì non lo si salva, e da ora l'id resta tra quelli eliminati.
+     * Groups: had author [senderId] already deleted this message "for everyone" before it reached
+     * me? If so it is not saved, and from now on the id stays among the deleted ones.
      */
     internal fun consumePendingDelete(chatId: Long, uuid: String, senderId: Long): Boolean {
         val n = db.delete("pending_deletes", "chat_id = ? AND uuid = ? AND sender_id = ?", arrayOf<Any>(chatId, uuid, senderId))
@@ -669,20 +669,20 @@ class TuIoRepository(
     }
 
     /**
-     * Pulizia periodica:
-     * - messaggi a tempo scaduti: cancellati con i loro allegati (testo sovrascritto: secure_delete);
-     * - "visualizza una volta" inviati da me: la mia copia serve solo finché gli altri la scaricano;
-     * - id dei messaggi eliminati nei gruppi, dopo un po' non servono più.
+     * Periodic cleanup:
+     * - expired timed messages: deleted with their attachments (text overwritten: secure_delete);
+     * - "view once" sent by me: my copy is needed only until the others download it;
+     * - ids of deleted group messages, no longer needed after a while.
      */
     suspend fun purgeExpired() = io {
         val now = System.currentTimeMillis()
-        // File nascosti in attesa da troppo (il mittente non torna online): si mostrano comunque,
-        // così l'utente sa che c'è qualcosa da scaricare.
+        // Hidden files waiting too long (the sender does not come back online): shown anyway,
+        // so the user knows there is something to download.
         val shown = db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("hidden", 0) },
             "hidden = 1 AND timestamp < ?", arrayOf<Any>(now - HIDDEN_MAX_MS))
         if (shown > 0) notifyChanged()
-        // Miei messaggi a tempo di cui non è mai arrivata la conferma di lettura (l'altro le ha spente,
-        // o ha una versione vecchia): la mia copia sparisce comunque, dopo [TIMED_SENDER_MAX_MS].
+        // My timed messages whose read receipt never arrived (the other person turned them off,
+        // or has an old version): my copy disappears anyway, after [TIMED_SENDER_MAX_MS].
         db.execSQL(
             "UPDATE messages SET expires_at = ? WHERE outgoing = 1 AND expire_ms IS NOT NULL AND expires_at IS NULL AND timestamp < ?",
             arrayOf<Any>(now, now - TIMED_SENDER_MAX_MS),
@@ -690,8 +690,8 @@ class TuIoRepository(
         val where = "expires_at IS NOT NULL AND expires_at <= ? AND state != ?"
         val args = arrayOf<Any>(now, MessageState.RECEIVING.name)
         val keys = fileUuids(where, args)
-        // Messaggi ricevuti che spariscono: al loro posto un piccolo avviso (uno per chat e per
-        // pulizia, con quanti sono), così si capisce che c'era qualcosa ed è stato eliminato.
+        // Received messages that disappear: a small notice in their place (one per chat and per
+        // cleanup, with how many), so it is clear something was there and got deleted.
         val vanished = db.query(
             "SELECT contact_id, MIN(timestamp), COUNT(*) FROM messages WHERE $where AND outgoing = 0 AND kind != 'EVENT' GROUP BY contact_id",
             args
@@ -715,12 +715,12 @@ class TuIoRepository(
         if (deleted > 0 || oldOnce.isNotEmpty()) notifyChanged()
     }
 
-    // ================================================================ Visualizza una volta, importanti, fissati
+    // ================================================================ View once, starred, pinned
 
     /**
-     * Ho aperto (e chiuso) una foto/video "visualizza una volta": il file viene cancellato e la
-     * bolla resta come "visualizzata". Con le conferme di lettura attive lo dico a chi l'ha
-     * inviata, così anche lui la toglie dalla sua chat.
+     * I opened (and closed) a "view once" photo/video: the file is deleted and the bubble stays
+     * as "viewed". With read receipts on I tell the sender, so they remove it from their chat
+     * too.
      */
     suspend fun markViewOnceOpened(messageId: Long, receiptsEnabled: Boolean) = io {
         val m = loadMessage(messageId) ?: return@io
@@ -739,8 +739,8 @@ class TuIoRepository(
     internal fun deleteAttachment(key: String) = attachments.delete(key)
 
     /**
-     * Il contatto ha aperto il mio "visualizza una volta": la mia copia cifrata in Kumo non serve
-     * più (l'originale sul telefono, se c'è, non viene toccato). Nella chat resta "visualizzata".
+     * The contact opened my "view once": my encrypted copy in Kumo is no longer needed (the
+     * original on the phone, if any, is not touched). The chat shows it as "viewed".
      */
     suspend fun incomingViewOnceOpened(contact: Contact, uuid: String) = io {
         if (contact.blocked || contact.isGroupPeer) return@io
@@ -753,7 +753,7 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    /** Segna (o toglie) come importanti: restano solo su questo telefono. */
+    /** Stars (or unstars): kept on this phone only. */
     suspend fun setStarred(ids: Collection<Long>, starred: Boolean) = io {
         ids.chunked(200).forEach { chunk ->
             db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("starred", if (starred) 1 else 0) },
@@ -762,20 +762,20 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    /** Un messaggio trovato (importanti, ricerca), con la chat a cui appartiene. */
+    /** A found message (starred, search), with the chat it belongs to. */
     class FoundMessage(val message: Message, val chatName: String, val isGroup: Boolean, val isVault: Boolean, val text: String)
 
     fun observeStarred(): Flow<List<FoundMessage>> = changes.map {
         findMessages("m.starred = 1", emptyArray(), limit = 500)
     }.flowOn(Dispatchers.IO)
 
-    /** Cerca nei messaggi di tutte le chat (testi e nomi dei file), solo sul telefono. */
+    /** Searches the messages of all chats (texts and file names), on the phone only. */
     suspend fun searchMessages(query: String): List<FoundMessage> = io {
         val q = query.trim()
         if (q.length < 2) return@io emptyList()
         val like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         findMessages("m.body LIKE ? ESCAPE '\\' AND m.view_once = 0", arrayOf(like), limit = 100)
-            // LIKE ignora maiuscole/minuscole solo per le lettere senza accento: controllo finale qui.
+            // LIKE is case-insensitive only for unaccented letters: final check here.
             .filter { it.text.contains(q, ignoreCase = true) }
     }
 
@@ -802,7 +802,7 @@ class TuIoRepository(
             }
         }
 
-    /** Messaggio fissato in cima alla chat ([uuid] null = tolto). Nelle chat con altri lo vedono anche loro. */
+    /** Message pinned at the top of the chat ([uuid] null = removed). In chats with others they see it too. */
     suspend fun setPinnedMessage(contactId: Long, uuid: String?) = io {
         val c = loadContact(contactId) ?: return@io
         if (c.isGroupPeer || c.blocked) return@io
@@ -818,7 +818,7 @@ class TuIoRepository(
         requestWork()
     }
 
-    /** Il contatto ha fissato (o tolto) un messaggio della nostra chat. */
+    /** The contact pinned (or unpinned) a message in our chat. */
     suspend fun incomingPin(contact: Contact, uuid: String?) = io {
         if (contact.blocked || contact.isGroupPeer) return@io
         if (uuid != null && !messageExists(contact.id, uuid)) return@io
@@ -826,16 +826,16 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    // ================================================================ Notifiche
+    // ================================================================ Notifications
     //
-    // (Dalla 1.12 i messaggi a tempo si scelgono per il singolo messaggio, dalla graffetta: non c'è
-    // più un timer della chat. Le impostazioni di chat inviate dalle versioni precedenti, CHAT_TIMER,
-    // vengono ignorate: i loro messaggi a tempo portano comunque la durata, e sono rispettati.)
+    // (Since 1.12 timed messages are chosen per message, from the paperclip: there is no longer a
+    // chat timer. Chat settings sent by older versions, CHAT_TIMER, are ignored: their timed
+    // messages carry the duration anyway, and it is honored.)
 
-    /** Notifiche silenziate fino a [until] (null = riattivate, [Long.MAX_VALUE] = sempre). */
+    /** Notifications muted until [until] (null = unmuted, [Long.MAX_VALUE] = forever). */
     suspend fun setMuted(contactId: Long, until: Long?) = updateContact(contactId) { put("muted_until", until) }
 
-    /** Un messaggio rifiutato viene cancellato: testo azzerato (secure_delete) e file eliminato. */
+    /** A rejected message is erased: text wiped (secure_delete) and file deleted. */
     suspend fun rejectMessage(messageId: Long) = io {
         fileUuids("id = ?", arrayOf(messageId)).forEach(attachments::delete)
         db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
@@ -845,7 +845,7 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    /** Accetta tutti i messaggi in attesa di un contatto e attiva la ricezione automatica. */
+    /** Accepts all pending messages of a contact and enables auto-accept. */
     suspend fun approveAllAndTrust(contactId: Long, autoDownload: (String?) -> Boolean) = io {
         db.query("SELECT * FROM messages WHERE contact_id = ? AND state = ?", arrayOf<Any>(contactId, MessageState.PENDING_APPROVAL.name))
             .use { c -> buildList { while (c.moveToNext()) add(c.toMessage()) } }
@@ -857,15 +857,15 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    // ================================================================ Rete (ConnectionManager)
+    // ================================================================ Network (ConnectionManager)
 
     suspend fun getContact(id: Long): Contact? = io { loadContact(id) }
 
     suspend fun findContactByKey(key: ByteArray): Contact? = io { findContactIdByKey(key)?.let(::loadContact) }
 
     /**
-     * Contatti a cui collegarsi ora: messaggi in coda o primo collegamento da completare.
-     * Mai i contatti bloccati: non devono nemmeno sapere quando siamo online.
+     * Contacts to connect to now: queued messages or a first connection to complete.
+     * Never blocked contacts: they must not even know when we are online.
      */
     suspend fun contactsNeedingConnection(): List<Contact> = io {
         db.query(
@@ -883,8 +883,8 @@ class TuIoRepository(
                OR c.profile_push = 1
                OR EXISTS (SELECT 1 FROM messages m WHERE m.sender_id = c.id AND m.outgoing = 0 AND m.state = 'REQUESTED'))
             """.trimIndent(),
-            // Mai le chat "in attesa" (INVITED, chiavi dell'altro ancora sconosciute), la
-            // Cassaforte (VAULT) e la chat di un gruppo (GROUP): non sono persone a cui collegarsi.
+            // Never "pending" chats (INVITED, the other person's keys still unknown), the
+            // Vault (VAULT) or a group chat (GROUP): they are not people to connect to.
             arrayOf(ContactStatus.INVITED.name, ContactStatus.VAULT.name, ContactStatus.GROUP.name, ContactStatus.PENDING_HANDSHAKE.name, MessageState.QUEUED.name, MessageState.REQUESTED.name)
         ).use { c -> buildList { while (c.moveToNext()) add(c.toContact()) } }
     }
@@ -897,11 +897,11 @@ class TuIoRepository(
     }
 
     /**
-     * Decide se accettare una connessione in arrivo. Restituisce l'id del contatto oppure null.
-     * - Contatto noto, non bloccato, con la stessa modalità → accettato.
-     * - Sconosciuto con un token d'invito valido, non usato, non scaduto e della stessa modalità
-     *   → nuovo contatto creato (token consumato).
-     * - Tutto il resto (contatti bloccati compresi) → rifiutato.
+     * Decides whether to accept an incoming connection. Returns the contact id or null.
+     * - Known contact, not blocked, same mode → accepted.
+     * - Unknown peer with a valid, unused, unexpired invite token of the same mode
+     *   → new contact created (token consumed).
+     * - Everything else (blocked contacts included) → refused.
      */
     suspend fun authorizePeer(
         mode: ConnectionMode,
@@ -912,14 +912,14 @@ class TuIoRepository(
     ): Long? = io {
         findContactIdByKey(publicKey)?.let { id ->
             val ok = loadContact(id)?.let { c -> c.mode == mode && !c.blocked } == true
-            // Inviti incrociati: mi presenta un MIO invito pur essendo già un contatto noto.
+            // Crossed invites: they present one of MY invites while already being a known contact.
             if (ok && token != null) consumeInviteFor(id, token, mode)
             return@io id.takeIf { ok }
         }
         if (token == null || onionKey == null || onionKey.size != 32) return@io null
-        // Il token si cerca con una query (che lega i BLOB correttamente) e si aggiorna per rowid:
-        // update/delete di SQLCipher convertono gli argomenti in testo e un BLOB non troverebbe
-        // mai la riga (l'invito non verrebbe segnato come usato).
+        // The token is looked up with a query (which binds BLOBs correctly) and updated by rowid:
+        // SQLCipher's update/delete convert arguments to text and a BLOB would never match the
+        // row (the invite would not be marked as used).
         val invite = db.query(
             "SELECT rowid, label, phone FROM invites WHERE token = ? AND mode = ? AND used = 0 AND expires_at > ?",
             arrayOf(token, mode.name, System.currentTimeMillis())
@@ -929,8 +929,8 @@ class TuIoRepository(
             "rowid = ?", arrayOf(rowId))
         val peerName = Sanitize.displayText(name, 40).ifBlank { "Kumo" }
 
-        // Chat già creata all'invio dell'invito: si completa con le chiavi vere, tenendo il nome
-        // scelto da noi (quello che si è dato lui solo se non ne avevamo scelto uno).
+        // Chat already created when the invite was sent: complete it with the real keys, keeping
+        // the name we chose (theirs only if we had not chosen one).
         invitedContactId(token)?.let { id ->
             db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
                 if (label == null) put("name", peerName)
@@ -942,7 +942,7 @@ class TuIoRepository(
                 putNull("invite_token")
             }, "id = ?", arrayOf(id))
             notifyChanged()
-            requestWork() // messaggi scritti nell'attesa: partono subito
+            requestWork() // messages written while waiting: send them right away
             return@io id
         }
 
@@ -961,19 +961,19 @@ class TuIoRepository(
         id
     }
 
-    /** Riga dell'invito con questo token (cercata con una query: vedi nota in [authorizePeer]). */
+    /** Row of the invite with this token (looked up with a query: see note in [authorizePeer]). */
     private fun inviteRowId(token: ByteArray): Long? =
         db.query("SELECT rowid FROM invites WHERE token = ?", arrayOf(token))
             .use { if (it.moveToFirst()) it.getLong(0) else null }
 
-    /** Chat "in attesa" creata per l'invito con questo token. */
+    /** "Pending" chat created for the invite with this token. */
     private fun invitedContactId(token: ByteArray): Long? =
         db.query("SELECT id FROM contacts WHERE status = ? AND invite_token = ?", arrayOf(ContactStatus.INVITED.name, token))
             .use { if (it.moveToFirst()) it.getLong(0) else null }
 
-    /** Collegamento cifrato riuscito: contatto attivo, token consumato, indirizzi diretti aggiornati. */
+    /** Encrypted connection succeeded: contact active, token consumed, direct addresses updated. */
     suspend fun onHandshake(contactId: Long, directEndpoints: List<String>?) = io {
-        // Un membro di gruppo resta tale: collegarsi per il gruppo non lo rende un contatto.
+        // A group member stays one: connecting for the group does not make them a contact.
         val groupPeer = loadContact(contactId)?.isGroupPeer == true
         db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             if (!groupPeer) put("status", ContactStatus.ACTIVE.name)
@@ -985,7 +985,7 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    /** Il telefono del contatto è raggiungibile ma rifiuta la connessione (ci ha eliminato?). */
+    /** The contact's phone is reachable but refuses the connection (did they delete us?). */
     suspend fun markRefused(contactId: Long) = io {
         db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("refused_at", System.currentTimeMillis())
@@ -1001,20 +1001,20 @@ class TuIoRepository(
 
     suspend fun markSent(messageId: Long) = io {
         setState(messageId, MessageState.SENT)
-        // Prima partenza (un messaggio rimesso in coda e rispedito tiene l'ora della prima).
+        // First send (a message requeued and resent keeps the time of the first).
         db.execSQL("UPDATE messages SET sent_at = COALESCE(sent_at, ?) WHERE id = ?", arrayOf<Any>(System.currentTimeMillis(), messageId))
         notifyChanged()
     }
 
     /**
-     * La sessione con il contatto si è chiusa: i messaggi scritti ma mai confermati (una spunta)
-     * tornano in coda e ripartono alla prossima sessione. Senza conferma non si sa se sono arrivati;
-     * rispedirli è sicuro perché chi li riceve scarta i doppioni (e risponde comunque con la
-     * conferma, così diventano "consegnati").
+     * The session with the contact closed: messages written but never confirmed (one tick) go back
+     * to the queue and are resent in the next session. Without confirmation we don't know whether
+     * they arrived; resending is safe because the receiver drops duplicates (and replies with the
+     * confirmation anyway, so they become "delivered").
      */
     suspend fun requeueUnconfirmed(contactId: Long?) = io {
-        // null = tutte le chat singole (all'avvio del processo); lo stato dei messaggi dei gruppi
-        // dipende dalle consegne ai membri, gestite da Groups.requeueUnconfirmed.
+        // null = all 1:1 chats (at process start); the state of group messages depends on the
+        // deliveries to members, handled by Groups.requeueUnconfirmed.
         val n = if (contactId != null) {
             db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("state", MessageState.QUEUED.name) },
                 "contact_id = ? AND outgoing = 1 AND state = ?", arrayOf<Any>(contactId, MessageState.SENT.name))
@@ -1027,11 +1027,11 @@ class TuIoRepository(
     }
 
     suspend fun markDelivered(contactId: Long, uuid: String) = io {
-        // Mai "retrocedere" un messaggio già letto.
+        // Never "downgrade" an already-read message.
         db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("state", MessageState.DELIVERED.name)
         }, "contact_id = ? AND uuid = ? AND outgoing = 1 AND state != ?", arrayOf<Any>(contactId, uuid, MessageState.READ.name))
-        // Ora della prima conferma di consegna (per "Info").
+        // Time of the first delivery confirmation (for "Info").
         db.execSQL(
             "UPDATE messages SET delivered_at = COALESCE(delivered_at, ?) WHERE contact_id = ? AND uuid = ? AND outgoing = 1",
             arrayOf<Any>(System.currentTimeMillis(), contactId, uuid),
@@ -1039,7 +1039,7 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    /** Orari di un mio messaggio (null = non ancora / non noto). */
+    /** Timestamps of one of my messages (null = not yet / unknown). */
     class MessageTimes(val created: Long, val sent: Long?, val delivered: Long?, val read: Long?)
 
     suspend fun messageTimes(messageId: Long): MessageTimes? = io {
@@ -1054,9 +1054,9 @@ class TuIoRepository(
         }
     }
 
-    // ================================================================ Inoltro
+    // ================================================================ Forwarding
 
-    /** Destinatari possibili di un inoltro: tutti tranne i bloccati e la chat di partenza. */
+    /** Possible forward recipients: everyone except blocked contacts and the source chat. */
     suspend fun forwardTargets(excluding: Long): List<Contact> = io {
         db.query(
             """
@@ -1070,12 +1070,12 @@ class TuIoRepository(
     }
 
     /**
-     * Inoltra messaggi (testi e file già presenti sul telefono) a un'altra chat, anche dalla o
-     * verso la Cassaforte. I file vengono ricopiati cifrati con un nuovo id: la copia inoltrata è
-     * indipendente dall'originale. Restituisce quanti messaggi sono stati inoltrati.
+     * Forwards messages (texts and files already on the phone) to another chat, also from or to
+     * the Vault. Files are re-copied encrypted with a new id: the forwarded copy is independent
+     * of the original. Returns how many messages were forwarded.
      *
-     * [newCaption] ("Da Kumo", più foto scelte insieme): le copie perdono le didascalie originali e
-     * la nuova va sull'ultima, nell'ordine di scelta (in chat sta sotto il gruppo di foto).
+     * [newCaption] ("From Kumo", several photos picked together): the copies lose their original
+     * captions and the new one goes on the last, in pick order (in the chat it sits under the photo group).
      */
     suspend fun forwardMessages(
         messageIds: Collection<Long>,
@@ -1090,8 +1090,8 @@ class TuIoRepository(
             if (!isReusable(m)) continue
             when (m.kind) {
                 MessageKind.TEXT -> if (m.body.isNotBlank()) {
-                    // Da un gruppo: le menzioni diventano i nomi (fuori dal gruppo i riferimenti non hanno senso).
-                    // Un sondaggio inoltrato diventa testo normale (si vota solo nel suo gruppo).
+                    // From a group: mentions become names (outside the group the references make no sense).
+                    // A forwarded poll becomes plain text (you vote only in its own group).
                     val body = Polls.plain(if (groups.isGroup(m.contactId)) groups.plainMentions(m.contactId, m.body) else m.body)
                     insertOutgoing(targetContactId, UUID.randomUUID().toString(), MessageKind.TEXT, body, null, 0, null)
                     count++
@@ -1106,21 +1106,21 @@ class TuIoRepository(
                     insertOutgoing(targetContactId, uuid, MessageKind.FILE, m.body, m.fileMime, m.fileSize, sha, caption = cap)
                     count++
                 }
-                MessageKind.EVENT -> Unit // avvisi del gruppo: non si inoltrano
+                MessageKind.EVENT -> Unit // group notices: not forwarded
             }
         }
         count
     }
 
     /**
-     * Un file già in Kumo si può riusare (inoltrare, "Da Kumo", foto profilo) solo se è "normale":
-     * mai "visualizza una volta" né a tempo (mio o ricevuto), che sono fatti per sparire, né in
-     * attesa di approvazione o non scaricato.
+     * A file already in Kumo can be reused (forward, "From Kumo", profile photo) only if it is "normal":
+     * never "view once" or timed (mine or received), which are meant to disappear, nor awaiting
+     * approval or not downloaded.
      */
     private fun isReusable(m: Message): Boolean =
         m.state !in NOT_FORWARDABLE && !m.isViewOnce && m.expireMs == null
 
-    /** Copia cifrata (nuovo id) dell'allegato di [m]; null = non c'è o la copia non è riuscita. */
+    /** Encrypted copy (new id) of [m]'s attachment; null = missing or the copy failed. */
     private fun copyAttachment(m: Message): Pair<String, ByteArray>? {
         if (!attachments.exists(m.storageKey)) return null
         val sha = shaOf(m.id) ?: return null
@@ -1135,9 +1135,9 @@ class TuIoRepository(
     }
 
     /**
-     * Un file già in Kumo inviato come "visualizza una volta" o come messaggio a tempo (dalla
-     * graffetta, "Da Kumo"). La copia inviata è indipendente: quando sparisce, l'originale resta
-     * dov'era. Restituisce false se il file non si può usare.
+     * A file already in Kumo sent as "view once" or as a timed message (from the paperclip,
+     * "From Kumo"). The sent copy is independent: when it disappears, the original stays where
+     * it was. Returns false if the file cannot be used.
      */
     suspend fun sendExistingFile(
         messageId: Long, targetContactId: Long, viewOnce: Boolean = false, expireMs: Long? = null, caption: String? = null,
@@ -1146,7 +1146,7 @@ class TuIoRepository(
         val m = loadMessage(messageId) ?: return@io false
         if (m.kind != MessageKind.FILE || !isReusable(m)) return@io false
         val media = m.isImage || m.isVideo
-        // "Una volta" solo per foto e video, e mai nella Cassaforte (come per i file dal telefono).
+        // "Once" only for photos and videos, and never in the Vault (as for files from the phone).
         val once = viewOnce && media && !isVault(targetContactId)
         if (viewOnce && !once) return@io false
         if (expireMs != null && !media) return@io false
@@ -1162,27 +1162,27 @@ class TuIoRepository(
         db.query("SELECT file_sha256 FROM messages WHERE id = ?", arrayOf(messageId))
             .use { if (it.moveToFirst() && !it.isNull(0)) it.getBlob(0) else null }
 
-    // ================================================================ Foto e info dei contatti (solo locali)
+    // ================================================================ Contact photos and info (local only)
 
-    /** Tutte le immagini presenti in Kumo (chat e Cassaforte), per scegliere la foto di un contatto. */
+    /** All images in Kumo (chats and Vault), to pick a contact's photo. */
     suspend fun allImages(): List<Message> = io {
         reusableFiles("file_mime LIKE 'image/%'")
     }
 
-    /** Foto e video presenti in Kumo (chat e Cassaforte), per "Da Kumo" in chat. */
+    /** Photos and videos in Kumo (chats and Vault), for "From Kumo" in a chat. */
     suspend fun allMedia(): List<Message> = io {
         reusableFiles("(file_mime LIKE 'image/%' OR file_mime LIKE 'video/%')")
     }
 
-    /** Documenti e video presenti in Kumo (chat e Cassaforte), per inviarli di nuovo da "Allega". */
+    /** Documents and videos in Kumo (chats and Vault), to send them again from "Attach". */
     suspend fun allDocuments(): List<Message> = io {
         reusableFiles("(file_mime IS NULL OR (file_mime NOT LIKE 'image/%' AND file_mime NOT LIKE 'audio/%'))")
     }
 
     /**
-     * File riutilizzabili ([isReusable], ancora presenti), dal più recente. Lo stesso contenuto
-     * (ricevuto, inoltrato, reinviato: stessa impronta SHA-256) compare UNA volta sola, nella copia
-     * più recente. [where] è un filtro fisso scritto qui nel codice, mai input dell'utente.
+     * Reusable files ([isReusable], still present), newest first. The same content (received,
+     * forwarded, resent: same SHA-256 fingerprint) appears only ONCE, as the newest copy.
+     * [where] is a fixed filter written here in the code, never user input.
      */
     private fun reusableFiles(where: String): List<Message> {
         val seen = HashSet<java.nio.ByteBuffer>()
@@ -1197,7 +1197,7 @@ class TuIoRepository(
                     val m = c.toMessage()
                     if (!isReusable(m) || !attachments.exists(m.storageKey)) continue
                     val sha = if (shaCol >= 0 && !c.isNull(shaCol)) c.getBlob(shaCol) else null
-                    // ByteBuffer: confronta il contenuto dell'impronta, non il riferimento all'array.
+                    // ByteBuffer: compares the fingerprint content, not the array reference.
                     if (sha == null || sha.isEmpty() || seen.add(java.nio.ByteBuffer.wrap(sha))) add(m)
                 }
             }
@@ -1205,22 +1205,22 @@ class TuIoRepository(
     }
 
     /**
-     * Immagine già in Kumo da usare come foto (contatto o gruppo), ridotta e decifrata solo in
-     * memoria, da ritagliare (vedi AvatarCropDialog). null = non leggibile.
+     * Image already in Kumo to use as a photo (contact or group), downscaled and decrypted only in
+     * memory, to be cropped (see AvatarCropDialog). null = unreadable.
      */
     suspend fun loadAvatarSourceFromMessage(messageId: Long): android.graphics.Bitmap? = io {
         val m = loadMessage(messageId) ?: return@io null
-        // Mai da "una volta" o a tempo: la foto profilo renderebbe permanente ciò che deve sparire.
+        // Never from "once" or timed: the profile photo would make permanent what must disappear.
         if (m.kind != MessageKind.FILE || !isReusable(m)) return@io null
         attachments.thumbnail(m.storageKey, AVATAR_SOURCE_PX)
     }
 
-    /** Immagine scelta dal telefono (o appena scattata) da ritagliare; l'originale non viene toccato. */
+    /** Image picked from the phone (or just taken) to crop; the original is not touched. */
     suspend fun loadAvatarSourceFromUri(uri: Uri): android.graphics.Bitmap? = io {
         attachments.decodeUri(uri, AVATAR_SOURCE_PX)
     }
 
-    /** Foto ritagliata: salvata cifrata come foto del contatto o del gruppo. */
+    /** Cropped photo: saved encrypted as the contact's or group's photo. */
     suspend fun setAvatarBitmap(contactId: Long, bmp: android.graphics.Bitmap): Boolean = io {
         replaceAvatar(contactId, bmp)
     }
@@ -1233,15 +1233,15 @@ class TuIoRepository(
     }
 
     /**
-     * Foto del gruppo da mandare ai membri: piccola (al massimo 256 px) e ricompressa finché sta
-     * comodamente in un solo messaggio cifrato. null = nessuna foto.
+     * Group photo to send to members: small (at most 256 px) and recompressed until it fits
+     * comfortably in a single encrypted message. null = no photo.
      */
     internal fun groupPhotoJpeg(contactId: Long): ByteArray? {
         val key = loadContact(contactId)?.avatarKey ?: return null
         return compactJpeg(attachments.loadAvatar(key) ?: return null)
     }
 
-    /** Foto ridotta (al massimo 256 px) e ricompressa finché sta comoda in un solo messaggio cifrato. */
+    /** Photo downscaled (at most 256 px) and recompressed until it fits comfortably in one encrypted message. */
     private fun compactJpeg(src: android.graphics.Bitmap): ByteArray? {
         val bmp = if (src.width > GROUP_PHOTO_PX) android.graphics.Bitmap.createScaledBitmap(src, GROUP_PHOTO_PX, GROUP_PHOTO_PX * src.height / src.width, true) else src
         var quality = 85
@@ -1253,22 +1253,22 @@ class TuIoRepository(
         }
     }
 
-    // ================================================================ Foto profilo
+    // ================================================================ Profile photo
     //
-    // La mia foto (facoltativa) la scelgo solo io e, se voglio, arriva ai miei contatti; quella di
-    // un contatto la sceglie solo lui. Si confronta la "versione" (ora di modifica): ogni telefono
-    // tiene la più recente, così anche chi era offline la riceve al primo collegamento.
+    // My (optional) photo is chosen only by me and, if I want, reaches my contacts; a contact's
+    // photo is chosen only by them. The "version" (modification time) is compared: every phone
+    // keeps the newest, so even whoever was offline gets it at the first connection.
 
-    /** Cambia a ogni modifica della mia foto o della scelta di condividerla (la UI si aggiorna). */
+    /** Changes on every change of my photo or of the choice to share it (the UI refreshes). */
     val myProfileRevision = kotlinx.coroutines.flow.MutableStateFlow(0L)
 
-    /** La mia foto da mostrare (null = nessuna). È mia: decodificarla qui è sicuro. */
+    /** My photo to display (null = none). It is mine: decoding it here is safe. */
     fun myPhotoBitmap(): android.graphics.Bitmap? =
         identity.profilePhoto?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
 
     val shareMyPhoto: Boolean get() = identity.shareProfilePhoto
 
-    /** Nuova foto (già ritagliata nel cerchio): ridotta, salvata cifrata e mandata ai contatti se condivisa. */
+    /** New photo (already cropped to the circle): downscaled, saved encrypted and sent to contacts if shared. */
     suspend fun setMyPhoto(bmp: android.graphics.Bitmap): Boolean = io {
         val side = minOf(bmp.width, bmp.height)
         if (side <= 0) return@io false
@@ -1286,7 +1286,7 @@ class TuIoRepository(
         myProfileChanged()
     }
 
-    /** Condividere (o no) la mia foto con i contatti: spegnendo, gliela si toglie dal telefono. */
+    /** Share (or not) my photo with contacts: turning it off removes it from their phones. */
     suspend fun setShareMyPhoto(on: Boolean) = io {
         if (identity.shareProfilePhoto == on) return@io
         identity.shareProfilePhoto = on
@@ -1295,7 +1295,7 @@ class TuIoRepository(
 
     private fun myProfileChanged() {
         identity.profilePhotoTs = System.currentTimeMillis()
-        // Tutti i miei contatti veri devono avere la versione nuova (anche "tolta" o "non condivisa").
+        // All my real contacts must get the new version (even "removed" or "not shared").
         db.execSQL("UPDATE contacts SET profile_push = 1 WHERE status = ? AND blocked = 0", arrayOf<Any>(ContactStatus.ACTIVE.name))
         myProfileRevision.value++
         notifyChanged()
@@ -1303,8 +1303,8 @@ class TuIoRepository(
     }
 
     /**
-     * La mia foto da mandare ai contatti: versione e JPEG piccolo. Senza foto o non condivisa: la
-     * versione con null ("toglila"). Versione 0 = mai impostata: non si manda nulla.
+     * My photo to send to contacts: version and small JPEG. No photo or not shared: the version
+     * with null ("remove it"). Version 0 = never set: nothing is sent.
      */
     internal fun myPhotoForSending(): Pair<Long, ByteArray?> {
         val ts = identity.profilePhotoTs
@@ -1313,14 +1313,14 @@ class TuIoRepository(
         return ts to compactJpeg(src)
     }
 
-    /** Il contatto si è collegato: la mia foto la confrontiamo lì, non serve più cercarlo apposta. */
+    /** The contact connected: my photo is compared there, no need to reach them specifically anymore. */
     internal suspend fun profilePushDone(contactId: Long) = io {
         db.execSQL("UPDATE contacts SET profile_push = 0 WHERE id = ?", arrayOf<Any>(contactId))
     }
 
     /**
-     * Foto profilo condivisa da un contatto ([bytes] null = tolta o non più condivisa). Si applica
-     * solo se più recente di quella che ho, e solo da contatti veri (non membri di gruppo sconosciuti).
+     * Profile photo shared by a contact ([bytes] null = removed or no longer shared). Applied only
+     * if newer than the one I have, and only from real contacts (not unknown group members).
      */
     suspend fun incomingProfilePhoto(contactId: Long, ts: Long, bytes: ByteArray?) = io {
         val c = loadContact(contactId) ?: return@io
@@ -1333,15 +1333,15 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    /** Foto del gruppo ricevuta da un admin: decodificata e salvata cifrata (ricodificata da noi). */
+    /** Group photo received from an admin: decoded and saved encrypted (re-encoded by us). */
     internal fun setAvatarFromBytes(contactId: Long, bytes: ByteArray): Boolean {
         if (bytes.isEmpty() || bytes.size > MAX_GROUP_PHOTO_BYTES) return false
-        // Decodificata nel processo isolato: arriva da un altro telefono senza che l'utente tocchi nulla.
+        // Decoded in the isolated process: it comes from another phone without the user touching anything.
         val bmp = attachments.decodeReceived(bytes, GROUP_PHOTO_PX * 2) ?: return false
         return replaceAvatar(contactId, bmp)
     }
 
-    /** Toglie la foto (senza notificare: chi chiama decide cosa fare). */
+    /** Removes the photo (without notifying: the caller decides what to do). */
     internal fun clearAvatar(contactId: Long) {
         val old = loadContact(contactId)?.avatarKey ?: return
         db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { putNull("avatar_key") }, "id = ?", arrayOf(contactId))
@@ -1349,7 +1349,7 @@ class TuIoRepository(
     }
 
     private fun replaceAvatar(contactId: Long, bmp: android.graphics.Bitmap): Boolean {
-        // Chiave nuova a ogni cambio: le schermate non mostrano mai la foto vecchia dalla cache.
+        // New key on every change: screens never show the old photo from the cache.
         val key = "avatar_${contactId}_" + UUID.randomUUID().toString().replace("-", "").take(12)
         if (runCatching { attachments.saveAvatar(key, bmp) }.isFailure) return false
         val old = loadContact(contactId)?.avatarKey
@@ -1359,7 +1359,7 @@ class TuIoRepository(
         return true
     }
 
-    /** Info personali sul contatto (solo mie, mai inviate). Campi vuoti eliminati. */
+    /** Personal info about the contact (mine only, never sent). Empty fields removed. */
     suspend fun setExtraInfo(contactId: Long, fields: List<ContactField>) = updateContact(contactId) {
         val clean = fields.map { ContactField(it.label.trim().take(40), it.value.trim().take(1000)) }
             .filter { it.label.isNotBlank() || it.value.isNotBlank() }
@@ -1377,12 +1377,12 @@ class TuIoRepository(
         (0 until arr.length()).map { arr.getJSONObject(it).let { o -> ContactField(o.optString("l"), o.optString("v")) } }
     }.getOrDefault(emptyList())
 
-    // ================================================================ Messaggi modificati
+    // ================================================================ Edited messages
 
     /**
-     * Modifica un mio messaggio di testo. Se non era ancora partito si sostituisce e basta;
-     * altrimenti il testo precedente resta nella cronologia (visibile su entrambi i telefoni) e la
-     * modifica viene inviata al contatto appena raggiungibile.
+     * Edits one of my text messages. If it had not been sent yet it is simply replaced;
+     * otherwise the previous text stays in the history (visible on both phones) and the edit is
+     * sent to the contact as soon as reachable.
      */
     suspend fun editMyMessage(messageId: Long, newText: String) = io {
         val text = newText.trim()
@@ -1403,8 +1403,8 @@ class TuIoRepository(
             return@io
         }
         if (m.state == MessageState.QUEUED || isVault(m.contactId)) {
-            // Non ricevuto da nessuno (in coda, o nota della Cassaforte): niente da tracciare.
-            // Il contatto non l'ha mai ricevuto: niente da tracciare.
+            // Not received by anyone (queued, or a Vault note): nothing to track.
+            // The contact never received it: nothing to track.
             db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("body", text) },
                 "id = ? AND state = ?", arrayOf<Any>(messageId, MessageState.QUEUED.name))
         } else {
@@ -1422,7 +1422,7 @@ class TuIoRepository(
 
     class PendingEdit(val messageId: Long, val uuid: String, val text: String, val editedAt: Long)
 
-    /** Mie modifiche ancora da inviare a questo contatto. */
+    /** My edits still to send to this contact. */
     suspend fun pendingEdits(contactId: Long): List<PendingEdit> = io {
         db.query(
             "SELECT id, uuid, body, edited_at FROM messages WHERE contact_id = ? AND outgoing = 1 AND edit_sync = 1 LIMIT 200",
@@ -1430,15 +1430,15 @@ class TuIoRepository(
         ).use { c -> buildList { while (c.moveToNext()) add(PendingEdit(c.getLong(0), c.getString(1), c.getString(2), c.getLong(3))) } }
     }
 
-    /** Modifica inviata. Se nel frattempo il testo è cambiato di nuovo, resta da inviare. */
+    /** Edit sent. If the text changed again in the meantime, it stays to be sent. */
     suspend fun markEditSent(e: PendingEdit) = io {
         db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("edit_sync", 0) },
             "id = ? AND body = ?", arrayOf<Any>(e.messageId, e.text))
     }
 
     /**
-     * Il contatto ha modificato un suo messaggio: nuovo testo, e il precedente resta nella
-     * cronologia (così nessuno può cambiare quello che ha scritto senza lasciare traccia).
+     * The contact edited one of their messages: new text, and the previous one stays in the
+     * history (so nobody can change what they wrote without leaving a trace).
      */
     suspend fun incomingEdit(contact: Contact, uuid: String, text: String) = io {
         if (contact.blocked) return@io
@@ -1466,16 +1466,16 @@ class TuIoRepository(
         (0 until arr.length()).map { arr.getJSONObject(it).let { o -> EditedVersion(o.getString("b"), o.getLong("t")) } }
     }.getOrDefault(emptyList())
 
-    // ================================================================ Reazioni
+    // ================================================================ Reactions
 
     /**
-     * La mia reazione a un messaggio ([emoji] = null la toglie). Viene inviata al contatto appena
-     * raggiungibile (reaction_sync = 1).
+     * My reaction to a message ([emoji] = null removes it). It is sent to the contact as soon as
+     * reachable (reaction_sync = 1).
      */
     suspend fun setMyReaction(messageId: Long, emoji: String?) = io {
         val m = loadMessage(messageId) ?: return@io
         if (groups.isGroup(m.contactId)) {
-            // Gruppo: la reazione va subito in coda per tutti i membri.
+            // Group: the reaction is queued right away for all members.
             if (!groups.isActiveGroup(m.contactId)) return@io
             val clean = emoji?.takeIf { it.isNotBlank() }
             db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("my_reaction", clean) }, "id = ?", arrayOf(messageId))
@@ -1494,7 +1494,7 @@ class TuIoRepository(
 
     class PendingReaction(val messageId: Long, val uuid: String, val emoji: String?)
 
-    /** Mie reazioni ancora da inviare a questo contatto. */
+    /** My reactions still to send to this contact. */
     suspend fun pendingReactions(contactId: Long): List<PendingReaction> = io {
         db.query(
             "SELECT id, uuid, my_reaction FROM messages WHERE contact_id = ? AND reaction_sync = 1 LIMIT 200",
@@ -1502,16 +1502,16 @@ class TuIoRepository(
         ).use { c -> buildList { while (c.moveToNext()) add(PendingReaction(c.getLong(0), c.getString(1), if (c.isNull(2)) null else c.getString(2))) } }
     }
 
-    /** Reazione inviata. Se nel frattempo l'utente l'ha cambiata, resta da inviare. */
+    /** Reaction sent. If the user changed it in the meantime, it stays to be sent. */
     suspend fun markReactionSent(r: PendingReaction) = io {
         db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("reaction_sync", 0) },
             "id = ? AND COALESCE(my_reaction, '') = ?", arrayOf<Any>(r.messageId, r.emoji.orEmpty()))
     }
 
-    /** Una reazione e chi l'ha messa ([name] null = io). */
+    /** A reaction and who added it ([name] null = me). */
     class ReactionEntry(val name: String?, val emoji: String)
 
-    /** Chi ha reagito a un messaggio e con cosa (la mia per prima). */
+    /** Who reacted to a message and with what (mine first). */
     suspend fun reactionDetails(messageId: Long): List<ReactionEntry> = io {
         val m = loadMessage(messageId) ?: return@io emptyList()
         val mine = listOfNotNull(m.myReaction?.let { ReactionEntry(null, it) })
@@ -1527,7 +1527,7 @@ class TuIoRepository(
         mine + others
     }
 
-    /** Il contatto ha reagito (o tolto la reazione) a un messaggio della chat. */
+    /** The contact reacted (or removed their reaction) to a message in the chat. */
     suspend fun incomingReaction(contact: Contact, uuid: String, emoji: String?) = io {
         if (contact.blocked) return@io
         db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
@@ -1537,9 +1537,9 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    // ================================================================ Conferme di lettura
+    // ================================================================ Read receipts
 
-    /** Messaggi ricevuti da un contatto e non ancora visti (inclusi quelli da accettare). */
+    /** Messages received from a contact and not yet seen (including those to accept). */
     suspend fun unreadCount(contactId: Long): Int = io { countUnread(contactId) }
 
     private fun countUnread(contactId: Long): Int =
@@ -1553,12 +1553,12 @@ class TuIoRepository(
         ).use { if (it.moveToFirst()) it.getInt(0) else 0 }
 
     /**
-     * La chat è aperta sullo schermo: i messaggi ricevuti (e accettati) diventano "visti".
-     * Con [sendReceipts] la conferma viene messa in coda per il mittente (seen = 1), altrimenti
-     * vengono solo segnati come gestiti (seen = 2) e il mittente non saprà nulla.
+     * The chat is open on screen: received (and accepted) messages become "seen".
+     * With [sendReceipts] the receipt is queued for the sender (seen = 1), otherwise they are
+     * only marked as handled (seen = 2) and the sender will know nothing.
      */
     suspend fun markChatSeen(contactId: Long, receiptsEnabled: Boolean) = io {
-        // Nei gruppi la conferma va a ciascun autore (coda dei gruppi): qui i messaggi sono solo gestiti.
+        // In groups the receipt goes to each author (group queue): here messages are only handled.
         val group = groups.isGroup(contactId)
         if (group && receiptsEnabled) groups.queueReadReceipts(contactId)
         val sendReceipts = receiptsEnabled && !group
@@ -1570,16 +1570,16 @@ class TuIoRepository(
         ))
         val timers = startReadTimers(contactId)
         if (rows > 0 || timers > 0) {
-            // Senza questo la lista chat continuerebbe a mostrare la pallina dei non letti
-            // tornando indietro (si aggiornava solo al cambiamento successivo).
+            // Without this the chat list would keep showing the unread dot when going back
+            // (it only refreshed at the next change).
             notifyChanged()
             if (rows > 0 && receiptsEnabled) requestWork()
         }
     }
 
     /**
-     * Miei messaggi a tempo appena letti (conferma di lettura): anche la mia copia comincia il conto
-     * alla rovescia, così sparisce da tutti i telefoni più o meno insieme.
+     * My timed messages just read (read receipt): my copy starts the countdown too, so it
+     * disappears from all phones at roughly the same time.
      */
     internal fun startSenderTimers(where: String, args: Array<Any>, now: Long) {
         db.execSQL(
@@ -1590,10 +1590,10 @@ class TuIoRepository(
     }
 
     /**
-     * Foto/video a tempo inviati insieme ([Message.timedGroup]): appena uno ha il suo timer, tutti
-     * gli altri dello stesso gruppo (stessa chat, stessa direzione e, nei gruppi, stesso autore)
-     * prendono la STESSA scadenza: spariscono insieme, contati dalla lettura del primo. Vale anche
-     * per un elemento arrivato dopo (ancora in scaricamento quando il primo è stato visto).
+     * Timed photos/videos sent together ([Message.timedGroup]): as soon as one has its timer, all
+     * the others of the same batch (same chat, same direction and, in groups, same author) get the
+     * SAME expiry: they disappear together, counted from the reading of the first. This also
+     * applies to an item that arrived later (still downloading when the first was seen).
      */
     internal fun shareGroupTimers() {
         db.execSQL(
@@ -1618,9 +1618,9 @@ class TuIoRepository(
     }
 
     /**
-     * Messaggi a tempo ricevuti: il conto alla rovescia parte quando li ho visti, cioè con la chat
-     * aperta. Un file conta come visto solo quando è arrivato del tutto (prima non c'è nulla da
-     * vedere); un "visualizza una volta" ancora da aprire aspetta. Restituisce quanti ne ha avviati.
+     * Received timed messages: the countdown starts when I have seen them, i.e. with the chat
+     * open. A file counts as seen only once it has fully arrived (before that there is nothing to
+     * see); a "view once" not yet opened waits. Returns how many timers were started.
      */
     internal fun startReadTimers(contactId: Long): Int {
         val now = System.currentTimeMillis()
@@ -1632,13 +1632,13 @@ class TuIoRepository(
         pending.forEach { (id, ms) ->
             db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("expires_at", now + ms) }, "id = ?", arrayOf(id))
         }
-        // Foto/video inviati insieme: il primo visto fa partire il timer di tutti.
+        // Photos/videos sent together: the first one seen starts everyone's timer.
         if (pending.isNotEmpty()) shareGroupTimers()
         return pending.size
     }
 
 
-    /** Id dei messaggi visti la cui conferma di lettura non è ancora stata inviata. */
+    /** Ids of seen messages whose read receipt has not been sent yet. */
     suspend fun pendingReadReceipts(contactId: Long): List<String> = io {
         db.query(
             "SELECT uuid FROM messages WHERE contact_id = ? AND outgoing = 0 AND seen = 1 LIMIT 500", arrayOf(contactId)
@@ -1653,7 +1653,7 @@ class TuIoRepository(
         }
     }
 
-    /** Il contatto ha letto questi messaggi: doppia spunta. */
+    /** The contact read these messages: double tick. */
     suspend fun markRead(contactId: Long, uuids: List<String>) = io {
         val now = System.currentTimeMillis()
         uuids.chunked(200).forEach { chunk ->
@@ -1661,7 +1661,7 @@ class TuIoRepository(
                 put("state", MessageState.READ.name)
             }, "contact_id = ? AND outgoing = 1 AND uuid IN (${chunk.joinToString(",") { "?" }})",
                 arrayOf<Any>(contactId, *chunk.toTypedArray()))
-            // Letto implica consegnato: se la conferma di consegna non era arrivata, stessa ora.
+            // Read implies delivered: if the delivery receipt had not arrived, same time.
             db.execSQL(
                 "UPDATE messages SET read_at = COALESCE(read_at, ?), delivered_at = COALESCE(delivered_at, ?) " +
                     "WHERE contact_id = ? AND outgoing = 1 AND uuid IN (${chunk.joinToString(",") { "?" }})",
@@ -1678,9 +1678,9 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    /** Salva un testo in arrivo. Restituisce null se era un duplicato (già ricevuto). */
+    /** Saves an incoming text. Returns null if it was a duplicate (already received). */
     suspend fun incomingText(contact: Contact, uuid: String, body: String, replyTo: String? = null, expireMs: Long? = null): Message? = io {
-        // Già ricevuto, oppure eliminato "per tutti" dall'autore prima che arrivasse.
+        // Already received, or deleted "for everyone" by the author before it arrived.
         if (contact.blocked || messageExists(contact.id, uuid) || isTombstoned(contact.id, uuid)) return@io null
         unarchive(contact.id)
         val id = db.insert("messages", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply {
@@ -1699,11 +1699,11 @@ class TuIoRepository(
     }
 
     /**
-     * Annuncio di un file (senza contenuto). Restituisce il messaggio creato, oppure null se era
-     * un duplicato. Stato iniziale:
-     * - contatto non fidato → PENDING_APPROVAL (il download parte solo dopo l'accettazione)
-     * - download automatico attivo per quel tipo → REQUESTED (verrà chiesto subito)
-     * - altrimenti → OFFERED (bottone "Scarica")
+     * Announcement of a file (without content). Returns the created message, or null if it was
+     * a duplicate. Initial state:
+     * - untrusted contact → PENDING_APPROVAL (the download starts only after acceptance)
+     * - auto-download enabled for that type → REQUESTED (requested right away)
+     * - otherwise → OFFERED ("Download" button)
      */
     suspend fun incomingFileOffer(
         contact: Contact, uuid: String, name: String, mime: String, size: Long, sha256: ByteArray, autoDownload: Boolean,
@@ -1714,7 +1714,7 @@ class TuIoRepository(
         unarchive(contact.id)
         val state = when {
             !contact.autoAccept -> MessageState.PENDING_APPROVAL
-            // "Visualizza una volta": si scarica sempre (si apre una volta sola, dentro Kumo).
+            // "View once": always downloaded (it is opened only once, inside Kumo).
             autoDownload || viewOnce -> MessageState.REQUESTED
             else -> MessageState.OFFERED
         }
@@ -1722,9 +1722,9 @@ class TuIoRepository(
             putExpiry(expireMs)
             putTimedGroup(expireMs, timedGroup)
             cleanCaption(caption)?.let { put("caption", it) }
-            // "Visualizza una volta" vale qualunque sia il tipo dedotto: non deve mai finire tra i file normali.
+            // "View once" applies whatever the inferred type: it must never end up among normal files.
             if (viewOnce) put("view_once", 1)
-            // Scaricamento automatico: il messaggio compare (e si notifica) solo quando il file è arrivato.
+            // Auto-download: the message appears (and is notified) only when the file has arrived.
             if (state == MessageState.REQUESTED) put("hidden", 1)
             put("uuid", uuid)
             put("contact_id", contact.id)
@@ -1738,16 +1738,16 @@ class TuIoRepository(
             put("state", state.name)
             put("reply_to", replyTo?.takeIf(Sanitize::isValidId))
         })
-        // Arrivato dopo che il primo del suo gruppo è stato visto: stessa scadenza degli altri.
+        // Arrived after the first of its batch was seen: same expiry as the others.
         if (timedGroup != null) shareGroupTimers()
         notifyChanged()
         loadMessage(id)
     }
 
-    /** [gid] = id del gruppo se il file è stato inviato in un gruppo. */
+    /** [gid] = group id if the file was sent in a group. */
     class DownloadRequest(val messageId: Long, val uuid: String, val size: Long, val gid: ByteArray? = null)
 
-    /** File da chiedere al mittente (download richiesto, non ancora arrivato). */
+    /** Files to request from the sender (download requested, not yet arrived). */
     suspend fun downloadRequests(contactId: Long): List<DownloadRequest> = io {
         db.query(
             "SELECT id, uuid, file_size FROM messages WHERE contact_id = ? AND outgoing = 0 AND state = ?",
@@ -1755,20 +1755,20 @@ class TuIoRepository(
         ).use { c -> buildList { while (c.moveToNext()) add(DownloadRequest(c.getLong(0), c.getString(1), c.getLong(2))) } }
     }
 
-    /** Non c'è spazio per questo file: resta da scaricare e non viene più chiesto in automatico. */
+    /** No space for this file: it stays to download and is no longer requested automatically. */
     suspend fun markNoSpace(messageId: Long) = io {
         fileUuids("id = ?", arrayOf(messageId)).forEach(attachments::delete)
         db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("state", MessageState.NO_SPACE.name)
             put("transferred", 0)
-            put("hidden", 0) // l'utente deve vederlo per liberare spazio e riprovare
+            put("hidden", 0) // the user must see it to free space and retry
         }, "id = ?", arrayOf(messageId))
         notifyChanged()
     }
 
-    // ================================================================ Spazio occupato
+    // ================================================================ Storage usage
 
-    /** Spazio usato da Kumo: allegati realmente presenti su disco, per chat e per categoria. */
+    /** Space used by Kumo: attachments actually present on disk, per chat and per category. */
     suspend fun storageStats(): StorageStats = io {
         val names = db.query("SELECT id, name FROM contacts", emptyArray())
             .use { c -> buildMap { while (c.moveToNext()) put(c.getLong(0), c.getString(1)) } }
@@ -1796,8 +1796,8 @@ class TuIoRepository(
     }
 
     /**
-     * Elimina gli allegati che corrispondono ai filtri (null = nessun filtro) e i relativi messaggi.
-     * Restituisce quanti messaggi sono stati eliminati e i byte liberati.
+     * Deletes the attachments matching the filters (null = no filter) and their messages.
+     * Returns how many messages were deleted and the bytes freed.
      */
     suspend fun deleteMedia(contactId: Long?, category: MediaCategory?, olderThan: Long?): Pair<Int, Long> = io {
         val rows = db.query(
@@ -1823,7 +1823,7 @@ class TuIoRepository(
         rows.size to freed
     }
 
-    /** Un nostro file inviato a [contactId], per servire una sua richiesta di download. */
+    /** One of our files sent to [contactId], to serve their download request. */
     suspend fun outgoingFile(contactId: Long, uuid: String): Message? = io {
         db.query(
             "SELECT * FROM messages WHERE contact_id = ? AND uuid = ? AND outgoing = 1 AND kind = 'FILE'",
@@ -1831,12 +1831,12 @@ class TuIoRepository(
         ).use { if (it.moveToFirst()) it.toMessage() else null }
     }
 
-    /** Esito di [beginIncomingFile]: id del messaggio e se il file era stato annunciato prima. */
+    /** Result of [beginIncomingFile]: message id and whether the file had been announced before. */
     class IncomingFileSlot(val messageId: Long, val fromOffer: Boolean)
 
     /**
-     * Prepara la ricezione del contenuto di un file. Restituisce null se i dati vanno scartati
-     * (già ricevuto, non richiesto o non ancora accettato dall'utente).
+     * Prepares to receive a file's content. Returns null if the data must be discarded
+     * (already received, not requested or not yet accepted by the user).
      */
     suspend fun beginIncomingFile(
         contact: Contact, uuid: String, name: String, mime: String, size: Long, sha256: ByteArray,
@@ -1849,9 +1849,9 @@ class TuIoRepository(
         if (existing != null) {
             val id = existing[0] as Long
             val state = existing[1] as String
-            // Solo file annunciati E richiesti (o un trasferimento interrotto) possono arrivare.
+            // Only files announced AND requested (or an interrupted transfer) may arrive.
             if (state != MessageState.REQUESTED.name && state != MessageState.RECEIVING.name) return@io null
-            // Il contenuto deve corrispondere esattamente all'annuncio.
+            // The content must match the announcement exactly.
             if (existing[2] as Long != size || !(existing[3] as ByteArray?).contentEquals(sha256)) return@io null
             db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
                 put("state", MessageState.RECEIVING.name)
@@ -1860,7 +1860,7 @@ class TuIoRepository(
             notifyChanged()
             return@io IncomingFileSlot(id, fromOffer = true)
         }
-        if (isTombstoned(contact.id, uuid)) return@io null // eliminato "per tutti" dall'autore
+        if (isTombstoned(contact.id, uuid)) return@io null // deleted "for everyone" by the author
         val id = db.insert("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("uuid", uuid)
             put("contact_id", contact.id)
@@ -1877,21 +1877,21 @@ class TuIoRepository(
         IncomingFileSlot(id, fromOffer = false)
     }
 
-    /** Messaggio ancora nascosto (file in scaricamento automatico non ancora arrivato)? */
+    /** Is the message still hidden (auto-downloading file not yet arrived)? */
     suspend fun isHidden(messageId: Long): Boolean = io {
         db.query("SELECT hidden FROM messages WHERE id = ?", arrayOf(messageId))
             .use { it.moveToFirst() && it.getLong(0) == 1L }
     }
 
-    /** File arrivato e verificato. Se era stato annunciato, l'utente l'aveva già accettato. */
+    /** File arrived and verified. If it had been announced, the user had already accepted it. */
     suspend fun completeIncomingFile(contact: Contact, slot: IncomingFileSlot): Message? = io {
         val wasHidden = loadMessage(slot.messageId)?.takeIf { it.hidden }
         db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
-            put("hidden", 0) // ora si può aprire: compare nella chat
+            put("hidden", 0) // now it can be opened: it appears in the chat
             if (wasHidden != null) {
-                // Compare ora: in fondo alla chat (non in mezzo a messaggi già letti) e, se è a tempo,
-                // il conto alla rovescia parte da adesso, non da quando era solo annunciato.
-                // (Se è a tempo, il conto alla rovescia parte quando lo vedo: vedi startReadTimers.)
+                // It appears now: at the bottom of the chat (not among already-read messages) and, if timed,
+                // the countdown starts from now, not from when it was only announced.
+                // (If timed, the countdown starts when I see it: see startReadTimers.)
                 put("timestamp", System.currentTimeMillis())
             }
             put("state", (if (slot.fromOffer) MessageState.RECEIVED else incomingState(contact)).name)
@@ -1901,11 +1901,11 @@ class TuIoRepository(
     }
 
     /**
-     * Trasferimento interrotto o file non valido: dati parziali cancellati. Un file annunciato
-     * torna "richiesto" e verrà chiesto di nuovo alla prossima connessione.
+     * Interrupted transfer or invalid file: partial data deleted. An announced file goes back to
+     * "requested" and will be requested again at the next connection.
      */
     suspend fun abortIncomingFile(slot: IncomingFileSlot) = io {
-        // Solo un trasferimento ancora in corso: un file già arrivato e verificato non si tocca mai.
+        // Only a transfer still in progress: a file already arrived and verified is never touched.
         val receiving = db.query("SELECT state FROM messages WHERE id = ?", arrayOf(slot.messageId))
             .use { it.moveToFirst() && it.getString(0) == MessageState.RECEIVING.name }
         if (!receiving) return@io
@@ -1921,12 +1921,12 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    // ================================================================ Dati demo (solo debug)
+    // ================================================================ Demo data (debug only)
 
     /**
-     * SOLO BUILD DI DEBUG: aggiunge chat di fantasia (vedi [DemoData]) per gli screenshot di
-     * Google Play. In release non fa nulla (e R8 elimina il codice). I contatti demo hanno chiavi
-     * casuali e nessun messaggio in coda: non vengono mai contattati.
+     * DEBUG BUILDS ONLY: adds made-up chats (see [DemoData]) for the Google Play screenshots.
+     * In release it does nothing (and R8 removes the code). Demo contacts have random keys and
+     * no queued messages: they are never contacted.
      */
     suspend fun seedDemoData(italian: Boolean) = io {
         if (!com.example.tuio.BuildConfig.DEBUG) return@io
@@ -1979,12 +1979,12 @@ class TuIoRepository(
         notifyChanged()
     }
 
-    // ================================================================ Interni
+    // ================================================================ Internals
 
     /**
-     * Un nuovo messaggio riporta la chat nell'elenco principale, per non perderlo.
-     * MAI per un contatto bloccato: la sua chat archiviata resta nascosta (controllo ripetuto qui
-     * nel database, anche se un blocco arrivasse proprio mentre il messaggio è in elaborazione).
+     * A new message brings the chat back to the main list, so it is not missed.
+     * NEVER for a blocked contact: their archived chat stays hidden (check repeated here in the
+     * database, even if a block arrived right while the message was being processed).
      */
     internal fun unarchive(contactId: Long) {
         db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("archived", 0) },
@@ -1999,13 +1999,13 @@ class TuIoRepository(
         replyTo: String? = null, viewOnce: Boolean = false, expireMs: Long? = null, caption: String? = null,
         timedGroup: String? = null,
     ) {
-        // Nella Cassaforte non si invia nulla: la nota è subito "salvata", niente coda.
+        // Nothing is sent in the Vault: the note is "saved" immediately, no queue.
         val vault = isVault(contactId)
         val group = groups.isGroup(contactId)
-        // Gruppo lasciato (o da cui sono stato rimosso): non si scrive più.
+        // Group left (or I was removed from it): no more writing.
         check(!group || groups.isActiveGroup(contactId)) { "Gruppo non attivo" }
-        // Messaggio a tempo (scelto per QUESTO messaggio): sparirà da tutti i telefoni. Il conto alla
-        // rovescia parte quando è letto (anche qui: alla conferma di lettura, vedi markRead).
+        // Timed message (chosen for THIS message): it will disappear from all phones. The countdown
+        // starts when it is read (here too: at the read receipt, see markRead).
         val timer = if (vault) null else expireMs?.takeIf { it in MIN_DISAPPEAR_MS..MAX_DISAPPEAR_MS }
         val messageId = db.insert("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             timer?.let { put("expire_ms", it) }
@@ -2029,23 +2029,23 @@ class TuIoRepository(
         if (!vault) requestWork(if (group) null else contactId)
     }
 
-    /** Hash SHA-256 di un file in uscita (per l'header di trasferimento). */
+    /** SHA-256 hash of an outgoing file (for the transfer header). */
     suspend fun fileSha256(messageId: Long): ByteArray? = io {
         db.query("SELECT file_sha256 FROM messages WHERE id = ?", arrayOf(messageId))
             .use { if (it.moveToFirst() && !it.isNull(0)) it.getBlob(0) else null }
     }
 
-    /** SHA-256 atteso di un file in arrivo. */
+    /** Expected SHA-256 of an incoming file. */
     suspend fun expectedSha256(messageId: Long): ByteArray? = fileSha256(messageId)
 
-    /** Chiavi d'archivio degli allegati che corrispondono al filtro (per cancellarli dal disco). */
+    /** Storage keys of the attachments matching the filter (to delete them from disk). */
     private fun fileUuids(where: String, args: Array<Any>): List<String> =
         db.query("SELECT uuid, contact_id, outgoing FROM messages WHERE kind = 'FILE' AND $where", args)
             .use { c -> buildList { while (c.moveToNext()) add(storageKey(c.getString(0), c.getLong(1), c.getLong(2) == 1L)) } }
 
     /**
-     * File in arrivo in scaricamento automatico, ancora nascosto: per chi l'ha mandato non è
-     * "consegnato" finché non è completo (qui non si vede ancora nulla).
+     * Incoming auto-downloading file, still hidden: for the sender it is not "delivered" until
+     * it is complete (nothing is visible here yet).
      */
     internal fun isAwaitingFile(chatId: Long, uuid: String): Boolean =
         db.query(
@@ -2056,10 +2056,10 @@ class TuIoRepository(
     suspend fun awaitingFile(contactId: Long, uuid: String): Boolean = io { isAwaitingFile(contactId, uuid) }
 
     /**
-     * Avviso di sistema nella chat di un gruppo (vedi [GroupEvent]): solo su questo telefono, già
-     * "visto" (niente pallina dei non letti né conferme di lettura). [actor] null = io.
+     * System notice in a group chat (see [GroupEvent]): on this phone only, already "seen"
+     * (no unread dot nor read receipts). [actor] null = me.
      */
-    /** Avviso di una chiamata nella chat (vedi [GroupEvent.CALL_DONE]). */
+    /** Call notice in the chat (see [GroupEvent.CALL_DONE]). */
     suspend fun addCallEvent(contactId: Long, type: String, extra: String?) = io {
         insertGroupEvent(contactId, type, null, extra)
         notifyChanged()
@@ -2072,7 +2072,7 @@ class TuIoRepository(
             put("outgoing", 0)
             put("kind", MessageKind.EVENT.name)
             put("body", GroupEvent.encode(type, actor, extra))
-            // [timestamp] = al posto del messaggio eliminato, non in fondo alla chat.
+            // [timestamp] = in place of the deleted message, not at the bottom of the chat.
             put("timestamp", timestamp ?: System.currentTimeMillis())
             put("state", MessageState.RECEIVED.name)
             put("seen", 2)
@@ -2107,17 +2107,17 @@ class TuIoRepository(
             .use { if (it.moveToFirst()) it.toMessage() else null }
 
     private fun loadMessages(contactId: Long): List<Message> {
-        // Sempre in ordine di ora (quella mostrata nella bolla): la conversazione si legge di seguito.
-        // A parità di ora, nei gruppi decide la catena (contatore, poi id: uguale su tutti i telefoni).
+        // Always in time order (the one shown in the bubble): the conversation reads in sequence.
+        // On equal times, in groups the chain decides (counter, then id: the same on all phones).
         val order = if (groups.isGroup(contactId)) "timestamp, COALESCE(lamport, 0), uuid" else "timestamp, id"
-        // I messaggi a tempo scaduti spariscono subito dalla chat (la pulizia vera li cancella poco dopo).
+        // Expired timed messages disappear from the chat right away (the real cleanup deletes them shortly after).
         val list = db.query(
             "SELECT * FROM messages WHERE contact_id = ? AND state != ? AND hidden = 0 AND (expires_at IS NULL OR expires_at > ?) ORDER BY $order",
             arrayOf<Any>(contactId, MessageState.REJECTED.name, System.currentTimeMillis())
         ).use { c -> buildList { while (c.moveToNext()) add(c.toMessage()) } }
         if (list.none { it.replyTo != null }) return list
-        // Risposte: il messaggio citato si cerca nella stessa chat (stesso id su entrambi i telefoni).
-        // Uno ancora da accettare non si mostra nella citazione (il contenuto resta nascosto).
+        // Replies: the quoted message is looked up in the same chat (same id on both phones).
+        // One still to be accepted is not shown in the quote (the content stays hidden).
         val byUuid = list.associateBy { it.uuid }
         return list.map { m ->
             val q = m.replyTo?.let(byUuid::get)?.takeIf { it.state != MessageState.PENDING_APPROVAL } ?: return@map m
@@ -2126,8 +2126,8 @@ class TuIoRepository(
     }
 
     private fun loadChats(archived: Boolean): List<ChatSummary> {
-        // La Cassaforte non è una chat: si apre dal suo pulsante, mai dalla lista. I membri dei
-        // gruppi che non sono miei contatti non hanno una chat.
+        // The Vault is not a chat: it opens from its button, never from the list. Group members
+        // who are not my contacts have no chat.
         val contacts = db.query(
             "SELECT * FROM contacts WHERE archived = ? AND status NOT IN (?, ?) ORDER BY name COLLATE NOCASE",
             arrayOf<Any>(if (archived) 1 else 0, ContactStatus.VAULT.name, ContactStatus.GROUP_PEER.name)
@@ -2138,7 +2138,7 @@ class TuIoRepository(
                 "SELECT * FROM messages WHERE contact_id = ? AND state != ? AND hidden = 0 AND (expires_at IS NULL OR expires_at > ?) ORDER BY timestamp DESC, id DESC LIMIT 1",
                 arrayOf<Any>(contact.id, MessageState.REJECTED.name, System.currentTimeMillis())
             ).use { if (it.moveToFirst()) it.toMessage() else null }
-                // Gruppi: le menzioni nell'anteprima con i nomi scelti da me.
+                // Groups: mentions in the preview with the names I chose.
                 ?.let { m -> if (contact.isGroup && m.kind == MessageKind.TEXT) m.copy(body = groups.plainMentions(contact.id, m.body)) else m }
             val pending = db.query(
                 "SELECT COUNT(*) FROM messages WHERE contact_id = ? AND state = ?",
@@ -2146,7 +2146,7 @@ class TuIoRepository(
             ).use { if (it.moveToFirst()) it.getInt(0) else 0 }
             ChatSummary(contact, last, pending, countUnread(contact.id), oldestQueued(contact.id))
         }.sortedWith(
-            // Prima le fissate (nell'ordine in cui sono state fissate), poi le altre dalla più recente.
+            // Pinned first (in the order they were pinned), then the others newest first.
             compareBy<ChatSummary> { it.contact.pinnedAt == null }
                 .thenBy { it.contact.pinnedAt ?: 0L }
                 .thenByDescending { it.lastMessage?.timestamp ?: it.contact.createdAt }
@@ -2226,55 +2226,55 @@ class TuIoRepository(
     )
 
     companion object {
-        /** Didascalia di una foto/video/file: al massimo tanti caratteri. */
+        /** Caption of a photo/video/file: at most this many characters. */
         const val MAX_CAPTION_CHARS = 1024
 
         /**
-         * Didascalia ripulita (anche quelle in arrivo): niente caratteri di controllo (a capo sì),
-         * lunghezza limitata, null se vuota.
+         * Cleaned caption (incoming ones too): no control characters (newlines allowed),
+         * limited length, null if empty.
          */
         fun cleanCaption(raw: String?): String? =
             raw?.filter { !it.isISOControl() || it == '\n' }?.trim()?.take(MAX_CAPTION_CHARS)?.takeIf { it.isNotBlank() }
 
-        /** Il mittente non ha saputo che il messaggio a tempo è stato letto: la sua copia sparisce comunque dopo tanto. */
+        /** The sender never learned the timed message was read: their copy disappears anyway after this long. */
         const val TIMED_SENDER_MAX_MS = 30L * 24 * 60 * 60 * 1000
 
         const val INVITE_VALIDITY_HOURS = 48L
-        /** Invito della chat sicura mandato dentro la chat Veloce: l'altro lo riceve appena è raggiungibile. */
+        /** Secure-chat invite sent inside the Fast chat: the other person receives it as soon as reachable. */
         const val TWIN_INVITE_VALIDITY_MS = 30L * 24 * 60 * 60 * 1000
         const val QR_VALIDITY_MINUTES = 15L
         const val MAX_FILE_SIZE = 100L * 1024 * 1024 // 100 MB
-        /** Testo massimo per messaggio: sta sempre in un singolo frame cifrato (64 KB). */
+        /** Maximum text per message: always fits in a single encrypted frame (64 KB). */
         /**
-         * Lunghezza massima di un testo che scrivo: con emoji e caratteri speciali (fino a 6 byte
-         * l'uno una volta codificati) resta comunque sotto i 64 KB di un pacchetto cifrato. Con 16.000
-         * caratteri un testo pieno di simboli poteva superarlo: il collegamento cadeva e il messaggio
-         * veniva ritentato all'infinito.
+         * Maximum length of a text I write: with emoji and special characters (up to 6 bytes each
+         * once encoded) it still stays under the 64 KB of an encrypted packet. With 16,000
+         * characters a text full of symbols could exceed it: the connection dropped and the message
+         * was retried forever.
          */
         const val MAX_TEXT_CHARS = 10_000
-        /** In arrivo si accettano ancora testi fino a 16.000 caratteri (versioni precedenti). */
+        /** Incoming texts up to 16,000 characters are still accepted (older versions). */
         const val MAX_INCOMING_TEXT_CHARS = 16_000
-        /** Dopo 24 ore un file in scaricamento automatico non ancora arrivato si mostra comunque. */
+        /** After 24 hours an auto-downloading file not yet arrived is shown anyway. */
         const val HIDDEN_MAX_MS = 24 * 60 * 60_000L
-        /** Versioni precedenti conservate per ogni messaggio (le più recenti). */
+        /** Previous versions kept for each message (the most recent). */
         const val MAX_EDIT_HISTORY = 20
-        /** Chat fissabili in cima alla lista. */
+        /** Chats that can be pinned at the top of the list. */
         const val MAX_PINNED = 4
         const val MAX_EXTRA_FIELDS = 30
         private const val AVATAR_SOURCE_PX = 1024
-        /** Foto del gruppo inviata ai membri: lato massimo e peso (sta in un solo messaggio cifrato). */
+        /** Group photo sent to members: max side and size (fits in a single encrypted message). */
         private const val GROUP_PHOTO_PX = 256
-        /** La mia foto profilo come la conservo (nitida anche ingrandita); ai contatti va a 256 px. */
+        /** My profile photo as I store it (sharp even enlarged); contacts get it at 256 px. */
         private const val MY_PHOTO_PX = 512
         internal const val MAX_GROUP_PHOTO_BYTES = 36 * 1024
-        /** "Visualizza una volta" inviati: la mia copia resta al massimo 14 giorni (per chi deve ancora scaricarla). */
+        /** Sent "view once": my copy is kept at most 14 days (for whoever still has to download it). */
         private const val VIEW_ONCE_KEEP_MS = 14L * 24 * 60 * 60 * 1000
-        /** Id dei messaggi di gruppo eliminati: bastano 60 giorni (la sincronizzazione guarda solo gli ultimi). */
+        /** Ids of deleted group messages: 60 days are enough (sync only looks at the latest ones). */
         private const val TOMBSTONE_KEEP_MS = 60L * 24 * 60 * 60 * 1000
-        /** "Elimina per tutti" per messaggi non ancora arrivati: al massimo tanti per chat (o per membro). */
+        /** "Delete for everyone" for messages not yet arrived: at most this many per chat (or per member). */
         private const val MAX_EARLY_DELETES = 500
 
-        /** Messaggi non ancora (o mai) sul telefono: non si possono inoltrare né usare come foto. */
+        /** Messages not yet (or never) on the phone: they cannot be forwarded or used as a photo. */
         private val NOT_FORWARDABLE = setOf(
             MessageState.PENDING_APPROVAL, MessageState.REJECTED, MessageState.OFFERED,
             MessageState.REQUESTED, MessageState.RECEIVING, MessageState.NO_SPACE,
