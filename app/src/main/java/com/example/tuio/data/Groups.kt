@@ -15,21 +15,21 @@ import org.json.JSONObject
 import java.security.SecureRandom
 
 /**
- * Gruppi senza server.
+ * Serverless groups.
  *
- * - Ogni messaggio del gruppo viene inviato da chi lo scrive direttamente a ciascun membro, sullo
- *   stesso canale Noise cifrato delle chat 1:1 (fan-out). Nessuna chiave di gruppo condivisa:
- *   niente da rubare e niente da revocare quando qualcuno esce.
- * - La lista dei membri (\"roster\") è decisa solo dagli amministratori e ha un numero di versione
- *   (epoch). Si accetta solo se arriva, sul canale autenticato da Noise, da un membro che è
- *   amministratore nella lista attuale; per chi entra, dal contatto che lo ha invitato.
- * - Tutto il traffico del gruppo usa l'identità Invisibile (solo Tor): i membri non vedono mai
- *   l'indirizzo IP degli altri e non possono collegare l'identità Veloce di nessuno.
- * - I membri che non sono miei contatti diventano contatti nascosti (status GROUP_PEER), usati solo
- *   per il gruppo: nessuna chat privata, spariscono quando non condividiamo più gruppi.
+ * - Every group message is sent by its writer directly to each member, over the same encrypted
+ *   Noise channel as 1:1 chats (fan-out). No shared group key: nothing to steal and nothing to
+ *   revoke when someone leaves.
+ * - The member list (\"roster\") is decided only by admins and has a version number (epoch).
+ *   It is accepted only if it arrives, over the Noise-authenticated channel, from a member who is
+ *   an admin in the current list; for a newcomer, from the contact who invited them.
+ * - All group traffic uses the Invisible identity (Tor only): members never see each other's
+ *   IP address and cannot link anyone's Fast identity.
+ * - Members who are not my contacts become hidden contacts (status GROUP_PEER), used only for
+ *   the group: no private chat, they disappear when we no longer share any group.
  *
- * Batteria: si riceve sul servizio onion già attivo (nessun polling); si trasmette solo quando
- * qualcuno scrive. Niente \"sta scrivendo\" e niente conferme di lettura nei gruppi.
+ * Battery: receiving happens on the already-running onion service (no polling); transmitting only
+ * when someone writes. No \"typing\" indicator and no read receipts in groups.
  */
 class GroupManager internal constructor(
     private val repo: TuIoRepository,
@@ -42,7 +42,7 @@ class GroupManager internal constructor(
     private fun myOnion(): ByteArray = identity.onionPublicKey(ConnectionMode.HIDDEN)
     private fun myName(): String = identity.displayName.take(40).ifBlank { "Kumo" }
 
-    // ================================================================ Osservazione (UI)
+    // ================================================================ Observation (UI)
 
     fun observeGroup(groupId: Long): Flow<GroupInfo?> =
         repo.changes.map { loadGroup(groupId) }.flowOn(Dispatchers.IO)
@@ -51,10 +51,10 @@ class GroupManager internal constructor(
         repo.changes.map { purgeStaleInvites(); loadInvites() }.flowOn(Dispatchers.IO)
 
     /**
-     * Inviti che non hanno più senso e resterebbero bloccati in cima alla lista:
-     * - per gruppi in cui sono già dentro o da cui sono uscito io;
-     * - accettati ma senza risposta da [STALE_INVITE_MS] (chi invitava l'ha annullato o non c'è più).
-     * Niente BLOB nei parametri (SQLCipher li trasformerebbe in testo): solo sottoquery.
+     * Invites that no longer make sense and would stay stuck at the top of the list:
+     * - for groups I am already in or that I left;
+     * - accepted but unanswered for [STALE_INVITE_MS] (the inviter cancelled it or is gone).
+     * No BLOBs in the parameters (SQLCipher would turn them into text): subqueries only.
      */
     private fun purgeStaleInvites() {
         db.execSQL(
@@ -69,7 +69,7 @@ class GroupManager internal constructor(
 
     suspend fun group(groupId: Long): GroupInfo? = repo.io { loadGroup(groupId) }
 
-    /** Contatti che posso invitare in un gruppo (veri contatti, già collegati, non bloccati). */
+    /** Contacts I can invite to a group (real contacts, already connected, not blocked). */
     suspend fun candidates(): List<Contact> = repo.io {
         db.query(
             "SELECT * FROM contacts WHERE status = ? AND blocked = 0 ORDER BY name COLLATE NOCASE",
@@ -119,8 +119,8 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Il mio contatto vero dietro un membro: lo stesso contatto (stessa chiave, se è un contatto
-     * Invisibile) oppure quello collegato in group_links. null = non è tra i miei contatti.
+     * My real contact behind a member: the same contact (same key, if it is an Invisible
+     * contact) or the one linked in group_links. null = not among my contacts.
      */
     private fun knownContact(key: ByteArray, peer: Contact?): Contact? {
         if (peer != null && !peer.isGroupPeer) return peer
@@ -156,11 +156,11 @@ class GroupManager internal constructor(
             }
         }
 
-    // ================================================================ Azioni dell'utente
+    // ================================================================ User actions
 
     /**
-     * Crea un gruppo di cui sono l'amministratore e invita i contatti scelti. Gli invitati entrano
-     * quando accettano. Restituisce l'id della chat del gruppo.
+     * Creates a group with me as admin and invites the chosen contacts. Invitees join when they
+     * accept. Returns the group chat id.
      */
     suspend fun createGroup(name: String, contactIds: List<Long>): Long = repo.io {
         val clean = Sanitize.displayText(name, MAX_NAME).trim()
@@ -168,7 +168,7 @@ class GroupManager internal constructor(
         val now = System.currentTimeMillis()
         val id = db.insert("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("name", clean)
-            // Chiavi segnaposto: la chat del gruppo non si collega a nessuno (lo fanno i membri).
+            // Placeholder keys: the group chat connects to nobody (the members do).
             put("public_key", ByteArray(32).also(random::nextBytes))
             put("onion_key", ByteArray(32))
             put("mode", ConnectionMode.HIDDEN.name)
@@ -190,7 +190,7 @@ class GroupManager internal constructor(
         id
     }
 
-    /** Un amministratore invita altri contatti. Restituisce quanti inviti sono partiti. */
+    /** An admin invites more contacts. Returns how many invites were sent. */
     suspend fun invite(groupId: Long, contactIds: List<Long>): Int = repo.io {
         val n = inviteNow(groupId, contactIds)
         repo.notifyChanged()
@@ -214,7 +214,7 @@ class GroupManager internal constructor(
                 put("created_at", System.currentTimeMillis())
             })
             enqueue(cid, PeerProtocol.GROUP_INVITE, JSONObject().put("g", b64(g.gid)).put("n", g.name).put("c", g.members.size))
-            // Avviso solo per me: "Hai invitato Pippo" (gli altri vedranno quando entra).
+            // Notice just for me: "You invited Bob" (the others will see when he joins).
             repo.insertGroupEvent(groupId, GroupEvent.INVITED, null, c.name)
             room--
             sent++
@@ -222,18 +222,18 @@ class GroupManager internal constructor(
         return sent
     }
 
-    /** Annulla un invito non ancora accettato. */
+    /** Cancels an invite not yet accepted. */
     suspend fun cancelInvite(groupId: Long, contactId: Long) = repo.io {
         db.delete("group_pending", "group_id = ? AND contact_id = ?", arrayOf(groupId, contactId))
         dropQueuedInvites(groupId, contactId)
         repo.notifyChanged()
     }
 
-    /** Inviti non ancora partiti (a un contatto, o a tutti se [contactId] è null): non partono più. */
+    /** Invites not yet sent (to one contact, or to all if [contactId] is null): they will not be sent. */
     private fun dropQueuedInvites(groupId: Long, contactId: Long?) {
         val gid = db.query("SELECT gid FROM chat_groups WHERE contact_id = ?", arrayOf(groupId))
             .use { if (it.moveToFirst()) it.getBlob(0) else null } ?: return
-        // Il payload è il JSON salvato da enqueue: si cerca l'id del gruppo così come vi compare.
+        // The payload is the JSON saved by enqueue: look for the group id as it appears there.
         val needle = "\"g\":" + JSONObject.quote(b64(gid))
         if (contactId == null) {
             db.execSQL("DELETE FROM group_outbox WHERE type = ? AND instr(payload, ?) > 0", arrayOf<Any>(PeerProtocol.GROUP_INVITE.toInt(), needle))
@@ -245,7 +245,7 @@ class GroupManager internal constructor(
         }
     }
 
-    /** Accetto un invito: mando a chi mi ha invitato la mia identità Invisibile per il gruppo. */
+    /** I accept an invite: send my Invisible identity for the group to whoever invited me. */
     suspend fun acceptInvite(inviteId: Long) = repo.io {
         val inv = loadInvites().firstOrNull { it.id == inviteId } ?: return@io
         db.update("group_invites", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("accepted", 1) },
@@ -267,7 +267,7 @@ class GroupManager internal constructor(
         repo.requestWork()
     }
 
-    /** Un amministratore rinomina il gruppo: il nuovo nome arriva a tutti. */
+    /** An admin renames the group: the new name reaches everyone. */
     suspend fun rename(groupId: Long, name: String) = repo.io {
         val g = loadGroup(groupId)?.takeIf { it.iAmAdmin } ?: return@io
         val clean = Sanitize.displayText(name, MAX_NAME).trim().takeIf { it.isNotBlank() } ?: return@io
@@ -282,7 +282,7 @@ class GroupManager internal constructor(
         repo.requestWork()
     }
 
-    /** Rende amministratore un membro (solo un amministratore può farlo). */
+    /** Makes a member admin (only an admin can do this). */
     suspend fun makeAdmin(groupId: Long, memberKey: ByteArray) = repo.io {
         val g = loadGroup(groupId)?.takeIf { it.iAmAdmin } ?: return@io
         val m = g.members.firstOrNull { it.key.contentEquals(memberKey) && !it.admin } ?: return@io
@@ -296,7 +296,7 @@ class GroupManager internal constructor(
         repo.requestWork()
     }
 
-    /** Toglie un membro dal gruppo: anche lui riceve la nuova lista, così sa di essere uscito. */
+    /** Removes a member from the group: they get the new list too, so they know they are out. */
     suspend fun removeMember(groupId: Long, memberKey: ByteArray) = repo.io {
         val g = loadGroup(groupId)?.takeIf { it.iAmAdmin } ?: return@io
         val m = g.members.firstOrNull { it.key.contentEquals(memberKey) && !it.isMe } ?: return@io
@@ -311,8 +311,8 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Esco dal gruppo. Se sono l'unico amministratore, prima nomino il membro più anziano, così
-     * il gruppo non resta senza nessuno che possa gestirlo. La chat resta in sola lettura.
+     * I leave the group. If I am the only admin, I first promote the longest-standing member, so
+     * the group is not left without anyone to manage it. The chat stays read-only.
      */
     suspend fun leave(groupId: Long) = repo.io {
         leaveNow(groupId)
@@ -324,7 +324,7 @@ class GroupManager internal constructor(
         val g = loadGroup(groupId)?.takeIf { it.isActive } ?: return
         val others = g.members.filter { !it.isMe }
         if (g.iAmAdmin && others.isNotEmpty()) {
-            // Da admin pubblico la lista senza di me: gli altri la accettano (viene da un admin).
+            // As admin I publish the list without me: the others accept it (it comes from an admin).
             if (others.none { it.admin }) {
                 others.minByOrNull { it.joinedAt }?.let { heir ->
                     memberRowId(groupId, heir.key)?.let { row ->
@@ -346,15 +346,15 @@ class GroupManager internal constructor(
         dropAllQueued(groupId)
         dropQueuedInvites(groupId, null)
         db.delete("group_pending", "group_id = ?", arrayOf(groupId))
-        // Eventuali inviti ricevuti per questo gruppo: sono uscito, non devono restare.
+        // Any invites received for this group: I left, they must not stay.
         db.execSQL("DELETE FROM group_invites WHERE gid IN (SELECT gid FROM chat_groups WHERE contact_id = ?)", arrayOf<Any>(groupId))
     }
 
-    // ================================================================ Messaggi in uscita
+    // ================================================================ Outgoing messages
 
     /**
-     * Nuovo messaggio mio nel gruppo: una consegna in coda per ogni membro. Senza altri membri
-     * (tutti usciti o inviti non ancora accettati) il messaggio resta solo qui.
+     * New message of mine in the group: one queued delivery per member. Without other members
+     * (all left or invites not yet accepted) the message stays only here.
      */
     internal fun fanOut(groupId: Long, messageId: Long) {
         chain(groupId, messageId)
@@ -364,13 +364,13 @@ class GroupManager internal constructor(
             setMessageState(messageId, MessageState.SENT)
             return
         }
-        // Chi riceve subito: i nodi (in carica e in Wi-Fi) che lo diffondono a tutti; se non ce ne
-        // sono, i primi rami dell'albero; in ogni caso chi è già collegato (costa poco). Gli altri
-        // li raggiungono nodi e rami: l'autore li contatta lui solo come rete di sicurezza, dopo
-        // [FALLBACK_MS], se nessuno gli ha confermato che ce l'hanno.
+        // Who receives right away: the hubs (charging and on Wi-Fi) that spread it to everyone; if
+        // there are none, the first branches of the tree; in any case whoever is already connected
+        // (cheap). Hubs and branches reach the others: the author contacts them only as a safety
+        // net, after [FALLBACK_MS], if nobody confirmed they have it.
         val roles = mutableMapOf<Long, Int>()
         if (iAmHub() || peers.size <= SMALL_GROUP) {
-            peers.forEach { roles[it] = ROLE_DIRECT } // gruppo piccolo, o sono io il nodo: a tutti subito
+            peers.forEach { roles[it] = ROLE_DIRECT } // small group, or I am the hub: everyone right away
         } else {
             val hubs = peers.filter(::isHubPeer)
             hubs.forEach { roles[it] = ROLE_HUB }
@@ -395,15 +395,15 @@ class GroupManager internal constructor(
         }
     }
 
-    // ---------------------------------------------------------------- Nodi e albero
+    // ---------------------------------------------------------------- Hubs and tree
 
-    /** Il mio telefono fa da nodo adesso? (impostato dal gestore delle connessioni). */
+    /** Is my phone acting as a hub right now? (set by the connection manager). */
     @Volatile var iAmHub: () -> Boolean = { false }
 
-    /** Membri con un collegamento già aperto (impostato dal gestore delle connessioni). */
+    /** Members with an already open connection (set by the connection manager). */
     @Volatile var connectedPeers: () -> Set<Long> = { emptySet() }
 
-    /** Membri che hanno detto di fare da nodo, fino a quando (solo in memoria). */
+    /** Members who said they act as a hub, and until when (memory only). */
     private val hubsUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     private fun markHub(peer: Contact, hub: Boolean) {
@@ -417,10 +417,10 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Ordine dell'albero per un messaggio: i membri (autore escluso) mescolati in modo diverso per
-     * ogni messaggio ma uguale su tutti i telefoni (hash di id messaggio + chiave). I primi
-     * [TREE_K] li raggiunge l'autore; il ramo i passa il messaggio ai membri in posizione
-     * TREE_K + i*TREE_K ... (con 20 persone bastano 2 passaggi).
+     * Tree order for a message: the members (author excluded) shuffled differently for each
+     * message but identically on all phones (hash of message id + key). The author reaches the
+     * first [TREE_K]; branch i passes the message to the members at positions
+     * TREE_K + i*TREE_K ... (with 20 people 2 hops are enough).
      */
     private fun treeOrder(groupId: Long, uuid: String, author: ByteArray): List<ByteArray> {
         val sha = java.security.MessageDigest.getInstance("SHA-256")
@@ -441,9 +441,9 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Messaggio appena ricevuto: a chi lo passo io. Da nodo a tutti; da ramo dell'albero (l'ho
-     * ricevuto dall'autore con "tr") ai miei membri nell'albero. Nessun doppione: chi ce l'ha già
-     * lo scarta, e per chi conferma lo dico all'autore.
+     * Message just received: whom I pass it to. As a hub, to everyone; as a tree branch (received
+     * from the author with "tr"), to my members in the tree. No duplicates: whoever already has it
+     * drops it, and for those who confirm I tell the author.
      */
     private fun planRelays(groupId: Long, messageId: Long, uuid: String, author: ByteArray, authorId: Long, link: Contact, j: JSONObject) {
         val peers = peerIds(groupId).filter { it != authorId && it != link.id }
@@ -467,7 +467,7 @@ class GroupManager internal constructor(
         }
     }
 
-    /** Messaggi di altri membri che devo passare a questo membro. */
+    /** Other members' messages I must pass to this member. */
     suspend fun queuedRelays(peerId: Long): List<Long> = repo.io {
         db.query(
             """
@@ -485,8 +485,8 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Il membro [peer] conferma un messaggio che gli ho passato io: lo dico all'autore (così lui non
-     * deve mandarglielo di nuovo). Solo per i messaggi che gli avevo passato davvero.
+     * Member [peer] confirms a message I passed to them: I tell the author (so they don't have to
+     * send it again). Only for messages I really passed to them.
      */
     suspend fun onRelayAck(peer: Contact, gid: ByteArray, uuid: String, notifyAuthor: Boolean = true) = repo.io {
         val row = db.query(
@@ -498,15 +498,15 @@ class GroupManager internal constructor(
             arrayOf(gid, uuid, peer.id)
         ).use { if (it.moveToFirst()) it.getLong(0) to (if (it.isNull(1)) null else it.getLong(1)) else null } ?: return@io
         db.delete("group_relays", "message_id = ? AND peer_id = ?", arrayOf(row.first, peer.id))
-        // Ha ricevuto solo l'annuncio di un file che sta ancora scaricando: per l'autore non è
-        // "consegnato" (lo conferma lui stesso all'autore quando il file è completo).
+        // They only received the announcement of a file still downloading: for the author it is not
+        // "delivered" (they confirm to the author themselves when the file is complete).
         if (!notifyAuthor) return@io
         val authorId = row.second ?: return@io
         enqueue(authorId, PeerProtocol.GROUP_SEEN, JSONObject().put("g", b64(gid)).put("id", uuid).put("k", JSONArray(listOf(b64(peer.publicKey)))))
         repo.requestWork()
     }
 
-    /** Un membro mi dice chi ha ricevuto un mio messaggio (passato da lui): niente rete di sicurezza per loro. */
+    /** A member tells me who received one of my messages (passed on by them): no safety net for those. */
     suspend fun onSeen(link: Contact, j: JSONObject) = repo.io {
         val gid = gid(j) ?: return@io
         val groupId = groupIdByGid(gid)?.takeIf(::isActiveGroup) ?: return@io
@@ -514,10 +514,10 @@ class GroupManager internal constructor(
         val uuid = j.optString("id").takeIf(Sanitize::isValidId) ?: return@io
         val messageId = db.query("SELECT id FROM messages WHERE contact_id = ? AND uuid = ? AND outgoing = 1", arrayOf<Any>(groupId, uuid))
             .use { if (it.moveToFirst()) it.getLong(0) else null } ?: return@io
-        // Ci si fida solo di chi ho scelto io per QUESTO messaggio: un ramo dell'albero o un nodo
-        // (per i membri affidati a lui, la rete di sicurezza in attesa) oppure un membro a cui ho
-        // delegato la consegna a qualcuno (solo per quel qualcuno). Altrimenti un membro qualsiasi
-        // potrebbe dirmi "l'hanno ricevuto tutti" e farmi smettere di mandarlo agli altri.
+        // Trust only whom I chose for THIS message: a tree branch or a hub (for the members
+        // entrusted to them, the pending safety net) or a member I delegated delivery to someone
+        // (only for that someone). Otherwise any member could tell me "everyone got it" and make
+        // me stop sending it to the others.
         val reporterRole = db.query("SELECT role FROM group_deliveries WHERE message_id = ? AND peer_id = ?", arrayOf<Any>(messageId, link.id))
             .use { if (it.moveToFirst()) it.getInt(0) else null }
         val leader = reporterRole == ROLE_TREE || reporterRole == ROLE_HUB
@@ -533,7 +533,7 @@ class GroupManager internal constructor(
                     arrayOf<Any>(MessageState.DELIVERED.name, now, messageId, peer, MessageState.DELIVERED.name, MessageState.READ.name),
                 )
             }
-            // Consegna delegata a chi me lo sta dicendo (vedi delegateStalled).
+            // Delivery delegated to whoever is telling me (see delegateStalled).
             db.execSQL(
                 "UPDATE group_deliveries SET state = ?, delivered_at = COALESCE(delivered_at, ?) " +
                     "WHERE message_id = ? AND peer_id = ? AND state NOT IN (?, ?) AND helpers IS NOT NULL " +
@@ -546,10 +546,10 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Conferme di lettura nel gruppo (come nelle altre app: ✓✓ blu quando l'hanno letto tutti).
-     * Ho aperto la chat del gruppo: a ciascun autore dei messaggi nuovi dico quali ho letto, sul
-     * collegamento diretto con lui (cifrato, via Tor). Solo autori ancora membri e non bloccati.
-     * Va chiamata PRIMA di segnare i messaggi come visti (usa seen = 0).
+     * Read receipts in the group (as in other apps: blue ✓✓ when everyone has read it).
+     * I opened the group chat: I tell each author of the new messages which ones I read, over the
+     * direct connection with them (encrypted, via Tor). Only authors still members and not blocked.
+     * Must be called BEFORE marking the messages as seen (it uses seen = 0).
      */
     internal fun queueReadReceipts(groupId: Long) {
         val gid = gidOf(groupId) ?: return
@@ -572,7 +572,7 @@ class GroupManager internal constructor(
         }
     }
 
-    /** Un membro ha letto questi miei messaggi del gruppo. */
+    /** A member read these group messages of mine. */
     suspend fun onRead(peer: Contact, j: JSONObject) = repo.io {
         val gid = gid(j) ?: return@io
         val groupId = groupIdByGid(gid)?.takeIf(::isActiveGroup) ?: return@io
@@ -586,14 +586,14 @@ class GroupManager internal constructor(
         ).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
         val now = System.currentTimeMillis()
         for (messageId in messageIds) {
-            // Letto implica ricevuto: niente più invii (né rete di sicurezza) verso di lui.
+            // Read implies received: no more sends (nor safety net) to them.
             db.execSQL(
                 "UPDATE group_deliveries SET state = ?, read_at = COALESCE(read_at, ?), delivered_at = COALESCE(delivered_at, ?) " +
                     "WHERE message_id = ? AND peer_id = ?",
                 arrayOf<Any>(MessageState.READ.name, now, now, messageId, peer.id),
             )
             recomputeState(messageId)
-            // Mio messaggio a tempo: la mia copia comincia a sparire dalla prima lettura.
+            // My timed message: my copy starts disappearing from the first read.
             repo.startSenderTimers("id = ?", arrayOf(messageId), now)
         }
         if (messageIds.isNotEmpty()) repo.notifyChanged()
@@ -606,7 +606,7 @@ class GroupManager internal constructor(
     internal fun isGroup(contactId: Long): Boolean =
         db.query("SELECT 1 FROM chat_groups WHERE contact_id = ?", arrayOf(contactId)).use { it.moveToFirst() }
 
-    /** La mia reazione a un messaggio del gruppo: va a tutti i membri. */
+    /** My reaction to a group message: goes to all members. */
     internal fun broadcastReaction(m: Message, emoji: String?) {
         val gid = gidOf(m.contactId) ?: return
         val payload = JSONObject().put("id", m.uuid).put("e", emoji.orEmpty()).put("g", b64(gid))
@@ -614,7 +614,7 @@ class GroupManager internal constructor(
         peerIds(m.contactId).forEach { enqueue(it, PeerProtocol.REACTION, payload) }
     }
 
-    /** Ho modificato un mio messaggio del gruppo: la modifica va a chi l'aveva già ricevuto. */
+    /** I edited one of my group messages: the edit goes to whoever had already received it. */
     internal fun broadcastEdit(m: Message, text: String) {
         val gid = gidOf(m.contactId) ?: return
         val payload = JSONObject().put("id", m.uuid).put("body", text).put("g", b64(gid))
@@ -626,8 +626,8 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Ho eliminato "per tutti" un mio messaggio del gruppo: lo dico a tutti i membri (anche a chi
-     * non l'ha ancora ricevuto, così non gli comparirà più tardi da un altro membro).
+     * I deleted one of my group messages "for everyone": I tell all members (even those who have
+     * not received it yet, so it will not show up later from another member).
      */
     internal fun broadcastDelete(groupId: Long, uuid: String) {
         val gid = gidOf(groupId) ?: return
@@ -636,17 +636,17 @@ class GroupManager internal constructor(
         peerIds(groupId).forEach { enqueue(it, PeerProtocol.DELETE, payload) }
     }
 
-    /** Un membro ha eliminato "per tutti" un SUO messaggio: solo l'autore può farlo. */
+    /** A member deleted one of THEIR messages "for everyone": only the author can do this. */
     suspend fun incomingDelete(peer: Contact, gid: ByteArray, uuid: String) = repo.io {
         val (groupId, name) = memberContext(peer, gid) ?: return@io
         if (!Sanitize.isValidId(uuid)) return@io
         repo.removeDeletedByAuthor(groupId, uuid, "outgoing = 0 AND sender_id = ?", arrayOf(peer.id), actor = name, pendingSender = peer.id)
     }
 
-    /** Messaggio di controllo per un contatto (anche 1:1): parte al prossimo collegamento con lui. */
+    /** Control message for a contact (1:1 too): sent at the next connection with them. */
     internal fun enqueueControl(peerId: Long, type: Byte, payload: JSONObject) = enqueue(peerId, type, payload)
 
-    /** Ho fissato (o tolto) un messaggio in cima al gruppo: lo vedono tutti. */
+    /** I pinned (or unpinned) a message at the top of the group: everyone sees it. */
     internal fun broadcastPin(groupId: Long, uuid: String?) {
         val gid = gidOf(groupId) ?: return
         val payload = JSONObject().put("g", b64(gid)).put("id", uuid.orEmpty())
@@ -654,7 +654,7 @@ class GroupManager internal constructor(
         peerIds(groupId).forEach { enqueue(it, PeerProtocol.PIN, payload) }
     }
 
-    /** Un membro ha fissato (o tolto) un messaggio in cima al gruppo. */
+    /** A member pinned (or unpinned) a message at the top of the group. */
     suspend fun onPin(peer: Contact, j: JSONObject) = repo.io {
         val (groupId, _) = gid(j)?.let { memberContext(peer, it) } ?: return@io
         val uuid = j.optString("id").takeIf { it.isNotEmpty() }
@@ -663,9 +663,9 @@ class GroupManager internal constructor(
         repo.notifyChanged()
     }
 
-    // ---------------------------------------------------------------- Nome e foto del gruppo
+    // ---------------------------------------------------------------- Group name and photo
 
-    /** Un admin ha cambiato (o tolto) la foto del gruppo sul suo telefono: arriva a tutti. */
+    /** An admin changed (or removed) the group photo on their phone: it reaches everyone. */
     suspend fun photoChanged(groupId: Long) = repo.io {
         if (loadGroup(groupId)?.iAmAdmin != true) return@io
         setInfoTs(groupId, "photo_ts", System.currentTimeMillis())
@@ -676,14 +676,14 @@ class GroupManager internal constructor(
         repo.requestWork()
     }
 
-    /** Nome e/o foto attuali, con la loro ora di modifica, a tutti i membri (o solo a [only]). */
+    /** Current name and/or photo, with their modification time, to all members (or only to [only]). */
     private fun broadcastInfo(groupId: Long, name: Boolean, photo: Boolean, only: Collection<Long>? = null) {
         val g = loadGroup(groupId)?.takeIf { it.iAmAdmin } ?: return
         val payload = JSONObject().put("g", b64(g.gid))
         if (name) payload.put("n", g.name).put("nt", infoTs(groupId, "name_ts"))
         if (photo) {
             val pt = infoTs(groupId, "photo_ts")
-            // Mai impostata da un admin (ts = 0): la foto locale resta mia e non si manda.
+            // Never set by an admin (ts = 0): the local photo stays mine and is not sent.
             if (pt > 0) payload.put("p", repo.groupPhotoJpeg(groupId)?.let(::b64).orEmpty()).put("pt", pt)
         }
         if (!payload.has("n") && !payload.has("p")) return
@@ -691,7 +691,7 @@ class GroupManager internal constructor(
         (only ?: peerIds(groupId)).forEach { enqueue(it, PeerProtocol.GROUP_INFO, payload) }
     }
 
-    /** Nome/foto da un admin: si applicano solo se più recenti di quelli che ho. */
+    /** Name/photo from an admin: applied only if newer than the ones I have. */
     suspend fun onInfo(peer: Contact, j: JSONObject) = repo.io {
         val (groupId, peerName) = gid(j)?.let { memberContext(peer, it) } ?: return@io
         val g = loadGroup(groupId) ?: return@io
@@ -702,7 +702,7 @@ class GroupManager internal constructor(
             val name = Sanitize.displayText(j.optString("n"), MAX_NAME).trim()
             if (nt > infoTs(groupId, "name_ts") && name.isNotEmpty()) {
                 db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("name", name) }, "id = ?", arrayOf(groupId))
-                // Il primo nome ricevuto entrando nel gruppo non è un cambio: niente avviso.
+                // The first name received when joining the group is not a change: no notice.
                 if (name != g.name && (infoTs(groupId, "name_ts") > 0 || !joinedRecently(groupId))) {
                     repo.insertGroupEvent(groupId, GroupEvent.NAME, peerName, name)
                 }
@@ -720,7 +720,7 @@ class GroupManager internal constructor(
                     bytes != null && repo.setAvatarFromBytes(groupId, bytes)
                 }
                 if (ok) {
-                    // Avviso solo per un cambio vero (non per la foto ricevuta entrando nel gruppo).
+                    // Notice only for a real change (not for the photo received when joining the group).
                     if (infoTs(groupId, "photo_ts") > 0 || !joinedRecently(groupId)) {
                         repo.insertGroupEvent(groupId, if (p.isEmpty()) GroupEvent.PHOTO_REMOVED else GroupEvent.PHOTO, peerName)
                     }
@@ -731,7 +731,7 @@ class GroupManager internal constructor(
         repo.notifyChanged()
     }
 
-    /** Sono entrato da poco: nome e foto che arrivano adesso sono quelli attuali, non un cambio. */
+    /** I joined recently: the name and photo arriving now are the current ones, not a change. */
     private fun joinedRecently(groupId: Long): Boolean =
         db.query("SELECT joined_at FROM group_members WHERE group_id = ? AND member_key = ?", arrayOf(groupId, myKey()))
             .use { it.moveToFirst() && System.currentTimeMillis() - it.getLong(0) < JOIN_TOLERANCE_MS }
@@ -743,9 +743,9 @@ class GroupManager internal constructor(
         db.update("chat_groups", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put(column, ts) }, "contact_id = ?", arrayOf(groupId))
     }
 
-    // ---------------------------------------------------------------- Visualizza una volta
+    // ---------------------------------------------------------------- View once
 
-    /** Ho aperto un "visualizza una volta" del gruppo: lo dico solo a chi l'ha inviato. */
+    /** I opened a group "view once": I tell only the sender. */
     internal fun viewOnceOpenedSignal(m: Message, payload: JSONObject) {
         val gid = gidOf(m.contactId) ?: return
         val author = m.senderId ?: return
@@ -753,8 +753,8 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Un membro ha aperto il mio "visualizza una volta" (conta anche come letto). Quando l'hanno
-     * aperto tutti, la mia copia cifrata non serve più: la bolla resta come "visualizzata".
+     * A member opened my "view once" (it also counts as read). When everyone has opened it, my
+     * encrypted copy is no longer needed: the bubble stays as "viewed".
      */
     suspend fun onViewOnceOpened(peer: Contact, j: JSONObject) = repo.io {
         val (groupId, _) = gid(j)?.let { memberContext(peer, it) } ?: return@io
@@ -777,9 +777,9 @@ class GroupManager internal constructor(
         repo.notifyChanged()
     }
 
-    // ---------------------------------------------------------------- Sondaggi
+    // ---------------------------------------------------------------- Polls
 
-    /** Il mio voto a un sondaggio ([choices] vuoto = tolgo il voto): va a tutti i membri. */
+    /** My vote in a poll ([choices] empty = remove my vote): goes to all members. */
     suspend fun vote(messageId: Long, choices: Collection<Int>) = repo.io {
         val m = repo.loadMessage(messageId) ?: return@io
         val gid = gidOf(m.contactId) ?: return@io
@@ -793,7 +793,7 @@ class GroupManager internal constructor(
         repo.requestWork()
     }
 
-    /** Voto di un membro (arriva direttamente da lui, sul collegamento cifrato). */
+    /** A member's vote (comes directly from them, over the encrypted connection). */
     suspend fun onPollVote(peer: Contact, j: JSONObject) = repo.io {
         val (groupId, _) = gid(j)?.let { memberContext(peer, it) } ?: return@io
         val uuid = j.optString("id").takeIf(Sanitize::isValidId) ?: return@io
@@ -817,11 +817,11 @@ class GroupManager internal constructor(
         })
     }
 
-    // ---------------------------------------------------------------- Info messaggio
+    // ---------------------------------------------------------------- Message info
 
     /**
-     * Per un mio messaggio del gruppo: ogni membro con lo stato (in coda, inviato, consegnato, letto)
-     * e quando l'ha ricevuto / letto (null = non ancora, o versione che non lo diceva).
+     * For one of my group messages: each member with the state (queued, sent, delivered, read)
+     * and when they received / read it (null = not yet, or a version that did not report it).
      */
     class DeliveryInfo(val name: String, val state: MessageState, val deliveredAt: Long? = null, val readAt: Long? = null)
 
@@ -845,12 +845,12 @@ class GroupManager internal constructor(
         }.sortedBy { it.name.lowercase() }
     }
 
-    // ================================================================ Rete: in uscita
+    // ================================================================ Network: outgoing
 
-    /** [tree] = il destinatario è un ramo dell'albero: passerà il messaggio ai suoi membri. */
+    /** [tree] = the recipient is a tree branch: it will pass the message to its members. */
     class Delivery(val message: Message, val gid: ByteArray, val tree: Boolean)
 
-    /** Messaggi del gruppo ancora da consegnare a questo membro. */
+    /** Group messages still to deliver to this member. */
     suspend fun queuedDeliveries(peerId: Long): List<Delivery> = repo.io {
         db.query(
             """
@@ -873,22 +873,22 @@ class GroupManager internal constructor(
     suspend fun markDeliverySent(messageId: Long, peerId: Long) = repo.io {
         db.update("group_deliveries", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("state", MessageState.SENT.name) },
             "message_id = ? AND peer_id = ? AND state = ?", arrayOf<Any>(messageId, peerId, MessageState.QUEUED.name))
-        // Prima volta che il messaggio parte verso qualcuno (per "Info" e per i tempi di ripiego).
+        // First time the message goes out to someone (for "Info" and for the fallback timings).
         db.execSQL("UPDATE messages SET sent_at = COALESCE(sent_at, ?) WHERE id = ?", arrayOf<Any>(System.currentTimeMillis(), messageId))
         recomputeState(messageId)
         repo.notifyChanged()
     }
 
     /**
-     * La sessione con questo membro si è chiusa: le consegne scritte ma mai confermate tornano in
-     * coda (il membro scarta i doppioni). Vedi [TuIoRepository.requeueUnconfirmed].
-     * [peerId] null = tutti i membri (all'avvio del processo, quando nessuna sessione è aperta).
+     * The session with this member closed: deliveries written but never confirmed go back to the
+     * queue (the member drops duplicates). See [TuIoRepository.requeueUnconfirmed].
+     * [peerId] null = all members (at process start, when no session is open).
      */
     suspend fun requeueUnconfirmed(peerId: Long?) = repo.io {
         val where = if (peerId != null) "peer_id = ? AND state = ?" else "state = ?"
         val args: Array<Any> = if (peerId != null) arrayOf(peerId, MessageState.SENT.name) else arrayOf(MessageState.SENT.name)
-        // Anche i messaggi di altri che gli stavo passando io: prima restavano "inviati" per sempre
-        // se il collegamento cadeva prima della conferma, e lui non li riceveva più da me.
+        // Also others' messages I was passing to them: they used to stay "sent" forever if the
+        // connection dropped before the confirmation, and they never got them from me again.
         db.update("group_relays", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("state", MessageState.QUEUED.name) },
             where, args)
         val ids = db.query("SELECT DISTINCT message_id FROM group_deliveries WHERE $where", args)
@@ -900,7 +900,7 @@ class GroupManager internal constructor(
         repo.notifyChanged()
     }
 
-    /** Il membro conferma di aver ricevuto un mio messaggio del gruppo. */
+    /** The member confirms receiving one of my group messages. */
     suspend fun markDeliveryDelivered(peerId: Long, gid: ByteArray, uuid: String) = repo.io {
         val messageId = db.query(
             "SELECT m.id FROM messages m JOIN chat_groups g ON g.contact_id = m.contact_id WHERE g.gid = ? AND m.uuid = ? AND m.outgoing = 1",
@@ -916,21 +916,21 @@ class GroupManager internal constructor(
         repo.notifyChanged()
     }
 
-    /** Messaggio da passare a un membro che non può vederlo (entrato dopo): non si riprova. */
+    /** Message to pass to a member who cannot see it (joined later): no retry. */
     suspend fun dropRelay(messageId: Long, peerId: Long) = repo.io {
         db.delete("group_relays", "message_id = ? AND peer_id = ?", arrayOf(messageId, peerId))
     }
 
-    // ---------------------------------------------------------------- Diffusione affidabile
+    // ---------------------------------------------------------------- Reliable spreading
     //
-    // In un gruppo grande chi scrive manda il messaggio subito solo ad alcuni "capofila" (i nodi in
-    // carica e in Wi-Fi, oppure i primi rami dell'albero), che lo passano agli altri; a chi resta
-    // l'autore lo manda lui solo come rete di sicurezza, dopo [FALLBACK_MS]. Qui:
-    // - un capofila irraggiungibile o muto fa partire SUBITO la rete di sicurezza per i membri che
-    //   gli erano affidati (prima si aspettavano comunque 3 minuti);
-    // - chi non riesco a raggiungere per molto tempo lo affido anche a membri attivi che il
-    //   messaggio ce l'hanno già ("delega"): lo consegnano loro appena torna, anche se io nel
-    //   frattempo sono offline.
+    // In a large group the writer sends the message right away only to a few "leaders" (hubs
+    // charging and on Wi-Fi, or the first tree branches), who pass it to the others; to the rest
+    // the author sends it only as a safety net, after [FALLBACK_MS]. Here:
+    // - an unreachable or silent leader triggers the safety net RIGHT AWAY for the members
+    //   entrusted to it (previously 3 minutes were waited anyway);
+    // - whoever I cannot reach for a long time is also entrusted to active members who already
+    //   have the message ("delegation"): they deliver it as soon as that member is back, even if
+    //   I am offline meanwhile.
 
     private class Leader(val peerId: Long, val role: Int, val state: String)
 
@@ -943,13 +943,13 @@ class GroupManager internal constructor(
     private fun confirmed(state: String) = state == MessageState.DELIVERED.name || state == MessageState.READ.name
 
     /**
-     * Il capofila [leaderId] non ce la fa per questo messaggio: a chi tocca adesso la rete di
-     * sicurezza. null = a tutti (nessun nodo l'ha confermato), lista = i membri del suo ramo.
+     * Leader [leaderId] cannot make it for this message: who gets the safety net now.
+     * null = everyone (no hub confirmed it), list = the members of its branch.
      */
     private fun orphansOf(messageId: Long, groupId: Long, uuid: String, leaderId: Long, role: Int): List<Long>? {
         val leaders = leadersOf(messageId)
         return if (role == ROLE_HUB) {
-            // Un altro nodo l'ha già ricevuto: ci pensa lui a tutti.
+            // Another hub already received it: it takes care of everyone.
             if (leaders.any { it.role == ROLE_HUB && it.peerId != leaderId && confirmed(it.state) }) emptyList() else null
         } else {
             val order = treeOrder(groupId, uuid, myKey())
@@ -958,7 +958,7 @@ class GroupManager internal constructor(
         }
     }
 
-    /** Anticipa la rete di sicurezza ([peers] null = tutti i membri ancora in attesa). */
+    /** Brings the safety net forward ([peers] null = all members still waiting). */
     private fun releaseFallbacks(messageId: Long, peers: List<Long>?): Int {
         if (peers != null && peers.isEmpty()) return 0
         val now = System.currentTimeMillis()
@@ -975,9 +975,9 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Non riesco a collegarmi a questo membro (tentativo fallito o in attesa tra un tentativo e
-     * l'altro): se era capofila di miei messaggi, la rete di sicurezza parte subito per i membri
-     * che gli avevo affidato, e smette di contare come nodo. Restituisce quante consegne ha anticipato.
+     * I cannot connect to this member (failed attempt or waiting between attempts): if it was a
+     * leader for my messages, the safety net starts right away for the members I had entrusted to
+     * it, and it stops counting as a hub. Returns how many deliveries were brought forward.
      */
     suspend fun onPeerUnreachable(peerIds: Collection<Long>): Int = repo.io {
         var released = 0
@@ -999,8 +999,8 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Capofila a cui il messaggio è partito ma che non l'ha confermato entro [LEADER_ACK_GRACE_MS]
-     * (collegamento morto a metà): rete di sicurezza subito per i membri affidati a lui.
+     * Leaders the message was sent to but which did not confirm it within [LEADER_ACK_GRACE_MS]
+     * (connection died halfway): safety net right away for the members entrusted to them.
      */
     suspend fun promoteStalledFallbacks(): Int = repo.io {
         val now = System.currentTimeMillis()
@@ -1019,11 +1019,11 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Delega: miei messaggi che da [DELEGATE_AFTER_MS] non riesco a consegnare a qualcuno (è
-     * offline, irraggiungibile). Chiedo a 1-2 membri che li hanno già ricevuti (prima i nodi, poi
-     * chi è collegato, poi chi è stato visto più di recente) di consegnarglieli loro: così arrivano
-     * appena torna, anche se io nel frattempo sono offline. Io continuo comunque a provarci; il
-     * primo che arriva vince, gli altri sono doppioni scartati. Solo messaggi firmati (catena).
+     * Delegation: my messages I have been unable to deliver to someone for [DELEGATE_AFTER_MS]
+     * (offline, unreachable). I ask 1-2 members who already received them (hubs first, then
+     * connected members, then the most recently seen) to deliver them: so they arrive as soon as
+     * that member is back, even if I am offline meanwhile. I keep trying anyway; the first to
+     * arrive wins, the others are dropped duplicates. Signed (chained) messages only.
      */
     suspend fun delegateStalled(): Int = repo.io {
         val now = System.currentTimeMillis()
@@ -1040,7 +1040,7 @@ class GroupManager internal constructor(
         ).use { c -> buildList { while (c.moveToNext()) add(Row(c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3))) } }
         if (rows.isEmpty()) return@io 0
         val connected = connectedPeers()
-        // aiutante -> gruppo -> messaggio -> chiavi dei membri da raggiungere
+        // helper -> group -> message -> keys of the members to reach
         val plan = mutableMapOf<Long, MutableMap<Long, MutableMap<String, MutableList<String>>>>()
         var delegated = 0
         for ((messageId, msgRows) in rows.groupBy { it.messageId }) {
@@ -1052,7 +1052,7 @@ class GroupManager internal constructor(
                 .mapNotNull(repo::loadContact).filter { !it.blocked }
                 .sortedWith(compareByDescending<Contact> { isHubPeer(it.id) }.thenByDescending { it.id in connected }.thenByDescending { it.lastSeen ?: 0L })
                 .take(DELEGATE_HELPERS)
-            // Nessuno ce l'ha ancora (o sono tutti bloccati): si riprova al prossimo giro.
+            // Nobody has it yet (or all are blocked): retry at the next round.
             if (helpers.isEmpty()) continue
             for (r in msgRows) {
                 val target = repo.loadContact(r.peerId)?.takeIf { !it.blocked } ?: continue
@@ -1082,10 +1082,10 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Un membro (l'autore) mi chiede di consegnare dei SUOI messaggi del gruppo ad altri membri che
-     * lui non riesce a raggiungere. Li metto tra quelli da passare: parto appena li trovo online.
-     * Controlli: solo messaggi scritti da chi me lo chiede, firmati (li ritrasmetto come li ha
-     * scritti lui), solo verso membri del gruppo; chi è entrato dopo non li riceve (frameFor).
+     * A member (the author) asks me to deliver THEIR group messages to other members they cannot
+     * reach. I add them to the ones to pass on: I send as soon as I find them online.
+     * Checks: only messages written by the requester, signed (I relay them as they wrote them),
+     * only to group members; whoever joined later does not get them (frameFor).
      */
     suspend fun onDelegate(link: Contact, j: JSONObject) = repo.io {
         if (link.blocked) return@io
@@ -1119,18 +1119,18 @@ class GroupManager internal constructor(
         if (added > 0) repo.requestWork()
     }
 
-    // ---------------------------------------------------------------- Recupero periodico
+    // ---------------------------------------------------------------- Periodic recovery
 
-    /** Ultimo confronto dei messaggi (GROUP_HAVE) con un membro, per gruppo (solo in memoria). */
+    /** Last message comparison (GROUP_HAVE) with a member, per group (memory only). */
     private val lastSyncAt = java.util.concurrent.ConcurrentHashMap<Long, Long>()
     private val lastSyncTry = java.util.concurrent.ConcurrentHashMap<Long, Long>()
     private val syncCursor = java.util.concurrent.ConcurrentHashMap<Long, Int>()
 
     /**
-     * Gruppi in cui da [olderThan] non mi sono confrontato con nessun membro: per ciascuno UN membro
-     * con cui riprovare, a rotazione tra i visti più di recente (se uno non c'è, la volta dopo si
-     * prova il successivo). Collegandoci ci scambiamo i messaggi mancanti in entrambi i sensi: io
-     * recupero i suoi, lui i miei, anche quelli che l'autore non riusciva a fargli arrivare.
+     * Groups where I have not compared with any member for [olderThan]: for each, ONE member to
+     * retry with, rotating among the most recently seen (if one is not there, the next is tried
+     * next time). On connecting we exchange the missing messages both ways: I recover theirs, they
+     * recover mine, including those the author could not get to them.
      */
     suspend fun stalePeersForSync(olderThan: Long): List<Long> = repo.io {
         val now = System.currentTimeMillis()
@@ -1149,7 +1149,7 @@ class GroupManager internal constructor(
 
     class OutboxItem(val id: Long, val type: Byte, val payload: String)
 
-    /** Messaggi di controllo (inviti, liste membri, uscite, reazioni, modifiche) per questo contatto. */
+    /** Control messages (invites, rosters, leaves, reactions, edits) for this contact. */
     suspend fun outbox(peerId: Long): List<OutboxItem> = repo.io {
         db.query("SELECT id, type, payload FROM group_outbox WHERE peer_id = ? ORDER BY id LIMIT 200", arrayOf(peerId))
             .use { c -> buildList { while (c.moveToNext()) add(OutboxItem(c.getLong(0), c.getInt(1).toByte(), c.getString(2))) } }
@@ -1159,7 +1159,7 @@ class GroupManager internal constructor(
         db.delete("group_outbox", "id = ?", arrayOf(id))
     }
 
-    /** File del gruppo da chiedere a questo membro (download richiesto, non ancora arrivato). */
+    /** Group files to request from this member (download requested, not yet arrived). */
     suspend fun downloadRequests(peerId: Long): List<TuIoRepository.DownloadRequest> = repo.io {
         db.query(
             """
@@ -1172,7 +1172,7 @@ class GroupManager internal constructor(
         }
     }
 
-    /** Un mio file del gruppo, chiesto da un membro a cui era destinato. */
+    /** One of my group files, requested by a member it was meant for. */
     suspend fun outgoingFile(peerId: Long, gid: ByteArray, uuid: String): Message? = repo.io {
         db.query(
             """
@@ -1184,14 +1184,14 @@ class GroupManager internal constructor(
         ).use { if (it.moveToFirst()) with(repo) { it.toMessage() } else null }
     }
 
-    // ================================================================ Rete: in arrivo
+    // ================================================================ Network: incoming
 
-    /** Invito ricevuto da un mio contatto. Restituisce l'invito (per la notifica) o null. */
+    /** Invite received from one of my contacts. Returns the invite (for the notification) or null. */
     suspend fun onInvite(from: Contact, j: JSONObject): GroupInvite? = repo.io {
         if (!from.canJoinGroups) return@io null
         val gid = gid(j) ?: return@io null
-        // Ci sono già, oppure ne sono uscito io: niente invito (anche vecchi inviti rimasti in coda
-        // a chi l'aveva mandato). Per rientrare in un gruppo abbandonato si elimina prima la sua chat.
+        // I am already in it, or I left it: no invite (also old invites left in the sender's
+        // queue). To rejoin a group you left, delete its chat first.
         val existing = groupIdByGid(gid)?.let(::loadGroup)
         if (existing != null && (existing.isActive || existing.state == GroupState.LEFT)) return@io null
         val count = db.query("SELECT COUNT(*) FROM group_invites", emptyArray()).use { if (it.moveToFirst()) it.getInt(0) else 0 }
@@ -1208,16 +1208,16 @@ class GroupManager internal constructor(
         loadInvites().firstOrNull { it.id == id }
     }
 
-    /** Un invitato ha accettato: entra nel gruppo e tutti ricevono la nuova lista. */
+    /** An invitee accepted: they join the group and everyone gets the new list. */
     suspend fun onJoin(from: Contact, j: JSONObject) = repo.io {
         val groupId = gid(j)?.let(::groupIdByGid) ?: return@io
         val g = loadGroup(groupId)?.takeIf { it.iAmAdmin } ?: return@io
-        if (g.pending.none { it.id == from.id }) return@io // mai invitato (o invito annullato)
+        if (g.pending.none { it.id == from.id }) return@io // never invited (or invite cancelled)
         val key = bytes(j, "k") ?: return@io
         val onion = bytes(j, "o") ?: return@io
         if (key.contentEquals(myKey())) return@io
         db.delete("group_pending", "group_id = ? AND contact_id = ?", arrayOf(groupId, from.id))
-        // Ha accettato sul canale 1:1: so con certezza che questa identità di gruppo è il mio contatto.
+        // They accepted on the 1:1 channel: I know for sure this group identity is my contact.
         if (!from.publicKey.contentEquals(key)) linkContact(key, from.id)
         if (g.members.none { it.key.contentEquals(key) }) {
             if (g.members.size >= MAX_GROUP_MEMBERS) {
@@ -1230,11 +1230,11 @@ class GroupManager internal constructor(
             bumpEpoch(groupId)
         }
         ensurePeers(groupId)
-        // Il nuovo membro non conosce ancora le nostre chiavi di gruppo: la prima lista gli arriva
-        // sul canale 1:1 con chi l'ha invitato (lo stesso su cui ha accettato).
+        // The new member does not know our group keys yet: the first list reaches them on the
+        // 1:1 channel with whoever invited them (the same one they accepted on).
         val joinerPeer = repo.findContactIdByKey(key)
         broadcastRoster(groupId, extra = listOf(from.id), exclude = setOfNotNull(joinerPeer) - from.id)
-        // Nome e foto attuali del gruppo al nuovo membro (sul collegamento del gruppo, dopo la lista).
+        // Current group name and photo to the new member (over the group connection, after the list).
         joinerPeer?.let { broadcastInfo(groupId, name = true, photo = true, only = listOf(it)) }
         repo.notifyChanged()
         repo.requestWork()
@@ -1247,9 +1247,9 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Nuova lista dei membri. Accettata solo se:
-     * - arriva da un amministratore della lista attuale ed è più recente, oppure
-     * - è la prima, da chi mi ha invitato, dopo che ho accettato il suo invito.
+     * New member list. Accepted only if:
+     * - it comes from an admin of the current list and is newer, or
+     * - it is the first, from whoever invited me, after I accepted their invite.
      */
     suspend fun onRoster(from: Contact, j: JSONObject) = repo.io {
         val gid = gid(j) ?: return@io
@@ -1277,7 +1277,7 @@ class GroupManager internal constructor(
         }
         val me = myKey()
         val includesMe = roster.any { it.key.contentEquals(me) }
-        // Nome (nella mia rubrica, se c'è) dell'admin che mi ha mandato questa lista.
+        // Name (in my address book, if any) of the admin who sent me this list.
         val sendingAdmin = g?.members?.firstOrNull { !it.isMe && it.admin && it.key.contentEquals(from.publicKey) }
             ?.let { knownContact(it.key, null)?.name ?: it.name }
         if (existingId == null && !includesMe) return@io
@@ -1288,24 +1288,24 @@ class GroupManager internal constructor(
             put("state", (if (includesMe) GroupState.ACTIVE else GroupState.REMOVED).name)
         }, "contact_id = ?", arrayOf(groupId))
         if (includesMe) {
-            // Il nome nella lista vale solo finché non ne arriva uno con la sua ora (GROUP_INFO): una
-            // lista di un altro admin non ancora aggiornato non deve riportare indietro il nome.
+            // The name in the list applies only until one with its timestamp arrives (GROUP_INFO): a
+            // list from another admin not yet updated must not roll the name back.
             if (infoTs(groupId, "name_ts") == 0L) {
                 db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("name", name) }, "id = ?", arrayOf(groupId))
             }
-            // Chi è entrato o non c'è più rispetto alla lista precedente: avvisi nella chat (non
-            // alla prima lista, quando entro io).
+            // Who joined or is gone compared to the previous list: notices in the chat (not for
+            // the first list, when I join).
             if (g != null && g.isActive) {
                 roster.filter { r -> g.members.none { it.key.contentEquals(r.key) } && !r.key.contentEquals(me) }
                     .forEach { r -> repo.insertGroupEvent(groupId, GroupEvent.JOINED, knownContact(r.key, null)?.name ?: r.name) }
-                // Chi non c'è più: "rimosso da Ivan" solo se l'admin che manda la lista lo dichiara.
+                // Who is gone: "removed by Ivan" only if the admin sending the list declares it.
                 val removedByAdmin = bytes(j, "rm")
                 g.members.filter { m -> !m.isMe && roster.none { it.key.contentEquals(m.key) } }
                     .forEach { m ->
                         val by = sendingAdmin?.takeIf { removedByAdmin?.contentEquals(m.key) == true } ?: "?"
                         repo.insertGroupEvent(groupId, GroupEvent.REMOVED, by, m.name)
                     }
-                // Nuovi amministratori (nominati da un admin, o al posto dell'ultimo admin uscito).
+                // New admins (appointed by an admin, or replacing the last admin who left).
                 roster.filter { r -> r.admin && g.members.any { m -> !m.admin && m.key.contentEquals(r.key) } }
                     .forEach { r ->
                         if (r.key.contentEquals(me)) repo.insertGroupEvent(groupId, GroupEvent.ADMIN_YOU, "?")
@@ -1316,8 +1316,8 @@ class GroupManager internal constructor(
             roster.forEach { insertMember(groupId, it.key, it.onion, it.name, it.admin, it.joinedAt.takeIf { t -> t > 0 } ?: System.currentTimeMillis(), it.signKey) }
             ensurePeers(groupId)
             dropQueuedForNonMembers(groupId)
-            // Gruppi creati prima della catena: la mia chiave di firma non è ancora nella lista. La
-            // mando agli admin (sul canale autenticato), che la aggiungono e ripubblicano la lista.
+            // Groups created before the chain: my signing key is not in the list yet. I send it to
+            // the admins (over the authenticated channel), who add it and republish the list.
             val mySk = identity.groupSigningPublicKey()
             if (roster.none { it.key.contentEquals(me) && it.signKey.contentEquals(mySk) }) {
                 val payload = JSONObject().put("g", b64(gid)).put("sk", b64(mySk))
@@ -1327,12 +1327,12 @@ class GroupManager internal constructor(
             }
             if (existingId == null) repo.unarchive(groupId)
         } else {
-            // Un admin mi ha tolto dal gruppo: avviso in chat (oltre alla barra in basso).
+            // An admin removed me from the group: notice in the chat (besides the bottom bar).
             if (g != null && g.isActive) repo.insertGroupEvent(groupId, GroupEvent.REMOVED_YOU, sendingAdmin ?: "?")
             dropAllQueued(groupId)
             db.delete("group_pending", "group_id = ?", arrayOf(groupId))
         }
-        // Chi mi ha invitato mi ha mandato la lista sul canale 1:1 indicando la sua identità di gruppo.
+        // Whoever invited me sent the list on the 1:1 channel stating their group identity.
         if (invite != null && includesMe) {
             bytes(j, "s")?.takeIf { s -> !s.contentEquals(from.publicKey) && roster.any { it.key.contentEquals(s) } }
                 ?.let { linkContact(it, from.id) }
@@ -1343,7 +1343,7 @@ class GroupManager internal constructor(
         repo.requestWork()
     }
 
-    /** Un membro esce. Gli amministratori pubblicano la nuova lista; gli altri lo tolgono e basta. */
+    /** A member leaves. Admins publish the new list; the others just remove them. */
     suspend fun onLeave(peer: Contact, j: JSONObject) = repo.io {
         val groupId = gid(j)?.let(::groupIdByGid) ?: return@io
         val g = loadGroup(groupId)?.takeIf { it.isActive } ?: return@io
@@ -1360,7 +1360,7 @@ class GroupManager internal constructor(
         repo.requestWork()
     }
 
-    /** Gruppo e nome del mittente, se è davvero un membro di un gruppo attivo. */
+    /** Group and sender name, if they really are a member of an active group. */
     private fun memberContext(peer: Contact, gid: ByteArray): Pair<Long, String>? {
         if (peer.blocked) return null
         val groupId = groupIdByGid(gid)?.takeIf(::isActiveGroup) ?: return null
@@ -1370,30 +1370,30 @@ class GroupManager internal constructor(
         return groupId to (knownContact(peer.publicKey, peer)?.name ?: rosterName)
     }
 
-    // ================================================================ Catena dei messaggi
+    // ================================================================ Message chain
     //
-    // Ogni messaggio del gruppo ha: l'autore, un contatore (Lamport: uno in più del più alto che
-    // l'autore aveva visto), l'ora, gli ultimi messaggi che l'autore aveva visto ("anelli" precedenti)
-    // e la firma Ed25519 dell'autore su tutto questo e sul contenuto. Così:
-    // - qualsiasi membro può ritrasmetterlo agli altri, ma nessuno può alterarlo o inventarne;
-    // - tutti i telefoni lo mettono nello stesso punto della conversazione (ordine per contatore),
-    //   anche se arriva tardi: il discorso ha lo stesso senso per tutti;
-    // - se manca un anello della catena, lo si chiede a chi è collegato.
+    // Every group message has: the author, a counter (Lamport: one more than the highest the
+    // author had seen), the time, the last messages the author had seen (previous "links")
+    // and the author's Ed25519 signature over all this and the content. So:
+    // - any member can relay it to the others, but nobody can alter or forge it;
+    // - all phones put it at the same point of the conversation (counter order), even if it
+    //   arrives late: the conversation makes the same sense for everyone;
+    // - if a link of the chain is missing, it is requested from whoever is connected.
 
-    /** Esito di un messaggio di gruppo appena salvato: chat, messaggio e anelli mancanti da chiedere. */
+    /** Result of a group message just saved: chat, message and missing links to request. */
     class Incoming(val group: Contact, val message: Message, val missing: List<String>)
 
     private class Authored(
         val groupId: Long, val authorId: Long, val authorName: String, val lamport: Long?, val ts: Long,
         val meta: String?, val prev: List<String>, val authorKey: ByteArray,
         val expireMs: Long? = null, val viewOnce: Boolean = false,
-        /** Didascalia del file così come firmata dall'autore (si ripulisce solo per salvarla). */
+        /** File caption as signed by the author (cleaned only when saving it). */
         val caption: String? = null,
-        /** Foto/video a tempo inviati insieme (firmato): un solo timer per tutti. */
+        /** Timed photos/videos sent together (signed): one timer for all. */
         val timedGroup: String? = null,
     )
 
-    /** Firmo un mio messaggio appena scritto: contatore, anelli precedenti, firma. */
+    /** Signs a message I just wrote: counter, previous links, signature. */
     private fun chain(groupId: Long, messageId: Long) {
         val gid = gidOf(groupId) ?: return
         val m = repo.loadMessage(messageId) ?: return
@@ -1418,7 +1418,7 @@ class GroupManager internal constructor(
         }, "id = ?", arrayOf(messageId))
     }
 
-    /** Testo del gruppo in arrivo (dall'autore o ritrasmesso da un altro membro). null = duplicato o non valido. */
+    /** Incoming group text (from the author or relayed by another member). null = duplicate or invalid. */
     suspend fun incomingText(link: Contact, gid: ByteArray, uuid: String, body: String, replyTo: String?, frame: JSONObject): Incoming? = repo.io {
         val a = authorize(link, gid, uuid, frame, MessageKind.TEXT, body, "", 0, null, replyTo) ?: return@io null
         store(a, uuid, replyTo) {
@@ -1429,13 +1429,13 @@ class GroupManager internal constructor(
         }?.also { planRelays(a.groupId, it.message.id, uuid, a.authorKey, a.authorId, link, frame) }
     }
 
-    /** Annuncio di un file nel gruppo (il contenuto si chiede all'autore). */
+    /** Announcement of a file in the group (the content is requested from the author). */
     suspend fun incomingFileOffer(
         link: Contact, gid: ByteArray, uuid: String, rawName: String, rawMime: String, name: String, mime: String,
         size: Long, sha256: ByteArray, autoDownload: Boolean, replyTo: String?, frame: JSONObject,
     ): Incoming? = repo.io {
         val a = authorize(link, gid, uuid, frame, MessageKind.FILE, rawName, rawMime, size, sha256, replyTo) ?: return@io null
-        // "Visualizza una volta" vale qualunque sia il tipo dedotto: non deve mai finire tra i file normali.
+        // "View once" applies whatever the inferred type: it must never end up among normal files.
         val once = a.viewOnce
         store(a, uuid, replyTo) {
             put("kind", MessageKind.FILE.name)
@@ -1443,9 +1443,9 @@ class GroupManager internal constructor(
             put("file_mime", mime)
             put("file_size", size)
             put("file_sha256", sha256)
-            // "Visualizza una volta": si scarica sempre (si apre una volta sola, dentro Kumo).
+            // "View once": always downloaded (it is opened only once, inside Kumo).
             put("state", (if (autoDownload || once) MessageState.REQUESTED else MessageState.OFFERED).name)
-            // Scaricamento automatico: il messaggio compare (e si notifica) solo quando il file è arrivato.
+            // Auto-download: the message appears (and is notified) only when the file has arrived.
             if (autoDownload || once) put("hidden", 1)
             putExpiry(a.expireMs)
             TuIoRepository.cleanCaption(a.caption)?.let { put("caption", it) }
@@ -1453,16 +1453,16 @@ class GroupManager internal constructor(
             if (once) put("view_once", 1)
         }?.also {
             planRelays(a.groupId, it.message.id, uuid, a.authorKey, a.authorId, link, frame)
-            // Arrivato dopo che il primo del suo gruppo è stato visto: stessa scadenza degli altri.
+            // Arrived after the first of its batch was seen: same expiry as the others.
             if (a.timedGroup != null) repo.shareGroupTimers()
         }
     }
 
     /**
-     * Chi ha scritto il messaggio e se possiamo fidarci:
-     * - chi ce lo consegna deve essere un membro del gruppo;
-     * - l'autore deve essere un membro; se non è chi ce lo consegna (ritrasmesso), la firma è obbligatoria;
-     * - una firma presente ma falsa scarta il messaggio.
+     * Who wrote the message and whether we can trust it:
+     * - whoever delivers it must be a group member;
+     * - the author must be a member; if not the one delivering it (relayed), the signature is mandatory;
+     * - a present but forged signature drops the message.
      */
     private fun authorize(
         link: Contact, gid: ByteArray, uuid: String, j: JSONObject, kind: MessageKind,
@@ -1471,14 +1471,14 @@ class GroupManager internal constructor(
         if (link.blocked) return null
         val groupId = groupIdByGid(gid)?.takeIf(::isActiveGroup) ?: return null
         if (memberRow(groupId, link.publicKey) == null) return null
-        // Già qui, oppure eliminato da me (a mano o a tempo): non torna indietro.
+        // Already here, or deleted by me (manually or by timer): it does not come back.
         if (repo.messageExists(groupId, uuid) || repo.isTombstoned(groupId, uuid)) return null
         val author = bytes(j, "a") ?: link.publicKey
         if (author.contentEquals(myKey())) return null
         val row = memberRow(groupId, author) ?: return null
         val authorContact = repo.findContactIdByKey(author)?.let(repo::loadContact) ?: return null
         if (authorContact.blocked) return null
-        // L'autore l'aveva già eliminato "per tutti" prima che mi arrivasse (solo lui può farlo).
+        // The author had already deleted it "for everyone" before it reached me (only they can).
         if (repo.consumePendingDelete(groupId, uuid, authorContact.id)) return null
         val lamport = if (j.has("lc")) j.optLong("lc").takeIf { it > 0 } else null
         val ts = j.optLong("ts", 0)
@@ -1488,13 +1488,13 @@ class GroupManager internal constructor(
         val sig = j.optString("s").takeIf { it.isNotEmpty() }?.let { runCatching { Base64.decode(it, Base64.NO_WRAP) }.getOrNull() }
         val direct = author.contentEquals(link.publicKey)
         val signKey = row.second
-        // Messaggio a tempo / "visualizza una volta": anche questi sono firmati (nessuno può toglierli).
+        // Timed / "view once": these are signed too (nobody can strip them).
         val expireMs = if (j.has("x")) j.optLong("x", 0).takeIf { it > 0 } else null
         val viewOnce = kind == MessageKind.FILE && j.optInt("v", 0) == 1
-        // Didascalia (solo file): firmata così com'è; troppo lunga = non valida.
+        // Caption (files only): signed as is; too long = invalid.
         val caption = j.optString("cap").takeIf { kind == MessageKind.FILE && it.isNotEmpty() }
         if (caption != null && caption.length > TuIoRepository.MAX_CAPTION_CHARS * 2) return null
-        // Gruppo di foto/video a tempo: firmato; un id non valido = messaggio non valido.
+        // Timed photo/video batch: signed; an invalid id = invalid message.
         val timedGroup = j.optString("tg").takeIf { kind == MessageKind.FILE && expireMs != null && it.isNotEmpty() }
         if (timedGroup != null && validTimedGroup(timedGroup) == null) return null
         val verified = if (sig != null && signKey != null && lamport != null) {
@@ -1502,9 +1502,9 @@ class GroupManager internal constructor(
                 Ed25519Verify(signKey).verify(sig, signedBytes(gid, uuid, author, lamport, ts, prev, kind, body, mime, size, sha, replyTo, extras(expireMs, viewOnce, caption, timedGroup)))
             }.isSuccess
         } else false
-        if (sig != null && signKey != null && !verified) return null // firma falsa: scartato
-        if (!direct && !verified) return null // ritrasmesso senza firma verificabile: non ci si fida
-        // Solo i messaggi con firma verificata si possono ritrasmettere ad altri (come li ha scritti l'autore).
+        if (sig != null && signKey != null && !verified) return null // forged signature: dropped
+        if (!direct && !verified) return null // relayed without a verifiable signature: not trusted
+        // Only messages with a verified signature can be relayed to others (as the author wrote them).
         val meta = if (verified) JSONObject().put("a", b64(author)).put("lc", lamport).put("ts", ts)
             .put("p", JSONArray(prev)).put("s", b64(sig!!))
             .apply { if (kind == MessageKind.FILE) put("rn", body).put("rm", mime) }
@@ -1516,9 +1516,9 @@ class GroupManager internal constructor(
     private fun store(a: Authored, uuid: String, replyTo: String?, content: ContentValues.() -> Unit): Incoming? {
         val now = System.currentTimeMillis()
         repo.unarchive(a.groupId)
-        // Ora dell'autore (mai nel futuro), ma mai prima dei messaggi che lui aveva già visto (anelli
-        // precedenti e messaggio a cui risponde): con un orologio indietro la risposta finirebbe sopra
-        // la domanda. Così la chat, in ordine di ora, ha sempre senso.
+        // The author's time (never in the future), but never before the messages they had already
+        // seen (previous links and the message replied to): with a clock behind, the answer would end
+        // up above the question. This way the chat, in time order, always makes sense.
         val seen = (a.prev + listOfNotNull(replyTo)).filter(Sanitize::isValidId)
         val floor = if (seen.isEmpty()) 0L else db.query(
             "SELECT MAX(timestamp) FROM messages WHERE contact_id = ? AND uuid IN (${seen.joinToString(",") { "?" }})",
@@ -1545,13 +1545,13 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Il messaggio così come l'ha firmato l'autore, per consegnarlo o ritrasmetterlo. null = non
-     * ritrasmissibile. Con [toPeer]: solo se quel membro era già nel gruppo quando è stato scritto
-     * (chi entra non riceve la cronologia di prima, come nelle altre app).
+     * The message as signed by the author, to deliver or relay it. null = not relayable.
+     * With [toPeer]: only if that member was already in the group when it was written
+     * (newcomers do not get the earlier history, as in other apps).
      */
     suspend fun frameFor(messageId: Long, toPeer: Contact? = null): Pair<Byte, JSONObject>? = repo.io { frameNow(messageId, toPeer) }
 
-    /** Testo con le menzioni tradotte nei nomi scelti da me (anteprime, inoltri fuori dal gruppo). */
+    /** Text with mentions translated into the names I chose (previews, forwards outside the group). */
     internal fun plainMentions(groupId: Long, text: String): String {
         if ("@[k:" !in text) return text
         val names = loadGroup(groupId)?.members?.associate { Mentions.id(it.key) to it.name }.orEmpty()
@@ -1563,7 +1563,7 @@ class GroupManager internal constructor(
         buildFrame(messageId)
     }
 
-    /** Il membro [peer] era nel gruppo quando il messaggio è stato scritto? */
+    /** Was member [peer] in the group when the message was written? */
     private fun visibleTo(messageId: Long, peer: Contact): Boolean =
         db.query(
             """
@@ -1583,13 +1583,13 @@ class GroupManager internal constructor(
         ).use { c ->
             if (!c.moveToFirst()) return null
             val meta = if (c.isNull(7)) null else JSONObject(c.getString(7))
-            // Messaggi di prima della catena: solo i miei, e solo direttamente (senza firma).
+            // Messages from before the chain: only mine, and only directly (unsigned).
             if (meta == null && c.getLong(8) != 1L) return null
             val kind = MessageKind.valueOf(c.getString(1))
             val j = JSONObject().put("id", c.getString(0)).put("g", b64(c.getBlob(9)))
             if (!c.isNull(6)) j.put("r", c.getString(6))
             meta?.let { j.put("a", it.getString("a")).put("lc", it.getLong("lc")).put("ts", it.getLong("ts")).put("p", it.getJSONArray("p")).put("s", it.getString("s")) }
-            // Campi firmati di un messaggio a tempo / "visualizza una volta": ritrasmessi tali e quali.
+            // Signed fields of a timed / "view once" message: relayed unchanged.
             meta?.let {
                 if (it.has("x")) j.put("x", it.getLong("x")); if (it.optInt("v", 0) == 1) j.put("v", 1)
                 it.optString("cap").takeIf { c -> c.isNotEmpty() }?.let { c -> j.put("cap", c) }
@@ -1605,32 +1605,32 @@ class GroupManager internal constructor(
                         .put("size", c.getLong(4))
                         .put("sha", b64(sha))
                 }
-                MessageKind.EVENT -> null // avvisi locali: mai inviati
+                MessageKind.EVENT -> null // local notices: never sent
             }
         }
     }
 
     /**
-     * All'apertura di un collegamento con un membro: per ogni gruppo in comune, gli ultimi messaggi
-     * che ho. Lui fa lo stesso: ognuno manda all'altro quelli che gli mancano.
+     * When a connection with a member opens: for each shared group, the latest messages I have.
+     * They do the same: each sends the other what they are missing.
      */
     suspend fun haveFrames(peer: Contact): List<JSONObject> = repo.io {
         sharedGroups(peer).map { (groupId, gid) ->
             JSONObject().put("g", b64(gid)).put("ids", JSONArray(lastUuids(groupId, SYNC_WINDOW, relayableOnly = true)))
-                .put("hub", iAmHub()) // faccio da nodo: chi scrive può mandare a me e io lo diffondo
-                // Ora dell'ultimo nome/foto che ho ricevuto: se un admin ne ha di più recenti me li manda.
+                .put("hub", iAmHub()) // I act as a hub: writers can send to me and I spread it
+                // Time of the last name/photo I received: if an admin has newer ones they send them.
                 .put("nt", infoTs(groupId, "name_ts")).put("pt", infoTs(groupId, "photo_ts"))
         }
     }
 
-    /** Nome/foto già rimandati a un membro ("gruppo:membro" → quando): al massimo ogni 6 ore. */
+    /** Name/photo already resent to a member ("group:member" → when): at most every 6 hours. */
     private val infoResent = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /**
-     * Da admin, al collegamento con un membro: se il suo nome/foto del gruppo sono più vecchi dei
-     * miei (o non li ha mai ricevuti: versione precedente, o era offline quando sono cambiati), glieli
-     * rimando. Prima nome e foto partivano solo al momento della modifica: chi li perdeva non li
-     * riceveva più. Le versioni che non dicono l'ora ("pt" assente) li ricevono comunque.
+     * As admin, on connecting with a member: if their group name/photo are older than mine (or
+     * they never got them: older version, or offline when they changed), I resend them. Previously
+     * name and photo were sent only at the moment of the change: whoever missed them never got
+     * them. Versions that do not report the time ("pt" missing) get them anyway.
      */
     private fun resendInfoIfOld(groupId: Long, peer: Contact, j: JSONObject) {
         if (loadGroup(groupId)?.iAmAdmin != true) return
@@ -1647,7 +1647,7 @@ class GroupManager internal constructor(
         repo.requestWork()
     }
 
-    /** Risposta a GROUP_HAVE: i miei messaggi che a lui mancano e la lista di quelli che mancano a me. */
+    /** Reply to GROUP_HAVE: my messages they are missing and the list of those I am missing. */
     class SyncReply(val send: List<Long>, val want: JSONObject?)
 
     suspend fun onHave(peer: Contact, j: JSONObject): SyncReply? = repo.io {
@@ -1662,7 +1662,7 @@ class GroupManager internal constructor(
         SyncReply(send, missing.takeIf { it.isNotEmpty() }?.let { JSONObject().put("g", j.getString("g")).put("ids", JSONArray(it)) })
     }
 
-    /** Un membro ci chiede degli anelli mancanti: quelli che abbiamo (e possiamo ritrasmettere). */
+    /** A member asks us for missing links: the ones we have (and can relay). */
     suspend fun onWant(peer: Contact, j: JSONObject): List<Long> = repo.io {
         val groupId = gid(j)?.let(::groupIdByGid)?.takeIf(::isActiveGroup) ?: return@io emptyList()
         if (peer.blocked || memberRow(groupId, peer.publicKey) == null) return@io emptyList()
@@ -1670,18 +1670,18 @@ class GroupManager internal constructor(
         relayable(groupId, 1_000, since = joinedAt(groupId, peer)).filter { it.second in wanted }.map { it.first }.take(SYNC_WINDOW)
     }
 
-    /** Richiesta di anelli mancanti da mandare a chi ci ha appena consegnato un messaggio. */
+    /** Request for missing links to send to whoever just delivered us a message. */
     fun wantFrame(group: Contact, missing: List<String>): JSONObject? {
         val gid = gidOf(group.id) ?: return null
         return missing.takeIf { it.isNotEmpty() }?.let { JSONObject().put("g", b64(gid)).put("ids", JSONArray(it.take(SYNC_WINDOW))) }
     }
 
-    /** Membri (contatti locali) a cui ritrasmettere un messaggio, se sono collegati in questo momento. */
+    /** Members (local contacts) to relay a message to, if they are connected right now. */
     suspend fun memberPeers(groupId: Long): Set<Long> = repo.io { peerIds(groupId).toSet() }
 
     /**
-     * Con chi sincronizzarsi per recuperare i messaggi persi: i membri visti più di recente (basta
-     * che uno sia online per avere tutto). [groupId] null = tutti i gruppi attivi.
+     * Whom to sync with to recover missed messages: the most recently seen members (one online is
+     * enough to get everything). [groupId] null = all active groups.
      */
     suspend fun syncPeers(groupId: Long?, perGroup: Int): List<Long> = repo.io {
         val groups = groupId?.let { listOf(it) } ?: db.query("SELECT contact_id FROM chat_groups WHERE state = ?", arrayOf(GroupState.ACTIVE.name))
@@ -1692,7 +1692,7 @@ class GroupManager internal constructor(
         }.distinct()
     }
 
-    /** Un membro (gruppi creati prima della catena) mi manda la sua chiave di firma: da admin la aggiungo. */
+    /** A member (groups created before the chain) sends me their signing key: as admin I add it. */
     suspend fun onGroupKey(peer: Contact, j: JSONObject) = repo.io {
         val groupId = gid(j)?.let(::groupIdByGid) ?: return@io
         val g = loadGroup(groupId)?.takeIf { it.iAmAdmin } ?: return@io
@@ -1708,11 +1708,11 @@ class GroupManager internal constructor(
         repo.requestWork()
     }
 
-    // ================================================================ "Aggiungiamoci ai contatti"
+    // ================================================================ "Let's add each other"
     //
-    // Due membri di un gruppo che non sono contatti hanno già le chiavi l'uno dell'altro (dalla lista
-    // del gruppo, firmata da un admin): basta che entrambi siano d'accordo per diventare contatti
-    // (modalità Invisibile). Restano "non verificati" finché non confrontano il codice di sicurezza.
+    // Two group members who are not contacts already have each other's keys (from the group list,
+    // signed by an admin): it is enough that both agree to become contacts (Invisible mode).
+    // They stay "unverified" until they compare the safety code.
 
     fun observePeerRequests(): Flow<List<PeerRequest>> = repo.changes.map {
         db.query(
@@ -1724,12 +1724,12 @@ class GroupManager internal constructor(
         ).use { c -> buildList { while (c.moveToNext()) add(PeerRequest(c.getLong(0), c.getString(1), c.getString(2), c.getLong(3))) } }
     }.flowOn(Dispatchers.IO)
 
-    /** Chiedo a un membro (non ancora contatto) di aggiungerci ai contatti. */
+    /** I ask a member (not yet a contact) to add each other as contacts. */
     suspend fun requestContact(peerId: Long) = repo.io {
         val peer = repo.loadContact(peerId)?.takeIf { it.isGroupPeer && !it.blocked } ?: return@io
         val groupName = sharedGroupName(peer) ?: return@io
         if (hasRequest(peerId, outgoing = false)) {
-            acceptNow(peerId) // ce l'aveva già chiesto lui
+            acceptNow(peerId) // they had already asked
         } else {
             db.insert("peer_requests", SQLiteDatabase.CONFLICT_REPLACE, ContentValues().apply {
                 put("contact_id", peerId)
@@ -1743,7 +1743,7 @@ class GroupManager internal constructor(
         repo.requestWork()
     }
 
-    /** Richiesta in arrivo. Se gliel'avevo chiesto anch'io, si diventa contatti subito. */
+    /** Incoming request. If I had asked too, we become contacts right away. */
     suspend fun onPeerRequest(peer: Contact, j: JSONObject): PeerRequest? = repo.io {
         if (!peer.isGroupPeer || peer.blocked || sharedGroupName(peer) == null) return@io null
         if (hasRequest(peer.id, outgoing = true)) {
@@ -1776,8 +1776,8 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Ha accettato la mia richiesta (o mi scrive in privato dopo averla accettata: il suo "sì" può
-     * arrivare dopo il primo messaggio). Restituisce true se ora siamo contatti.
+     * They accepted my request (or write to me privately after accepting it: their "yes" may
+     * arrive after the first message). Returns true if we are now contacts.
      */
     suspend fun onPeerAccept(peer: Contact): Boolean = repo.io {
         if (!peer.isGroupPeer || !hasRequest(peer.id, outgoing = true)) return@io false
@@ -1791,7 +1791,7 @@ class GroupManager internal constructor(
         enqueue(contactId, PeerProtocol.PEER_ACCEPT, JSONObject())
     }
 
-    /** Da membro del gruppo a contatto vero (Invisibile, non verificato, messaggi da accettare). */
+    /** From group member to real contact (Invisible, unverified, messages to accept). */
     private fun upgradeToContact(contactId: Long) {
         db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("status", ContactStatus.ACTIVE.name)
@@ -1809,11 +1809,11 @@ class GroupManager internal constructor(
 
     suspend fun hasOutgoingRequest(contactId: Long): Boolean = repo.io { hasRequest(contactId, outgoing = true) }
 
-    /** Nome di un gruppo attivo in cui ci siamo entrambi (null = nessuno: niente richieste). */
+    /** Name of an active group we are both in (null = none: no requests). */
     private fun sharedGroupName(peer: Contact): String? =
         sharedGroups(peer).firstOrNull()?.let { (groupId, _) -> repo.loadContact(groupId)?.name }
 
-    /** Gruppi attivi in cui c'è anche questo contatto (con la sua chiave di gruppo). */
+    /** Active groups this contact is also in (with their group key). */
     private fun sharedGroups(peer: Contact): List<Pair<Long, ByteArray>> =
         db.query(
             """
@@ -1823,9 +1823,9 @@ class GroupManager internal constructor(
             arrayOf(GroupState.ACTIVE.name, peer.publicKey)
         ).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0) to c.getBlob(1)) } }
 
-    // ---------------------------------------------------------------- Interni della catena
+    // ---------------------------------------------------------------- Chain internals
 
-    /** Nome nella lista e chiave di firma di un membro (null = non è nel gruppo). */
+    /** Roster name and signing key of a member (null = not in the group). */
     private fun memberRow(groupId: Long, key: ByteArray): Pair<String, ByteArray?>? =
         db.query("SELECT name, sign_key FROM group_members WHERE group_id = ? AND member_key = ?", arrayOf(groupId, key))
             .use { if (it.moveToFirst()) it.getString(0) to (if (it.isNull(1)) null else it.getBlob(1)) else null }
@@ -1834,7 +1834,7 @@ class GroupManager internal constructor(
         db.query("SELECT MAX(lamport) FROM messages WHERE contact_id = ?", arrayOf(groupId))
             .use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else 0L }
 
-    /** Ultimi messaggi del gruppo nell'ordine della catena (i più recenti per primi). */
+    /** Latest group messages in chain order (newest first). */
     private fun lastUuids(groupId: Long, limit: Int, excluding: String? = null, relayableOnly: Boolean = false): List<String> =
         db.query(
             "SELECT uuid FROM messages WHERE contact_id = ? AND uuid != ? AND kind != 'EVENT' ${if (relayableOnly) "AND g_meta IS NOT NULL" else ""} " +
@@ -1843,8 +1843,8 @@ class GroupManager internal constructor(
         ).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
 
     /**
-     * (id, uuid) degli ultimi messaggi che posso ritrasmettere (firmati dall'autore), solo quelli
-     * scritti dopo [since] (l'ingresso nel gruppo di chi li riceve).
+     * (id, uuid) of the latest messages I can relay (signed by the author), only those written
+     * after [since] (when the recipient joined the group).
      */
     private fun relayable(groupId: Long, limit: Int, since: Long): List<Pair<Long, String>> =
         db.query(
@@ -1853,7 +1853,7 @@ class GroupManager internal constructor(
             arrayOf<Any>(groupId, since - JOIN_TOLERANCE_MS)
         ).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0) to c.getString(1)) } }
 
-    /** Quando questo membro è entrato nel gruppo (secondo la lista degli admin). */
+    /** When this member joined the group (according to the admins' list). */
     private fun joinedAt(groupId: Long, peer: Contact): Long =
         db.query("SELECT joined_at FROM group_members WHERE group_id = ? AND member_key = ?", arrayOf(groupId, peer.publicKey))
             .use { if (it.moveToFirst()) it.getLong(0) else Long.MAX_VALUE }
@@ -1866,7 +1866,7 @@ class GroupManager internal constructor(
         db.query("SELECT file_sha256 FROM messages WHERE id = ?", arrayOf(messageId))
             .use { if (it.moveToFirst() && !it.isNull(0)) it.getBlob(0) else null }
 
-    /** Ciò che l'autore firma: gruppo, id, autore, contatore, ora, anelli precedenti e contenuto. */
+    /** What the author signs: group, id, author, counter, time, previous links and content. */
     private fun signedBytes(
         gid: ByteArray, uuid: String, author: ByteArray, lamport: Long, ts: Long, prev: List<String>,
         kind: MessageKind, body: String, mime: String, size: Long, sha: ByteArray?, replyTo: String?, extra: String = "",
@@ -1876,17 +1876,17 @@ class GroupManager internal constructor(
     ) + listOfNotNull(extra.takeIf { it.isNotEmpty() })).joinToString("\u0000").toByteArray(Charsets.UTF_8)
 
     /**
-     * Campi aggiunti nella 1.5 (messaggio a tempo, "visualizza una volta"), firmati solo se presenti:
-     * i messaggi normali hanno la stessa firma di prima.
+     * Fields added in 1.5 (timed message, "view once"), signed only if present:
+     * normal messages have the same signature as before.
      */
     private fun extras(expireMs: Long?, viewOnce: Boolean, caption: String? = null, timedGroup: String? = null): String =
-        // La didascalia (1.12) va per ultima: può contenere ";" e "=" senza ambiguità. Firmata solo se c'è.
-        // Il gruppo di foto/video a tempo (1.13, un UUID) prima della didascalia, solo se c'è.
+        // The caption (1.12) goes last: it may contain ";" and "=" without ambiguity. Signed only if present.
+        // The timed photo/video batch (1.13, a UUID) before the caption, only if present.
         listOfNotNull(expireMs?.let { "x=$it" }, "v=1".takeIf { viewOnce }, timedGroup?.let { "g=$it" }, caption?.let { "c=$it" }).joinToString(";")
 
     /**
-     * Contenuto di un file del gruppo: solo se annunciato da QUESTO membro e richiesto da noi.
-     * Restituisce lo slot e l'id della chat del gruppo (per la chiave del file nell'archivio).
+     * Content of a group file: only if announced by THIS member and requested by us.
+     * Returns the slot and the group chat id (for the file's storage key).
      */
     suspend fun beginIncomingFile(peer: Contact, gid: ByteArray, uuid: String, size: Long, sha256: ByteArray): Pair<TuIoRepository.IncomingFileSlot, Long>? = repo.io {
         val (groupId, _) = memberContext(peer, gid) ?: return@io null
@@ -1906,7 +1906,7 @@ class GroupManager internal constructor(
         TuIoRepository.IncomingFileSlot(id, fromOffer = true) to groupId
     }
 
-    /** Reazione di un membro a un messaggio del gruppo ("" = tolta). */
+    /** A member's reaction to a group message ("" = removed). */
     suspend fun incomingReaction(peer: Contact, gid: ByteArray, uuid: String, emoji: String?) = repo.io {
         val (groupId, _) = memberContext(peer, gid) ?: return@io
         val messageId = db.query("SELECT id FROM messages WHERE contact_id = ? AND uuid = ?", arrayOf<Any>(groupId, uuid))
@@ -1923,7 +1923,7 @@ class GroupManager internal constructor(
         repo.notifyChanged()
     }
 
-    /** Un membro ha modificato un suo messaggio: il testo precedente resta nella cronologia. */
+    /** A member edited one of their messages: the previous text stays in the history. */
     suspend fun incomingEdit(peer: Contact, gid: ByteArray, uuid: String, text: String) = repo.io {
         val (groupId, _) = memberContext(peer, gid) ?: return@io
         val m = db.query(
@@ -1940,9 +1940,9 @@ class GroupManager internal constructor(
         repo.notifyChanged()
     }
 
-    // ================================================================ Per la UI della chat
+    // ================================================================ For the chat UI
 
-    /** Aggiunge alle bolle del gruppo le reazioni di tutti e lo stato di consegna dei miei messaggi. */
+    /** Adds everyone's reactions and the delivery state of my messages to the group bubbles. */
     internal fun decorate(groupId: Long, messages: List<Message>): List<Message> {
         if (messages.isEmpty()) return messages
         val reactions = mutableMapOf<Long, MutableList<String>>()
@@ -1973,7 +1973,7 @@ class GroupManager internal constructor(
         }
     }
 
-    /** Sondaggi della chat con i voti dei membri attuali (nomi come li vedo io; il mio a parte). */
+    /** Chat polls with the current members' votes (names as I see them; mine separately). */
     private fun pollViews(groupId: Long, messages: List<Message>): Map<Long, PollView> {
         val parsed = messages.mapNotNull { m -> if (m.kind == MessageKind.TEXT) Polls.parse(m.body)?.let { m.id to it } else null }.toMap()
         if (parsed.isEmpty()) return emptyMap()
@@ -1990,7 +1990,7 @@ class GroupManager internal constructor(
             }
         }
         return parsed.mapValues { (id, poll) ->
-            // Contano solo i membri ancora nel gruppo (o io).
+            // Only members still in the group (or me) count.
             val list = votes[id].orEmpty().filter { (k, ch) -> ch.isNotEmpty() && (k.contentEquals(me) || b64(k) in names) }
             val mine = list.firstOrNull { it.first.contentEquals(me) }?.second?.toSet().orEmpty()
             val voters = poll.options.indices.map { i ->
@@ -2000,7 +2000,7 @@ class GroupManager internal constructor(
         }
     }
 
-    // ================================================================ Interni
+    // ================================================================ Internals
 
     private class RosterEntry(
         val key: ByteArray, val onion: ByteArray, val name: String, val admin: Boolean, val joinedAt: Long, val signKey: ByteArray?,
@@ -2040,7 +2040,7 @@ class GroupManager internal constructor(
         })
     }
 
-    /** Riga di un membro: cercata con una query (vedi nota su SQLCipher e BLOB in authorizePeer). */
+    /** A member's row: looked up with a query (see the note on SQLCipher and BLOBs in authorizePeer). */
     private fun memberRowId(groupId: Long, key: ByteArray): Long? =
         db.query("SELECT rowid FROM group_members WHERE group_id = ? AND member_key = ?", arrayOf(groupId, key))
             .use { if (it.moveToFirst()) it.getLong(0) else null }
@@ -2058,13 +2058,13 @@ class GroupManager internal constructor(
             "contact_id = ?", arrayOf(groupId))
     }
 
-    /** File del gruppo in scaricamento automatico, non ancora visibile (vedi [TuIoRepository.isAwaitingFile]). */
+    /** Group file being auto-downloaded, not yet visible (see [TuIoRepository.isAwaitingFile]). */
     suspend fun awaitingFile(gid: ByteArray, uuid: String): Boolean = repo.io {
         val groupId = groupIdByGid(gid) ?: return@io false
         repo.isAwaitingFile(groupId, uuid)
     }
 
-    /** Chat locale del gruppo con questo id di rete (null = non ne faccio parte). */
+    /** Local group chat with this network id (null = I am not part of it). */
     suspend fun chatIdOf(gid: ByteArray): Long? = repo.io { groupIdByGid(gid) }
 
     private fun groupIdByGid(gid: ByteArray): Long? =
@@ -2076,8 +2076,8 @@ class GroupManager internal constructor(
             .use { if (it.moveToFirst()) it.getBlob(0) else null }
 
     /**
-     * Ogni membro (tranne me) deve avere un contatto locale per collegarsi a lui: se non è già un
-     * mio contatto con la stessa chiave, si crea un contatto nascosto (GROUP_PEER, solo Tor).
+     * Every member (except me) needs a local contact to connect to: if they are not already one of
+     * my contacts with the same key, a hidden contact is created (GROUP_PEER, Tor only).
      */
     private fun ensurePeers(groupId: Long) {
         val me = myKey()
@@ -2106,7 +2106,7 @@ class GroupManager internal constructor(
         }
     }
 
-    /** Contatti locali dei membri del gruppo (me escluso). */
+    /** Local contacts of the group members (me excluded). */
     private fun peerIds(groupId: Long): List<Long> {
         val me = myKey()
         return db.query("SELECT member_key FROM group_members WHERE group_id = ?", arrayOf(groupId))
@@ -2124,9 +2124,9 @@ class GroupManager internal constructor(
             .put("g", b64(g.gid))
             .put("e", g.epoch)
             .put("n", g.name)
-            .put("s", b64(myKey())) // la mia identità di gruppo (serve a chi riceve la lista sul canale 1:1)
-            // Membro appena tolto da me (admin): gli altri vedono "Ivan ha rimosso Pippo", non lo
-            // confondono con chi esce da sé. Le versioni precedenti ignorano il campo.
+            .put("s", b64(myKey())) // my group identity (needed by whoever receives the list on the 1:1 channel)
+            // Member I (admin) just removed: the others see "Ivan removed Bob", and don't confuse it
+            // with someone leaving on their own. Older versions ignore the field.
             .apply { removedKey?.let { put("rm", b64(it)) } }
             .put("m", JSONArray().apply {
                 g.members.forEach { m ->
@@ -2146,7 +2146,7 @@ class GroupManager internal constructor(
         })
     }
 
-    /** Messaggi in coda per chi non è più nel gruppo: non partono più. */
+    /** Queued messages for whoever is no longer in the group: they will not be sent. */
     private fun dropQueuedForNonMembers(groupId: Long) {
         val peers = peerIds(groupId)
         val keep = if (peers.isEmpty()) "" else "AND peer_id NOT IN (${peers.joinToString(",")})"
@@ -2154,7 +2154,7 @@ class GroupManager internal constructor(
             "DELETE FROM group_deliveries WHERE state = ? $keep AND message_id IN (SELECT id FROM messages WHERE contact_id = ?)",
             arrayOf<Any>(MessageState.QUEUED.name, groupId)
         )
-        // Anche i messaggi di altri che dovevo passare loro (albero, nodo, delega).
+        // Also others' messages I had to pass to them (tree, hub, delegation).
         db.execSQL(
             "DELETE FROM group_relays WHERE 1 = 1 $keep AND message_id IN (SELECT id FROM messages WHERE contact_id = ?)",
             arrayOf<Any>(groupId)
@@ -2173,8 +2173,8 @@ class GroupManager internal constructor(
     }
 
     /**
-     * Contatti nascosti dei membri che non condividono più alcun gruppo attivo con me (e a cui non
-     * devo più inviare nulla): eliminati, così non possono più collegarsi a me.
+     * Hidden contacts of members who no longer share any active group with me (and to whom I
+     * have nothing left to send): deleted, so they can no longer connect to me.
      */
     internal fun cleanupPeers() {
         db.execSQL(
@@ -2191,8 +2191,8 @@ class GroupManager internal constructor(
     suspend fun cleanup() = repo.io { cleanupPeers() }
 
     /**
-     * Stato mostrato per un mio messaggio (come nelle altre app): ✓ inviato appena arriva a
-     * qualcuno, ✓✓ consegnato quando arriva a tutti, ✓✓ blu quando l'hanno letto tutti.
+     * State shown for one of my messages (as in other apps): ✓ sent as soon as it reaches
+     * someone, ✓✓ delivered when it reaches everyone, blue ✓✓ when everyone has read it.
      */
     private fun recomputeState(messageId: Long) {
         val states = db.query("SELECT state FROM group_deliveries WHERE message_id = ?", arrayOf(messageId))
@@ -2221,32 +2221,32 @@ class GroupManager internal constructor(
 
     companion object {
         const val GID_LEN = 32
-        /** Anelli precedenti citati da ogni messaggio. */
+        /** Previous links cited by each message. */
         private const val PREV_COUNT = 2
         private const val MAX_PREV = 8
-        /** Messaggi confrontati quando due membri si collegano (gli ultimi N di ogni gruppo). */
+        /** Messages compared when two members connect (the last N of each group). */
         private const val SYNC_WINDOW = 100
-        /** Nome/foto del gruppo rimandati allo stesso membro al massimo ogni 6 ore (la foto pesa). */
+        /** Group name/photo resent to the same member at most every 6 hours (the photo is heavy). */
         private const val INFO_RESEND_INTERVAL = 6 * 60 * 60_000L
         private const val MAX_IDS = 200
-        /** Ramificazione dell'albero: l'autore manda a 4, ognuno a 4 (20 persone in 2 passaggi). */
+        /** Tree fan-out: the author sends to 4, each of them to 4 (20 people in 2 hops). */
         const val TREE_K = 4
         private const val MAX_TREE_K = 8
-        /** Fino a quanti altri membri si manda a tutti direttamente (l'albero non serve). */
+        /** Up to how many other members everyone is sent to directly (no tree needed). */
         private const val SMALL_GROUP = 4
-        /** Rete di sicurezza: l'autore manda lui a chi non risulta raggiunto dopo 3 minuti. */
+        /** Safety net: the author sends directly to whoever is not reached after 3 minutes. */
         private const val FALLBACK_MS = 3 * 60_000L
-        /** Un membro resta "nodo" per noi per 20 minuti dall'ultimo annuncio. */
+        /** A member stays a "hub" for us for 20 minutes after the last announcement. */
         private const val HUB_TTL_MS = 20 * 60_000L
-        /** Capofila a cui il messaggio è partito ma che non lo conferma entro 30 s: si ripiega. */
+        /** Leader the message was sent to that does not confirm within 30 s: fall back. */
         private const val LEADER_ACK_GRACE_MS = 30_000L
-        /** Membro non raggiunto da 10 minuti: lo affido anche ad altri membri attivi. */
+        /** Member unreached for 10 minutes: also entrust them to other active members. */
         private const val DELEGATE_AFTER_MS = 10 * 60_000L
-        /** Si delegano solo messaggi dell'ultima settimana. */
+        /** Only messages from the last week are delegated. */
         private const val DELEGATE_MAX_AGE_MS = 7L * 24 * 60 * 60_000L
-        /** Membri a cui affidare ciascuna consegna (ridondanza: se uno è offline c'è l'altro). */
+        /** Members to entrust each delivery to (redundancy: if one is offline there is the other). */
         private const val DELEGATE_HELPERS = 2
-        /** Messaggi per frame di delega (il frame resta sotto i 64 KB) e accettati per frame. */
+        /** Messages per delegation frame (the frame stays under 64 KB) and accepted per frame. */
         private const val DELEGATE_CHUNK = 30
         private const val MAX_DELEGATE_ITEMS = 60
         private const val ROLE_DIRECT = 0
@@ -2254,21 +2254,21 @@ class GroupManager internal constructor(
         private const val ROLE_TREE = 2
         private const val ROLE_HUB = 3
 
-        /** Tolleranza sugli orologi dei telefoni nel decidere se un membro c'era già. */
+        /** Tolerance on phone clocks when deciding whether a member was already there. */
         private const val JOIN_TOLERANCE_MS = 10 * 60_000L
         const val MAX_NAME = 40
-        /** Inviti ai gruppi in sospeso conservati al massimo (protegge da chi ne manda troppi). */
+        /** Max pending group invites kept (protects against someone sending too many). */
         private const val MAX_INVITES = 50
 
-    /** Massimo di id in una conferma di lettura del gruppo. */
+    /** Max ids in a group read receipt. */
     private const val MAX_READ_IDS = 200
 
-    /** Invito accettato senza risposta per tutto questo tempo: si toglie da solo. */
+    /** Invite accepted but unanswered for this long: removed automatically. */
     private const val STALE_INVITE_MS = 7L * 24 * 60 * 60 * 1000
 
         fun b64(b: ByteArray): String = Base64.encodeToString(b, Base64.NO_WRAP)
 
-        /** Id del gruppo da un frame (campo "g"), null se assente o non valido. */
+        /** Group id from a frame (field "g"), null if missing or invalid. */
         fun gidFrom(j: JSONObject): ByteArray? =
             j.optString("g").takeIf { it.isNotEmpty() }
                 ?.let { runCatching { Base64.decode(it, Base64.NO_WRAP) }.getOrNull() }
