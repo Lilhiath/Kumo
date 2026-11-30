@@ -58,10 +58,10 @@ import com.example.tuio.ui.components.appContainer
 import kotlinx.coroutines.delay
 
 /**
- * Schermata della chiamata, sopra a tutta l'app finché c'è una chiamata (in uscita, in arrivo,
- * in corso o appena finita). Si vede anche a telefono bloccato e sopra il blocco di Kumo (mostra
- * solo nome e foto di chi chiama). Durante la chiamata si può tornare alle chat: in alto resta la
- * barra verde [CallBanner] per riaprirla.
+ * Call screen, on top of the whole app while there is a call (outgoing, incoming, ongoing or just
+ * ended). It is visible even on a locked phone and above Kumo's lock (it shows only the caller's
+ * name and photo). During the call you can go back to the chats: the green [CallBanner] bar stays
+ * at the top to reopen it.
  */
 @Composable
 fun CallOverlay() {
@@ -69,7 +69,7 @@ fun CallOverlay() {
     val calls = container.calls
     val state by calls.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    // Telefono bloccato: Kumo si mostra sopra il blocco schermo solo durante la chiamata.
+    // Locked phone: Kumo shows over the lock screen only during the call.
     val inCall = state !is CallState.Idle
     LaunchedEffect(inCall) {
         context.findActivity()?.apply {
@@ -90,7 +90,7 @@ fun CallOverlay() {
     val muted by calls.muted.collectAsStateWithLifecycle()
     val speaker by calls.speaker.collectAsStateWithLifecycle()
     val headset by calls.headset.collectAsStateWithLifecycle()
-    // Rispondere richiede il microfono: se manca lo si chiede, poi si risponde.
+    // Answering requires the microphone: if missing it is requested, then we answer.
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) calls.accept() else Toast.makeText(context, R.string.call_mic_needed, Toast.LENGTH_LONG).show()
     }
@@ -101,7 +101,7 @@ fun CallOverlay() {
             micPermission.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
-    // "Rispondi" toccato nella notifica: si risponde appena la schermata è aperta.
+    // "Answer" tapped in the notification: answer as soon as the screen is open.
     val answerRequested by calls.answerRequested.collectAsStateWithLifecycle()
     LaunchedEffect(answerRequested, state is CallState.Incoming) {
         if (answerRequested && state is CallState.Incoming) {
@@ -109,13 +109,13 @@ fun CallOverlay() {
             accept()
         }
     }
-    // Schermo sempre acceso con la schermata di chiamata davanti (all'orecchio lo spegne il sensore).
+    // Screen always on with the call screen in front (at the ear the sensor turns it off).
     val view = LocalView.current
     DisposableEffect(view) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
-    // Indietro: durante la chiamata si torna alle chat; mentre squilla non fa nulla.
+    // Back: during the call it returns to the chats; while ringing it does nothing.
     BackHandler {
         if (state is CallState.Active || state is CallState.Outgoing) calls.minimized.value = true
     }
@@ -123,8 +123,8 @@ fun CallOverlay() {
 }
 
 /**
- * Barra verde in cima all'app durante una chiamata ridotta: durata (o stato) e tocco per tornare
- * alla chiamata. Va messa sopra al contenuto dell'app, che si sposta sotto.
+ * Green bar at the top of the app during a minimized call: duration (or state) and tap to return
+ * to the call. It goes above the app content, which moves down.
  */
 @Composable
 fun CallBanner() {
@@ -157,7 +157,7 @@ fun CallBanner() {
     }
 }
 
-/** Durante la chiamata c'è la barra in alto? (per spostare sotto il contenuto dell'app). */
+/** Is the top bar shown during the call? (to move the app content down). */
 @Composable
 fun callBannerVisible(): Boolean {
     val calls = appContainer().calls
@@ -186,14 +186,14 @@ private fun CallScreen(
         Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(Color(0xFF0B3B33), Color(0xFF0E1A20))))
-            // I tocchi non passano all'app sotto.
+            // Touches don't pass through to the app below.
             .clickable(enabled = true, indication = null, interactionSource = null) { },
     ) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Torna alle chat (la chiamata continua; si riapre dalla barra verde in alto).
+            // Back to the chats (the call continues; reopen it from the green bar at the top).
             Box(Modifier.fillMaxWidth().height(40.dp)) {
                 if (state is CallState.Active || state is CallState.Outgoing) {
                     Row(

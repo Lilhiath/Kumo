@@ -79,8 +79,8 @@ import java.nio.ByteBuffer
 import java.nio.channels.SeekableByteChannel
 
 /**
- * DataSource Media3 che legge il video dall'archivio cifrato decifrandolo al volo, con supporto
- * al seek. Il video in chiaro esiste solo in memoria, a pezzi, durante la riproduzione.
+ * Media3 DataSource that reads the video from encrypted storage decrypting it on the fly, with
+ * seek support. The plaintext video exists only in memory, in pieces, during playback.
  */
 @OptIn(UnstableApi::class)
 internal class EncryptedFileDataSource(
@@ -128,17 +128,17 @@ internal class EncryptedFileDataSource(
 }
 
 /**
- * Un solo lettore per chat: un video alla volta, prima nella bolla e, a richiesta, a schermo
- * intero, mantenendo la posizione di riproduzione.
+ * A single player per chat: one video at a time, first in the bubble and, on request, full
+ * screen, keeping the playback position.
  */
 @OptIn(UnstableApi::class)
 class ChatVideoController(
     private val context: Context,
     private val store: AttachmentStore,
-    /** Solo schermo intero (es. galleria Media): niente lettore nella bolla a cui tornare. */
+    /** Full screen only (e.g. Media gallery): no bubble player to return to. */
     val fullscreenOnly: Boolean = false,
 ) {
-    /** "Riproduci in un'altra app" (riceve la chiave del video). null = pulsante nascosto. */
+    /** "Play in another app" (receives the video key). null = button hidden. */
     var onOpenExternal: ((String) -> Unit)? = null
     var playingKey by mutableStateOf<String?>(null); private set
     var fullscreen by mutableStateOf(false)
@@ -147,7 +147,7 @@ class ChatVideoController(
     var position by mutableLongStateOf(0L); private set
     var duration by mutableLongStateOf(0L); private set
     var buffering by mutableStateOf(false); private set
-    /** Messaggio d'errore (risorsa stringa), null = nessun errore. */
+    /** Error message (string resource), null = no error. */
     var error by mutableStateOf<Int?>(null); private set
     var player by mutableStateOf<ExoPlayer?>(null); private set
 
@@ -178,19 +178,19 @@ class ChatVideoController(
 
         override fun onPlaybackStateChanged(state: Int) {
             buffering = state == Player.STATE_BUFFERING
-            // A fine video torna all'inizio, in pausa (come le altre app di messaggistica).
+            // At the end the video goes back to the start, paused (like other messaging apps).
             if (state == Player.STATE_ENDED) player?.run { pause(); seekTo(0) }
         }
     }
 
     private fun newPlayer(): ExoPlayer = ExoPlayer.Builder(context)
-        // Focus audio: pausa automatica se arriva una chiamata o un'altra app riproduce audio.
+        // Audio focus: automatic pause if a call arrives or another app plays audio.
         .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
         .setHandleAudioBecomingNoisy(true)
         .build()
         .also { it.addListener(listener) }
 
-    /** Avvia il video: prima in streaming decifrato dalla memoria cifrata (nessuna copia su disco). */
+    /** Starts the video: first as decrypted streaming from encrypted storage (no copy on disk). */
     fun play(key: String) {
         if (playingKey == key && error == null) { player?.play(); return }
         stop()
@@ -207,8 +207,8 @@ class ChatVideoController(
     }
 
     /**
-     * Ripiego se lo streaming fallisce: decifra in una copia temporanea PRIVATA dell'app e la
-     * riproduce come file normale. La copia viene cancellata quando il video si chiude.
+     * Fallback if streaming fails: decrypts into a temporary copy PRIVATE to the app and plays it as
+     * a normal file. The copy is deleted when the video closes.
      */
     private fun playFromDecryptedCopy(key: String) {
         usingFallback = true
@@ -233,13 +233,13 @@ class ChatVideoController(
         }
     }
 
-    /** Avvia il video direttamente a schermo intero, dentro Kumo. */
+    /** Starts the video directly full screen, inside Kumo. */
     fun playFullscreen(key: String) {
         play(key)
         fullscreen = true
     }
 
-    /** Esce dallo schermo intero: torna alla bolla o, se non c'è (galleria), chiude il video. */
+    /** Leaves full screen: back to the bubble or, if there is none (gallery), closes the video. */
     fun exitFullscreen() {
         if (fullscreenOnly) stop() else fullscreen = false
     }
@@ -250,7 +250,7 @@ class ChatVideoController(
 
     fun pause() = player?.pause()
 
-    /** Ferma e chiude il video (anche da schermo intero). */
+    /** Stops and closes the video (also from full screen). */
     fun stop() {
         player?.run { removeListener(listener); release() }
         player = null
@@ -292,7 +292,7 @@ fun rememberChatVideoController(store: AttachmentStore, fullscreenOnly: Boolean 
             controller.stop()
         }
     }
-    // Avanzamento della barra mentre un video è attivo.
+    // Progress bar updates while a video is active.
     LaunchedEffect(controller.playingKey) {
         while (controller.playingKey != null) {
             controller.updateProgress()
@@ -304,8 +304,8 @@ fun rememberChatVideoController(store: AttachmentStore, fullscreenOnly: Boolean 
 }
 
 /**
- * Superficie video con le proporzioni reali del video, centrata (bande nere se serve).
- * TextureView invece di SurfaceView: rispetta angoli arrotondati e scorrimento della lista.
+ * Video surface with the video's real aspect ratio, centered (black bars if needed).
+ * TextureView instead of SurfaceView: respects rounded corners and list scrolling.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -320,8 +320,8 @@ private fun VideoSurface(controller: ChatVideoController, modifier: Modifier = M
 }
 
 /**
- * Video dentro la bolla. Tocca per avviarlo; mentre è attivo, tocca il video per mostrare i
- * controlli: pausa/riprendi, ✕ ferma, ⛶ schermo intero.
+ * Video inside the bubble. Tap to start it; while active, tap the video to show the controls:
+ * pause/resume, ✕ stop, ⛶ full screen.
  */
 @Composable
 fun InlineVideo(
@@ -346,7 +346,7 @@ fun InlineVideo(
             !active -> {
                 Box(
                     Modifier.fillMaxSize().combinedClickable(
-                        // Tocco = video a schermo intero dentro Kumo (⤡ per tornare nella bolla).
+                        // Tap = full-screen video inside Kumo (⤡ to return to the bubble).
                         onClick = { controller.playFullscreen(key); showControls = false },
                         onLongClick = onLongPress,
                     ),
@@ -392,7 +392,7 @@ fun InlineVideo(
     }
 }
 
-/** Schermo intero: stesso lettore, stessa posizione. ✕ chiude, ⤡ (o Indietro) torna nella chat. */
+/** Full screen: same player, same position. ✕ closes, ⤡ (or Back) returns to the chat. */
 @Composable
 private fun FullscreenVideo(controller: ChatVideoController) {
     if (!controller.fullscreen || controller.playingKey == null) return
@@ -405,7 +405,7 @@ private fun FullscreenVideo(controller: ChatVideoController) {
         BackHandler { controller.exitFullscreen() }
         val view = LocalView.current
         DisposableEffect(view) {
-            view.keepScreenOn = true // niente spegnimento dello schermo durante la visione
+            view.keepScreenOn = true // no screen timeout while watching
             onDispose { view.keepScreenOn = false }
         }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -447,7 +447,7 @@ private fun BoxScope.VideoControls(
     // Ferma / chiudi
     RoundIcon("✕", small, Modifier.align(Alignment.TopStart).padding(8.dp).clickable(onClick = onClose),
         label = androidx.compose.ui.res.stringResource(com.example.tuio.R.string.action_close))
-    // Riproduci in un'altra app (solo a schermo intero)
+    // Play in another app (full screen only)
     if (onOpenExternal != null) {
         Text(
             "↗ " + androidx.compose.ui.res.stringResource(com.example.tuio.R.string.viewer_play_external),
@@ -471,7 +471,7 @@ private fun BoxScope.VideoControls(
             if (controller.isPlaying) com.example.tuio.R.string.a11y_pause else com.example.tuio.R.string.a11y_play
         ),
     )
-    // Barra di avanzamento + schermo intero / rimpicciolisci
+    // Progress bar + full screen / shrink
     Row(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -507,7 +507,7 @@ private fun RoundIcon(symbol: String, size: Dp, modifier: Modifier = Modifier, l
             .size(size)
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.55f))
-            // TalkBack legge l'azione ("Pausa"), non il simbolo disegnato.
+            // TalkBack reads the action ("Pause"), not the drawn symbol.
             .then(
                 if (label != null) Modifier.clearAndSetSemantics {
                     contentDescription = label

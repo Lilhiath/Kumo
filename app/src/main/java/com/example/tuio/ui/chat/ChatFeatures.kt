@@ -79,7 +79,7 @@ import com.example.tuio.ui.theme.TextSecondary
 
 // ============================================================================ Messaggi a tempo
 
-/** Nome di una durata dei messaggi a tempo ("1 giorno"...). */
+/** Name of a timed-message duration ("1 day"...). */
 @Composable
 fun timerLabel(ms: Long): String = when (ms) {
     60_000L -> stringResource(R.string.timer_1m)
@@ -99,10 +99,10 @@ fun timerLabel(ms: Long): String = when (ms) {
     }
 }
 
-/** Durata proposta all'apertura del riquadro: 1 ora. */
+/** Duration proposed when the box opens: 1 hour. */
 private val DEFAULT_TIMED_MS = DISAPPEAR_OPTIONS[2]
 
-/** Foto o video allegato al messaggio a tempo: dal telefono o già in Kumo. */
+/** Photo or video attached to the timed message: from the phone or already in Kumo. */
 sealed interface TimedItem {
     val isVideo: Boolean
     data class Phone(val uri: android.net.Uri, override val isVideo: Boolean) : TimedItem
@@ -111,7 +111,7 @@ sealed interface TimedItem {
     }
 }
 
-/** Miniatura di un allegato del messaggio a tempo (decodificata solo in memoria), con la "x". */
+/** Thumbnail of a timed-message attachment (decoded only in memory), with the "x". */
 @Composable
 private fun TimedThumb(
     item: TimedItem,
@@ -157,13 +157,13 @@ private fun TimedThumb(
 }
 
 /**
- * Graffetta → Messaggio a tempo, riquadro essenziale: lo spazio per il messaggio, e in basso il
- * pulsante per allegare foto o video (fino a [MAX_MEDIA_PICK], dal telefono o da Kumo), il piccolo
- * selettore della durata (DALLA LETTURA) e l'invio. Più foto/video si vedono raggruppati e hanno
- * un solo timer, che parte quando si legge il primo. Dopo quel tempo messaggio e allegati
- * spariscono per sempre da tutti i telefoni. Niente file: si leggono con altre app, che potrebbero
- * tenerne una copia. [onSend] riceve testo (con allegati diventa la didascalia), allegati in
- * ordine e durata.
+ * Paperclip → Timed message, minimal box: the space for the message, and at the bottom the button
+ * to attach photos or videos (up to [MAX_MEDIA_PICK], from the phone or from Kumo), the small
+ * duration selector (FROM READING) and send. Several photos/videos are shown grouped and have a
+ * single timer, which starts when the first is read. After that time message and attachments
+ * disappear forever from all phones. No files: they are opened with other apps, which might keep
+ * a copy. [onSend] receives the text (with attachments it becomes the caption), the attachments in
+ * order and the duration.
  */
 @Composable
 fun TimedMessageDialog(
@@ -194,7 +194,7 @@ fun TimedMessageDialog(
             }
         }
     }
-    // Come per gli altri allegati: telefono o Kumo (solo foto e video).
+    // As for other attachments: phone or Kumo (photos and videos only).
     AttachSourceFlow(
         kind = source,
         onClose = { source = null },
@@ -226,7 +226,7 @@ fun TimedMessageDialog(
             modifier = Modifier.semantics { paneTitle = title },
         ) {
             Column(Modifier.padding(16.dp)) {
-                // Allegati scelti: miniature in fila (si scorre), ognuna con la "x" per toglierla.
+                // Chosen attachments: thumbnails in a row (scrollable), each with an "x" to remove it.
                 if (items.isNotEmpty()) {
                     androidx.compose.foundation.lazy.LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -255,7 +255,7 @@ fun TimedMessageDialog(
                         )
                     }
                     Spacer(Modifier.width(4.dp))
-                    // Durata (dalla lettura): piccolo selettore a tendina.
+                    // Duration (from reading): small dropdown selector.
                     var durationMenu by remember { mutableStateOf(false) }
                     val durationLabel = stringResource(R.string.timed_duration)
                     Box {
@@ -282,7 +282,7 @@ fun TimedMessageDialog(
                         }
                     }
                     Spacer(Modifier.weight(1f))
-                    // Invia: il pulsante tondo come nella chat.
+                    // Send: the round button as in the chat.
                     Box(
                         Modifier.size(48.dp).clip(CircleShape)
                             .background(
@@ -363,7 +363,7 @@ fun PinnedBar(text: String, onClick: () -> Unit, onRemove: (() -> Unit)?) {
     }
 }
 
-// ============================================================================ Ricerca nella chat
+// ============================================================================ Search in the chat
 
 @Composable
 fun ChatSearchBar(
@@ -405,7 +405,7 @@ fun ChatSearchBar(
                     color = TextSecondary,
                 )
             }
-            // Risultati dal più recente: ▲ va indietro nel tempo, ▼ avanti.
+            // Results newest first: ▲ goes back in time, ▼ forward.
             TextButton(onClick = onPrev, enabled = total > 0) { Text("▲") }
             TextButton(onClick = onNext, enabled = total > 0) { Text("▼") }
         }
@@ -461,7 +461,7 @@ fun PollDialog(onSend: (String, List<String>, Boolean) -> Unit, onDismiss: () ->
     )
 }
 
-/** Sondaggio nella bolla: domanda, opzioni con barra dei voti e chi ha votato. Tocca per votare. */
+/** Poll in the bubble: question, options with a vote bar and who voted. Tap to vote. */
 @Composable
 fun PollContent(view: PollView, you: String, canVote: Boolean, onVote: (Set<Int>) -> Unit) {
     val poll = view.poll
@@ -484,7 +484,7 @@ fun PollContent(view: PollView, you: String, canVote: Boolean, onVote: (Set<Int>
                         val next = when {
                             poll.multi && chosen -> view.mine - i
                             poll.multi -> view.mine + i
-                            chosen -> emptySet() // un secondo tocco toglie il voto
+                            chosen -> emptySet() // a second tap removes the vote
                             else -> setOf(i)
                         }
                         onVote(next)
@@ -533,11 +533,11 @@ fun PollContent(view: PollView, you: String, canVote: Boolean, onVote: (Set<Int>
 
 private fun count(view: PollView, i: Int) = view.voters[i].size + if (i in view.mine) 1 else 0
 
-// ============================================================================ Info messaggio
+// ============================================================================ Message info
 
 /**
- * Dati della finestra "Info" di un mio messaggio: quando è partito e, in una chat singola, quando
- * è stato consegnato e letto; in un gruppo, per ogni membro ([members]) stato e ora.
+ * Data for the "Info" dialog of one of my messages: when it was sent and, in a 1:1 chat, when it
+ * was delivered and read; in a group, state and time for each member ([members]).
  */
 class MessageInfoData(
     val sent: Long?,
@@ -546,7 +546,7 @@ class MessageInfoData(
     val members: List<GroupManager.DeliveryInfo>?,
 )
 
-/** Ora di un evento: solo l'ora se è oggi, altrimenti anche il giorno. */
+/** Time of an event: only the time if today, otherwise the day too. */
 private fun infoTime(context: android.content.Context, ms: Long): String =
     android.text.format.DateUtils.formatDateTime(
         context, ms,
@@ -556,8 +556,8 @@ private fun infoTime(context: android.content.Context, ms: Long): String =
     )
 
 /**
- * Info di un mio messaggio (qualunque tipo: testo, foto, video, file, vocale). [contactName] =
- * nome del contatto in una chat singola (per la nota sulle conferme di lettura).
+ * Info about one of my messages (any type: text, photo, video, file, voice note). [contactName] =
+ * contact name in a 1:1 chat (for the note on read receipts).
  */
 @Composable
 fun MessageInfoDialog(contactName: String?, load: suspend () -> MessageInfoData, onDismiss: () -> Unit) {
@@ -577,12 +577,12 @@ fun MessageInfoDialog(contactName: String?, load: suspend () -> MessageInfoData,
                     InfoLine(stringResource(R.string.msg_info_sent_at), time(data.sent))
                     val list = data.members
                     if (list == null) {
-                        // Chat singola: consegna e lettura con l'ora.
+                        // 1:1 chat: delivery and read with the time.
                         InfoLine(stringResource(R.string.msg_info_delivered_at), time(data.delivered))
                         InfoLine(stringResource(R.string.msg_info_read_at), time(data.read))
                         Text(stringResource(R.string.msg_info_note_private, contactName.orEmpty()), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     } else {
-                        // Gruppo: chi l'ha letto, chi l'ha ricevuto (con l'ora), a chi è partito, chi aspetta.
+                        // Group: who read it, who received it (with the time), to whom it was sent, who is waiting.
                         val sections = listOf(
                             Triple(R.string.msg_info_read, list.filter { it.state == MessageState.READ }) { d: GroupManager.DeliveryInfo -> d.readAt },
                             Triple(R.string.msg_info_delivered, list.filter { it.state == MessageState.DELIVERED }) { d: GroupManager.DeliveryInfo -> d.deliveredAt },
@@ -615,14 +615,14 @@ private fun InfoLine(label: String, value: String) {
     }
 }
 
-// ============================================================================ Visualizza una volta
+// ============================================================================ View once
 
 /**
- * Foto/video "visualizza una volta" nella bolla: nessuna anteprima. Chi lo riceve lo apre una
- * volta (dentro Kumo, senza salva/inoltra/apri con); chi lo ha inviato non può riaprirlo.
- * Una volta visto resta solo l'indicazione "visualizzata · rimossa dalla chat": a chi l'ha
- * inviato si ricorda che l'originale sul suo telefono non è stato toccato.
- * [state] = Message.viewOnce (1 da aprire, 2 rimosso, 3 mio e visto da chi l'ha ricevuto).
+ * "View once" photo/video in the bubble: no preview. The receiver opens it once (inside Kumo,
+ * without save/forward/open with); the sender cannot reopen it.
+ * Once viewed only the label "viewed · removed from chat" remains: the sender is reminded that
+ * the original on their phone has not been touched.
+ * [state] = Message.viewOnce (1 to open, 2 removed, 3 mine and viewed by the receiver).
  */
 @Composable
 fun ViewOnceCard(video: Boolean, outgoing: Boolean, state: Int, ready: Boolean, onOpen: () -> Unit) {
@@ -630,7 +630,7 @@ fun ViewOnceCard(video: Boolean, outgoing: Boolean, state: Int, ready: Boolean, 
     val enabled = !outgoing && !removed && ready
     val title = when {
         !removed -> stringResource(if (video) R.string.view_once_video else R.string.view_once_photo)
-        // Mio, scaduto senza conferma di apertura (chi l'ha ricevuto ha spento le conferme di lettura).
+        // Mine, expired without an open confirmation (the receiver turned off read receipts).
         outgoing && state == 2 -> stringResource(R.string.view_once_gone)
         else -> stringResource(if (video) R.string.view_once_viewed_video else R.string.view_once_viewed_photo)
     }
@@ -640,7 +640,7 @@ fun ViewOnceCard(video: Boolean, outgoing: Boolean, state: Int, ready: Boolean, 
         else -> null
     }
     if (outgoing) {
-        // Chi l'ha inviato: solo una riga piccola con il simbolo "una volta" (①), niente anteprima.
+        // The sender: just a small row with the "once" symbol (①), no preview.
         Row(Modifier.widthIn(max = 260.dp).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             com.example.tuio.ui.components.KumoIcon(
                 com.example.tuio.ui.components.KumoIcons.ViewOnce, null, 22.dp,

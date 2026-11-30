@@ -62,9 +62,9 @@ import com.example.tuio.R
 import com.example.tuio.ui.theme.Accent
 
 /**
- * Le finestre di dialogo (schermo intero) sono finestre separate: NON ereditano il FLAG_SECURE
- * dell'activity. Va rimesso qui, altrimenti foto e video a schermo intero si potrebbero
- * fotografare o registrare. Nella build di debug resta libero (screenshot per Google Play).
+ * Dialogs (full screen) are separate windows: they do NOT inherit the activity's FLAG_SECURE.
+ * It must be set again here, otherwise full-screen photos and videos could be screenshotted or
+ * recorded. In the debug build it stays off (screenshots for Google Play).
  */
 @Composable
 fun SecureDialogWindow() {
@@ -74,16 +74,16 @@ fun SecureDialogWindow() {
         if (!BuildConfig.DEBUG) {
             window?.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }
-        // Anche le finestre separate sono nascoste ai finti servizi di accessibilità (Android 14+).
+        // Separate windows are hidden from fake accessibility services too (Android 14+).
         (window?.decorView ?: view.rootView).hideFromNonAccessibilityTools()
         onDispose { }
     }
 }
 
 /**
- * Foto (o GIF) a schermo intero DENTRO Kumo: decifrata solo in memoria, nessuna copia su disco.
- * Pizzica o tocca due volte per ingrandire, trascina per spostarti, tocca per mostrare/nascondere
- * i pulsanti. [onOpenExternal] = "Apri con un'altra app" (con il suo avviso), [onSave] = Salva.
+ * Full-screen photo (or GIF) INSIDE Kumo: decrypted only in memory, no copy on disk.
+ * Pinch or double-tap to zoom, drag to pan, tap to show/hide the buttons.
+ * [onOpenExternal] = "Open with another app" (with its warning), [onSave] = Save.
  */
 @Composable
 fun FullscreenImage(
@@ -92,7 +92,7 @@ fun FullscreenImage(
     loadBitmap: suspend () -> Bitmap?,
     loadAnimated: suspend () -> Drawable?,
     onClose: () -> Unit,
-    /** null = niente "apri con un'altra app" (es. "visualizza una volta"). */
+    /** null = no "open with another app" (e.g. "view once"). */
     onOpenExternal: (() -> Unit)?,
     onSave: (() -> Unit)?,
 ) {
@@ -105,7 +105,7 @@ fun FullscreenImage(
         val bitmap by produceState<Bitmap?>(null, title) { if (!animated) value = loadBitmap() }
         val drawable by produceState<Drawable?>(null, title) { if (animated) value = loadAnimated() }
         DisposableEffect(drawable) {
-            // A schermo intero la GIF continua in loop (in chat invece si ferma dopo 4 giri).
+            // Full screen the GIF keeps looping (in the chat it stops after 4 loops).
             (drawable as? AnimatedImageDrawable)?.let {
                 it.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
                 it.start()
@@ -118,7 +118,7 @@ fun FullscreenImage(
         var area by remember { mutableStateOf(IntSize.Zero) }
         var showBars by remember { mutableStateOf(true) }
 
-        // Lo spostamento non può far uscire l'immagine ingrandita dallo schermo.
+        // Panning cannot move the zoomed image off screen.
         fun clamp(o: Offset, s: Float): Offset {
             val maxX = area.width * (s - 1f) / 2f
             val maxY = area.height * (s - 1f) / 2f
@@ -138,7 +138,7 @@ fun FullscreenImage(
                                 scale = 1f
                                 offset = Offset.Zero
                             } else {
-                                // Ingrandisce intorno al punto toccato.
+                                // Zooms around the tapped point.
                                 val s = 2.5f
                                 val center = Offset(area.width / 2f, area.height / 2f)
                                 scale = s
@@ -168,7 +168,7 @@ fun FullscreenImage(
                         ImageView(ctx).apply {
                             scaleType = ImageView.ScaleType.FIT_CENTER
                             contentDescription = title
-                            // I tocchi restano ai gesti di Compose (zoom, doppio tocco).
+                            // Touches stay with the Compose gestures (zoom, double tap).
                             isClickable = false
                             isLongClickable = false
                         }
@@ -176,7 +176,7 @@ fun FullscreenImage(
                     update = { iv ->
                         if (iv.drawable !== d) {
                             iv.setImageDrawable(d)
-                            // GIF preparata nel processo isolato: in loop a schermo intero.
+                            // GIF prepared in the isolated process: looping full screen.
                             (d as? android.graphics.drawable.AnimationDrawable)?.start()
                         }
                     },
@@ -198,7 +198,7 @@ fun FullscreenImage(
     }
 }
 
-/** Barra in alto dei visualizzatori: ✕ chiudi, nome, ⬇ salva e "Apri con un'altra app". */
+/** Viewers' top bar: ✕ close, name, ⬇ save and "Open with another app". */
 @Composable
 internal fun ViewerTopBar(
     title: String?,
@@ -256,7 +256,7 @@ private fun ViewerButton(symbol: String, label: String, onClick: () -> Unit) {
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.18f))
             .clickable(onClick = onClick)
-            // TalkBack legge l'azione ("Chiudi", "Salva"), non il simbolo.
+            // TalkBack reads the action ("Close", "Save"), not the symbol.
             .clearAndSetSemantics {
                 contentDescription = label
                 role = androidx.compose.ui.semantics.Role.Button

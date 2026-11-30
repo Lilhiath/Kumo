@@ -77,9 +77,9 @@ import java.nio.ByteBuffer
 // ============================================================================ Registrazione
 
 /**
- * Registratore dei messaggi vocali (AAC mono a 48 kbit/s: circa 360 KB al minuto).
- * Il file in chiaro esiste solo durante la registrazione, in una cartella privata dell'app:
- * appena finito viene cifrato nell'archivio e cancellato.
+ * Voice message recorder (mono AAC at 48 kbit/s: about 360 KB per minute).
+ * The plaintext file exists only while recording, in a private app folder: as soon as it is done
+ * it is encrypted into storage and deleted.
  */
 class VoiceRecorder(private val context: Context, private val newFile: () -> File) {
     var recording by mutableStateOf(false); private set
@@ -118,7 +118,7 @@ class VoiceRecorder(private val context: Context, private val newFile: () -> Fil
         if (recording) elapsedMs = System.currentTimeMillis() - startedAt
     }
 
-    /** Termina e restituisce il file, o null se troppo breve/non valido (in tal caso cancellato). */
+    /** Stops and returns the file, or null if too short/invalid (in which case it is deleted). */
     fun stop(): File? {
         val f = file
         val ok = runCatching { recorder?.stop() }.isSuccess && elapsedMs >= MIN_DURATION_MS
@@ -149,8 +149,8 @@ class VoiceRecorder(private val context: Context, private val newFile: () -> Fil
 // ============================================================================ Riproduzione
 
 /**
- * Lettore dei vocali della chat: uno alla volta, decifrato al volo dall'archivio (nessuna copia
- * in chiaro su disco), con velocità 1x / 1.5x / 2x come nelle altre app.
+ * Chat voice-note player: one at a time, decrypted on the fly from storage (no plaintext copy on
+ * disk), with 1x / 1.5x / 2x speed as in other apps.
  */
 @OptIn(UnstableApi::class)
 class ChatAudioController(private val context: Context, internal val store: AttachmentStore) {
@@ -159,18 +159,18 @@ class ChatAudioController(private val context: Context, internal val store: Atta
     var position by mutableLongStateOf(0L); private set
     var duration by mutableLongStateOf(0L); private set
     var speed by mutableFloatStateOf(1f); private set
-    /** Messaggio d'errore (risorsa stringa), null = nessun errore. */
+    /** Error message (string resource), null = no error. */
     var error by mutableStateOf<Int?>(null); private set
-    /** Il vocale esce dalla capsula (telefono all'orecchio) invece che dal vivavoce. */
+    /** The voice note plays through the earpiece (phone at the ear) instead of the speaker. */
     var atEar by mutableStateOf(false); private set
     private var player: ExoPlayer? = null
 
-    /** Nuova velocità scelta dall'utente: va salvata (resta per tutti i vocali, anche dopo). */
+    /** New speed chosen by the user: to be saved (it stays for all voice notes, later too). */
     var onSpeedChanged: ((Float) -> Unit)? = null
 
     /**
-     * Vocale da riprodurre subito dopo questo (null = fermarsi): il successivo nella chat solo se
-     * è attaccato, senza altri messaggi in mezzo. Impostato dalla chat.
+     * Voice note to play right after this one (null = stop): the next one in the chat only if it is
+     * adjacent, with no other messages in between. Set by the chat.
      */
     var nextAfter: ((String) -> String?)? = null
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
@@ -179,9 +179,9 @@ class ChatAudioController(private val context: Context, internal val store: Atta
     private val ear = EarpieceRouter(context) { near ->
         atEar = near
         player?.let { p ->
-            // ExoPlayer gestisce da solo il focus audio solo per l'audio "media" (vivavoce).
+            // ExoPlayer handles audio focus by itself only for "media" audio (speaker).
             p.setAudioAttributes(audioAttributes(near), !near)
-            // Avvicinando il telefono si perde l'ultimo istante: si torna indietro di poco.
+            // Bringing the phone close loses the last moment: rewind slightly.
             if (near) p.seekTo((p.currentPosition - EAR_REWIND_MS).coerceAtLeast(0))
         }
     }
@@ -195,8 +195,8 @@ class ChatAudioController(private val context: Context, internal val store: Atta
 
         override fun onPlaybackStateChanged(state: Int) {
             if (state == Player.STATE_ENDED) {
-                // Finito: parte il vocale successivo se è attaccato a questo, altrimenti si torna
-                // all'inizio, in pausa. Il cambio avviene fuori dal callback del lettore.
+                // Finished: the next voice note starts if adjacent to this one, otherwise go back
+                // to the start, paused. The switch happens outside the player's callback.
                 val next = playingKey?.let { nextAfter?.invoke(it) }
                 if (next != null) {
                     main.post { advanceTo(next) }
@@ -214,9 +214,9 @@ class ChatAudioController(private val context: Context, internal val store: Atta
     }
 
     /**
-     * Sensore acceso solo mentre l'utente vuole ascoltare (play, non in pausa e non finito). NON si
-     * segue isPlaying: cambiando uscita audio il lettore si ferma un istante, e spegnere il sensore
-     * in quel momento farebbe rimbalzare capsula/vivavoce all'infinito.
+     * Sensor on only while the user wants to listen (play, not paused and not finished). isPlaying
+     * is NOT followed: when switching audio output the player stops for an instant, and turning the
+     * sensor off at that moment would bounce earpiece/speaker forever.
      */
     private fun updateEar() {
         val p = player
@@ -236,8 +236,8 @@ class ChatAudioController(private val context: Context, internal val store: Atta
     }
 
     /**
-     * Passa al vocale successivo senza fermare il sensore di prossimità: se il telefono è
-     * all'orecchio, anche il prossimo si sente dalla capsula.
+     * Moves to the next voice note without stopping the proximity sensor: if the phone is at the
+     * ear, the next one also plays through the earpiece.
      */
     private fun advanceTo(key: String) {
         player?.run { removeListener(listener); release() }
@@ -251,9 +251,9 @@ class ChatAudioController(private val context: Context, internal val store: Atta
     private fun startPlayback(key: String) {
         playingKey = key
         player = ExoPlayer.Builder(context)
-            // Pausa automatica se arriva una chiamata o parte altro audio.
+            // Automatic pause if a call arrives or other audio starts.
             .setAudioAttributes(audioAttributes(ear.atEar), !ear.atEar)
-            .setHandleAudioBecomingNoisy(true) // pausa se si staccano le cuffie
+            .setHandleAudioBecomingNoisy(true) // pause if headphones are unplugged
             .build().apply {
                 addListener(listener)
                 setMediaSource(
@@ -266,7 +266,7 @@ class ChatAudioController(private val context: Context, internal val store: Atta
             }
     }
 
-    /** 1x → 1.5x → 2x → 1x. La velocità scelta resta per tutti i vocali. */
+    /** 1x → 1.5x → 2x → 1x. The chosen speed stays for all voice notes. */
     fun cycleSpeed() {
         speed = when (speed) {
             1f -> 1.5f
@@ -277,7 +277,7 @@ class ChatAudioController(private val context: Context, internal val store: Atta
         onSpeedChanged?.invoke(speed)
     }
 
-    /** Velocità salvata l'ultima volta (solo i valori del pulsante). */
+    /** Speed saved last time (only the button's values). */
     fun restoreSpeed(saved: Float) {
         if (saved != 1f && saved != 1.5f && saved != 2f) return
         speed = saved
@@ -310,7 +310,7 @@ class ChatAudioController(private val context: Context, internal val store: Atta
     }
 }
 
-/** Vivavoce = audio "media"; all'orecchio = audio da "telefonata", che Android manda alla capsula. */
+/** Speaker = "media" audio; at the ear = "call" audio, which Android routes to the earpiece. */
 @OptIn(UnstableApi::class)
 private fun audioAttributes(atEar: Boolean): AudioAttributes =
     AudioAttributes.Builder()
@@ -321,10 +321,10 @@ private fun audioAttributes(atEar: Boolean): AudioAttributes =
 private const val EAR_REWIND_MS = 1_500L
 
 /**
- * Vocali all'orecchio, come nelle altre app: mentre un vocale suona il sensore di prossimità
- * decide da dove esce l'audio. Telefono all'orecchio → capsula (come in una telefonata) e schermo
- * spento, così la guancia non tocca nulla; lontano → vivavoce. Con cuffie o auricolari collegati
- * non cambia nulla (l'audio resta a loro).
+ * Voice notes at the ear, as in other apps: while a voice note plays the proximity sensor decides
+ * where the audio goes. Phone at the ear → earpiece (as in a call) and screen off, so the cheek
+ * touches nothing; away → speaker. With headphones or earbuds connected nothing changes (the
+ * audio stays with them).
  */
 private class EarpieceRouter(context: Context, private val onChange: (Boolean) -> Unit) : SensorEventListener {
     private val sensors = context.getSystemService(SensorManager::class.java)
@@ -350,7 +350,7 @@ private class EarpieceRouter(context: Context, private val onChange: (Boolean) -
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        // Molti sensori dicono solo "vicino" (0) o "lontano" (= portata massima).
+        // Many sensors only report "near" (0) or "far" (= maximum range).
         val near = event.values[0] < minOf(event.sensor.maximumRange, NEAR_CM)
         setEar(near && !headsetConnected())
     }
@@ -387,7 +387,7 @@ private class EarpieceRouter(context: Context, private val onChange: (Boolean) -
 
     private companion object {
         const val NEAR_CM = 3f
-        /** Sicurezza: lo schermo non resta spento oltre la durata massima di un vocale. */
+        /** Safety: the screen does not stay off beyond the maximum length of a voice note. */
         const val MAX_EAR_MS = 16 * 60 * 1000L
         val HEADSETS = setOf(
             AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
@@ -400,14 +400,14 @@ private class EarpieceRouter(context: Context, private val onChange: (Boolean) -
 fun rememberChatAudioController(store: AttachmentStore): ChatAudioController {
     val context = LocalContext.current
     val controller = remember { ChatAudioController(context.applicationContext, store) }
-    // La velocità scelta resta salvata: i prossimi vocali (anche in altre chat) partono così.
+    // The chosen speed stays saved: the next voice notes (also in other chats) start with it.
     val container = com.example.tuio.ui.components.appContainer()
     LaunchedEffect(controller) { controller.restoreSpeed(container.settings.voiceSpeed.first()) }
     controller.onSpeedChanged = { s -> container.appScope.launch { container.settings.setVoiceSpeed(s) } }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
-        // Uscendo dall'app il vocale si ferma, ma NON quando lo schermo si spegne perché il
-        // telefono è all'orecchio (su alcuni telefoni anche questo mette l'app in pausa).
+        // Leaving the app stops the voice note, but NOT when the screen turns off because the
+        // phone is at the ear (on some phones this also pauses the app).
         val observer = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_PAUSE && !controller.atEar) controller.pause() }
         lifecycle.addObserver(observer)
         onDispose {
@@ -424,7 +424,7 @@ fun rememberChatAudioController(store: AttachmentStore): ChatAudioController {
     return controller
 }
 
-/** Legge la durata di un vocale cifrato senza decifrarlo su disco. */
+/** Reads the duration of an encrypted voice note without decrypting it to disk. */
 internal class EncryptedMediaDataSource(store: AttachmentStore, key: String) : MediaDataSource() {
     private val channel = store.openSeekable(key)
 
@@ -452,7 +452,7 @@ private suspend fun voiceDuration(store: AttachmentStore, key: String): Long? = 
     }.getOrNull()
 }
 
-/** Bolla del vocale: ▶/❚❚, barra di avanzamento trascinabile, durata e velocità. */
+/** Voice note bubble: ▶/❚❚, draggable progress bar, duration and speed. */
 @Composable
 fun VoiceMessage(controller: ChatAudioController, key: String) {
     val active = controller.playingKey == key
@@ -460,7 +460,7 @@ fun VoiceMessage(controller: ChatAudioController, key: String) {
     val total = if (active && controller.duration > 0) controller.duration else knownDuration ?: 0L
     val fraction = if (active && total > 0) (controller.position.toFloat() / total).coerceIn(0f, 1f) else 0f
 
-    // Compatto: ▶ | barra sottile + durata | velocità, tutto su una riga.
+    // Compact: ▶ | thin bar + duration | speed, all on one row.
     Row(Modifier.width(VOICE_WIDTH), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(36.dp).clip(CircleShape).background(Accent).clickable { controller.toggle(key) },
@@ -491,7 +491,7 @@ fun VoiceMessage(controller: ChatAudioController, key: String) {
                 }
             }
         }
-        // Velocità: tocca per passare 1x → 1.5x → 2x.
+        // Speed: tap to cycle 1x → 1.5x → 2x.
         Box(
             Modifier
                 .clip(RoundedCornerShape(10.dp))
@@ -504,10 +504,10 @@ fun VoiceMessage(controller: ChatAudioController, key: String) {
     }
 }
 
-/** Larghezza della bolla del vocale. */
+/** Width of the voice note bubble. */
 val VOICE_WIDTH = 220.dp
 
-/** Barra di avanzamento sottile: tocca o trascina per spostarti nel vocale. */
+/** Thin progress bar: tap or drag to seek within the voice note. */
 @Composable
 private fun SeekBar(fraction: Float, enabled: Boolean, onSeek: (Float) -> Unit) {
     Box(
@@ -526,7 +526,7 @@ private fun SeekBar(fraction: Float, enabled: Boolean, onSeek: (Float) -> Unit) 
     ) {
         Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(TextSecondary.copy(alpha = 0.4f)))
         Box(Modifier.fillMaxWidth(fraction).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Accent))
-        // Pallino sulla posizione attuale.
+        // Dot at the current position.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
             Box(
                 Modifier

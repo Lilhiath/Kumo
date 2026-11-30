@@ -23,13 +23,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Sfondi preparati per Kumo, ognuno in versione verticale e orizzontale (telefono, tablet,
- * schermo ruotato): si usa quella adatta alla forma dello spazio da riempire.
+ * Wallpapers made for Kumo, each in a portrait and a landscape version (phone, tablet, rotated
+ * screen): the one matching the shape of the space to fill is used.
  */
 enum class WallpaperPreset(
     val id: String, @StringRes val label: Int,
     @DrawableRes val portrait: Int, @DrawableRes val landscape: Int,
-    /** Miniatura leggera per la scelta (non carica l'immagine intera). */
+    /** Light thumbnail for the picker (does not load the full image). */
     @DrawableRes val thumb: Int,
 ) {
     MIDNIGHT("midnight", R.string.wall_midnight, R.drawable.wall_1_v, R.drawable.wall_1_o, R.drawable.wall_1_t),
@@ -44,10 +44,10 @@ enum class WallpaperPreset(
 }
 
 /**
- * Sfondo secondo l'impostazione: "" = tinta unita (predefinito), "p:<nome>" = uno dei nostri,
- * "i:<chiave>" = immagine scelta dall'utente (cifrata nell'archivio di Kumo).
- * [dim] = quanto scurirlo (0 = per niente): l'elenco chat lo scurisce di più, perché il testo sta
- * direttamente sopra lo sfondo. Sempre ritagliato ai suoi bordi: non finisce mai sotto le barre.
+ * Wallpaper per the setting: "" = solid color (default), "p:<name>" = one of ours,
+ * "i:<key>" = image chosen by the user (encrypted in Kumo's storage).
+ * [dim] = how much to darken it (0 = not at all): the chat list darkens it more, because the text
+ * sits directly on the wallpaper. Always clipped to its bounds: it never goes under the bars.
  */
 @Composable
 fun ChatBackdrop(spec: String, modifier: Modifier = Modifier, dim: Float = 0f) {
@@ -62,7 +62,7 @@ fun ChatBackdrop(spec: String, modifier: Modifier = Modifier, dim: Float = 0f) {
                 }
                 bmp?.let {
                     Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    // Le foto dell'utente un po' più scure: i messaggi restano leggibili con qualunque foto.
+                    // The user's photos slightly darker: messages stay readable on any photo.
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)))
                 }
             }
@@ -71,13 +71,13 @@ fun ChatBackdrop(spec: String, modifier: Modifier = Modifier, dim: Float = 0f) {
     }
 }
 
-/** Miniatura di uno sfondo (per la scelta). */
+/** Thumbnail of a wallpaper (for the picker). */
 @Composable
 fun WallpaperThumb(preset: WallpaperPreset, modifier: Modifier = Modifier) {
     Image(painterResource(preset.thumb), contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier.clipToBounds())
 }
 
-/** Uno sfondo preimpostato: versione verticale o orizzontale secondo lo spazio. */
+/** A preset wallpaper: portrait or landscape version depending on the space. */
 @Composable
 fun WallpaperArt(preset: WallpaperPreset, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.clipToBounds()) {

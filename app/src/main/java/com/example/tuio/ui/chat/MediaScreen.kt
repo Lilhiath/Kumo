@@ -77,7 +77,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Sezioni della schermata "Media e documenti" di una chat. */
+/** Sections of a chat's "Media and documents" screen. */
 enum class MediaTab(@StringRes val label: Int) {
     IMAGES(R.string.media_tab_images),
     VIDEOS(R.string.media_tab_videos),
@@ -89,7 +89,7 @@ enum class MediaTab(@StringRes val label: Int) {
             m.isImage -> IMAGES
             m.isVideo -> VIDEOS
             isDocument(m.fileMime) -> DOCUMENTS
-            else -> OTHER // vocali, archivi, APK e tutto il resto
+            else -> OTHER // voice notes, archives, APKs and everything else
         }
 
         /** PDF, testi, documenti Office / LibreOffice, e-book. */
@@ -111,18 +111,18 @@ class MediaViewModel(
     val contact: StateFlow<Contact?> = repository.observeContact(contactId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Solo i file presenti sul telefono (inviati, oppure ricevuti e scaricati), dal più recente. */
+    /** Only files present on the phone (sent, or received and downloaded), newest first. */
     val media: StateFlow<Map<MediaTab, List<Message>>> = repository.observeMessages(contactId)
         .map { list ->
-            // "Visualizza una volta" e messaggi a tempo esclusi: si aprono solo dalla chat (qui
-            // si potrebbero aprire con altre app e tenerne una copia).
+            // "View once" and timed messages excluded: they open only from the chat (here they
+            // could be opened with other apps that keep a copy).
             list.filter { it.kind == MessageKind.FILE && it.state !in NOT_ON_DEVICE && !it.isViewOnce && it.expireMs == null }
                 .sortedByDescending { it.timestamp }
                 .groupBy(MediaTab::of)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    /** Anteprima: le foto si decodificano ridotte, dei video si prende un fotogramma. */
+    /** Preview: photos are decoded downscaled, videos give a frame. */
     suspend fun thumbnail(m: Message): Bitmap? = withContext(Dispatchers.IO) {
         if (m.isVideo) videoFrame(m) else store.thumbnail(m.storageKey, THUMB_PX)
     }
@@ -139,7 +139,7 @@ class MediaViewModel(
 
     suspend fun exportForViewing(m: Message): Uri = withContext(Dispatchers.IO) { check(canSave(m)) { "Non esportabile" }; store.exportForViewing(m.storageKey, m.body) }
 
-    /** Archivio cifrato, per il lettore video a schermo intero (streaming decifrato). */
+    /** Encrypted storage, for the full-screen video player (decrypted streaming). */
     val attachments: AttachmentStore get() = store
 
     suspend fun fullImage(m: Message): Bitmap? = withContext(Dispatchers.IO) { store.thumbnail(m.storageKey, FULL_IMAGE_PX) }
@@ -163,11 +163,11 @@ fun MediaScreen(viewModel: MediaViewModel, onBack: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
-    // Foto e video si guardano a schermo intero DENTRO Kumo; da lì, volendo, con un'altra app.
+    // Photos and videos are viewed full screen INSIDE Kumo; from there, optionally, with another app.
     val video = rememberChatVideoController(viewModel.attachments, fullscreenOnly = true)
     var viewerFor by remember { mutableStateOf<Message?>(null) }
 
-    // Si apre con un'altra app (copia temporanea in chiaro): prima l'avviso, se attivo.
+    // Opened with another app (temporary plaintext copy): the warning first, if enabled.
     val open = rememberExternalOpener<Message> { m ->
         scope.launch {
             runCatching {

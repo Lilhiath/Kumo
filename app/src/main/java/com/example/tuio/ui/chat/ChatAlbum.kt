@@ -56,13 +56,12 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * Album: foto e video inviati di seguito (come nelle altre app) si raggruppano in una sola bolla
- * con poche anteprime, invece di riempire la chat. Il raggruppamento si calcola solo qui, al
- * momento di disegnare: nessun cambio al protocollo, funziona anche con le foto ricevute da chi ha
- * una versione vecchia di Kumo.
+ * Album: photos and videos sent in a row (as in other apps) are grouped into a single bubble with
+ * a few previews, instead of filling the chat. The grouping is computed only here, at draw time:
+ * no protocol change, it also works with photos received from someone with an old Kumo version.
  *
- * [anchors] = primo messaggio dell'album → tutti i suoi elementi (in ordine);
- * [hidden] = gli altri elementi, che non si disegnano da soli.
+ * [anchors] = first message of the album → all its items (in order);
+ * [hidden] = the other items, which are not drawn on their own.
  */
 class AlbumLayout(val anchors: Map<Long, List<Message>>, val hidden: Set<Long>) {
     companion object {
@@ -72,18 +71,18 @@ class AlbumLayout(val anchors: Map<Long, List<Message>>, val hidden: Set<Long>) 
 
 /** Almeno tanti elementi per fare un album: foto/video inviati insieme compaiono raggruppati. */
 const val ALBUM_MIN = 2
-/** Distanza massima tra due elementi consecutivi dello stesso album. */
+/** Maximum gap between two consecutive items of the same album. */
 const val ALBUM_GAP_MS = 3 * 60_000L
 
-/** Può far parte di un album: foto o video "normale" (non GIF, non "una volta", non risposta). */
+/** Can be part of an album: "normal" photo or video (not GIF, not "once", not a reply). */
 fun isAlbumMedia(m: Message): Boolean =
     m.kind == MessageKind.FILE && (m.isImage || m.isVideo) && !m.isAnimatable && !m.isViewOnce &&
         m.replyTo == null && m.state != MessageState.PENDING_APPROVAL &&
-        // A tempo: da sola, salvo le foto/video inviati insieme (stesso gruppo, stesso timer).
-        // La didascalia va sotto l'album.
+        // Timed: on its own, except photos/videos sent together (same batch, same timer).
+        // The caption goes under the album.
         (m.expireMs == null || m.timedGroup != null)
 
-/** Raggruppa le serie di foto/video consecutive dello stesso mittente (vedi [AlbumLayout]). */
+/** Groups runs of consecutive photos/videos from the same sender (see [AlbumLayout]). */
 fun buildAlbums(messages: List<Message>): AlbumLayout {
     val anchors = HashMap<Long, List<Message>>()
     val hidden = HashSet<Long>()
@@ -100,9 +99,9 @@ fun buildAlbums(messages: List<Message>): AlbumLayout {
         val fits = isAlbumMedia(m) && (
             last == null || (
                 last.outgoing == m.outgoing && last.senderId == m.senderId &&
-                    // A tempo solo con quelli del suo gruppo (e i normali solo con i normali).
+                    // Timed only with those of its batch (and normal ones only with normal ones).
                     last.timedGroup == m.timedGroup && (
-                        // Stesso gruppo a tempo: insieme anche se arrivati a distanza di minuti.
+                        // Same timed batch: together even if they arrived minutes apart.
                         m.timedGroup != null ||
                             m.timestamp - last.timestamp in 0..ALBUM_GAP_MS && sameDay(last.timestamp, m.timestamp)
                         )
@@ -116,9 +115,9 @@ fun buildAlbums(messages: List<Message>): AlbumLayout {
 }
 
 /**
- * Bolla dell'album: griglia 2×2 con le prime quattro anteprime; sulla quarta "+N" se ce ne sono
- * altre. Tocca un'anteprima per aprirla, "+N" per vederle tutte. Pressione lunga = seleziona
- * tutto l'album (inoltra, elimina, importante...).
+ * Album bubble: 2×2 grid with the first four previews; "+N" on the fourth if there are more.
+ * Tap a preview to open it, "+N" to see them all. Long press = select the whole album (forward,
+ * delete, star...).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -152,7 +151,7 @@ fun AlbumBubble(
         Surface(shape = shape, color = if (first.outgoing) AccentDark else Bar) {
             Column(
                 Modifier
-                    // Anche tra le anteprime e sulla riga in basso: pressione lunga = seleziona l'album.
+                    // Also between the previews and on the bottom row: long press = select the album.
                     .combinedClickable(
                         interactionSource = null,
                         indication = null,
@@ -181,7 +180,7 @@ fun AlbumBubble(
                                 m = m,
                                 thumbnail = thumbnail,
                                 overlay = if (isLastTile) "+$extra" else null,
-                                // Con 3 elementi l'ultimo sta da solo nella riga: largo e basso.
+                                // With 3 items the last one is alone in its row: wide and short.
                                 modifier = Modifier.weight(1f).aspectRatio(if (row.size == 1) 2f else 1f),
                                 onClick = {
                                     when {
@@ -196,7 +195,7 @@ fun AlbumBubble(
                         }
                     }
                 }
-                // Didascalia dell'album (di solito sul primo elemento), sotto la griglia.
+                // Album caption (usually on the first item), under the grid.
                 val caption = items.mapNotNull { it.caption }.distinct().joinToString("\n")
                 if (caption.isNotEmpty()) {
                     Text(
@@ -211,7 +210,7 @@ fun AlbumBubble(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    // A tempo: lo stesso orologio dei messaggi singoli (un solo timer per tutto l'album).
+                    // Timed: the same clock as single messages (one timer for the whole album).
                     if (first.expireMs != null) {
                         com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Timer, null, 14.dp)
                         Spacer(Modifier.width(4.dp))
@@ -224,7 +223,7 @@ fun AlbumBubble(
                     )
                     if (first.outgoing && showTicks) {
                         Spacer(Modifier.width(4.dp))
-                        // Spunte dell'elemento "più indietro": l'album è consegnato quando lo sono tutti.
+                        // Ticks of the "furthest behind" item: the album is delivered when all of them are.
                         StatusTicks(items.minBy { it.state.ordinal }.state, group = last.groupTotal > 0)
                     }
                 }
@@ -233,7 +232,7 @@ fun AlbumBubble(
     }
 }
 
-/** Anteprima di un elemento dell'album (foto, fotogramma del video, o da scaricare). */
+/** Preview of an album item (photo, video frame, or to download). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AlbumTile(
@@ -247,7 +246,7 @@ private fun AlbumTile(
     val notDownloaded = m.state == MessageState.OFFERED || m.state == MessageState.REQUESTED || m.state == MessageState.NO_SPACE
     val receiving = m.state == MessageState.RECEIVING
     val available = !notDownloaded && !receiving
-    // Ricaricata quando il file arriva (lo stato cambia).
+    // Reloaded when the file arrives (the state changes).
     val bmp by produceState<Bitmap?>(null, m.uuid, available) { value = if (available) thumbnail(m) else null }
     Box(
         modifier
@@ -281,7 +280,7 @@ private fun AlbumTile(
     }
 }
 
-/** Tutte le foto e i video dell'album, a schermo intero in una griglia: tocca per aprire. */
+/** All photos and videos of the album, full screen in a grid: tap to open. */
 @Composable
 fun AlbumGridDialog(
     items: List<Message>,

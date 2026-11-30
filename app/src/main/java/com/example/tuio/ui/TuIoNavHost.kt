@@ -72,10 +72,10 @@ private object Routes {
 }
 
 /**
- * Radice della UI.
- * - Al primo avvio mostra la guida completa + creazione identità.
- * - Dopo, la guida resta raggiungibile da Menu → "Guida e sicurezza".
- * - Se il blocco app è attivo, nulla è visibile prima dell'autenticazione.
+ * UI root.
+ * - On first launch shows the full guide + identity creation.
+ * - Afterwards, the guide stays reachable from Menu → "Guide and security".
+ * - If app lock is on, nothing is visible before authentication.
  */
 @Composable
 fun TuIoRoot(
@@ -98,7 +98,7 @@ fun TuIoRoot(
     when (ready) {
         null -> Unit // caricamento (pochi millisecondi)
         false -> {
-            // Primo avvio: prima le condizioni d'uso (una volta sola), poi la guida e il nome.
+            // First launch: terms of use first (only once), then the guide and the name.
             val termsAccepted by container.settings.termsAccepted.collectAsStateWithLifecycle(initialValue = null)
             when (termsAccepted) {
                 null -> Unit
@@ -112,7 +112,7 @@ fun TuIoRoot(
             }
         }
         true -> {
-            // Avvia la connessione P2P (Tor + porte in ascolto) come servizio in primo piano.
+            // Starts the P2P connection (Tor + listening ports) as a foreground service.
             LaunchedEffect(Unit) { TuIoService.start(context) }
             val callState by container.calls.state.collectAsStateWithLifecycle()
             val bannerVisible = com.example.tuio.ui.call.callBannerVisible()
@@ -120,15 +120,15 @@ fun TuIoRoot(
             com.example.tuio.ui.call.CallBanner()
             androidx.compose.foundation.layout.Box(
                 androidx.compose.ui.Modifier.weight(1f).then(
-                    // Con la barra della chiamata in alto, lo spazio della barra di stato è già occupato.
+                    // With the call bar at the top, the status bar space is already taken.
                     if (bannerVisible) androidx.compose.ui.Modifier.consumeWindowInsets(androidx.compose.foundation.layout.WindowInsets.statusBars)
                     else androidx.compose.ui.Modifier
                 ),
             ) {
             when {
                 lockEnabled == null -> Unit
-                // Durante una chiamata il blocco di Kumo aspetta (niente impronta sopra la chiamata):
-                // si sblocca a chiamata finita.
+                // During a call Kumo's lock waits (no fingerprint prompt over the call):
+                // it unlocks when the call ends.
                 lockEnabled == true && locked && callState !is com.example.tuio.net.CallState.Idle ->
                     androidx.compose.material3.Surface(androidx.compose.ui.Modifier.fillMaxSize()) { }
                 lockEnabled == true && locked -> LockScreen {
@@ -148,7 +148,7 @@ fun TuIoRoot(
                         onChatConsumed()
                         nav.navigate("chat/$id") { popUpTo(Routes.HOME) }
                     }
-                    // "Condividi → Kumo" da un'altra app: si sceglie la chat (solo ad app sbloccata).
+                    // "Share → Kumo" from another app: pick the chat (only with the app unlocked).
                     val share by container.pendingShare.collectAsStateWithLifecycle()
                     LaunchedEffect(share != null) {
                         if (share != null) nav.navigate(Routes.SHARE_IN) { launchSingleTop = true }
@@ -158,7 +158,7 @@ fun TuIoRoot(
             }
             }
             }
-            // Chiamata in corso / in arrivo: schermata sopra a tutto, anche sopra il blocco di Kumo.
+            // Ongoing / incoming call: screen on top of everything, even above Kumo's lock.
             com.example.tuio.ui.call.CallOverlay()
         }
     }
@@ -185,7 +185,7 @@ private fun MainNavHost(nav: NavHostController, container: AppContainer) {
                 onNewGroup = { nav.navigate(Routes.NEW_GROUP) },
                 onOpenStarred = { nav.navigate(Routes.STARRED) },
                 onOpenMessage = { chatId, messageId -> nav.navigate("chat/$chatId?focus=$messageId") },
-                // La Cassaforte si crea al primo uso e si apre come una chat.
+                // The Vault is created on first use and opens like a chat.
                 onOpenVault = {
                     scope.launch {
                         val id = repo.ensureVault(vaultName)
@@ -193,7 +193,7 @@ private fun MainNavHost(nav: NavHostController, container: AppContainer) {
                     }
                 },
             )
-            // Dopo un errore: si chiede (una volta) se inviare il registro. Nulla parte senza un sì.
+            // After an error: ask (once) whether to send the log. Nothing is sent without a yes.
             com.example.tuio.ui.settings.CrashReportPrompt()
         }
         composable(Routes.GUIDE) {
@@ -245,7 +245,7 @@ private fun MainNavHost(nav: NavHostController, container: AppContainer) {
                 entry.modeArg(),
                 viewModel { InviteViewModel(repo) },
                 back,
-                // "Torna alle chat" dopo l'invio: niente più Indietro ripetuti.
+                // "Back to chats" after sending: no more repeated Back presses.
                 onDone = { nav.popBackStack(Routes.HOME, inclusive = false) },
             )
         }
@@ -313,7 +313,7 @@ private fun MainNavHost(nav: NavHostController, container: AppContainer) {
         }
         composable(Routes.CONTACT) { entry ->
             val id = entry.idArg()
-            // La stessa scheda per contatti e gruppi: si sceglie in base al tipo di chat.
+            // The same sheet for contacts and groups: chosen by chat type.
             val isGroup by produceState<Boolean?>(null, id) { value = repo.getContact(id)?.isGroup ?: false }
             when (isGroup) {
                 null -> Unit
@@ -329,7 +329,7 @@ private fun MainNavHost(nav: NavHostController, container: AppContainer) {
                     onBack = back,
                     onDeleted = { nav.popBackStack(Routes.HOME, inclusive = false) },
                     onOpenMedia = { nav.navigate("media/$id") },
-                    // Riapre la chat con la selezione attiva (sostituisce quella aperta, niente doppioni).
+                    // Reopens the chat with the selection active (replaces the open one, no duplicates).
                     onSelectMessages = { nav.navigate("chat/$id?select=true") { popUpTo(Routes.HOME) } },
                 )
             }

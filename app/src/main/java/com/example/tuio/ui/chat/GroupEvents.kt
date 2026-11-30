@@ -22,7 +22,7 @@ import com.example.tuio.data.Message
 import com.example.tuio.ui.theme.Bar
 import com.example.tuio.ui.theme.TextSecondary
 
-/** Testo di un avviso del gruppo ("Ivan ha cambiato la foto del gruppo"), nella lingua dell'app. */
+/** Text of a group notice ("Ivan changed the group photo"), in the app's language. */
 fun groupEventText(context: Context, body: String): String {
     val e = GroupEvent.parse(body) ?: return ""
     val who = e.actor
@@ -54,7 +54,7 @@ fun groupEventText(context: Context, body: String): String {
     }
 }
 
-/** Avviso del gruppo al centro della chat, senza bolla (non si risponde, non si reagisce). */
+/** Group notice centered in the chat, without a bubble (no replies, no reactions). */
 @Composable
 fun GroupEventRow(m: Message) {
     val context = LocalContext.current

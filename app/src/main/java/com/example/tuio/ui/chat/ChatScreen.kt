@@ -193,11 +193,11 @@ class ChatViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val online: StateFlow<Boolean> = connections.connected.map { contactId in it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-    /** Solo per i gruppi: membri e stato (null per le chat 1:1). */
+    /** Groups only: members and state (null for 1:1 chats). */
     val group: StateFlow<GroupInfo?> = repository.groups.observeGroup(contactId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Chat visibile: niente notifiche per questo contatto e quelle presenti spariscono (letti). */
+    /** Chat visible: no notifications for this contact and existing ones disappear (read). */
     fun onVisible() {
         visible = true
         notifier.activeChatId = contactId
@@ -215,9 +215,9 @@ class ChatViewModel(
     private var warmJob: kotlinx.coroutines.Job? = null
 
     /**
-     * Chat 1:1 aperta: ci si collega subito al contatto (mentre si legge o si scrive), così il
-     * messaggio parte appena si preme invio. Finché la chat resta aperta il collegamento si tiene
-     * pronto; chiudendola si torna ai tempi normali (batteria).
+     * 1:1 chat open: connect to the contact right away (while reading or typing), so the message
+     * goes out as soon as send is pressed. While the chat stays open the connection is kept ready;
+     * closing it goes back to normal timings (battery).
      */
     private fun startWarmUp() {
         warmJob?.cancel()
@@ -232,16 +232,16 @@ class ChatViewModel(
         }
     }
 
-    /** Messaggi ricevuti mentre la chat è sullo schermo (o appena accettati) = letti. */
+    /** Messages received while the chat is on screen (or just accepted) = read. */
     private fun markSeen() {
         if (visible) viewModelScope.launch { repository.markChatSeen(contactId, readReceipts.value) }
     }
 
     init {
-        // Ogni volta che la lista cambia (nuovo messaggio, messaggio accettato) con la chat aperta.
+        // Every time the list changes (new message, accepted message) with the chat open.
         viewModelScope.launch { messages.collect { markSeen() } }
-        // Messaggi a tempo: con la chat aperta spariscono (e compare l'avviso) appena scadono,
-        // senza aspettare la pulizia periodica.
+        // Timed messages: with the chat open they disappear (and the notice appears) as soon as
+        // they expire, without waiting for the periodic cleanup.
         viewModelScope.launch {
             messages.collectLatest { list ->
                 val next = list.mapNotNull { it.expiresAt }.minOrNull() ?: return@collectLatest
@@ -249,7 +249,7 @@ class ChatViewModel(
                 repository.purgeExpired()
             }
         }
-        // Gruppo: aprendo la chat si recuperano subito i messaggi persi dai membri raggiungibili.
+        // Group: opening the chat immediately recovers missed messages from reachable members.
         viewModelScope.launch {
             if (repository.groups.group(contactId)?.isActive == true) connections.requestGroupSync(contactId, now = true)
         }
@@ -257,21 +257,21 @@ class ChatViewModel(
 
     override fun onCleared() = onHidden()
 
-    /** [replyTo] = id del messaggio a cui si risponde; [expireMs] = messaggio a tempo (dalla lettura). */
+    /** [replyTo] = id of the message replied to; [expireMs] = timed message (from reading). */
     fun send(text: String, replyTo: String? = null, expireMs: Long? = null) = viewModelScope.launch {
         runCatching { repository.sendText(contactId, text, replyTo, expireMs) }
     }
 
     /**
-     * Gli errori sono restituiti come id di risorsa: il testo viene tradotto dalla UI.
-     * [caption] = didascalia; [expireMs] = messaggio a tempo con allegato.
+     * Errors are returned as resource ids: the text is translated by the UI.
+     * [caption] = caption; [expireMs] = timed message with attachment.
      */
     fun sendFile(
         uri: Uri, onError: (Int) -> Unit, replyTo: String? = null, viewOnce: Boolean = false, hd: Boolean = true,
         caption: String? = null, expireMs: Long? = null,
     ) = viewModelScope.launch {
-        // NonCancellable: ridurre un video o cifrare un file grande richiede tempo; uscendo dalla
-        // chat nel frattempo l'invio deve continuare, non sparire in silenzio.
+        // NonCancellable: downscaling a video or encrypting a large file takes time; leaving the
+        // chat meanwhile, the send must continue, not silently disappear.
         withContext(NonCancellable) {
             runCatching { repository.sendFile(contactId, uri, replyTo, viewOnce, hd, caption, expireMs) }
                 .onFailure { android.util.Log.w("ChatViewModel", "Invio file non riuscito: ${it.javaClass.simpleName}: ${it.message}") }
@@ -280,10 +280,10 @@ class ChatViewModel(
     }
 
     /**
-     * Più file insieme (foto/video dalla galleria o documenti): uno dopo l'altro, nell'ordine
-     * scelto, così in chat compaiono in fila (e foto/video si raggruppano in un album).
-     * La risposta, se c'è, va al primo; la didascalia all'ultimo (chiude la serie, compare sotto
-     * l'album e nell'anteprima dell'elenco chat).
+     * Several files together (photos/videos from the gallery or documents): one after another, in
+     * the chosen order, so they appear in sequence in the chat (and photos/videos group into an
+     * album). The reply, if any, goes on the first; the caption on the last (it closes the series,
+     * shows under the album and in the chat list preview).
      */
     fun sendFiles(uris: List<Uri>, onError: (Int) -> Unit, replyTo: String? = null, hd: Boolean = true, caption: String? = null) = viewModelScope.launch {
         withContext(NonCancellable) {
@@ -295,16 +295,16 @@ class ChatViewModel(
         }
     }
 
-    /** File temporaneo per la fotocamera (vedi [sendCaptured]). */
+    /** Temporary file for the camera (see [sendCaptured]). */
     fun newCameraFile(video: Boolean): Pair<File, Uri> = store.newCameraFile(video)
 
-    /** Archivio cifrato, usato dal lettore video della chat per lo streaming decifrato. */
+    /** Encrypted storage, used by the chat video player for decrypted streaming. */
     val attachments: AttachmentStore get() = store
 
-    /** Foto/video appena scattato: cifrato nell'archivio, messo in coda e la copia in chiaro cancellata. */
+    /** Photo/video just taken: encrypted into storage, queued, and the plaintext copy deleted. */
     fun newVoiceFile(): File = store.newVoiceFile()
 
-    /** Vocale appena registrato: cifrato, messo in coda; la registrazione in chiaro viene cancellata. */
+    /** Voice note just recorded: encrypted, queued; the plaintext recording is deleted. */
     fun sendVoice(file: File, onError: (Int) -> Unit, replyTo: String? = null) = viewModelScope.launch {
         withContext(NonCancellable) {
             runCatching { repository.sendVoice(contactId, file, replyTo) }.onFailure { onError(R.string.chat_error_voice_send) }
@@ -322,8 +322,8 @@ class ChatViewModel(
     fun discardCapture(file: File) = viewModelScope.launch(Dispatchers.IO) { file.delete() }
 
     /**
-     * Immagine dalla tastiera o incollata: copiata subito in un file privato (il permesso della
-     * tastiera è temporaneo e scadrebbe mentre si scrive la didascalia). null = non leggibile.
+     * Image from the keyboard or pasted: copied right away into a private file (the keyboard's
+     * permission is temporary and would expire while writing the caption). null = unreadable.
      */
     suspend fun stagePasted(uri: Uri): Pair<File, Uri>? = withContext(Dispatchers.IO) {
         runCatching { store.stagePasted(uri, PASTE_MAX_BYTES) }
@@ -334,36 +334,36 @@ class ChatViewModel(
     fun accept(id: Long) = viewModelScope.launch { repository.approveMessage(id, autoDownload) }
     fun download(id: Long) = viewModelScope.launch { repository.requestDownload(id) }
     fun delete(ids: Collection<Long>) = viewModelScope.launch { repository.deleteMessages(contactId, ids) }
-    /** Solo miei messaggi: spariscono anche dai telefoni degli altri (resta un avviso). */
+    /** My messages only: they disappear from the others' phones too (a notice remains). */
     fun deleteForEveryone(ids: Collection<Long>) = viewModelScope.launch { repository.deleteForEveryone(contactId, ids) }
     fun acceptSecureTwin(opened: (Long) -> Unit) = viewModelScope.launch {
         runCatching { repository.acceptSecureTwinOffer(contactId) }.getOrNull()?.let(opened)
     }
     fun ignoreSecureTwin() = viewModelScope.launch { repository.declineSecureTwinOffer(contactId) }
 
-    /** Chat sicura (Invisibile) con la stessa persona, senza SMS: [opened] riceve l'id della chat. */
+    /** Secure (Invisible) chat with the same person, without SMS: [opened] receives the chat id. */
     fun createSecureTwin(opened: (Long) -> Unit) = viewModelScope.launch {
         runCatching { repository.createSecureTwin(contactId) }.getOrNull()?.let(opened)
     }
     fun reject(id: Long) = viewModelScope.launch { repository.rejectMessage(id) }
     fun acceptAlways() = viewModelScope.launch { repository.approveAllAndTrust(contactId, autoDownload) }
 
-    /** Modifica un mio messaggio di testo (il testo precedente resta nella cronologia). */
+    /** Edits one of my text messages (the previous text stays in the history). */
     fun edit(m: Message, text: String) = viewModelScope.launch {
         runCatching { repository.editMyMessage(m.id, text) }
     }
 
-    /** Destinatari dell'inoltro: le altre chat e la Cassaforte (creata se non c'è ancora). */
+    /** Forward recipients: the other chats and the Vault (created if it does not exist yet). */
     suspend fun forwardTargets(vaultName: String): List<Contact> {
         repository.ensureVault(vaultName)
         return repository.forwardTargets(contactId)
     }
 
-    /** Immagini e documenti già in Kumo, per allegarli di nuovo ("Da Kumo"). */
+    /** Images and documents already in Kumo, to attach them again ("From Kumo"). */
     /**
-     * Messaggio a tempo con foto/video (dal telefono o da Kumo), nell'ordine scelto. Se sono più di
-     * uno condividono un id di gruppo: si vedono raggruppati e hanno un solo timer, che parte quando
-     * si legge il primo. La didascalia va sull'ultimo (sotto il gruppo, come negli album).
+     * Timed message with photos/videos (from the phone or from Kumo), in the chosen order. If more
+     * than one, they share a batch id: shown grouped with a single timer, which starts when the
+     * first is read. The caption goes on the last (under the group, as in albums).
      */
     fun sendTimedMedia(items: List<TimedItem>, caption: String, expireMs: Long, hd: Boolean, onError: (Int) -> Unit) =
         viewModelScope.launch {
@@ -389,12 +389,12 @@ class ChatViewModel(
             }
         }
 
-    /** Foto e video già in Kumo (mai "una volta" o a tempo), per "Da Kumo". */
+    /** Photos and videos already in Kumo (never "once" or timed), for "From Kumo". */
     suspend fun kumoMedia(): List<Message> = repository.allMedia()
 
     /**
-     * Un file già in Kumo inviato come "visualizza una volta" o a tempo: si invia una copia
-     * indipendente (l'originale resta dov'era).
+     * A file already in Kumo sent as "view once" or timed: an independent copy is sent (the
+     * original stays where it was).
      */
     fun sendExistingAs(m: Message, onError: (Int) -> Unit, viewOnce: Boolean = false, expireMs: Long? = null, caption: String? = null) =
         viewModelScope.launch {
@@ -405,27 +405,27 @@ class ChatViewModel(
         }
     suspend fun kumoDocuments(): List<Message> = repository.allDocuments()
 
-    /** Un file già in Kumo, inviato in questa chat (copiato dentro l'archivio cifrato). */
+    /** A file already in Kumo, sent in this chat (copied inside the encrypted storage). */
     fun sendExisting(m: Message) = viewModelScope.launch {
         withContext(NonCancellable) { repository.forwardMessages(listOf(m.id), contactId) }
     }
 
-    /** Più foto/video già in Kumo scelti insieme: inviati nell'ordine di scelta, didascalia sull'ultimo. */
+    /** Several photos/videos already in Kumo picked together: sent in pick order, caption on the last. */
     fun sendExistingMany(list: List<Message>, caption: String?) = viewModelScope.launch {
         withContext(NonCancellable) { repository.forwardMessages(list.map { it.id }, contactId, newCaption = caption ?: "") }
     }
 
-    /** Inoltra i messaggi scelti; [done] riceve quanti sono stati inoltrati. */
+    /** Forwards the chosen messages; [done] receives how many were forwarded. */
     fun forward(ids: List<Long>, targetId: Long, done: (Int) -> Unit) = viewModelScope.launch {
         done(repository.forwardMessages(ids, targetId))
     }
 
-    /** Mia reazione a un messaggio: la stessa emoji una seconda volta la toglie. */
+    /** My reaction to a message: the same emoji a second time removes it. */
     fun react(m: Message, emoji: String?) = viewModelScope.launch {
         repository.setMyReaction(m.id, emoji?.takeIf { it != m.myReaction })
     }
 
-    /** Chi ha reagito a un messaggio (toccando le reazioni sotto la bolla). */
+    /** Who reacted to a message (by tapping the reactions under the bubble). */
     suspend fun reactionDetails(m: Message) = repository.reactionDetails(m.id)
 
     // ------------------------------------------------ Funzioni 1.5
@@ -436,7 +436,7 @@ class ChatViewModel(
     fun sendPoll(question: String, options: List<String>, multi: Boolean) {
         com.example.tuio.data.Polls.encode(question, options, multi)?.let { send(it) }
     }
-    /** Info di un mio messaggio: orari e, nei gruppi, lo stato per ogni membro. */
+    /** Info about one of my messages: times and, in groups, the state for each member. */
     suspend fun messageInfo(m: Message, group: Boolean): MessageInfoData {
         val t = repository.messageTimes(m.id)
         return MessageInfoData(
@@ -446,12 +446,12 @@ class ChatViewModel(
             members = if (group) repository.groups.deliveryInfo(m.id) else null,
         )
     }
-    /** "Visualizza una volta" chiuso: il file viene cancellato. */
+    /** "View once" closed: the file is deleted. */
     fun viewOnceOpened(messageId: Long) = viewModelScope.launch { repository.markViewOnceOpened(messageId, readReceipts.value) }
 
     suspend fun thumbnail(m: Message): Bitmap? = withContext(Dispatchers.IO) { store.thumbnail(m.storageKey, 720) }
 
-    /** Anteprima piccola per gli album: foto ridotta o un fotogramma del video (solo in memoria). */
+    /** Small preview for albums: downscaled photo or a video frame (memory only). */
     suspend fun albumThumb(m: Message): Bitmap? = withContext(Dispatchers.IO) {
         if (!m.isVideo) store.thumbnail(m.storageKey, ALBUM_THUMB_PX)
         else runCatching {
@@ -465,21 +465,21 @@ class ChatViewModel(
         }.getOrNull()
     }
 
-    /** Foto a piena risoluzione per il visualizzatore a schermo intero (solo in memoria). */
+    /** Full-resolution photo for the full-screen viewer (memory only). */
     suspend fun fullImage(m: Message): Bitmap? = withContext(Dispatchers.IO) { store.thumbnail(m.storageKey, FULL_IMAGE_PX) }
     suspend fun animated(m: Message): android.graphics.drawable.Drawable? =
         withContext(Dispatchers.IO) { store.animatedDrawable(m.storageKey) }
     /**
-     * Copia in chiaro per un'altra app. Mai per "una volta" e per foto/video a tempo (si vedono solo
-     * dentro Kumo: un'altra app potrebbe tenerne una copia per sempre); i documenti a tempo sì,
-     * altrimenti non si potrebbero leggere.
+     * Plaintext copy for another app. Never for "once" and for timed photos/videos (they are viewed
+     * only inside Kumo: another app could keep a copy forever); timed documents yes, otherwise they
+     * could not be read.
      */
     suspend fun exportForViewing(m: Message): Uri = withContext(Dispatchers.IO) {
         check(canOpenExternally(m)) { "Non esportabile" }
         store.exportForViewing(m.storageKey, m.body)
     }
 
-    /** Salva nel telefono: mai per i messaggi a tempo o "una volta" (diventerebbero permanenti). */
+    /** Save to the phone: never for timed or "once" messages (they would become permanent). */
     fun exportTo(m: Message, target: Uri, done: (Boolean) -> Unit) = viewModelScope.launch {
         if (!canSave(m)) { done(false); return@launch }
         done(withContext(Dispatchers.IO) { runCatching { store.exportTo(m.storageKey, target) }.isSuccess })
@@ -494,11 +494,11 @@ fun ChatScreen(
     onOpenContact: () -> Unit,
     onReconnect: () -> Unit,
     onOpenMedia: () -> Unit,
-    /** Aperta da "Elimina messaggi": la selezione dei messaggi è già attiva. */
+    /** Opened from "Delete messages": message selection is already active. */
     startInSelection: Boolean = false,
-    /** Aperta da importanti o ricerca: si va a questo messaggio (id), evidenziato. */
+    /** Opened from starred or search: go to this message (id), highlighted. */
     focusMessageId: Long? = null,
-    /** Apre un'altra chat con un testo già pronto nel campo di scrittura ("rispondi in privato"). */
+    /** Opens another chat with text already in the input field ("reply privately"). */
     onOpenChat: (Long, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
@@ -507,25 +507,25 @@ fun ChatScreen(
     val online by viewModel.online.collectAsStateWithLifecycle()
     val group by viewModel.group.collectAsStateWithLifecycle()
     val draft = androidx.compose.foundation.text.input.rememberTextFieldState()
-    // "Rispondi": il messaggio citato sopra il prossimo invio (testo, foto, file o vocale).
+    // "Reply": the quoted message above the next send (text, photo, file or voice note).
     var replyingTo by remember { mutableStateOf<Message?>(null) }
     val takeReply: () -> String? = { replyingTo?.uuid.also { replyingTo = null } }
     var firstRequestDialog by rememberSaveable { mutableStateOf(false) }
     var attachMenu by remember { mutableStateOf(false) }
-    // Galleria o documento: prima si sceglie se dal telefono o da Kumo (vedi AttachSourceFlow).
+    // Gallery or document: first choose from the phone or from Kumo (see AttachSourceFlow).
     var attachKind by remember { mutableStateOf<AttachKind?>(null) }
     var toSave by remember { mutableStateOf<Message?>(null) }
     var confirmSave by remember { mutableStateOf<Message?>(null) }
     val listState = rememberLazyListState()
     val video = rememberChatVideoController(viewModel.attachments)
     val audio = rememberChatAudioController(viewModel.attachments)
-    // Vocali di fila: alla fine di uno parte il successivo, solo se è attaccato (nessun altro
-    // messaggio in mezzo) ed è già sul telefono; altrimenti ci si ferma.
+    // Voice notes in a row: when one ends the next starts, only if adjacent (no other message in
+    // between) and already on the phone; otherwise stop.
     audio.nextAfter = { key ->
         val i = messages.indexOfFirst { it.storageKey == key }
         messages.getOrNull(i + 1)?.takeIf { i >= 0 && it.isAudio && it.state !in NOT_PLAYABLE && it.viewOnce != 2 }?.storageKey
     }
-    // Un solo audio alla volta: un vocale mette in pausa il video e viceversa.
+    // One audio at a time: a voice note pauses the video and vice versa.
     LaunchedEffect(audio.isPlaying) { if (audio.isPlaying) video.pause() }
     LaunchedEffect(video.isPlaying) { if (video.isPlaying) audio.pause() }
 
@@ -554,20 +554,20 @@ fun ChatScreen(
     LaunchedEffect(recorder.recording) {
         while (recorder.recording) {
             recorder.tick()
-            // Raggiunta la durata massima: il registratore si ferma, il vocale viene inviato.
+            // Maximum duration reached: the recorder stops, the voice note is sent.
             if (recorder.elapsedMs >= VoiceRecorder.MAX_DURATION_MS) finishRecording()
             kotlinx.coroutines.delay(200)
         }
     }
-    // Uscendo dalla chat durante una registrazione, la registrazione viene scartata.
+    // Leaving the chat during a recording discards the recording.
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (recorder.recording) recorder.cancel() } }
     val scope = rememberCoroutineScope()
     val toast: (Int) -> Unit = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
 
-    // Foto e video: prima dell'invio una finestra con l'anteprima e la spunta HD (senza = copia
-    // ridotta, molto più veloce via Tor). "HD di default" nelle Impostazioni decide la spunta iniziale.
+    // Photos and videos: before sending, a dialog with the preview and the HD checkbox (unchecked =
+    // downscaled copy, much faster over Tor). "HD by default" in Settings sets the initial state.
     val sendHd by appContainer().sendHd.collectAsStateWithLifecycle()
-    // Chiamate vocali: pulsante 📞 salvo quando sono disattivate per questa chat (scheda del contatto).
+    // Voice calls: 📞 button unless disabled for this chat (contact sheet).
     val callManager = appContainer().calls
     val callMicPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) contact?.let { callManager.start(it.id) } else toast(R.string.call_mic_needed)
@@ -581,12 +581,12 @@ fun ChatScreen(
     }
     var pendingMedia by rememberSaveable(stateSaver = PendingMediaSaver) { mutableStateOf<PendingMedia?>(null) }
     val isVideo: (Uri) -> Boolean = { context.contentResolver.getType(it)?.startsWith("video/") == true }
-    // Sempre la finestra di invio (anteprima, didascalia, HD), anche nella Cassaforte (dove l'HD è già attivo).
+    // Always the send dialog (preview, caption, HD), even in the Vault (where HD is already on).
     val sendMedia: (Uri, Boolean) -> Unit = { uri, once -> pendingMedia = PendingMedia(uri, isVideo(uri), once) }
-    // Galleria: si possono scegliere più foto e video insieme (in chat diventano un album).
+    // Gallery: several photos and videos can be picked together (in the chat they become an album).
     var pendingAlbum by rememberSaveable(stateSaver = UriListSaver) { mutableStateOf<List<Uri>?>(null) }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_MEDIA_PICK)) { picked ->
-        // Il selettore di sistema rispetta già il limite; per sicurezza (selettori vecchi) si tronca.
+        // The system picker already respects the limit; just in case (old pickers) we truncate.
         if (picked.size > MAX_MEDIA_PICK) {
             Toast.makeText(context, context.resources.getString(R.string.pick_limit, MAX_MEDIA_PICK), Toast.LENGTH_SHORT).show()
         }
@@ -597,17 +597,17 @@ fun ChatScreen(
             else -> pendingAlbum = uris
         }
     }
-    // Documenti: anche più di uno alla volta, inviati in fila.
+    // Documents: more than one at a time too, sent in sequence.
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         val list = uris.take(MAX_PICK)
         if (list.size > 1) Toast.makeText(context, context.resources.getQuantityString(R.plurals.send_files_toast, list.size, list.size), Toast.LENGTH_SHORT).show()
         if (list.isNotEmpty()) viewModel.sendFiles(list, toast, takeReply())
     }
 
-    // ------------------------------------------------ Fotocamera (foto e video)
-    // L'app fotocamera di sistema scrive in un file temporaneo di TuIo; appena torna, TuIo lo
-    // cifra nell'archivio e cancella la copia in chiaro. Nulla finisce nella galleria.
-    // Salvati: se Android chiude Kumo mentre è aperta la fotocamera, al ritorno lo scatto non si perde.
+    // ------------------------------------------------ Camera (photos and videos)
+    // The system camera app writes to a temporary Kumo file; as soon as it returns, Kumo encrypts
+    // it into storage and deletes the plaintext copy. Nothing ends up in the gallery.
+    // Saved state: if Android kills Kumo while the camera is open, the shot is not lost on return.
     var pendingCapture by rememberSaveable(stateSaver = CaptureSaver) { mutableStateOf<Pair<File, Uri>?>(null) }
     var pendingVideo by rememberSaveable { mutableStateOf(false) }
     val captureLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -637,8 +637,8 @@ fun ChatScreen(
             toast(R.string.chat_error_no_camera_app)
         }
     }
-    // Il permesso fotocamera è dichiarato (serve anche per il QR), quindi Android lo esige anche
-    // per usare l'app fotocamera di sistema.
+    // The camera permission is declared (also needed for QR), so Android requires it even
+    // to use the system camera app.
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) launchCamera(pendingVideo) else toast(R.string.chat_error_camera_permission)
     }
@@ -655,7 +655,7 @@ fun ChatScreen(
         if (uri != null && m != null) viewModel.exportTo(m, uri) { ok -> toast(if (ok) R.string.chat_file_saved else R.string.chat_error_save) }
         toSave = null
     }
-    // Aprire un file con un'altra app crea una copia NON cifrata: prima l'avviso (se attivo).
+    // Opening a file with another app creates an UNENCRYPTED copy: the warning first (if enabled).
     val open = rememberExternalOpener<Message> { m ->
         scope.launch {
             runCatching {
@@ -666,21 +666,21 @@ fun ChatScreen(
             }.onFailure { toast(if (it is ActivityNotFoundException) R.string.chat_error_no_app else R.string.chat_error_open) }
         }
     }
-    // Link nei messaggi: cliccabili, con avviso prima di aprire il browser.
+    // Links in messages: clickable, with a warning before opening the browser.
     val openLink = rememberLinkOpener()
     var reactionPickerFor by remember { mutableStateOf<Message?>(null) }
 
-    // ------------------------------------------------ Ricerca, messaggi a tempo, sondaggi, "una volta"
+    // ------------------------------------------------ Search, timed messages, polls, "once"
     var searching by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchPos by remember { mutableStateOf(0) }
-    // Graffetta → Messaggio a tempo (salvato: il riquadro resta aperto mentre si sceglie l'allegato).
+    // Paperclip → Timed message (saved: the box stays open while picking the attachment).
     var timedDialog by rememberSaveable { mutableStateOf(false) }
     var muteDialog by remember { mutableStateOf(false) }
     var pollDialog by remember { mutableStateOf(false) }
     var infoFor by remember { mutableStateOf<Message?>(null) }
     var onceImage by remember { mutableStateOf<Message?>(null) }
-    // Video "visualizza una volta": lettore a parte, solo a schermo intero e senza "apri con".
+    // "View once" video: separate player, full screen only and without "open with".
     val onceVideo = rememberChatVideoController(viewModel.attachments, fullscreenOnly = true)
     var onceVideoId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(onceVideo.playingKey) {
@@ -689,9 +689,9 @@ fun ChatScreen(
     val pickOnce = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let { sendMedia(it, true) }
     }
-    // Foto/GIF a schermo intero dentro Kumo; dal visualizzatore si può aprire in un'altra app.
+    // Full-screen photo/GIF inside Kumo; from the viewer it can be opened in another app.
     var viewerFor by remember { mutableStateOf<Message?>(null) }
-    // Album: foto/video inviati di seguito raggruppati in una bolla (vedi ChatAlbum.kt).
+    // Album: photos/videos sent in a row grouped into one bubble (see ChatAlbum.kt).
     val albums = remember(messages) { buildAlbums(messages) }
     var albumOpen by rememberSaveable { mutableStateOf<Long?>(null) }
     val openAlbumItem: (Message) -> Unit = { m ->
@@ -702,12 +702,12 @@ fun ChatScreen(
             viewerFor = m
         }
     }
-    // Modifica di un mio messaggio e cronologia delle modifiche.
+    // Editing one of my messages and edit history.
     var editing by remember { mutableStateOf<Message?>(null) }
     var historyFor by remember { mutableStateOf<Message?>(null) }
-    // Chi ha reagito a un messaggio (toccando le reazioni sotto la bolla).
+    // Who reacted to a message (by tapping the reactions under the bubble).
     var reactionsFor by remember { mutableStateOf<Message?>(null) }
-    // Video a schermo intero: "Riproduci in un'altra app" (stesso avviso dei file).
+    // Full-screen video: "Play in another app" (same warning as files).
     video.onOpenExternal = { key -> messages.firstOrNull { it.storageKey == key }?.takeIf(::canOpenExternally)?.let(open) }
 
     LifecycleResumeEffect(viewModel) {
@@ -715,30 +715,30 @@ fun ChatScreen(
         onPauseOrDispose { viewModel.onHidden() }
     }
 
-    // Linea "messaggi non letti" (come nelle altre app): calcolata una volta sola all'apertura, prima
-    // che la chat li segni come visti, e mostrata finché si resta nella chat.
+    // "Unread messages" line (as in other apps): computed only once on opening, before the chat
+    // marks them as seen, and shown while staying in the chat.
     var unreadMarker by remember { mutableStateOf<Pair<Long, Int>?>(null) }
     var markerChecked by remember { mutableStateOf(false) }
-    // +1 per il banner di sicurezza in cima alla lista.
+    // +1 for the security banner at the top of the list.
     LaunchedEffect(messages.size) {
         if (messages.isEmpty()) return@LaunchedEffect
         if (!markerChecked) {
             markerChecked = true
-            // Aperta da "importanti" o dalla ricerca: ci pensa lo scorrimento verso quel messaggio.
+            // Opened from "starred" or search: scrolling to that message takes care of it.
             if (focusMessageId != null) return@LaunchedEffect
             val unread = messages.filter { it.unread && it.state != MessageState.REJECTED }
             val first = unread.firstOrNull()
             if (first != null) {
                 unreadMarker = first.id to unread.size
-                // La riga "nuovi messaggi" il più in alto possibile: si vede subito da dove riprendere.
-                // Voce della lista = indice + 1 (il banner di sicurezza è la voce 0).
+                // The "new messages" row as high as possible: you see right away where to resume.
+                // List item = index + 1 (the security banner is item 0).
                 val index = messages.indexOfFirst { it.id == first.id }
                 listState.scrollToItem(index.coerceAtLeast(0) + 1)
                 return@LaunchedEffect
             }
-            // Nessun messaggio nuovo: subito sull'ultimo, senza animazione. Per un paio di secondi resta
-            // agganciato in fondo mentre foto e anteprime si caricano (cambiano altezza e lo
-            // spingerebbero fuori dallo schermo), a meno che l'utente non scorra.
+            // No new messages: straight to the last one, no animation. For a couple of seconds it stays
+            // pinned to the bottom while photos and previews load (they change height and would push
+            // it off screen), unless the user scrolls.
             var userScrolled = false
             val watch = launch {
                 listState.interactionSource.interactions.collect {
@@ -748,7 +748,7 @@ fun ChatScreen(
             val start = System.currentTimeMillis()
             while (!userScrolled && System.currentTimeMillis() - start < 2_000) {
                 listState.scrollToItem(listState.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
-                listState.scrollBy(1_000_000f) // fino al fondo dell'ultimo messaggio
+                listState.scrollBy(1_000_000f) // to the bottom of the last message
                 kotlinx.coroutines.delay(120)
             }
             watch.cancel()
@@ -759,7 +759,7 @@ fun ChatScreen(
 
     val c = contact ?: return
 
-    // "Rispondi in privato" da un gruppo: il messaggio citato è già nel campo di scrittura.
+    // "Reply privately" from a group: the quoted message is already in the input field.
     val draftHolder = appContainer().pendingDraft
     LaunchedEffect(c.id) {
         draftHolder.value?.takeIf { it.first == c.id }?.let { (_, text) ->
@@ -768,62 +768,62 @@ fun ChatScreen(
         }
     }
 
-    // ------------------------------------------------ Sfondo: quello della chat o, se non scelto, quello di tutte
+    // ------------------------------------------------ Wallpaper: the chat's own or, if none, the common one
     val settingsStore = appContainer().settings
     val defaultWall by settingsStore.wallpaper.collectAsStateWithLifecycle(initialValue = "")
     val chatWallFlow = remember(c.id) { settingsStore.chatWallpaper(c.id) }
     val chatWall by chatWallFlow.collectAsStateWithLifecycle(initialValue = null)
     var wallPicker by remember { mutableStateOf(false) }
 
-    // ------------------------------------------------ Selezione ed eliminazione messaggi
-    // Pressione lunga su un messaggio (o "Elimina messaggi" dal menu) → modalità selezione;
-    // i tocchi successivi aggiungono/tolgono, "Tutti" li seleziona tutti.
+    // ------------------------------------------------ Message selection and deletion
+    // Long press on a message (or "Delete messages" from the menu) → selection mode;
+    // further taps add/remove, "All" selects them all.
     val selected = remember { mutableStateListOf<Long>() }
     var selectMode by rememberSaveable { mutableStateOf(startInSelection) }
     val selectionMode = selectMode || selected.isNotEmpty()
     val exitSelection: () -> Unit = { selected.clear(); selectMode = false }
-    // Si può scrivere (e quindi rispondere): contatto non bloccato e, nei gruppi, ancora membro.
+    // Writing (and so replying) is possible: contact not blocked and, in groups, still a member.
     val canWrite = !c.blocked && !(c.isGroup && group?.isActive != true)
-    // Menzioni nei gruppi: i nomi che ognuno ha scelto per sé (uguali su tutti i telefoni).
-    // Nel messaggio viaggia il riferimento al membro; qui lo si mostra con il nome che IO ho dato a
-    // quella persona (rubrica, altrimenti il nome che si è scelto). Vedi Mentions.
+    // Group mentions: the names everyone chose for themselves (the same on all phones).
+    // The message carries the reference to the member; here it is shown with the name I gave that
+    // person (address book, otherwise the name they chose). See Mentions.
     val mentionNameOf: (String) -> String? = remember(group) {
         val names = group?.members?.associate { Mentions.id(it.key) to it.name }.orEmpty()
         val lookup: (String) -> String? = { id -> names[id] }
         lookup
     }
     val myMentionId = remember(group) { group?.members?.firstOrNull { it.isMe }?.let { Mentions.id(it.key) } }
-    // Prima di inviare: "@Nome" (come lo vedo io, o come si chiama lui) → riferimento al membro.
+    // Before sending: "@Name" (as I see it, or their own name) → member reference.
     val mentionTokens = remember(group) {
         group?.members?.filter { !it.isMe }?.flatMap { m -> val id = Mentions.id(m.key); listOf(m.name to id, m.rosterName to id) }.orEmpty()
     }
     val withMentions: (String) -> String = { text -> if (c.isGroup) Mentions.tokenize(text, mentionTokens) else text }
-    // Nome di chi ha scritto il messaggio citato: "Tu" per i miei.
+    // Name of who wrote the quoted message: "You" for mine.
     val you = stringResource(R.string.group_you)
     val authorOf: (Message) -> String = { q -> if (q.outgoing || c.isVault) you else q.senderName ?: c.name }
-    // Tocco sulla citazione: si torna al messaggio originale, evidenziato per un attimo.
+    // Tap on the quote: go back to the original message, briefly highlighted.
     var flashId by remember { mutableStateOf<Long?>(null) }
     val jumpTo: (Message) -> Unit = { q ->
         val index = messages.indexOfFirst { it.id == q.id }
         if (index >= 0) scope.launch {
-            listState.animateScrollToItem(index + 1) // +1: il banner in cima
+            listState.animateScrollToItem(index + 1) // +1: the banner at the top
             flashId = q.id
             kotlinx.coroutines.delay(1_200)
             flashId = null
         }
     }
-    // Aperta da "importanti" o dalla ricerca: si va subito a quel messaggio.
+    // Opened from "starred" or search: go straight to that message.
     var focusDone by remember { mutableStateOf(false) }
     LaunchedEffect(messages.size) {
         val id = focusMessageId ?: return@LaunchedEffect
         if (focusDone) return@LaunchedEffect
         messages.firstOrNull { it.id == id }?.let {
             focusDone = true
-            kotlinx.coroutines.delay(150) // dopo lo scorrimento iniziale verso il fondo
+            kotlinx.coroutines.delay(150) // after the initial scroll to the bottom
             jumpTo(it)
         }
     }
-    // Ricerca nella chat: risultati dal più recente; ▲ va indietro nel tempo, ▼ avanti.
+    // Search in the chat: results newest first; ▲ goes back in time, ▼ forward.
     val searchHits = remember(messages, searchQuery, searching) {
         val q = searchQuery.trim()
         if (!searching || q.isEmpty()) emptyList()
@@ -840,7 +840,7 @@ fun ChatScreen(
     var secureTwinDialog by remember { mutableStateOf(false) }
     var forwardIds by remember { mutableStateOf<List<Long>?>(null) }
     val toggle: (Message) -> Unit = { m ->
-        // I file in fase di ricezione non si possono eliminare finché il trasferimento è in corso.
+        // Files being received cannot be deleted while the transfer is in progress.
         if (m.state != MessageState.RECEIVING) {
             if (m.id in selected) selected.remove(m.id) else selected.add(m.id)
         }
@@ -849,7 +849,7 @@ fun ChatScreen(
     LaunchedEffect(messages) { selected.retainAll(messages.map { it.id }.toSet()) }
 
     ChatPart {
-    // Avviso prima di salvare: la copia sul telefono NON è cifrata.
+    // Warning before saving: the copy on the phone is NOT encrypted.
     confirmSave?.let { m ->
         AlertDialog(
             onDismissRequest = { confirmSave = null },
@@ -882,12 +882,12 @@ fun ChatScreen(
     }
 
     if (confirmDelete) {
-        // "Per tutti" solo se sono tutti messaggi miei, in una chat con altri a cui posso scrivere.
+        // "For everyone" only if they are all my messages, in a chat with others I can write to.
         val chosen = messages.filter { it.id in selected }
         val forEveryone = chosen.isNotEmpty() && chosen.all { it.outgoing && it.kind != MessageKind.EVENT } &&
             !c.isVault && !c.isInvited && !c.blocked && (!c.isGroup || group?.isActive == true)
         val doDelete: (Boolean) -> Unit = { everyone ->
-            // Se il video in riproduzione è tra quelli eliminati, prima lo si chiude.
+            // If the playing video is among the deleted ones, close it first.
             val keys = chosen.map { it.storageKey }
             if (video.playingKey in keys) video.stop()
             if (audio.playingKey in keys) audio.stop()
@@ -927,14 +927,14 @@ fun ChatScreen(
     }
     }
 
-    // Menu ⋮: info, archivia, blocca, svuota, elimina (stesse azioni della pressione lunga in elenco).
+    // ⋮ menu: info, archive, block, clear, delete (same actions as long press in the list).
     val onAction = rememberChatActionHandler(
         onOpenInfo = { onOpenContact() },
         onDeleted = onBack,
         onSelectMessages = { selectMode = true },
     )
 
-    // Inoltro dei messaggi scelti a un'altra chat (o alla Cassaforte).
+    // Forwarding the chosen messages to another chat (or to the Vault).
     val vaultName = stringResource(R.string.vault_name)
     val res = androidx.compose.ui.platform.LocalResources.current
     ChatPart {
@@ -958,20 +958,20 @@ fun ChatScreen(
     }
     }
 
-    // Pannello emoji (come su WhatsApp): prende il posto della tastiera e si alterna con lei.
+    // Emoji panel (as on WhatsApp): takes the keyboard's place and alternates with it.
     var emojiPanel by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val inputFocus = remember { FocusRequester() }
     val imeVisible = WindowInsets.isImeVisible
     LaunchedEffect(imeVisible) { if (imeVisible) emojiPanel = false } // tastiera aperta = pannello chiuso
-    // Mentre la tastiera si apre la chat resta "agganciata" in fondo: gli ultimi messaggi
-    // salgono sopra la tastiera invece di finirci sotto.
+    // While the keyboard opens the chat stays "pinned" to the bottom: the latest messages
+    // move above the keyboard instead of ending up under it.
     val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
     LaunchedEffect(imeBottom) {
         if (imeBottom > 0 && messages.isNotEmpty() && !selectionMode) listState.scrollToItem(messages.size)
     }
     BackHandler(enabled = emojiPanel) { emojiPanel = false }
-    // "Rispondi": il messaggio va sopra il campo di scrittura e la tastiera si apre.
+    // "Reply": the message goes above the input field and the keyboard opens.
     val startReply: (Message) -> Unit = { m ->
         replyingTo = m
         exitSelection()
@@ -987,8 +987,8 @@ fun ChatScreen(
             .background(ChatBackground)
             .imePadding(),
     ) {
-        // Un solo messaggio selezionato: si può reagire con un'emoji (come nelle altre chat)
-        // e, se è un mio testo, modificarlo.
+        // A single message selected: you can react with an emoji (as in other chats)
+        // and, if it is my text, edit it.
         val target = if (selectionMode) selected.singleOrNull()?.let { id -> messages.firstOrNull { it.id == id } } else null
         if (selectionMode) {
             val editable = target != null && target.outgoing && target.kind == MessageKind.TEXT &&
@@ -996,7 +996,7 @@ fun ChatScreen(
             val chosen = messages.filter { it.id in selected }
             val forwardable = chosen.any { it.state !in NOT_FORWARDABLE && !it.isViewOnce && it.expireMs == null }
             val allStarred = chosen.isNotEmpty() && chosen.all { it.starred }
-            // Menu ⋮ della selezione: fissa in cima, info messaggio (gruppi).
+            // Selection ⋮ menu: pin to top, message info (groups).
             val more = buildList<Pair<String, () -> Unit>> {
                 if (target != null && target.state !in NOT_REPLYABLE && (canWrite || c.isVault)) {
                     val isPinned = c.pinnedMessage == target.uuid
@@ -1005,13 +1005,13 @@ fun ChatScreen(
                         exitSelection()
                     })
                 }
-                // Info (quando è partito, consegnato, letto; nei gruppi da chi): ogni mio messaggio,
-                // di qualunque tipo. Non nella Cassaforte (non c'è nessun destinatario).
+                // Info (when sent, delivered, read; in groups by whom): any of my messages,
+                // of any type. Not in the Vault (there is no recipient).
                 if (target != null && target.outgoing && !c.isVault) {
                     add(stringResource(R.string.action_message_info) to { infoFor = target; exitSelection() })
                 }
-                // Copia il testo (le menzioni con i nomi, i sondaggi leggibili). Non per i messaggi a
-                // tempo: copiati resterebbero per sempre (come per l'inoltro).
+                // Copy the text (mentions with names, readable polls). Not for timed messages:
+                // once copied they would stay forever (as with forwarding).
                 if (target != null && target.kind == MessageKind.TEXT && target.state !in NOT_FORWARDABLE && target.expireMs == null) {
                     val copiedText = stringResource(R.string.message_copied)
                     add(stringResource(R.string.action_copy_message) to {
@@ -1021,7 +1021,7 @@ fun ChatScreen(
                         exitSelection()
                     })
                 }
-                // Gruppi: rispondere in privato a chi l'ha scritto (solo se è un mio contatto).
+                // Groups: reply privately to the author (only if they are my contact).
                 val author = if (target != null && c.isGroup && !target.outgoing) {
                     group?.members?.firstOrNull { it.contactId == target.senderId && it.isContact && !it.blocked }
                 } else null
@@ -1042,7 +1042,7 @@ fun ChatScreen(
                 count = selected.size,
                 onCancel = exitSelection,
                 onSelectAll = {
-                    // Tutti tranne i file ancora in ricezione (non si possono eliminare durante il trasferimento).
+                    // All except files still being received (they cannot be deleted during the transfer).
                     val all = messages.filter { it.state != MessageState.RECEIVING }.map { it.id }
                     if (selected.size == all.size) selected.clear() else { selected.clear(); selected.addAll(all) }
                 },
@@ -1068,16 +1068,16 @@ fun ChatScreen(
                 onMute = { if (c.isMuted()) viewModel.setMuted(null) else muteDialog = true },
                 onWallpaper = { wallPicker = true },
                 onCall = if (c.canCall) startCall else null,
-                // Chat Veloce: la chat sicura con la stessa persona (creata senza SMS) o, se c'è già, aprirla.
+                // Fast chat: the secure chat with the same person (created without SMS) or, if it exists, open it.
                 onSecureTwin = if (c.mode == com.example.tuio.data.ConnectionMode.FAST && c.status == ContactStatus.ACTIVE && !c.blocked && !c.isVault && !c.isGroup) ({
                     val twin = c.twinId
                     if (twin != null) onOpenChat(twin, "") else secureTwinDialog = true
                 }) else null,
             ) { onAction(it, c) }
         }
-        // Sotto la barra: proposta di chat sicura e messaggio fissato (tocca per andarci).
+        // Under the bar: secure chat offer and pinned message (tap to go there).
         if (!selectionMode && !searching) {
-            // Il contatto Veloce propone la chat sicura: si crea solo se accetto io.
+            // The Fast contact offers the secure chat: it is created only if I accept.
             if (c.twinOffer != null) {
                 SecureTwinOfferBar(
                     name = c.name,
@@ -1094,33 +1094,33 @@ fun ChatScreen(
                 )
             }
         }
-        // Messaggi che non si riescono a consegnare: avviso e invito a ricollegarsi.
+        // Messages that cannot be delivered: warning and prompt to reconnect.
         val oldestQueued = messages.filter { it.outgoing && it.state == MessageState.QUEUED }.minOfOrNull { it.timestamp }
         if (!c.isInvited) deliveryProblem(c, oldestQueued)?.let { problem -> DeliveryWarning(c.name, problem, onReconnect) }
 
-        // La barra delle reazioni galleggia SOPRA la chat: non sposta i messaggi (prima spingeva
-        // in basso quello selezionato, che finiva nascosto sotto il campo di scrittura).
+        // The reaction bar floats ABOVE the chat: it does not move the messages (it used to push the
+        // selected one down, ending up hidden under the input field).
         Box(Modifier.weight(1f).fillMaxWidth()) {
         ChatBackdrop(chatWall ?: defaultWall, Modifier.matchParentSize())
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            // In basso un po' di spazio in più: le reazioni sotto l'ultimo messaggio restano visibili.
+            // A bit of extra space at the bottom: reactions under the last message stay visible.
             contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 22.dp),
         ) {
             item(key = "security") { SecurityNotice(c, group, onOpenContact) }
             itemsIndexed(messages, key = { _, m -> m.id }) { index, m ->
-                // Album: gli elementi dopo il primo sono disegnati dentro la sua bolla.
+                // Album: items after the first are drawn inside its bubble.
                 if (m.id in albums.hidden) return@itemsIndexed
                 val prev = messages.getOrNull(index - 1)
                 if (prev == null || !sameDay(prev.timestamp, m.timestamp)) DayChip(dayLabel(m.timestamp))
                 unreadMarker?.takeIf { it.first == m.id }?.let { UnreadDivider(it.second) }
-                // Bolle consecutive dello stesso mittente: niente "coda" e meno spazio.
+                // Consecutive bubbles from the same sender: no "tail" and less spacing.
                 val grouped = prev != null && prev.outgoing == m.outgoing && prev.senderId == m.senderId &&
                     sameDay(prev.timestamp, m.timestamp)
                 Spacer(Modifier.size(if (grouped) 2.dp else 8.dp))
                 val album = albums.anchors[m.id]
-                // Avvisi del gruppo ("Ivan ha cambiato la foto del gruppo"): al centro, senza bolla.
+                // Group notices ("Ivan changed the group photo"): centered, without a bubble.
                 if (album != null) {
                     val ids = album.map { it.id }
                     val toggleAll: () -> Unit = {
@@ -1147,7 +1147,7 @@ fun ChatScreen(
                         message = m,
                         onAccept = {
                             viewModel.accept(m.id)
-                            // Al primo messaggio accettato proponiamo la ricezione automatica.
+                            // On the first accepted message we suggest auto-accept.
                             if (!c.autoAccept) firstRequestDialog = true
                         },
                         onReject = { viewModel.reject(m.id) },
@@ -1160,7 +1160,7 @@ fun ChatScreen(
                         mentionNameOf = mentionNameOf,
                         myMentionId = myMentionId,
                         senderName = m.senderName ?: c.name,
-                        // Gruppi: il nome di chi scrive sopra la prima bolla di ogni serie.
+                        // Groups: the author's name above the first bubble of each series.
                         showSender = c.isGroup && !m.outgoing && !grouped && m.senderName != null,
                         selected = m.id in selected,
                         selectionMode = selectionMode,
@@ -1173,7 +1173,7 @@ fun ChatScreen(
                         onOpen = {
                             when {
                                 selectionMode -> toggle(m)
-                                // "Visualizza una volta": si apre una sola volta, dentro Kumo, poi il file sparisce.
+                                // "View once": opens only once, inside Kumo, then the file disappears.
                                 m.isViewOnce -> if (!m.outgoing && m.viewOnce == 1) {
                                     if (m.isVideo) {
                                         video.pause()
@@ -1185,7 +1185,7 @@ fun ChatScreen(
                                     }
                                 }
                                 m.isImage -> viewerFor = m // dentro Kumo, a schermo intero
-                                else -> open(m)            // documenti: con un'altra app (con avviso)
+                                else -> open(m)            // documents: with another app (with warning)
                             }
                         },
                         onSave = { confirmSave = m },
@@ -1193,11 +1193,11 @@ fun ChatScreen(
                         onLink = openLink,
                         onShowReactions = { reactionsFor = m },
                         onShowHistory = { historyFor = m },
-                        // Cassaforte: nessun destinatario, quindi niente spunte di consegna.
+                        // Vault: no recipient, so no delivery ticks.
                         showTicks = !c.isVault,
                         quoteAuthor = m.quoted?.let(authorOf),
                         onQuoteClick = { m.quoted?.let(jumpTo) },
-                        // Trascina la bolla verso destra per rispondere (come nelle altre app).
+                        // Drag the bubble to the right to reply (as in other apps).
                         onSwipeReply = if (canWrite && m.state !in NOT_REPLYABLE) ({ startReply(m) }) else null,
                         highlighted = m.id == flashId,
                     )
@@ -1205,8 +1205,8 @@ fun ChatScreen(
             }
         }
         if (target != null && target.state !in NOT_REACTABLE && !c.blocked && !c.isVault) {
-            // Come nelle altre app: la barra delle reazioni appena sopra il messaggio scelto (o sotto,
-            // se il messaggio è in cima allo schermo). Segue il messaggio se la chat scorre.
+            // As in other apps: the reaction bar just above the chosen message (or below, if the
+            // message is at the top of the screen). It follows the message if the chat scrolls.
             val barPx = with(LocalDensity.current) { 64.dp.roundToPx() }
             val layout = listState.layoutInfo
             val item = layout.visibleItemsInfo.firstOrNull { it.key == target.id }
@@ -1225,12 +1225,12 @@ fun ChatScreen(
         }
         }
 
-        // ------------------------------------------------ Barra di scrittura (non c'è se il contatto è bloccato)
+        // ------------------------------------------------ Input bar (absent if the contact is blocked)
         val groupClosed = c.isGroup && group?.isActive != true
         replyingTo?.takeIf { canWrite }?.let { r ->
             ReplyComposerBar(author = authorOf(r), quoted = r, color = quoteColor(r), nameOf = mentionNameOf) { replyingTo = null }
         }
-        // "@" nei gruppi: i membri che corrispondono a ciò che si sta scrivendo, da toccare.
+        // "@" in groups: the members matching what is being typed, to tap.
         val mentionQuery = if (c.isGroup && canWrite) mentionQueryAt(draft.text.toString(), draft.selection.start) else null
         if (mentionQuery != null) {
             val matches = group?.members.orEmpty().filter { !it.isMe }.filter {
@@ -1242,7 +1242,7 @@ fun ChatScreen(
                         val cursor = selection.start
                         val at = toString().lastIndexOf('@', (cursor - 1).coerceAtLeast(0))
                         if (at >= 0) {
-                            // Il nome come lo vedo io: all'invio diventa il riferimento al membro.
+                            // The name as I see it: on send it becomes the member reference.
                             val inserted = "@${member.name} "
                             replace(at, cursor, inserted)
                             placeCursorBeforeCharAt(at + inserted.length)
@@ -1258,7 +1258,7 @@ fun ChatScreen(
         } else Row(
             Modifier
                 .fillMaxWidth()
-                // Con il pannello emoji aperto lo spazio per la barra di sistema va sotto il pannello.
+                // With the emoji panel open, the system bar space goes below the panel.
                 .then(if (emojiPanel) Modifier else Modifier.navigationBarsPadding())
                 .padding(horizontal = 6.dp, vertical = 6.dp),
             verticalAlignment = Alignment.Bottom,
@@ -1279,7 +1279,7 @@ fun ChatScreen(
                 }
             } else Surface(color = Bar, shape = RoundedCornerShape(26.dp), modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // 😊 apre le emoji al posto della tastiera; ⌨️ torna alla tastiera.
+                    // 😊 opens the emoji instead of the keyboard; ⌨️ returns to the keyboard.
                     val emojiLabel = stringResource(if (emojiPanel) R.string.chat_keyboard else R.string.chat_emoji)
                     IconButton(
                         onClick = {
@@ -1309,18 +1309,18 @@ fun ChatScreen(
                             unfocusedIndicatorColor = Color.Transparent,
                             cursorColor = Accent,
                         ),
-                        // GIF, sticker e immagini inseriti dalla tastiera (es. Gboard) o incollati:
-                        // vengono inviati come allegati cifrati, come quelli della galleria.
+                        // GIFs, stickers and images inserted from the keyboard (e.g. Gboard) or pasted:
+                        // sent as encrypted attachments, like those from the gallery.
                         modifier = Modifier
                             .weight(1f)
                             .focusRequester(inputFocus)
                             .receiveImages { uri ->
-                                // Copia subito (vedi stagePasted), poi la solita finestra con didascalia.
+                                // Copy right away (see stagePasted), then the usual dialog with caption.
                                 scope.launch {
                                     val staged = viewModel.stagePasted(uri)
                                     if (staged == null) toast(R.string.chat_error_file_read)
                                     else {
-                                        // Una precedente ancora in attesa (mai inviata): la sua copia si cancella.
+                                        // A previous one still pending (never sent): its copy is deleted.
                                         pendingMedia?.captureFile?.let(viewModel::discardCapture)
                                         pendingMedia = PendingMedia(staged.second, false, viewOnce = false, captureFile = staged.first)
                                     }
@@ -1339,7 +1339,7 @@ fun ChatScreen(
                             KumoMenuItem(stringResource(R.string.chat_attach_document), { attachMenu = false; attachKind = AttachKind.DOCUMENT })
                             if (!c.isVault) {
                                 KumoMenuItem(stringResource(R.string.chat_attach_view_once), { attachMenu = false; attachKind = AttachKind.ONCE })
-                                // Messaggio a tempo: testo (e allegato) che sparisce dopo la lettura.
+                                // Timed message: text (and attachment) that disappears after reading.
                                 KumoMenuItem(stringResource(R.string.chat_attach_timed), { attachMenu = false; timedDialog = true })
                             }
                             if (c.isGroup) {
@@ -1371,7 +1371,7 @@ fun ChatScreen(
                         pendingAlbum?.let { uris ->
                             SendAlbumDialog(
                                 uris = uris,
-                                // Cassaforte: di solito si conserva l'originale.
+                                // Vault: usually the original is kept.
                                 defaultHd = sendHd || c.isVault,
                                 onSend = { hd, caption ->
                                     pendingAlbum = null
@@ -1403,7 +1403,7 @@ fun ChatScreen(
                                 defaultHd = sendHd || c.isVault,
                                 onSend = { hd, caption ->
                                     pendingMedia = null
-                                    // Ridurre un video richiede qualche secondo: il messaggio compare quando è pronto.
+                                    // Downscaling a video takes a few seconds: the message appears when ready.
                                     if (!hd && media.video) toast(R.string.chat_preparing_video)
                                     val capture = media.captureFile
                                     if (capture != null) viewModel.sendCaptured(capture, media.uri, toast, takeReply(), hd = hd, caption = caption)
@@ -1411,7 +1411,7 @@ fun ChatScreen(
                                 },
                                 onCancel = {
                                     pendingMedia = null
-                                    // Foto/video della fotocamera non inviato: la copia in chiaro si cancella.
+                                    // Camera photo/video not sent: the plaintext copy is deleted.
                                     media.captureFile?.let(viewModel::discardCapture)
                                 },
                             )
@@ -1420,7 +1420,7 @@ fun ChatScreen(
                 }
             }
             Spacer(Modifier.width(6.dp))
-            // Pulsante tondo: invia il testo; con il campo vuoto diventa microfono (come nelle altre app).
+            // Round button: sends the text; with an empty field it becomes a microphone (as in other apps).
             val hasText = draft.text.isNotBlank()
             Box(
                 Modifier
@@ -1447,8 +1447,8 @@ fun ChatScreen(
             }
         }
 
-        // ------------------------------------------------ Pannello emoji
-        // Selettore ufficiale di Android: tutte le emoji, le recenti e le tonalità della pelle.
+        // ------------------------------------------------ Emoji panel
+        // Official Android picker: all emoji, recents and skin tones.
         if (emojiPanel && !c.blocked && !groupClosed) {
             AndroidView(
                 factory = { ctx ->
@@ -1479,11 +1479,11 @@ fun ChatScreen(
         )
     }
     historyFor?.let { m ->
-        // Sempre la versione aggiornata del messaggio (può essere modificato mentre è aperta).
+        // Always the up-to-date version of the message (it may be edited while open).
         EditHistoryDialog(messages.firstOrNull { it.id == m.id } ?: m, mentionNameOf) { historyFor = null }
     }
     reactionsFor?.let { m ->
-        // Ricaricato a ogni cambiamento della chat: chi aggiunge o toglie una reazione si vede subito.
+        // Reloaded on every chat change: whoever adds or removes a reaction shows up right away.
         val current = messages.firstOrNull { it.id == m.id }
         val entries by produceState<List<TuIoRepository.ReactionEntry>?>(null, current) {
             value = current?.let { viewModel.reactionDetails(it) }.orEmpty()
@@ -1494,7 +1494,7 @@ fun ChatScreen(
     albumOpen?.let { anchor ->
         val items = albums.anchors[anchor]
         if (items == null) {
-            // L'album non c'è più (messaggi eliminati): la griglia si chiude.
+            // The album is gone (messages deleted): the grid closes.
             LaunchedEffect(anchor) { albumOpen = null }
         } else {
             AlbumGridDialog(
@@ -1513,7 +1513,7 @@ fun ChatScreen(
             loadBitmap = { viewModel.fullImage(m) },
             loadAnimated = { viewModel.animated(m) },
             onClose = { viewerFor = null },
-            // A tempo: solo dentro Kumo (niente "apri con" né salva).
+            // Timed: only inside Kumo (no "open with" nor save).
             onOpenExternal = if (canOpenExternally(m)) ({ open(m) }) else null,
             onSave = if (canSave(m)) ({ confirmSave = m }) else null,
         )
@@ -1578,9 +1578,9 @@ fun ChatScreen(
 }
 
 /**
- * Contenitori NON inline per [ChatScreen]: Column e i blocchi dei dialoghi verrebbero copiati dentro
- * un unico metodo enorme, che Android non riesce a ottimizzare ("exceeds compiler instruction
- * limit") e che quindi girerebbe sempre in modalità lenta. Così ogni parte è un metodo a sé.
+ * NON-inline containers for [ChatScreen]: Column and the dialog blocks would be copied into a
+ * single huge method, which Android cannot optimize ("exceeds compiler instruction limit") and
+ * which would therefore always run in slow mode. This way each part is its own method.
  */
 @Composable
 private fun ChatColumn(modifier: Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) =
@@ -1589,7 +1589,7 @@ private fun ChatColumn(modifier: Modifier, content: @Composable androidx.compose
 @Composable
 private fun ChatPart(content: @Composable () -> Unit) = content()
 
-/** Avviso quando i messaggi non arrivano: rosso se il contatto ci rifiuta, arancione se irraggiungibile. */
+/** Warning when messages don't get through: red if the contact refuses us, orange if unreachable. */
 @Composable
 private fun DeliveryWarning(name: String, problem: DeliveryProblem, onReconnect: () -> Unit) {
     val refused = problem == DeliveryProblem.REFUSED
@@ -1611,9 +1611,9 @@ private fun DeliveryWarning(name: String, problem: DeliveryProblem, onReconnect:
 }
 
 /**
- * Barra mostrata durante la selezione: indietro, quanti messaggi, rispondi, ⭐, elimina, inoltra
- * e menu ⋮ (modifica, fissa, info, copia, …, seleziona tutto). I pulsanti senza azione (null)
- * non compaiono o restano disattivati.
+ * Bar shown during selection: back, how many messages, reply, ⭐, delete, forward and ⋮ menu
+ * (edit, pin, info, copy, …, select all). Buttons without an action (null) are hidden or
+ * disabled.
  */
 @Composable
 private fun SelectionTopBar(
@@ -1624,17 +1624,17 @@ private fun SelectionTopBar(
     onDelete: (() -> Unit)?,
     onEdit: (() -> Unit)?,
     onReply: (() -> Unit)? = null,
-    /** ⭐ importanti: [starred] = tutti i selezionati lo sono già (il tocco li toglie). */
+    /** ⭐ starred: [starred] = all selected ones already are (a tap unstars them). */
     starred: Boolean = false,
     onStar: (() -> Unit)? = null,
-    /** Voci del menu ⋮ (fissa in cima, info messaggio). */
+    /** ⋮ menu items (pin to top, message info). */
     more: List<Pair<String, () -> Unit>> = emptyList(),
-    /** Chat sicura (solo Tor): stessa barra rosso scuro dell'intestazione. */
+    /** Secure chat (Tor only): same dark red bar as the header. */
     secure: Boolean = false,
 ) {
     var moreMenu by remember { mutableStateOf(false) }
-    // Nella barra solo le azioni principali (come nelle altre app); il resto va nel menu ⋮:
-    // modifica in cima, "seleziona tutto" in fondo (serve solo per svuotare una chat).
+    // Only the main actions in the bar (as in other apps); the rest goes in the ⋮ menu:
+    // edit at the top, "select all" at the bottom (only needed to clear a chat).
     val editLabel = stringResource(R.string.chat_edit)
     val selectAllLabel = stringResource(R.string.select_all)
     // (testo, icona esplicita o null = ricavata dall'emoji iniziale, azione)
@@ -1691,7 +1691,7 @@ private fun SelectionTopBar(
     }
 }
 
-/** Testo in cui cercare: messaggio (menzioni coi nomi, sondaggi leggibili) o nome del file. */
+/** Text to search in: message (mentions with names, readable polls) or file name. */
 private fun searchText(m: Message, nameOf: (String) -> String?): String = when {
     m.state == MessageState.PENDING_APPROVAL -> ""
     m.kind == MessageKind.TEXT -> com.example.tuio.data.Polls.plain(Mentions.plain(m.body, nameOf))
@@ -1699,7 +1699,7 @@ private fun searchText(m: Message, nameOf: (String) -> String?): String = when {
     else -> m.body
 }
 
-/** Scelta della chat a cui inoltrare: la Cassaforte in cima, poi le fissate e le altre. */
+/** Choosing the chat to forward to: the Vault at the top, then pinned and the others. */
 @Composable
 private fun ForwardDialog(
     loadTargets: suspend () -> List<Contact>,
@@ -1758,13 +1758,13 @@ private fun ForwardDialog(
     )
 }
 
-/** Messaggi non presenti sul telefono (da accettare, da scaricare...): non si possono inoltrare. */
+/** Messages not on the phone (to accept, to download...): cannot be forwarded. */
 private val NOT_FORWARDABLE = setOf(
     MessageState.PENDING_APPROVAL, MessageState.REJECTED, MessageState.OFFERED,
     MessageState.REQUESTED, MessageState.RECEIVING, MessageState.NO_SPACE,
 )
 
-/** Al posto della barra di scrittura quando non faccio più parte del gruppo. */
+/** In place of the input bar when I am no longer part of the group. */
 @Composable
 private fun GroupClosedBar(removed: Boolean, onDelete: () -> Unit) {
     Surface(color = Bar) {
@@ -1784,7 +1784,7 @@ private fun GroupClosedBar(removed: Boolean, onDelete: () -> Unit) {
     }
 }
 
-/** Al posto della barra di scrittura quando il contatto è bloccato. */
+/** In place of the input bar when the contact is blocked. */
 @Composable
 private fun BlockedBar(name: String, onUnblock: () -> Unit) {
     Surface(color = Bar) {
@@ -1815,14 +1815,14 @@ private fun ChatTopBar(
     onSearch: () -> Unit = {},
     onMute: () -> Unit = {},
     onWallpaper: () -> Unit = {},
-    /** Chiamata vocale (null = non disponibile: gruppi, Cassaforte, chiamate non attivate). */
+    /** Voice call (null = unavailable: groups, Vault, calls not enabled). */
     onCall: (() -> Unit)? = null,
-    /** Chat sicura con la stessa persona (solo dalle chat Veloci). */
+    /** Secure chat with the same person (only from Fast chats). */
     onSecureTwin: (() -> Unit)? = null,
     onAction: (ChatAction) -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    // Chat sicura (solo Tor): barra rosso scuro, si riconosce a colpo d'occhio.
+    // Secure chat (Tor only): dark red bar, recognizable at a glance.
     Surface(color = if (c.isTorOnly) com.example.tuio.ui.theme.SecureBar else Bar) {
         Row(
             Modifier
@@ -1833,7 +1833,7 @@ private fun ChatTopBar(
         ) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
             if (c.isVault) {
-                // Cassaforte: non è un contatto, niente scheda né stato di collegamento.
+                // Vault: not a contact, no sheet nor connection state.
                 Row(Modifier.weight(1f).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(40.dp).clip(CircleShape).background(AccentDark), contentAlignment = Alignment.Center) {
                         KumoIcon(KumoIcons.Lock, null, 24.dp)
@@ -1855,8 +1855,8 @@ private fun ChatTopBar(
                 ContactAvatar(c, 40.dp)
                 Spacer(Modifier.width(10.dp))
                 if (c.isGroup) Column {
-                    // Gruppo: nome e membri (chi è "online" non ha senso: ognuno si collega per conto suo).
-                    // I gruppi passano sempre e solo da Tor: scudo verde dopo il nome.
+                    // Group: name and members ("online" makes no sense: everyone connects on their own).
+                    // Groups always go through Tor only: green shield after the name.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             c.name,
@@ -1905,7 +1905,7 @@ private fun ChatTopBar(
                         } + if (c.isTorOnly) "  ·  " + stringResource(R.string.secure_chat_subtitle) else "",
                         style = MaterialTheme.typography.labelSmall,
                         color = when {
-                            // Sulla barra rossa il verde si leggerebbe male.
+                            // On the red bar green would be hard to read.
                             c.isTorOnly -> TextPrimary.copy(alpha = if (online && !c.blocked) 1f else 0.75f)
                             online && !c.blocked -> Accent
                             else -> TextSecondary
@@ -1939,7 +1939,7 @@ private fun ChatTopBar(
                         KumoMenuItem(stringResource(if (c.isMuted()) R.string.chat_action_unmute else R.string.chat_action_mute), { menu = false; onMute() })
                     }
                     if (c.isVault) {
-                        // Nella Cassaforte non si blocca, archivia o fissa nessuno: si può solo svuotare.
+                        // In the Vault nobody is blocked, archived or pinned: it can only be cleared.
                         KumoMenuItem(stringResource(R.string.chat_action_clear), { menu = false; onAction(ChatAction.SELECT_MESSAGES) })
                     } else {
                         ChatActionMenuItems(c, withInfo = true) { menu = false; onAction(it) }
@@ -1950,7 +1950,7 @@ private fun ChatTopBar(
     }
 }
 
-/** Proposta di chat sicura dal contatto Veloce: accettarla rivela a lui anche la mia identità Invisibile. */
+/** Secure chat offer from the Fast contact: accepting it also reveals my Invisible identity to them. */
 @Composable
 private fun SecureTwinOfferBar(name: String, onAccept: () -> Unit, onIgnore: () -> Unit) {
     Surface(color = com.example.tuio.ui.theme.SecureBar) {
@@ -1980,7 +1980,7 @@ private fun SecurityNotice(c: Contact, group: GroupInfo?, onOpenContact: () -> U
                             ?.let { p -> "\n\n" + stringResource(R.string.group_banner_pending, p.joinToString(", ") { it.name }) }
                             .orEmpty()
                         )
-                    // Invito inviato e non ancora accettato: nessuna chiave, niente da verificare.
+                    // Invite sent and not yet accepted: no key, nothing to verify.
                     c.inviteExpired() -> stringResource(R.string.chat_invite_expired_banner, c.name)
                     c.isInvited -> stringResource(R.string.chat_invited_banner, c.name)
                     else -> stringResource(R.string.chat_security_notice) + " " +
@@ -1995,7 +1995,7 @@ private fun SecurityNotice(c: Contact, group: GroupInfo?, onOpenContact: () -> U
     }
 }
 
-/** Linea tra i messaggi già letti e quelli nuovi, riaprendo la chat. */
+/** Line between already-read and new messages, when reopening the chat. */
 @Composable
 private fun UnreadDivider(count: Int) {
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
@@ -2077,17 +2077,17 @@ private fun Bubble(
     onShowHistory: () -> Unit,
     showTicks: Boolean = true,
     showSender: Boolean = false,
-    /** Gruppi: riferimento → nome che ho scelto io per quel membro; [myMentionId] = io (evidenziato di più). */
+    /** Groups: reference → name I chose for that member; [myMentionId] = me (highlighted more). */
     mentionNameOf: (String) -> String? = { null },
     myMentionId: String? = null,
-    /** Risposta: nome di chi ha scritto il messaggio citato (null se non c'è più). */
+    /** Reply: name of who wrote the quoted message (null if it is gone). */
     quoteAuthor: String? = null,
     onQuoteClick: () -> Unit = {},
-    /** Trascinando la bolla verso destra si risponde (null = non si può). */
+    /** Dragging the bubble to the right replies (null = not allowed). */
     onSwipeReply: (() -> Unit)? = null,
-    /** Messaggio appena raggiunto toccando una citazione: evidenziato per un attimo. */
+    /** Message just reached by tapping a quote: briefly highlighted. */
     highlighted: Boolean = false,
-    /** Sondaggi (gruppi): il mio voto e se posso votare. */
+    /** Polls (groups): my vote and whether I can vote. */
     onVote: (Set<Int>) -> Unit = {},
     canVote: Boolean = false,
     you: String = "",
@@ -2099,7 +2099,7 @@ private fun Bubble(
     val shape = if (m.outgoing) RoundedCornerShape(topStart = big, topEnd = small, bottomEnd = big, bottomStart = big)
     else RoundedCornerShape(topStart = small, topEnd = big, bottomEnd = big, bottomStart = big)
 
-    // Trascinamento verso destra per rispondere: la bolla segue il dito e torna al suo posto.
+    // Drag right to reply: the bubble follows the finger and springs back.
     val dragX = remember { androidx.compose.animation.core.Animatable(0f) }
     val dragScope = rememberCoroutineScope()
     val swipeMax = with(LocalDensity.current) { SWIPE_MAX.toPx() }
@@ -2117,11 +2117,11 @@ private fun Bubble(
                 },
                 RoundedCornerShape(6.dp),
             )
-            // Pressione lunga = seleziona (come nelle altre app); in selezione anche il tocco seleziona.
-            // Pressione lunga su un link (fuori dalla selezione) = copia il link.
+            // Long press = select (as in other apps); in selection mode a tap selects too.
+            // Long press on a link (outside selection) = copy the link.
             .onGloballyPositioned { linkHit.box = it }
-            // Il link gestisce da sé il tocco e "si prende" il dito: la pressione lunga va quindi
-            // intercettata PRIMA che arrivi a lui (passaggio iniziale), altrimenti non arriva mai qui.
+            // The link handles the tap itself and "grabs" the finger: the long press must therefore be
+            // intercepted BEFORE it reaches it (initial pass), otherwise it never gets here.
             .pointerInput(m.id, selectionMode) {
                 if (selectionMode) return@pointerInput
                 awaitEachGesture {
@@ -2130,12 +2130,12 @@ private fun Bubble(
                     var held = true
                     withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                         waitForUpOrCancellation(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                        held = false // dito alzato (tocco: apre il link) o trascinato via
+                        held = false // finger lifted (tap: opens the link) or dragged away
                     }
                     if (!held) return@awaitEachGesture
                     haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                     copyLink(context, url)
-                    // Il resto del gesto non arriva al link: alzando il dito non si apre il browser.
+                    // The rest of the gesture does not reach the link: lifting the finger does not open the browser.
                     do {
                         val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                         event.changes.forEach { it.consume() }
@@ -2157,7 +2157,7 @@ private fun Bubble(
             .padding(start = if (m.outgoing) 48.dp else 0.dp, end = if (m.outgoing) 0.dp else 48.dp),
         contentAlignment = if (m.outgoing) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-      // Freccia che compare trascinando: rilasciando oltre la soglia si risponde.
+      // Arrow that appears while dragging: releasing past the threshold replies.
       if (dragX.value > 0f) {
           Text(
               "↩️",
@@ -2168,7 +2168,7 @@ private fun Bubble(
                   .graphicsLayer { alpha = (dragX.value / swipeAt).coerceIn(0f, 1f) },
           )
       }
-      // Bolla e, sotto, le eventuali reazioni (leggermente sovrapposte, come nelle altre chat).
+      // Bubble and, below, any reactions (slightly overlapping, as in other chats).
       Column(
           horizontalAlignment = if (m.outgoing) Alignment.End else Alignment.Start,
           modifier = Modifier
@@ -2200,13 +2200,13 @@ private fun Bubble(
                         modifier = Modifier.padding(bottom = 2.dp),
                     )
                 }
-                // Risposta: il messaggio citato sopra (tocca per tornare all'originale).
+                // Reply: the quoted message above (tap to go back to the original).
                 if (m.replyTo != null) {
                     QuoteBox(author = quoteAuthor, quoted = m.quoted, color = m.quoted?.let(::quoteColor) ?: TextSecondary, nameOf = mentionNameOf, onClick = onQuoteClick)
                 }
                 when (m.kind) {
                     MessageKind.TEXT -> {
-                        // Link cliccabili (con avviso prima di aprire il browser).
+                        // Clickable links (with a warning before opening the browser).
                         val poll = m.poll
                         if (poll != null) {
                             PollContent(poll, you, canVote, onVote)
@@ -2228,7 +2228,7 @@ private fun Bubble(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            // "modificato": toccandolo si vedono le versioni precedenti.
+                            // "edited": tapping it shows the previous versions.
                             if (m.isEdited) {
                                 Text(
                                     stringResource(R.string.chat_edited),
@@ -2241,7 +2241,7 @@ private fun Bubble(
                                 )
                             }
                             MessageMarks(m)
-                            // Gruppi: a quanti membri è arrivato (es. 3/5).
+                            // Groups: how many members it reached (e.g. 3/5).
                             if (m.outgoing && m.groupTotal > 0 && m.groupDelivered < m.groupTotal) {
                                 Text("${m.groupDelivered}/${m.groupTotal}", style = MaterialTheme.typography.labelSmall, color = TextPrimary.copy(alpha = 0.6f))
                             }
@@ -2265,7 +2265,7 @@ private fun Bubble(
     }
 }
 
-/** Modifica di un mio messaggio: il contatto vedrà che è stato modificato (e la versione precedente). */
+/** Editing one of my messages: the contact will see it was edited (and the previous version). */
 @Composable
 private fun EditMessageDialog(original: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf(original) }
@@ -2273,7 +2273,7 @@ private fun EditMessageDialog(original: String, onDismiss: () -> Unit, onSave: (
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.chat_edit_title)) },
         text = {
-            SecureDialogWindow() // finestra separata: niente screenshot né finti servizi di accessibilità
+            SecureDialogWindow() // separate window: no screenshots nor fake accessibility services
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.OutlinedTextField(
                     value = text,
@@ -2295,7 +2295,7 @@ private fun EditMessageDialog(original: String, onDismiss: () -> Unit, onSave: (
     )
 }
 
-/** Cronologia delle modifiche: tutte le versioni precedenti, con data e ora, e quella attuale. */
+/** Edit history: all previous versions, with date and time, and the current one. */
 @Composable
 private fun EditHistoryDialog(m: Message, nameOf: (String) -> String?, onDismiss: () -> Unit) {
     val format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
@@ -2340,39 +2340,39 @@ private fun HistoryEntry(label: String, text: String, current: Boolean) {
     }
 }
 
-/** Volte in cui una GIF si anima nella bolla prima di fermarsi. */
+/** Number of times a GIF animates in the bubble before stopping. */
 private const val GIF_PLAYS_IN_CHAT = 4
 
-/** Con la chat aperta, ogni quanto si controlla che il collegamento col contatto sia pronto. */
+/** With the chat open, how often to check the connection with the contact is ready. */
 private const val WARM_INTERVAL_MS = 60_000L
 
-/** File non ancora (o non più) sul telefono: un vocale così non si può riprodurre. */
+/** File not yet (or no longer) on the phone: such a voice note cannot be played. */
 private val NOT_PLAYABLE = setOf(
     MessageState.OFFERED, MessageState.REQUESTED, MessageState.NO_SPACE, MessageState.RECEIVING,
     MessageState.PENDING_APPROVAL, MessageState.REJECTED,
 )
 
-/** Lato più lungo delle foto nel visualizzatore: nitide anche ingrandite, senza esaurire la memoria. */
+/** Longest side of photos in the viewer: sharp even zoomed, without exhausting memory. */
 internal const val FULL_IMAGE_PX = 2560
-/** Anteprime degli album (riquadri piccoli). */
+/** Album previews (small tiles). */
 private const val ALBUM_THUMB_PX = 360
-/** Foto/video o documenti scelti insieme al massimo. */
+/** Max photos/videos or documents picked together. */
 private const val MAX_PICK = 30
 
-/** Immagini/GIF dalla tastiera: oltre questa dimensione non si accettano. */
+/** Images/GIFs from the keyboard: not accepted beyond this size. */
 private const val PASTE_MAX_BYTES = 25L * 1024 * 1024
 
-/** Si può salvare nel telefono: non "una volta" e non a tempo (sono fatti per sparire). */
+/** Can be saved to the phone: not "once" and not timed (they are meant to disappear). */
 internal fun canSave(m: Message): Boolean = !m.isViewOnce && m.expireMs == null
 
-/** Si può aprire con un'altra app: non "una volta"; se a tempo, solo i documenti (foto e video si vedono in Kumo). */
+/** Can be opened with another app: not "once"; if timed, only documents (photos and videos are viewed in Kumo). */
 internal fun canOpenExternally(m: Message): Boolean =
     !m.isViewOnce && (m.expireMs == null || !(m.isImage || m.isVideo))
 
-/** Colore della mia menzione ("@io") nelle bolle: si nota subito. */
+/** Color of my mention ("@me") in bubbles: noticeable right away. */
 private val MentionMe = Color(0xFFFFD166)
 
-/** Elenco dei membri da menzionare, sopra il campo di scrittura. */
+/** List of members to mention, above the input field. */
 @Composable
 private fun MentionSuggestions(members: List<com.example.tuio.data.GroupMember>, onPick: (com.example.tuio.data.GroupMember) -> Unit) {
     Surface(color = Bar, shape = RoundedCornerShape(14.dp), modifier = Modifier.padding(horizontal = 6.dp).padding(top = 4.dp)) {
@@ -2396,21 +2396,21 @@ private fun MentionSuggestions(members: List<com.example.tuio.data.GroupMember>,
     }
 }
 
-/** Fin dove si trascina la bolla e da dove scatta la risposta. */
+/** How far the bubble can be dragged and where the reply triggers. */
 private val SWIPE_MAX = 90.dp
 private val SWIPE_TRIGGER = 60.dp
 
-/** Messaggi a cui non si risponde: ancora da accettare, in arrivo o rifiutati. */
+/** Messages that cannot be replied to: still to accept, incoming or rejected. */
 private val NOT_REPLYABLE = setOf(MessageState.PENDING_APPROVAL, MessageState.RECEIVING, MessageState.REJECTED)
 
-/** Colore della barretta della citazione: il mio verde, oppure il colore di chi l'ha scritto. */
+/** Color of the quote bar: my green, or the author's color. */
 private fun quoteColor(q: Message): Color = when {
     q.outgoing -> Accent
     q.senderId != null -> senderColor(q.senderId)
     else -> LinkBlue
 }
 
-/** Anteprima del messaggio citato: il testo, oppure il tipo di allegato. */
+/** Preview of the quoted message: the text, or the attachment type. */
 @Composable
 private fun quoteSnippet(m: Message, nameOf: (String) -> String? = { null }): String = when {
     m.kind == MessageKind.TEXT -> com.example.tuio.data.Polls.plain(Mentions.plain(m.body, nameOf)).replace('\n', ' ')
@@ -2423,8 +2423,8 @@ private fun quoteSnippet(m: Message, nameOf: (String) -> String? = { null }): St
 }
 
 /**
- * Citazione dentro la bolla di una risposta, come nelle altre app: barretta colorata, nome di chi
- * l'ha scritto e inizio del messaggio. Se l'originale non c'è più (eliminato) lo si dice.
+ * Quote inside a reply bubble, as in other apps: colored bar, author name and start of the
+ * message. If the original is gone (deleted) it says so.
  */
 @Composable
 private fun QuoteBox(author: String?, quoted: Message?, color: Color, nameOf: (String) -> String?, onClick: () -> Unit) {
@@ -2454,7 +2454,7 @@ private fun QuoteBox(author: String?, quoted: Message?, color: Color, nameOf: (S
     }
 }
 
-/** Sopra il campo di scrittura: a quale messaggio si sta rispondendo (✕ per annullare). */
+/** Above the input field: which message is being replied to (✕ to cancel). */
 @Composable
 private fun ReplyComposerBar(author: String, quoted: Message, color: Color, nameOf: (String) -> String?, onCancel: () -> Unit) {
     Surface(color = Bar, shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp), modifier = Modifier.padding(horizontal = 6.dp).padding(top = 4.dp)) {
@@ -2481,7 +2481,7 @@ private fun ReplyComposerBar(author: String, quoted: Message, color: Color, name
     }
 }
 
-/** Colore del nome di chi scrive in un gruppo: sempre lo stesso per la stessa persona. */
+/** Color of the author's name in a group: always the same for the same person. */
 private val SenderColors = listOf(
     Color(0xFF53BDEB), Color(0xFFF7A35C), Color(0xFFA5D86E), Color(0xFFE88BD3),
     Color(0xFFFFD166), Color(0xFF7FD1C7), Color(0xFFB39DDB), Color(0xFFFF8A80),
@@ -2489,10 +2489,10 @@ private val SenderColors = listOf(
 
 private fun senderColor(id: Long) = SenderColors[((id % SenderColors.size) + SenderColors.size).toInt() % SenderColors.size]
 
-/** Colore dei link nei messaggi: leggibile sia sulle bolle inviate sia su quelle ricevute. */
+/** Link color in messages: readable on both sent and received bubbles. */
 private val LinkBlue = Color(0xFF8AC7FF)
 
-/** Messaggi a cui non si può reagire: ancora da accettare, in arrivo o rifiutati. */
+/** Messages that cannot be reacted to: still to accept, incoming or rejected. */
 private val NOT_REACTABLE = setOf(MessageState.PENDING_APPROVAL, MessageState.RECEIVING, MessageState.REJECTED)
 
 @Composable
@@ -2519,7 +2519,7 @@ private fun FileContent(
     val isVideo = m.fileMime?.startsWith("video/") == true
     val size = Formatter.formatShortFileSize(context, m.fileSize)
     if (m.isViewOnce && !notDownloaded) {
-        // Nessuna anteprima: si apre una volta sola (chi l'ha inviato non può riaprirlo).
+        // No preview: opens only once (the sender cannot reopen it).
         ViewOnceCard(
             video = isVideo,
             outgoing = m.outgoing,
@@ -2528,7 +2528,7 @@ private fun FileContent(
             onOpen = onOpen,
         )
     } else if (notDownloaded) {
-        // Download automatico disattivato per questo tipo: si scarica solo se l'utente vuole.
+        // Auto-download disabled for this type: downloaded only if the user wants.
         Surface(color = Color.Black.copy(alpha = 0.25f), shape = RoundedCornerShape(8.dp), modifier = Modifier.width(250.dp)) {
             Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -2564,12 +2564,12 @@ private fun FileContent(
             }
         }
     } else if (m.isAnimatable && available) {
-        // GIF / WebP animata: si anima da sola, in loop, direttamente nella bolla.
+        // Animated GIF / WebP: animates by itself, looping, directly in the bubble.
         AnimatedImage(m.uuid, m.body, animated, onOpen, onLongPress)
     } else if (m.isImage && available) {
         val bmp by produceState<Bitmap?>(null, m.uuid) { value = thumbnail() }
         val b = bmp
-        // Larghezza fissa, altezza secondo le proporzioni reali della foto (verticale/orizzontale).
+        // Fixed width, height per the photo's real aspect ratio (portrait/landscape).
         val width = 250.dp
         val height = if (b == null || b.width == 0) 250.dp else (width * (b.height.toFloat() / b.width)).coerceIn(120.dp, 360.dp)
         Box(
@@ -2584,10 +2584,10 @@ private fun FileContent(
             else Image(b.asImageBitmap(), contentDescription = m.body, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
     } else if (isVideo && available) {
-        // Video riprodotto direttamente nella bolla (decifrato al volo, mai salvato in chiaro).
+        // Video played directly in the bubble (decrypted on the fly, never saved in plaintext).
         InlineVideo(video, m.storageKey, size, onLongPress = onLongPress)
     } else if (m.isAudio && available) {
-        // Vocale riprodotto in chat, decifrato al volo, con velocità 1x / 1.5x / 2x.
+        // Voice note played in the chat, decrypted on the fly, at 1x / 1.5x / 2x speed.
         VoiceMessage(audio, m.storageKey)
     } else {
         Surface(
@@ -2616,14 +2616,14 @@ private fun FileContent(
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 4.dp),
         )
     }
-    // Riga finale: icona ⬇ per salvare sul telefono (a sinistra), ora e spunte (a destra).
+    // Bottom row: ⬇ icon to save to the phone (left), time and ticks (right).
     val width = when {
         notDownloaded -> 250.dp
         m.isAudio -> VOICE_WIDTH
         m.isImage || isVideo -> 250.dp
         else -> DOC_WIDTH
     }
-    // Didascalia sotto la foto/video/file (non per "visualizza una volta": resterebbe visibile).
+    // Caption under the photo/video/file (not for "view once": it would remain visible).
     if (!m.isViewOnce) m.caption?.let { cap ->
         Text(
             cap,
@@ -2633,7 +2633,7 @@ private fun FileContent(
         )
     }
     Row(Modifier.width(width).padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        // "Visualizza una volta": niente salva né apri con. A tempo: niente salva (resterebbe per sempre).
+        // "View once": no save nor open with. Timed: no save (it would stay forever).
         if (available && !m.isViewOnce) {
             if (canSave(m)) KumoIcon(
                 KumoIcons.Download,
@@ -2664,17 +2664,17 @@ private fun FileContent(
     }
 }
 
-/** Segni accanto all'ora: ⭐ importante, ⏱ messaggio a tempo. */
+/** Marks next to the time: ⭐ starred, ⏱ timed message. */
 @Composable
 private fun MessageMarks(m: Message) {
     if (m.starred) KumoIcon(KumoIcons.Star, null, 13.dp)
-    // Messaggio a tempo: il segno c'è da subito (il conto alla rovescia parte alla lettura).
+    // Timed message: the mark is there right away (the countdown starts on reading).
     if (m.expireMs != null) KumoIcon(KumoIcons.Timer, null, 13.dp)
 }
 
 private val DOC_WIDTH = 240.dp
 
-/** GIF o WebP animata decifrata in memoria e animata in loop nella bolla. */
+/** Animated GIF or WebP decrypted in memory and looped in the bubble. */
 @Composable
 private fun AnimatedImage(
     key: String,
@@ -2690,8 +2690,8 @@ private fun AnimatedImage(
     else (width * (d.intrinsicHeight.toFloat() / d.intrinsicWidth)).coerceIn(100.dp, 360.dp)
     androidx.compose.runtime.DisposableEffect(d) {
         (d as? android.graphics.drawable.AnimatedImageDrawable)?.let {
-            // In chat la GIF si ripete 4 volte e poi si ferma (non distrae all'infinito);
-            // toccandola si apre a schermo intero, dove continua.
+            // In the chat the GIF repeats 4 times and then stops (not distracting forever);
+            // tapping it opens full screen, where it keeps going.
             it.repeatCount = GIF_PLAYS_IN_CHAT - 1
             it.start()
         }
@@ -2713,7 +2713,7 @@ private fun AnimatedImage(
                     android.widget.ImageView(ctx).apply {
                         scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
                         contentDescription = name
-                        // I tocchi passano alla bolla (apri / pressione lunga per selezionare).
+                        // Touches pass to the bubble (open / long press to select).
                         isClickable = false
                         isLongClickable = false
                     }
@@ -2721,7 +2721,7 @@ private fun AnimatedImage(
                 update = { iv ->
                     if (iv.drawable !== d) {
                         iv.setImageDrawable(d)
-                        // GIF preparata nel processo isolato (fotogrammi): stessi 4 giri e poi ferma.
+                        // GIF prepared in the isolated process (frames): same 4 loops and then stop.
                         (d as? android.graphics.drawable.AnimationDrawable)?.let { a ->
                             a.start()
                             val loop = (0 until a.numberOfFrames).sumOf { a.getDuration(it) }.toLong()
@@ -2747,8 +2747,8 @@ private fun AnimatedImage(
 }
 
 /**
- * Accetta immagini (GIF, sticker, foto) inserite dalla tastiera o incollate nel campo di testo e
- * le passa a [onImage]; il resto (testo normale) prosegue verso il campo.
+ * Accepts images (GIFs, stickers, photos) inserted from the keyboard or pasted into the text field
+ * and passes them to [onImage]; the rest (normal text) continues to the field.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun Modifier.receiveImages(onImage: (Uri) -> Unit): Modifier =
@@ -2761,7 +2761,7 @@ private fun Modifier.receiveImages(onImage: (Uri) -> Unit): Modifier =
         }
     }
 
-/** Inserisce [text] dove si trova il cursore (o al posto del testo selezionato), entro il limite. */
+/** Inserts [text] at the cursor (or replacing the selected text), within the limit. */
 private fun TextFieldState.insertAtCursor(text: String) = edit {
     val start = selection.min
     val end = selection.max
@@ -2770,7 +2770,7 @@ private fun TextFieldState.insertAtCursor(text: String) = edit {
     selection = TextRange(start + text.length)
 }
 
-/** "ultimo collegamento 5 minuti fa" e simili, nella lingua dell'app. */
+/** "last seen 5 minutes ago" and similar, in the app's language. */
 @Composable
 fun lastSeenText(lastSeen: Long?): String {
     if (lastSeen == null) return stringResource(R.string.last_seen_never)

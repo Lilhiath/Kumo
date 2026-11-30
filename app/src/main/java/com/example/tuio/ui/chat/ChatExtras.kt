@@ -66,15 +66,15 @@ import com.example.tuio.ui.theme.Bar
 import com.example.tuio.ui.theme.TextPrimary
 import kotlinx.coroutines.launch
 
-// ============================================================================ Link nei messaggi
+// ============================================================================ Links in messages
 
 /**
- * Testo del messaggio con i link (http/https, www., dominio.it…) cliccabili. Il tocco NON apre
- * subito il browser: passa da [onLink], che mostra l'avviso (vedi [rememberLinkOpener]).
+ * Message text with clickable links (http/https, www., domain.it…). A tap does NOT open the
+ * browser right away: it goes through [onLink], which shows the warning (see [rememberLinkOpener]).
  */
 /**
- * Menzioni nei gruppi: evidenzia le menzioni già tradotte nei nomi scelti da me (vedi
- * Mentions.render). [spans] = (inizio, fine, membro); quella che riguarda me ([myId]) di più.
+ * Group mentions: highlights mentions already translated into the names I chose (see
+ * Mentions.render). [spans] = (start, end, member); the one about me ([myId]) more strongly.
  */
 fun highlightMentions(text: AnnotatedString, spans: List<Triple<Int, Int, String>>, myId: String?, color: Color, meColor: Color): AnnotatedString {
     if (spans.isEmpty()) return text
@@ -89,8 +89,8 @@ fun highlightMentions(text: AnnotatedString, spans: List<Triple<Int, Int, String
 }
 
 /**
- * Mentre si scrive: se subito prima del cursore c'è "@qualcosa" (a inizio parola), restituisce
- * "qualcosa" per proporre i membri del gruppo; null altrimenti.
+ * While typing: if right before the cursor there is "@something" (at a word start), returns
+ * "something" to suggest group members; null otherwise.
  */
 fun mentionQueryAt(text: String, cursor: Int): String? {
     val before = text.substring(0, cursor.coerceIn(0, text.length))
@@ -109,9 +109,9 @@ fun linkify(text: String, linkColor: Color, onLink: (String) -> Unit): Annotated
         while (matcher.find()) {
             val start = matcher.start()
             var end = matcher.end()
-            // Indirizzi email (nome@dominio.it): non sono link web.
+            // Email addresses (name@domain.it): not web links.
             if (start > 0 && text[start - 1] == '@') continue
-            // Punteggiatura finale che quasi sempre non fa parte del link ("vedi kumo.app.").
+            // Trailing punctuation that is almost never part of the link ("see kumo.app.").
             while (end > start && text[end - 1] in TRAILING_PUNCTUATION) end--
             val raw = text.substring(start, end)
             val url = normalizeUrl(raw) ?: continue
@@ -136,8 +136,8 @@ fun linkify(text: String, linkColor: Color, onLink: (String) -> Unit): Annotated
 private const val TRAILING_PUNCTUATION = ".,;:!?)]}\"'»"
 
 /**
- * Pressione lunga su un link: trova quale link c'è sotto il dito. [box] = l'area che riceve il
- * gesto, [text]/[layout] = il testo del messaggio (aggiornati da onGloballyPositioned/onTextLayout).
+ * Long press on a link: finds which link is under the finger. [box] = the area receiving the
+ * gesture, [text]/[layout] = the message text (updated by onGloballyPositioned/onTextLayout).
  */
 class LinkHit {
     var box: androidx.compose.ui.layout.LayoutCoordinates? = null
@@ -160,20 +160,20 @@ class LinkHit {
 }
 
 /**
- * Copia negli appunti segnando il testo come "sensibile": Android 13+ non lo mostra
- * nell'anteprima degli appunti e le tastiere non lo salvano nella cronologia.
+ * Copies to the clipboard marking the text as "sensitive": Android 13+ does not show it in the
+ * clipboard preview and keyboards do not save it in their history.
  */
 fun copySensitive(context: Context, label: String, text: String) {
     val clip = ClipData.newPlainText(label, text).apply {
         description.extras = android.os.PersistableBundle().apply {
-            // ClipDescription.EXTRA_IS_SENSITIVE (API 33): sulle versioni precedenti è ignorato.
+            // ClipDescription.EXTRA_IS_SENSITIVE (API 33): ignored on older versions.
             putBoolean("android.content.extra.IS_SENSITIVE", true)
         }
     }
     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
 }
 
-/** Copia il link negli appunti con un breve avviso "Link copiato" (sparisce dopo circa 1 secondo). */
+/** Copies the link to the clipboard with a short "Link copied" notice (disappears after about 1 second). */
 fun copyLink(context: Context, url: String) {
     copySensitive(context, "link", url)
     val toast = Toast.makeText(context, R.string.link_copied, Toast.LENGTH_SHORT)
@@ -181,7 +181,7 @@ fun copyLink(context: Context, url: String) {
     android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ toast.cancel() }, 1000)
 }
 
-/** Solo http/https; senza schema si usa https (es. "www.kumo.app" → "https://www.kumo.app"). */
+/** Only http/https; without a scheme https is used (e.g. "www.kumo.app" → "https://www.kumo.app"). */
 private fun normalizeUrl(raw: String): String? {
     val scheme = raw.substringBefore("://", "").lowercase()
     return when {
@@ -201,8 +201,8 @@ private fun openUrl(context: Context, url: String) {
 }
 
 /**
- * Apertura dei link con avviso: il browser non passa da Tor e il sito vede l'indirizzo IP.
- * Con "Non mostrare più" l'avviso si disattiva (si riattiva da Impostazioni).
+ * Opening links with a warning: the browser does not go through Tor and the site sees the IP
+ * address. With "Don't show again" the warning is turned off (re-enable it in Settings).
  */
 @Composable
 fun rememberLinkOpener(): (String) -> Unit {
@@ -224,16 +224,16 @@ fun rememberLinkOpener(): (String) -> Unit {
             openUrl(context, url)
         }
     }
-    // Funzione stabile (i testi con i link la ricordano), che legge sempre l'impostazione attuale.
+    // Stable function (texts with links remember it), which always reads the current setting.
     val warnNow = rememberUpdatedState(warn)
     return remember(context) { { url: String -> if (warnNow.value) pending = url else openUrl(context, url) } }
 }
 
-// ============================================================================ File aperti con altre app
+// ============================================================================ Files opened with other apps
 
 /**
- * Prima di aprire un file con un'altra app avvisa che ne verrà creata una copia NON cifrata
- * (fuori dalla protezione di Kumo). [open] esegue l'apertura vera e propria.
+ * Before opening a file with another app, warns that an UNENCRYPTED copy will be created
+ * (outside Kumo's protection). [open] performs the actual opening.
  */
 @Composable
 fun <T> rememberExternalOpener(open: (T) -> Unit): (T) -> Unit {
@@ -259,7 +259,7 @@ fun <T> rememberExternalOpener(open: (T) -> Unit): (T) -> Unit {
     return remember { { item: T -> if (warnNow.value) pending = item else openNow.value(item) } }
 }
 
-/** Avviso con casella "Non mostrare più". [extra] = pulsante aggiuntivo (es. Copia). */
+/** Warning with a "Don't show again" checkbox. [extra] = additional button (e.g. Copy). */
 @Composable
 private fun WarningWithOptOut(
     title: String,
@@ -300,10 +300,10 @@ private fun WarningWithOptOut(
 
 // ============================================================================ Reazioni
 
-/** Reazioni rapide, come nelle altre chat. Le altre emoji dal pannello completo (➕). */
+/** Quick reactions, as in other chats. Other emoji from the full panel (➕). */
 val QUICK_REACTIONS = listOf("👍", "❤️", "😂", "😮", "😢", "🙏")
 
-/** Barra delle reazioni mostrata quando è selezionato un solo messaggio. */
+/** Reaction bar shown when a single message is selected. */
 @Composable
 fun ReactionBar(current: String?, onPick: (String) -> Unit, onMore: () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
@@ -339,7 +339,7 @@ fun ReactionBar(current: String?, onPick: (String) -> Unit, onMore: () -> Unit) 
     }
 }
 
-/** Tutte le emoji (selettore ufficiale di Android) per reagire con un'emoji non rapida. */
+/** All emoji (official Android picker) to react with a non-quick emoji. */
 @Composable
 fun ReactionPickerDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
@@ -358,8 +358,8 @@ fun ReactionPickerDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
 }
 
 /**
- * Reazioni sotto la bolla: la sua e la mia (se uguali, "❤️ 2"). Toccandole si vede chi le ha
- * messe; la propria si cambia o si toglie tenendo premuto il messaggio (come quando la si mette).
+ * Reactions under the bubble: theirs and mine (if equal, "❤️ 2"). Tapping them shows who added
+ * them; your own is changed or removed by long-pressing the message (as when adding it).
  */
 @Composable
 fun ReactionChips(
@@ -367,7 +367,7 @@ fun ReactionChips(
     theirs: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Gruppi: reazioni di tutti già riassunte (la mia compresa). */
+    /** Groups: everyone's reactions already summarized (mine included). */
     groupLabel: String? = null,
 ) {
     if (mine == null && theirs == null && groupLabel == null) return
@@ -393,7 +393,7 @@ fun ReactionChips(
     }
 }
 
-/** Chi ha reagito al messaggio: emoji e nome ("Tu" per la mia). [entries] null = in caricamento. */
+/** Who reacted to the message: emoji and name ("You" for mine). [entries] null = loading. */
 @Composable
 fun ReactionsDialog(entries: List<com.example.tuio.data.TuIoRepository.ReactionEntry>?, onDismiss: () -> Unit) {
     AlertDialog(

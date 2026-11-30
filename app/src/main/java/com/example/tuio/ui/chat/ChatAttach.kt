@@ -47,16 +47,16 @@ import com.example.tuio.R
 import com.example.tuio.data.Message
 import com.example.tuio.ui.theme.TextSecondary
 
-/** Cosa si sta allegando: un'immagine (galleria) o un documento. */
+/** What is being attached: an image (gallery) or a document. */
 enum class AttachKind {
     IMAGE, DOCUMENT,
-    /** Foto o video "visualizza una volta" (uno solo, senza didascalia). */
+    /** "View once" photo or video (just one, no caption). */
     ONCE,
 }
 
 /**
- * Foto o video scelto (galleria, fotocamera, "visualizza una volta") in attesa della conferma
- * con la scelta della qualità. [captureFile] = copia temporanea della fotocamera da cancellare.
+ * Chosen photo or video (gallery, camera, "view once") waiting for confirmation with the quality
+ * choice. [captureFile] = temporary camera copy to delete.
  */
 class PendingMedia(
     val uri: android.net.Uri,
@@ -66,8 +66,8 @@ class PendingMedia(
 )
 
 /**
- * Salvataggio di [PendingMedia] (rotazione, o Kumo chiusa da Android mentre era aperta la
- * fotocamera): al ritorno la finestra di invio ricompare invece di perdere la foto.
+ * Saver for [PendingMedia] (rotation, or Kumo killed by Android while the camera was open):
+ * on return the send dialog reappears instead of losing the photo.
  */
 val PendingMediaSaver: androidx.compose.runtime.saveable.Saver<PendingMedia?, Any> = androidx.compose.runtime.saveable.Saver(
     save = { m -> m?.let { arrayListOf<Any>(it.uri.toString(), it.video, it.viewOnce, it.captureFile?.path.orEmpty()) } },
@@ -81,16 +81,16 @@ val PendingMediaSaver: androidx.compose.runtime.saveable.Saver<PendingMedia?, An
     },
 )
 
-/** Salvataggio della foto/video della fotocamera in attesa (file temporaneo + suo Uri). */
+/** Saver for the pending camera photo/video (temporary file + its Uri). */
 val CaptureSaver: androidx.compose.runtime.saveable.Saver<Pair<java.io.File, android.net.Uri>?, Any> = androidx.compose.runtime.saveable.Saver(
     save = { c -> c?.let { arrayListOf(it.first.path, it.second.toString()) } },
     restore = { v -> (v as? List<*>)?.let { l -> java.io.File(l[0] as String) to android.net.Uri.parse(l[1] as String) } },
 )
 
 /**
- * Conferma dell'invio di una foto o un video, con l'anteprima, la didascalia facoltativa e la
- * spunta HD: senza, Kumo invia una copia ridotta (molto più veloce via Tor); con, l'originale.
- * [defaultHd] = impostazione "HD di default". "Visualizza una volta": niente didascalia (resterebbe).
+ * Confirmation for sending a photo or video, with preview, optional caption and the HD checkbox:
+ * without it Kumo sends a downscaled copy (much faster over Tor); with it, the original.
+ * [defaultHd] = "HD by default" setting. "View once": no caption (it would remain).
  */
 @Composable
 fun SendMediaDialog(media: PendingMedia, defaultHd: Boolean, onSend: (hd: Boolean, caption: String?) -> Unit, onCancel: () -> Unit) {
@@ -102,7 +102,7 @@ fun SendMediaDialog(media: PendingMedia, defaultHd: Boolean, onSend: (hd: Boolea
     }
     AlertDialog(
         onDismissRequest = onCancel,
-        // Visualizza una volta: lo dice il titolo, così non lo si scambia per un invio normale.
+        // View once: the title says so, so it is not mistaken for a normal send.
         title = {
             Text(stringResource(when {
                 media.viewOnce && media.video -> R.string.view_once_video
@@ -112,7 +112,7 @@ fun SendMediaDialog(media: PendingMedia, defaultHd: Boolean, onSend: (hd: Boolea
             }))
         },
         text = {
-            // Scorrevole: con la tastiera aperta o su schermi piccoli la didascalia resta raggiungibile.
+            // Scrollable: with the keyboard open or on small screens the caption stays reachable.
             Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
                     Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 260.dp)
@@ -159,15 +159,15 @@ fun SendMediaDialog(media: PendingMedia, defaultHd: Boolean, onSend: (hd: Boolea
     )
 }
 
-/** Salvataggio della scelta multipla in attesa di conferma (rotazione, Kumo chiusa da Android). */
+/** Saver for the multiple selection awaiting confirmation (rotation, Kumo killed by Android). */
 val UriListSaver: androidx.compose.runtime.saveable.Saver<List<android.net.Uri>?, Any> = androidx.compose.runtime.saveable.Saver(
     save = { l -> l?.let { ArrayList(it.map(android.net.Uri::toString)) } },
     restore = { v -> (v as? List<*>)?.mapNotNull { (it as? String)?.let(android.net.Uri::parse) } },
 )
 
 /**
- * Conferma dell'invio di più foto e video insieme: anteprime piccole e la stessa spunta HD della
- * foto singola (vale per tutti). In chat arriveranno raggruppati in un album.
+ * Confirmation for sending several photos and videos together: small previews and the same HD
+ * checkbox as for a single photo (applies to all). In the chat they arrive grouped in an album.
  */
 @Composable
 fun SendAlbumDialog(uris: List<android.net.Uri>, defaultHd: Boolean, onSend: (hd: Boolean, caption: String?) -> Unit, onCancel: () -> Unit) {
@@ -209,7 +209,7 @@ fun SendAlbumDialog(uris: List<android.net.Uri>, defaultHd: Boolean, onSend: (hd
                         }
                     }
                 }
-                // Didascalia dell'album: compare sotto le foto.
+                // Album caption: shown under the photos.
                 androidx.compose.material3.OutlinedTextField(
                     value = caption,
                     onValueChange = { caption = it.take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS) },
@@ -234,11 +234,11 @@ fun SendAlbumDialog(uris: List<android.net.Uri>, defaultHd: Boolean, onSend: (hd
 
 private const val SMALL_PREVIEW_PX = 240
 
-/** Anteprima piccola (solo in memoria) di una foto o di un video scelto dal telefono. */
+/** Small preview (memory only) of a photo or video picked from the phone. */
 internal fun smallMediaPreview(context: android.content.Context, uri: android.net.Uri, video: Boolean): android.graphics.Bitmap? =
     mediaPreview(context, PendingMedia(uri, video, viewOnce = false), SMALL_PREVIEW_PX)
 
-/** Anteprima piccola (solo in memoria) della foto o del primo fotogramma del video scelto. */
+/** Small preview (memory only) of the chosen photo or the first frame of the video. */
 private fun mediaPreview(context: android.content.Context, media: PendingMedia, px: Int = PREVIEW_PX): android.graphics.Bitmap? = runCatching {
     if (media.video) {
         val r = android.media.MediaMetadataRetriever()
@@ -262,8 +262,8 @@ private fun mediaPreview(context: android.content.Context, media: PendingMedia, 
 private const val PREVIEW_PX = 720
 
 /**
- * Allegato dal telefono o da Kumo. "Da Kumo" = un file già nell'archivio cifrato (ricevuto o
- * inviato in un'altra chat): viene inoltrato qui senza mai uscire dall'archivio.
+ * Attachment from the phone or from Kumo. "From Kumo" = a file already in the encrypted storage
+ * (received or sent in another chat): it is forwarded here without ever leaving the storage.
  */
 @Composable
 fun AttachSourceFlow(
@@ -272,16 +272,16 @@ fun AttachSourceFlow(
     onFromPhone: (AttachKind) -> Unit,
     loadImages: suspend () -> List<Message>,
     loadDocuments: suspend () -> List<Message>,
-    /** Anteprima (foto ridotta o fotogramma del video), decifrata solo in memoria. */
+    /** Preview (downscaled photo or video frame), decrypted only in memory. */
     thumbnail: suspend (Message) -> android.graphics.Bitmap?,
     onPick: (Message) -> Unit,
-    /** Foto/video già in Kumo scelti insieme (fino a [maxMedia]) con la didascalia. */
+    /** Photos/videos already in Kumo picked together (up to [maxMedia]) with the caption. */
     onPickMany: (List<Message>, String?) -> Unit,
-    /** Quanti foto/video si possono scegliere da Kumo ([AttachKind.ONCE]: sempre uno). */
+    /** How many photos/videos can be picked from Kumo ([AttachKind.ONCE]: always one). */
     maxMedia: Int = MAX_MEDIA_PICK,
-    /** Campo didascalia nel selettore di Kumo (no nel messaggio a tempo, che ha già il suo testo). */
+    /** Caption field in the Kumo picker (not for the timed message, which already has its own text). */
     mediaCaption: Boolean = true,
-    /** Testo del pulsante di conferma del selettore di Kumo (null = "Invia"). */
+    /** Label of the Kumo picker's confirm button (null = "Send"). */
     confirmText: String? = null,
 ) {
     var fromKumo by remember(kind) { mutableStateOf(false) }
@@ -299,7 +299,7 @@ fun AttachSourceFlow(
             max = if (kind == AttachKind.ONCE) 1 else maxMedia,
             withCaption = mediaCaption && kind != AttachKind.ONCE,
             confirmText = confirmText,
-            // Prima la scelta, poi la chiusura: chi riceve può ancora leggere il tipo ([kind]).
+            // Choice first, then dismissal: the receiver can still read the type ([kind]).
             onSend = { list, caption -> onPickMany(list, caption); close() },
             onDismiss = close,
         )
@@ -312,8 +312,8 @@ fun AttachSourceFlow(
 }
 
 /**
- * Da dove allegare: due pulsanti grandi (telefono / Kumo) con l'icona e il nome sotto, e un
- * piccolo "Annulla". Nessun altro testo: sobrio come il resto dell'app.
+ * Where to attach from: two large buttons (phone / Kumo) with icon and name below, and a small
+ * "Cancel". No other text: understated like the rest of the app.
  */
 @Composable
 private fun AttachSourceDialog(onPhone: () -> Unit, onKumo: () -> Unit, onDismiss: () -> Unit) {
@@ -342,7 +342,7 @@ private fun AttachSourceDialog(onPhone: () -> Unit, onKumo: () -> Unit, onDismis
     }
 }
 
-/** Pulsante quadrato del riquadro "da dove": icona grande e nome sotto. */
+/** Square button of the "from where" box: large icon and name below. */
 @Composable
 private fun SourceTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
@@ -362,13 +362,13 @@ private fun SourceTile(icon: androidx.compose.ui.graphics.vector.ImageVector, la
     }
 }
 
-/** Foto e video da inviare in una volta sola: al massimo tanti (dalla galleria e da Kumo). */
+/** Photos and videos to send at once: at most this many (from the gallery and from Kumo). */
 const val MAX_MEDIA_PICK = 10
 
 /**
- * Foto e video già in Kumo (anteprime decifrate solo in memoria): se ne scelgono fino a [max]
- * toccandoli (il numero indica l'ordine di invio), si aggiunge se si vuole una didascalia e si
- * inviano tutti insieme: in chat compaiono raggruppati. Con [max] = 1 un tocco cambia la scelta.
+ * Photos and videos already in Kumo (previews decrypted only in memory): pick up to [max] by
+ * tapping them (the number shows the send order), optionally add a caption and send them all
+ * together: in the chat they appear grouped. With [max] = 1 a tap changes the choice.
  */
 @Composable
 private fun KumoMediaMultiPicker(
@@ -437,7 +437,7 @@ private fun KumoMediaMultiPicker(
                                         modifier = Modifier.align(Alignment.BottomStart).padding(5.dp),
                                     )
                                 }
-                                // Scelta: bordo e numero d'ordine; non scelta: cerchio vuoto.
+                                // Selected: border and order number; not selected: empty circle.
                                 Box(
                                     Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(androidx.compose.foundation.shape.CircleShape)
                                         .background(if (order >= 0) com.example.tuio.ui.theme.Accent else androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f))
@@ -477,7 +477,7 @@ private fun KumoMediaMultiPicker(
     )
 }
 
-/** Elenco dei documenti (e video) già in Kumo, i più recenti per primi. */
+/** List of documents (and videos) already in Kumo, newest first. */
 @Composable
 private fun KumoFilePickerDialog(
     loadFiles: suspend () -> List<Message>,

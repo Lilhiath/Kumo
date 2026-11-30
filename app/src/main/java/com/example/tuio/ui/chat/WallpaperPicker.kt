@@ -50,14 +50,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Una casella della scelta: cosa si sceglie, nome e anteprima. */
+/** One tile of the picker: what is chosen, name and preview. */
 private class WallTile(val choice: WallChoice, val spec: String?, val label: String, val preview: @Composable (Modifier) -> Unit)
 
 /**
- * Scelta dello sfondo: i nostri, tinta unita, dal telefono o da un'immagine già in Kumo.
- * [slot] = dove si apre la scelta: dentro una chat ([WallSlot.Chat]) si chiede poi se applicarlo
- * solo a quella chat o a tutte; dalle Impostazioni vale per tutte le chat o per l'elenco chat.
- * [current] = impostazione attuale (per evidenziarla).
+ * Wallpaper picker: ours, solid color, from the phone or from an image already in Kumo.
+ * [slot] = where the picker opens: inside a chat ([WallSlot.Chat]) it then asks whether to apply it
+ * only to that chat or to all; from Settings it applies to all chats or to the chat list.
+ * [current] = current setting (to highlight it).
  */
 @Composable
 fun WallpaperPicker(slot: WallSlot, current: String?, onDismiss: () -> Unit) {
@@ -65,10 +65,10 @@ fun WallpaperPicker(slot: WallSlot, current: String?, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val failText = stringResource(R.string.avatar_error)
     var kumoPicker by rememberSaveable { mutableStateOf(false) }
-    // Scelta fatta dentro una chat: in attesa di \"solo questa chat\" o \"tutte le chat\".
+    // Choice made inside a chat: waiting for \"this chat only\" or \"all chats\".
     var askScope by remember { mutableStateOf<WallChoice?>(null) }
 
-    // Nello scope dell'app: il salvataggio finisce anche se la finestra si chiude subito.
+    // In the app scope: saving completes even if the dialog closes right away.
     val save: (WallSlot, WallChoice, Boolean) -> Unit = { target, choice, clear ->
         container.appScope.launch {
             if (!container.wallpapers.apply(target, choice, clear)) withContext(Dispatchers.Main) {
@@ -93,7 +93,7 @@ fun WallpaperPicker(slot: WallSlot, current: String?, onDismiss: () -> Unit) {
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Button(onClick = { save(slot, choice, false); askScope = null; onDismiss() }) { Text(stringResource(R.string.wall_scope_this)) }
                     OutlinedButton(onClick = {
-                        // Tutte le chat: diventa lo sfondo comune e le chat con uno loro lo perdono.
+                        // All chats: it becomes the common wallpaper and chats with their own lose it.
                         save(WallSlot.AllChats, choice, true); askScope = null; onDismiss()
                     }) { Text(stringResource(R.string.wall_scope_all)) }
                     TextButton(onClick = { askScope = null }) { Text(stringResource(R.string.action_cancel)) }
