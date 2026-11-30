@@ -33,8 +33,9 @@ object CrashLog {
     const val MAX_ENTRIES = 20
     private const val MAX_FRAMES = 40
     private const val MAX_CAUSES = 3
-    /** Indirizzo a cui l'utente può inviare il registro (sempre cifrato). */
-    const val EMAIL = "apptuiotuio@gmail.com"
+    /** Indirizzo a cui l'utente può inviare il registro (sempre cifrato): lo stesso contatto pubblico
+     *  della privacy policy e della scheda dello store. */
+    const val EMAIL = "kumo.app@protonmail.com"
     /** Contesto dell'HPKE: deve coincidere con lo strumento di lettura dello sviluppatore. */
     private val CONTEXT = "kumo-crashlog-v1".toByteArray()
 

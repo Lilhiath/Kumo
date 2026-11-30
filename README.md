@@ -104,10 +104,19 @@ issue first so we can discuss the approach.
 Kumo is free software, released under the **GNU General Public License v3.0**. See
 [LICENSE](LICENSE).
 
-Kumo uses third-party components under their own licenses, including Tor and
-tor-android (BSD-3-Clause), jtorctl (BSD-3-Clause), IPtProxy (MIT, bundling lyrebird
-under GPL-3.0 and Snowflake under BSD-3-Clause), SQLCipher (BSD-style), Google Tink,
-ZXing, AndroidX and Media3 (Apache-2.0).
+Kumo uses third-party components under their own licenses:
+
+- Tor (BSD-3-Clause), with OpenSSL (Apache-2.0), libevent (BSD-3-Clause), Zstandard
+  (BSD-3-Clause) and zlib (zlib license) compiled in;
+- tor-android and jtorctl (BSD-3-Clause);
+- IPtProxy (MIT), with lyrebird (BSD-2-Clause and GPL-3.0), Snowflake (BSD-3-Clause)
+  and the Go standard library (BSD-3-Clause);
+- SQLCipher (BSD-3-Clause), with LibTomCrypt and SQLite (public domain);
+- Google Tink, ZXing, ZXing Android Embedded, AndroidX, Jetpack Compose, Media3 and
+  Kotlin (Apache-2.0).
+
+The full license texts ship inside the app (*Settings → Legal notes → Open source
+licenses*) and are in [`app/src/main/assets/licenses/`](app/src/main/assets/licenses/).
 
 ### Name and logo
 

@@ -90,7 +90,17 @@ fun SettingsScreen(
 
     // Pagina principale: un elenco ordinato di sezioni; ogni sezione apre la sua pagina.
     var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
-    androidx.activity.compose.BackHandler(enabled = section != null) { section = null }
+    // Licenze open source: si entra da Note legali; [openLicense] = componente di cui leggo la licenza.
+    var openLicense by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    // Indietro torna di un livello: testo licenza → elenco licenze → Note legali → Impostazioni.
+    val goBack: () -> Unit = {
+        when {
+            openLicense != null -> openLicense = null
+            section == SEC_LICENSES -> section = SEC_LEGAL
+            else -> section = null
+        }
+    }
+    androidx.activity.compose.BackHandler(enabled = section != null, onBack = goBack)
     if (section == null) {
         SettingsHome(name = name, onOpen = { s -> if (s == SEC_GUIDE) onOpenGuide() else section = s }, onBack = onBack)
         return
@@ -105,9 +115,11 @@ fun SettingsScreen(
         SEC_BACKUP -> R.string.settings_sec_backup
         SEC_LEGAL -> R.string.settings_sec_legal
         SEC_REPORT -> R.string.settings_sec_report
+        SEC_LICENSES -> R.string.settings_licenses
         else -> R.string.settings_sec_language
     }
-    ScrollScreen(stringResource(sectionTitle), { section = null }) {
+    val licenseShown = if (section == SEC_LICENSES) ossComponent(openLicense) else null
+    ScrollScreen(licenseShown?.name ?: stringResource(sectionTitle), goBack) {
         when (section) {
             // ------------------------------------------------ Profilo: nome e identità
             SEC_PROFILE -> {
@@ -314,12 +326,24 @@ fun SettingsScreen(
             SEC_REPORT -> ReportSection()
 
             // ------------------------------------------------ Note legali e condizioni d'uso
-            SEC_LEGAL -> Text(
-                stringResource(R.string.legal_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
+            SEC_LEGAL -> {
+                Text(
+                    stringResource(R.string.legal_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                SettingsDivider()
+                SettingsActionRow(
+                    SettingsIcons.Legal, stringResource(R.string.settings_licenses),
+                    stringResource(R.string.settings_licenses_sub),
+                    onClick = { openLicense = null; section = SEC_LICENSES },
+                )
+            }
+
+            // ------------------------------------------------ Licenze open source (Kumo e librerie)
+            SEC_LICENSES -> if (licenseShown != null) LicenseText(licenseShown)
+                else LicensesList(onOpen = { openLicense = it.id })
 
             // ------------------------------------------------ Lingua
             else -> LanguageList()
@@ -338,6 +362,7 @@ private const val SEC_LANGUAGE = "language"
 private const val SEC_GUIDE = "guide"
 private const val SEC_LEGAL = "legal"
 private const val SEC_REPORT = "report"
+private const val SEC_LICENSES = "licenses"
 
 /** Toglie l'emoji iniziale dai testi (es. "🔒 Blocco app" → "Blocco app"): qui l'icona c'è già. */
 internal fun String.noEmoji(): String {

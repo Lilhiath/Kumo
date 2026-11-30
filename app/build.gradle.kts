@@ -17,8 +17,8 @@ android {
         minSdk = 28
         targetSdk = 37
         // Da aumentare a OGNI .aab caricato su Play Console (anche se non pubblicato).
-        versionCode = 30
-        versionName = "1.15.1"
+        versionCode = 31
+        versionName = "1.15.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -56,6 +56,37 @@ android {
         language {
             enableSplit = false
         }
+    }
+}
+
+/**
+ * La licenza di Kumo (GPLv3) mostrata nell'app (Impostazioni → Note legali → Licenze open source)
+ * è la LICENSE alla radice del repository, copiata negli asset a ogni build: un solo testo,
+ * sempre uguale a quello pubblicato su GitHub. Le licenze delle librerie stanno invece in
+ * src/main/assets/licenses/.
+ */
+abstract class CopyKumoLicenseTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val licenseFile: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val dir = outputDir.get().asFile.resolve("licenses").apply { mkdirs() }
+        licenseFile.get().asFile.copyTo(dir.resolve("gpl-3.0.txt"), overwrite = true)
+    }
+}
+
+val copyKumoLicense = tasks.register<CopyKumoLicenseTask>("copyKumoLicense") {
+    licenseFile.set(rootProject.layout.projectDirectory.file("LICENSE"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyKumoLicense, CopyKumoLicenseTask::outputDir)
     }
 }
 
