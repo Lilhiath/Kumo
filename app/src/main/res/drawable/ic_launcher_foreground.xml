@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Icona Kumo (蜘蛛 = ragno): un ragnetto stilizzato appeso al suo filo di seta, il filo invisibile
-  che collega due persone. Disegno entro la "safe zone" (cerchio di 66dp al centro).
+  Kumo icon (蜘蛛 = spider): a stylized little spider hanging from its silk thread, the invisible
+  thread connecting two people. Drawn within the "safe zone" (66dp circle in the center).
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
@@ -10,7 +10,7 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Filo di seta (parte da fuori dall'icona, come se scendesse dall'alto) -->
+    <!-- Silk thread (starts outside the icon, as if coming down from above) -->
     <path
         android:pathData="M54,0V44"
         android:strokeWidth="2.4"
@@ -32,7 +32,7 @@
         </aapt:attr>
     </path>
 
-    <!-- Zampe: 4 per lato, con il "ginocchio" -->
+    <!-- Legs: 4 per side, with the "knee" -->
     <path
         android:pathData="M43,51L34,42L28,48
             M41,56L30,52L24,58
@@ -48,12 +48,12 @@
         android:strokeLineJoin="round"
         android:fillColor="#00000000" />
 
-    <!-- Alone morbido dietro il corpo -->
+    <!-- Soft glow behind the body -->
     <path
         android:fillColor="#40EC4899"
         android:pathData="M54,58m-19,0a19,19 0,1 1,38 0a19,19 0,1 1,-38 0" />
 
-    <!-- Corpo -->
+    <!-- Body -->
     <path android:pathData="M54,58m-15,0a15,15 0,1 1,30 0a15,15 0,1 1,-30 0">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -75,12 +75,12 @@
         </aapt:attr>
     </path>
 
-    <!-- Riflesso -->
+    <!-- Highlight -->
     <path
         android:fillColor="#38FFFFFF"
         android:pathData="M47,50.5a6,4 -35,1 0,7 -4.5a6,4 -35,1 0,-7 4.5Z" />
 
-    <!-- Occhi -->
+    <!-- Eyes -->
     <path
         android:fillColor="#FFFFFFFF"
         android:pathData="M49.5,57.5m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0

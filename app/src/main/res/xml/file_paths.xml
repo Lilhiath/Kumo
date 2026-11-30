@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cartelle temporanee condivisibili:
-     - view/:   file decifrati che l'utente apre con un'altra app (cancellati al riavvio)
-     - camera/: dove l'app fotocamera salva lo scatto/video, che TuIo cifra subito e cancella -->
+<!-- Shareable temporary folders:
+     - view/:   decrypted files the user opens with another app (deleted on restart)
+     - camera/: where the camera app saves the photo/video, which Kumo encrypts and deletes right away -->
 <paths>
     <cache-path
         name="view"
@@ -9,7 +9,7 @@
     <cache-path
         name="camera"
         path="camera/" />
-    <!-- report/: registro errori GIA' CIFRATO per lo sviluppatore, da allegare a una mail -->
+    <!-- report/: error log ALREADY ENCRYPTED for the developer, to attach to an email -->
     <cache-path
         name="report"
         path="report/" />

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lingue disponibili: Android 13+ le mostra anche in Impostazioni di sistema → App → Kumo → Lingua. -->
+<!-- Available languages: Android 13+ also shows them in system Settings → Apps → Kumo → Language. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
     <locale android:name="it" />

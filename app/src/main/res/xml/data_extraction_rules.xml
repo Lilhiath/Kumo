@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TuIo: nessun dato viene copiato nel cloud o trasferito su un altro dispositivo.
-     Le chiavi sono legate all'Android Keystore di questo telefono. -->
+<!-- Kumo: no data is copied to the cloud or transferred to another device.
+     The keys are bound to this phone's Android Keystore. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />

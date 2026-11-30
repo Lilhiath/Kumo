@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Avvisi di sistema nella chat dei gruppi -->
+    <!-- System notices in group chats -->
     <string name="gev_photo_me">You changed the group photo</string>
     <string name="gev_photo">%1$s changed the group photo</string>
     <string name="gev_photo_removed_me">You removed the group photo</string>
@@ -20,7 +20,7 @@
     <string name="gev_admin_you">You\'re now an admin</string>
     <string name="gev_invited_me">You invited %1$s</string>
 
-    <!-- Qualità di invio di foto e video -->
+    <!-- Photo and video send quality -->
     <string name="send_quality_title">Photo and video quality</string>
     <string name="send_quality_normal">Normal · fast</string>
     <string name="send_quality_hd">HD by default</string>
@@ -31,14 +31,14 @@
     <string name="send_media_hd_hint">Without HD Kumo sends a lighter copy (photos 1600 px, videos 720p) that arrives much faster through Tor. With HD it sends the original file, which can take minutes.</string>
     <string name="chat_preparing_video">Preparing the video…</string>
 
-    <!-- Allegati: dal telefono o da Kumo -->
+    <!-- Attachments: from the phone or from Kumo -->
     <string name="attach_source_title">Choose from</string>
     <string name="attach_from_phone">Phone</string>
     <string name="attach_from_kumo" translatable="false">Kumo</string>
     <string name="kumo_files_title">Files in Kumo</string>
     <string name="kumo_files_empty">No documents in Kumo yet.</string>
 
-    <!-- Foto del gruppo dalla fotocamera -->
+    <!-- Group photo from the camera -->
     <string name="avatar_take_photo">Take a photo</string>
     <string name="avatar_crop_title">Crop the photo</string>
     <string name="avatar_crop_hint">Drag to move, pinch with two fingers to zoom. What’s inside the circle becomes the photo.</string>

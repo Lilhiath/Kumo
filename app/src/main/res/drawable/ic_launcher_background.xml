@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sfondo icona Kumo: notte violacea con una ragnatela appena accennata nell'angolo. -->
+<!-- Kumo icon background: purple night with a faint spider web in the corner. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -24,7 +24,7 @@
         </aapt:attr>
     </path>
 
-    <!-- Ragnatela discreta in alto a sinistra -->
+    <!-- Discreet spider web at the top left -->
     <path
         android:pathData="M0,0L60,60M0,0L74,30M0,0L30,74M0,0L80,0M0,0L0,80
             M14,0Q12,12 0,14M28,0Q24,24 0,28M44,0Q38,38 0,44M60,0Q52,52 0,60"

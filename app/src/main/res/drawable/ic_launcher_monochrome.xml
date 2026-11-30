@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icona a tema (Android 13+): la stessa sagoma del ragnetto Kumo, a un solo colore. -->
+<!-- Themed icon (Android 13+): the same Kumo spider silhouette, single color. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -20,7 +20,7 @@
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:fillColor="#00000000" />
-    <!-- Corpo con gli occhi "bucati" -->
+    <!-- Body with "cut-out" eyes -->
     <path
         android:fillColor="#FF000000"
         android:fillType="evenOdd"

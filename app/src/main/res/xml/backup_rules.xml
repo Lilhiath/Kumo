@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 e precedenti: nessun dato di TuIo viene incluso nei backup. -->
+<!-- Android 11 and earlier: no Kumo data is included in backups. -->
 <full-backup-content>
     <exclude domain="root" path="." />
     <exclude domain="file" path="." />

@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Rete P2P (Tor integrato + connessione diretta). Nessun permesso SMS: l'invito si invia con
-         l'app SMS dell'utente e chi lo riceve lo copia e incolla in Kumo. -->
+    <!-- P2P network (built-in Tor + direct connection). No SMS permission: the invite is sent with
+         the user's SMS app and the recipient copies and pastes it into Kumo. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- Servizio in primo piano che mantiene l'app raggiungibile senza server -->
+    <!-- Foreground service that keeps the app reachable without a server -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Senza server non ci sono notifiche push: per ricevere i messaggi a schermo spento Kumo
-         chiede (con la finestra di sistema) di essere escluso dall'ottimizzazione batteria. -->
+    <!-- Without a server there are no push notifications: to receive messages with the screen off
+         Kumo asks (with the system dialog) to be exempted from battery optimization. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
-    <!-- Microfono: solo per registrare i messaggi vocali, richiesto la prima volta che li usi. -->
+    <!-- Microphone: only to record voice messages, requested the first time you use them. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Vocali all'orecchio: audio dalla capsula (non dal vivavoce) e schermo spento, come in una
-         telefonata. Permessi "normali": nessuna richiesta all'utente. -->
+    <!-- Voice notes at the ear: audio from the earpiece (not the speaker) and screen off, as in a
+         phone call. "Normal" permissions: no prompt to the user. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Chiamate (sperimentali): vibrazione mentre squilla (permesso "normale"); servizio in primo
-         piano di tipo microfono per continuare la chiamata con Kumo in background; chiamata in
-         arrivo a tutto schermo anche a telefono bloccato. -->
+    <!-- Calls (experimental): vibration while ringing ("normal" permission); microphone-type
+         foreground service to continue the call with Kumo in the background; full-screen
+         incoming call even on a locked phone. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
@@ -31,12 +31,12 @@
         android:name="android.hardware.microphone"
         android:required="false" />
 
-    <!-- La fotocamera serve solo per scansionare i QR code di persona (richiesta a runtime). -->
+    <!-- The camera is only needed to scan QR codes in person (requested at runtime). -->
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
 
-    <!-- Nessun backup: chiavi e messaggi non devono mai lasciare il dispositivo. -->
+    <!-- No backup: keys and messages must never leave the device. -->
     <application
         android:name=".TuIoApp"
         android:allowBackup="false"
@@ -49,7 +49,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.TuIo">
 
-        <!-- Su Android < 13 AppCompat salva da sé la lingua scelta nell'app. -->
+        <!-- On Android < 13 AppCompat stores the in-app language choice by itself. -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
             android:enabled="false"
@@ -71,8 +71,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Invito kumo://i/<invito> (e il vecchio tuio://i/): se l'app SMS lo rende cliccabile,
-                 Kumo si apre direttamente sull'invito. Altrimenti si copia il messaggio e lo si incolla. -->
+            <!-- Invite kumo://i/<invite> (and the old tuio://i/): if the SMS app makes it clickable,
+                 Kumo opens directly on the invite. Otherwise the message is copied and pasted. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 
@@ -84,10 +84,10 @@
                 <data android:host="i" />
             </intent-filter>
 
-            <!-- Invito come link web https://kumo-messenger.netlify.app/i#<invito> (le app SMS rendono
-                 cliccabili solo i link https). Android App Links: con Kumo installata il link apre
-                 direttamente l'app; il sito lo conferma con /.well-known/assetlinks.json.
-                 Senza l'app si apre la pagina web, che porta a Google Play. -->
+            <!-- Invite as a web link https://kumo-messenger.netlify.app/i#<invite> (SMS apps only make
+                 https links clickable). Android App Links: with Kumo installed the link opens the app
+                 directly; the site confirms it with /.well-known/assetlinks.json.
+                 Without the app the web page opens, which leads to Google Play. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
 
@@ -101,9 +101,9 @@
                 <data android:path="/i.html" />
             </intent-filter>
 
-            <!-- "Condividi" da altre app (galleria, browser, file...): Kumo compare nell'elenco.
-                 Testo, link, foto, video, audio e documenti, uno o più. Si sceglie poi la chat;
-                 i file vengono copiati cifrati. Vedi MainActivity.handleIntent per i controlli. -->
+            <!-- "Share" from other apps (gallery, browser, files...): Kumo appears in the list.
+                 Text, links, photos, videos, audio and documents, one or more. The chat is then
+                 chosen; files are copied encrypted. See MainActivity.handleIntent for the checks. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
 
@@ -129,19 +129,19 @@
                 android:value="Messaggistica peer-to-peer senza server: il dispositivo deve restare raggiungibile dai contatti tramite onion service Tor." />
         </service>
 
-        <!-- Chiamata in corso (sperimentale): microfono attivo anche con Kumo in background. -->
+        <!-- Ongoing call (experimental): microphone active even with Kumo in the background. -->
         <service
             android:name=".net.CallService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
-        <!-- Pulsanti Rifiuta / Riaggancia nelle notifiche di chiamata (solo da Kumo stessa). -->
+        <!-- Decline / Hang up buttons in call notifications (only from Kumo itself). -->
         <receiver
             android:name=".net.CallActionReceiver"
             android:exported="false" />
 
-        <!-- Decodifica delle immagini ricevute in un processo isolato: nessun permesso, nessun accesso
-             ai file di Kumo. Un'immagine malevola non può raggiungere chiavi o messaggi. -->
+        <!-- Received images are decoded in an isolated process: no permissions, no access to Kumo's
+             files. A malicious image cannot reach keys or messages. -->
         <service
             android:name=".media.DecoderService"
             android:exported="false"
@@ -157,7 +157,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Condivisione temporanea dei file decifrati quando l'utente li apre con un'altra app -->
+        <!-- Temporary sharing of decrypted files when the user opens them with another app -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

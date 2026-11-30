@@ -1,4 +1,4 @@
 <resources>
-    <!-- Nome del marchio: uguale in tutte le lingue. -->
+    <!-- Brand name: the same in all languages. -->
     <string name="app_name" translatable="false">Kumo</string>
 </resources>

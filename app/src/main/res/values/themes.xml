@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tema scuro anche per la finestra, così all'avvio non c'è un lampo bianco.
-         Base AppCompat: necessaria per il cambio lingua dall'app su Android < 13. -->
+    <!-- Dark theme for the window too, so there is no white flash at startup.
+         AppCompat base: needed for in-app language switching on Android < 13. -->
     <style name="Theme.TuIo" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/tuio_background</item>
         <item name="colorAccent">@color/tuio_accent</item>
-        <!-- Il colore delle barre di sistema lo gestisce enableEdgeToEdge() in MainActivity con
-             l'API moderna. Gli attributi android:statusBarColor/navigationBarColor sono deprecati
-             da Android 15 (API 35): tenerli faceva segnalare l'app da Play Console. -->
+        <!-- The system bar colors are handled by enableEdgeToEdge() in MainActivity with the
+             modern API. The android:statusBarColor/navigationBarColor attributes are deprecated
+             since Android 15 (API 35): keeping them got the app flagged by Play Console. -->
     </style>
 </resources>
