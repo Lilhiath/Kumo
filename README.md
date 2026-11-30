@@ -70,9 +70,6 @@ Requirements:
 
 Notes:
 
-- The repository contains **no signing configuration**. To build a release, use your
-  own keystore (for example *Build → Generate Signed App Bundle* in Android Studio).
-  Never commit keystores or passwords (`.gitignore` already excludes them).
 - Debug builds include developer-only tools (demo data, a test crash button) that do
   not exist in release builds.
 - The code namespace is `com.example.tuio` (historical); the application ID is
@@ -88,16 +85,15 @@ Project layout (under `app/src/main/java/com/example/tuio/`):
 | `ui` | Jetpack Compose screens |
 | `security`, `diag`, `media` | app lock, crash log, media processing |
 
-The `web/` folder contains the website and `store/` the Google Play listing assets.
-
-## Reporting security issues
-
-Please **do not** open public issues for vulnerabilities. See [SECURITY.md](SECURITY.md).
+The `store/` folder contains the Google Play listing assets.
 
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome. For larger changes, please open an
 issue first so we can discuss the approach.
+
+Security vulnerabilities are the exception: please report them privately as described
+in [SECURITY.md](SECURITY.md), not in a public issue.
 
 ## License
 

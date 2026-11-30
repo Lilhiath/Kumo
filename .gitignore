@@ -42,6 +42,9 @@ google-services.json
 *.aab
 *.apk
 
+# Sito web (pubblicato a parte su Netlify): resta solo in locale, non nel repository.
+/web/
+
 # Materiale pesante per il Play Store: video e archivi (GitHub rifiuta file oltre 100 MB).
 /store/**/*.mp4
 /store/**/*.mov
