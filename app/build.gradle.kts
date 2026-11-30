@@ -6,17 +6,17 @@ plugins {
 android {
     namespace = "com.example.tuio"
     compileSdk {
-        // 37.2: richiesto da tor-android 0.4.9.x (targetSdk resta 37)
+        // 37.2: required by tor-android 0.4.9.x (targetSdk stays 37)
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        // Identificativo pubblico su Google Play (Kumo): NON si potrà più cambiare dopo la
-        // pubblicazione. Il namespace del codice (com.example.tuio) è interno e non si vede.
+        // Public identifier on Google Play (Kumo): it can NEVER be changed after publishing.
+        // The code namespace (com.example.tuio) is internal and not visible.
         applicationId = "app.kumo.messenger"
         minSdk = 28
         targetSdk = 37
-        // Da aumentare a OGNI .aab caricato su Play Console (anche se non pubblicato).
+        // Must be increased for EVERY .aab uploaded to Play Console (even if not published).
         versionCode = 31
         versionName = "1.15.2"
 
@@ -25,18 +25,18 @@ android {
 
     buildTypes {
         release {
-            // Simboli di debug nativi per Play Console. Verificato (26/11/2026): libtor, libsqlcipher e
-            // libgojni (IPtProxy) arrivano già senza .symtab né .debug_info, solo .dynsym (che resta
-            // nella libreria e basta a Play per i nomi delle funzioni esportate). Oggi quindi l'.aab
-            // non contiene simboli e l'avviso di Play Console si può ignorare; l'impostazione resta
-            // perché se una libreria arriverà con i simboli verranno inclusi da soli. Non finiscono
-            // mai sul telefono dell'utente. Il mapping.txt di R8 (codice Kotlin) è un'altra cosa.
+            // Native debug symbols for Play Console. Verified (26/11/2026): libtor, libsqlcipher and
+            // libgojni (IPtProxy) already ship without .symtab or .debug_info, only .dynsym (which stays
+            // in the library and is enough for Play to name exported functions). So today the .aab
+            // contains no symbols and the Play Console warning can be ignored; the setting stays
+            // because if a library ever ships with symbols they will be included automatically. They
+            // never end up on the user's phone. R8's mapping.txt (Kotlin code) is a separate thing.
             ndk {
                 debugSymbolLevel = "SYMBOL_TABLE"
             }
-            // Ottimizzazione R8 sull'app intera. NON limitarla con packageScope: ottimizzando solo
-            // androidx/kotlin/kotlinx, R8 spostava classi Kotlin fuori dal loro pacchetto e l'app
-            // si chiudeva all'avvio (IllegalAccessError su kotlin.sequences) solo nella release.
+            // R8 optimization on the whole app. Do NOT restrict it with packageScope: optimizing only
+            // androidx/kotlin/kotlinx, R8 moved Kotlin classes out of their package and the app
+            // crashed at launch (IllegalAccessError on kotlin.sequences) in release only.
             optimization {
                 enable = true
             }
@@ -50,8 +50,8 @@ android {
         compose = true
         buildConfig = true
     }
-    // La lingua si sceglie anche dentro l'app: tutte le traduzioni devono essere installate,
-    // altrimenti Google Play scaricherebbe solo quella del telefono.
+    // The language can also be chosen inside the app: all translations must be installed,
+    // otherwise Google Play would download only the phone's one.
     bundle {
         language {
             enableSplit = false
@@ -60,10 +60,10 @@ android {
 }
 
 /**
- * La licenza di Kumo (GPLv3) mostrata nell'app (Impostazioni → Note legali → Licenze open source)
- * è la LICENSE alla radice del repository, copiata negli asset a ogni build: un solo testo,
- * sempre uguale a quello pubblicato su GitHub. Le licenze delle librerie stanno invece in
- * src/main/assets/licenses/.
+ * Kumo's license (GPLv3) shown in the app (Settings → Legal notes → Open source licenses) is the
+ * LICENSE at the repository root, copied into the assets on every build: a single text, always
+ * identical to the one published on GitHub. The libraries' licenses live in
+ * src/main/assets/licenses/ instead.
  */
 abstract class CopyKumoLicenseTask : DefaultTask() {
     @get:InputFile
@@ -105,35 +105,35 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.compose.material.icons.core)
 
-    // Sicurezza: crittografia (Tink + Android Keystore) e database cifrato (SQLCipher)
+    // Security: cryptography (Tink + Android Keystore) and encrypted database (SQLCipher)
     implementation(libs.tink.android)
     implementation(libs.sqlcipher.android)
     implementation(libs.androidx.sqlite)
 
-    // Inviti: QR code (nessuna dipendenza da Google Play Services)
+    // Invites: QR codes (no dependency on Google Play Services)
     implementation(libs.zxing.core)
     implementation(libs.zxing.android.embedded)
 
-    // Rete P2P senza server: Tor embedded (onion service) + controllo via jtorctl
+    // Serverless P2P network: embedded Tor (onion services) + control via jtorctl
     implementation(libs.tor.android)
     implementation(libs.jtorctl)
-    // Bridge Tor (obfs4 / Snowflake) per le reti dove Tor è bloccato: spenti di default
+    // Tor bridges (obfs4 / Snowflake) for networks where Tor is blocked: off by default
     implementation(libs.iptproxy)
 
-    // Blocco app con impronta / PIN del telefono
+    // App lock with the phone's fingerprint / PIN
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.fragment.ktx)
 
-    // Lingua dell'app scelta dall'utente (per-app language), anche su Android < 13
+    // App language chosen by the user (per-app language), also on Android < 13
     implementation(libs.androidx.appcompat)
 
-    // Pannello emoji in chat (tutte le emoji, recenti e tonalità della pelle), come su WhatsApp
+    // Emoji panel in the chat (all emoji, recents and skin tones), as on WhatsApp
     implementation(libs.androidx.emoji2.emojipicker)
 
-    // Riproduzione video in chat, letti direttamente dall'archivio cifrato (mai in chiaro su disco)
+    // Video playback in the chat, read directly from encrypted storage (never plaintext on disk)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui.compose)
-    // Video ridotti a 720p prima dell'invio (qualità "normale"): arrivano molto prima via Tor
+    // Videos downscaled to 720p before sending ("normal" quality): they arrive much sooner over Tor
     implementation(libs.androidx.media3.transformer)
     implementation(libs.androidx.media3.effect)
     testImplementation(libs.junit)
