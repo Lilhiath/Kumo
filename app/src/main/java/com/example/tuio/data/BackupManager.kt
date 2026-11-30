@@ -23,14 +23,14 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
- * Backup completo e cifrato: identità (chiavi private e indirizzi .onion), contatti, messaggi e
- * allegati, in un unico file protetto da password (vedi [BackupCrypto]).
+ * Full encrypted backup: identity (private keys and .onion addresses), contacts, messages and
+ * attachments, in a single password-protected file (see [BackupCrypto]).
  *
- * Contenuto (uno ZIP dentro lo stream cifrato):
- * - manifest.json  versione dello schema
- * - identity.json  segreti dell'identità (MAI la passphrase del database: è legata al telefono)
- * - <tabella>.jsonl  una riga JSON per record (contacts, messages, invites)
- * - files/<chiave>  allegati in chiaro (protetti dalla cifratura del backup)
+ * Contents (a ZIP inside the encrypted stream):
+ * - manifest.json  schema version
+ * - identity.json  identity secrets (NEVER the database passphrase: it is tied to the phone)
+ * - <table>.jsonl  one JSON line per record (contacts, messages, invites)
+ * - files/<key>  plaintext attachments (protected by the backup encryption)
  */
 class BackupManager(
     private val context: Context,
@@ -38,7 +38,7 @@ class BackupManager(
     private val vault: KeyVault,
     private val attachments: AttachmentStore,
 ) {
-    /** Errore con un messaggio già tradotto, da mostrare all'utente. */
+    /** Error with an already-translated message, to show to the user. */
     class BackupException(message: String) : IOException(message)
 
     private val db get() = database.db
@@ -47,8 +47,8 @@ class BackupManager(
     private fun fail(id: Int): Nothing = throw BackupException(str(id))
 
     /**
-     * Crea il backup cifrato in [target]. [progress] riceve messaggi da mostrare all'utente.
-     * La password viene cancellata dalla memoria alla fine, anche in caso di errore.
+     * Creates the encrypted backup in [target]. [progress] receives messages to show to the user.
+     * The password is wiped from memory at the end, even on error.
      */
     suspend fun export(target: Uri, password: CharArray, progress: (String) -> Unit) = withContext(Dispatchers.IO) {
         try {
@@ -59,7 +59,7 @@ class BackupManager(
     }
 
     private fun writeBackup(target: Uri, password: CharArray, progress: (String) -> Unit) {
-        // "wt" = scrittura con troncamento: se il file esisteva, il contenuto vecchio sparisce del tutto.
+        // "wt" = write with truncation: if the file existed, the old content is completely gone.
         val out = context.contentResolver.openOutputStream(target, "wt") ?: fail(R.string.backup_err_write)
         progress(str(R.string.backup_progress_password))
         BackupCrypto.encrypt(out, password).use { encrypted ->
@@ -84,8 +84,8 @@ class BackupManager(
                         }
                     }
                     if (table == "msg_tombstones") {
-                        // Messaggi effimeri dei gruppi rimasti fuori: dopo un ripristino la
-                        // sincronizzazione con gli altri membri non deve riportarli indietro.
+                        // Ephemeral group messages left out: after a restore, syncing with the other
+                        // members must not bring them back.
                         val now = System.currentTimeMillis()
                         db.query(
                             "SELECT contact_id, uuid FROM messages WHERE $EPHEMERAL AND contact_id IN (SELECT contact_id FROM chat_groups)",
@@ -103,7 +103,7 @@ class BackupManager(
                 progress(str(R.string.backup_progress_files))
                 val keys = db.query("SELECT uuid, contact_id, outgoing FROM messages WHERE kind = 'FILE' AND NOT $EPHEMERAL", emptyArray())
                     .use { c -> buildList { while (c.moveToNext()) add(storageKey(c.getString(0), c.getLong(1), c.getLong(2) == 1L)) } } +
-                    // Foto dei contatti scelte da me (anche loro cifrate nell'archivio).
+                    // Contact photos chosen by me (also encrypted in the store).
                     db.query("SELECT avatar_key FROM contacts WHERE avatar_key IS NOT NULL", emptyArray())
                         .use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
                 for (key in keys.filter(attachments::exists)) {
@@ -116,8 +116,8 @@ class BackupManager(
     }
 
     /**
-     * Ripristina un backup sostituendo TUTTI i dati attuali di questo telefono. Al termine l'app
-     * va riavviata (le connessioni ripartono con l'identità ripristinata).
+     * Restores a backup, replacing ALL current data on this phone. Afterwards the app must be
+     * restarted (connections restart with the restored identity).
      */
     suspend fun restore(source: Uri, password: CharArray, progress: (String) -> Unit) = withContext(Dispatchers.IO) {
         try {
@@ -128,8 +128,8 @@ class BackupManager(
     }
 
     private fun readBackup(source: Uri, password: CharArray, progress: (String) -> Unit) {
-        // 1) Verifica COMPLETA prima di toccare qualsiasi dato: password giusta, file integro e
-        //    completo. Se qualcosa non va, i dati attuali restano intatti.
+        // 1) FULL verification before touching any data: correct password, intact and complete
+        //    file. If anything is wrong, the current data stays intact.
         progress(str(R.string.backup_progress_verify))
         val copy = password.copyOf()
         try {
@@ -137,7 +137,7 @@ class BackupManager(
         } finally {
             copy.fill(' ')
         }
-        // 2) Ripristino vero e proprio.
+        // 2) The actual restore.
         val input = context.contentResolver.openInputStream(source) ?: fail(R.string.backup_err_read)
         var identity: JSONObject? = null
         var sawManifest = false
@@ -158,7 +158,7 @@ class BackupManager(
                         name == "identity.json" -> identity = JSONObject(String(zip.readBytes()))
                         name.endsWith(".jsonl") && name.removeSuffix(".jsonl") in TABLES -> {
                             if (!started) {
-                                // Da qui in poi i dati attuali vengono sostituiti.
+                                // From here on the current data is replaced.
                                 progress(str(R.string.backup_progress_restore_messages))
                                 wipeCurrentData()
                                 started = true
@@ -177,7 +177,7 @@ class BackupManager(
         }
         val id = identity ?: fail(R.string.backup_err_invalid)
         id.keys().forEach { k -> if (k.startsWith(IDENTITY_PREFIX)) vault.put(k, unb64(id.getString(k))) }
-        // Trasferimenti interrotti al momento del backup: il file verrà chiesto di nuovo.
+        // Transfers interrupted at backup time: the file will be requested again.
         db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
             put("state", MessageState.REQUESTED.name)
             put("transferred", 0)
@@ -185,14 +185,14 @@ class BackupManager(
     }
 
     /**
-     * Cancella un file di backup (dopo un ripristino, o il backup precedente quando se ne crea uno
-     * nuovo). Restituisce false se non è stato possibile (spostato, rinominato, permesso revocato).
+     * Deletes a backup file (after a restore, or the previous backup when a new one is created).
+     * Returns false if it wasn't possible (moved, renamed, permission revoked).
      */
     suspend fun deleteBackupFile(uri: Uri): Boolean = withContext(Dispatchers.IO) {
         runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }.getOrDefault(false)
     }
 
-    /** Mantiene l'accesso al file appena creato, per poterlo cancellare al backup successivo. */
+    /** Keeps access to the just-created file, so it can be deleted at the next backup. */
     fun rememberAccess(uri: Uri) {
         runCatching {
             context.contentResolver.takePersistableUriPermission(
@@ -201,7 +201,7 @@ class BackupManager(
         }
     }
 
-    /** Decifra tutto il file senza scrivere nulla: ogni blocco viene autenticato. */
+    /** Decrypts the whole file without writing anything: every chunk is authenticated. */
     private fun verify(source: Uri, password: CharArray) {
         val input = context.contentResolver.openInputStream(source) ?: fail(R.string.backup_err_read)
         var manifestOk = false
@@ -219,7 +219,7 @@ class BackupManager(
                             manifestOk = true
                         }
                         "identity.json" -> hasIdentity = JSONObject(String(zip.readBytes())).length() > 0
-                        else -> while (zip.read(sink) >= 0) { /* solo verifica */ }
+                        else -> while (zip.read(sink) >= 0) { /* verification only */ }
                     }
                     zip.closeEntry()
                 }
@@ -237,14 +237,14 @@ class BackupManager(
         attachments.wipeAll()
     }
 
-    /** Backup della stessa versione o di una precedente compatibile (non di una futura). */
+    /** Backup of the same version or a compatible older one (not a future one). */
     private fun isRestorable(schema: Int) =
         schema in SecureDatabase.MIN_RESTORABLE_SCHEMA..SecureDatabase.SCHEMA_VERSION
 
     /**
-     * Cosa esportare di una tabella. I messaggi effimeri ("visualizza una volta" e messaggi a tempo)
-     * NON entrano mai nel backup, né i loro file: un backup dura per sempre, loro no. Fuori anche
-     * le righe che dipendono da loro (reazioni, consegne, voti), così il ripristino resta coerente.
+     * What to export from a table. Ephemeral messages ("view once" and disappearing messages) NEVER
+     * go into the backup, nor do their files: a backup lasts forever, they don't. Rows depending on
+     * them (reactions, deliveries, votes) are left out too, so the restore stays consistent.
      */
     private fun exportQuery(table: String): String = when {
         table == "messages" -> "SELECT * FROM messages WHERE NOT $EPHEMERAL"
@@ -252,7 +252,7 @@ class BackupManager(
         else -> "SELECT * FROM $table"
     }
 
-    /** Colonne reali di una tabella: solo queste vengono lette dal backup. */
+    /** Actual columns of a table: only these are read from the backup. */
     private fun columnsOf(table: String): Set<String> =
         db.query("PRAGMA table_info($table)", emptyArray()).use { c ->
             buildSet { while (c.moveToNext()) add(c.getString(c.getColumnIndexOrThrow("name"))) }
@@ -261,8 +261,8 @@ class BackupManager(
     private fun importTable(table: String, zip: ZipInputStream) {
         require(table in TABLES)
         val reader = BufferedReader(InputStreamReader(zip))
-        // I nomi delle colonne arrivano dal file: si accettano solo quelli esistenti, così un
-        // backup alterato non può iniettare nulla nella query.
+        // Column names come from the file: only existing ones are accepted, so a tampered backup
+        // cannot inject anything into the query.
         val columns = columnsOf(table)
         db.beginTransaction()
         try {
@@ -283,7 +283,7 @@ class BackupManager(
         closeEntry()
     }
 
-    /** Riga del database → JSON, conservando i tipi (i BLOB come {"b": base64}). */
+    /** Database row → JSON, preserving types (BLOBs as {"b": base64}). */
     private fun rowToJson(c: Cursor): JSONObject = JSONObject().apply {
         for (i in 0 until c.columnCount) {
             val name = c.getColumnName(i)
@@ -317,15 +317,15 @@ class BackupManager(
 
     private companion object {
         const val IDENTITY_PREFIX = "id."
-        /** Messaggi effimeri, esclusi dal backup: "visualizza una volta" (anche già aperti) e a tempo. */
+        /** Ephemeral messages, excluded from the backup: "view once" (even already opened) and disappearing. */
         const val EPHEMERAL = "(view_once != 0 OR expire_ms IS NOT NULL)"
         const val APP_TAG = "Kumo"
-        /** Anche i backup creati quando l'app si chiamava ancora "Tu-Io" restano ripristinabili. */
+        /** Backups created when the app was still called "Tu-Io" remain restorable too. */
         val KNOWN_APP_TAGS = setOf(APP_TAG, "Tu-Io")
-        /** Tabelle dei gruppi (dalla versione 11 dello schema): dopo contatti e messaggi, a cui fanno riferimento. */
+        /** Group tables (since schema version 11): after contacts and messages, which they reference. */
         val GROUP_TABLES = listOf(
             "chat_groups", "group_members", "group_deliveries", "group_outbox", "group_invites", "group_pending", "group_reactions", "group_links", "peer_requests", "group_relays",
-            // Versione 16: voti dei sondaggi e id dei messaggi di gruppo eliminati.
+            // Version 16: poll votes and ids of deleted group messages.
             "poll_votes", "msg_tombstones",
         )
         val TABLES = listOf("contacts", "messages", "invites") + GROUP_TABLES

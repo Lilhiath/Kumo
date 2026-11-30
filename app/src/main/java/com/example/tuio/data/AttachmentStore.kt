@@ -22,9 +22,9 @@ import java.io.OutputStream
 import java.security.MessageDigest
 
 /**
- * Il canale di Tink non sa dire la propria dimensione (size()) prima della prima lettura, e il
- * lettore video/audio la chiede subito all'apertura: senza questo la riproduzione falliva in
- * silenzio (video neri, vocali muti). Si legge un byte e si torna all'inizio.
+ * Tink's channel cannot report its size (size()) before the first read, and the video/audio player
+ * asks for it right when opening: without this, playback failed silently (black videos, silent
+ * voice messages). We read one byte and seek back to the start.
  */
 internal fun primeSeekable(channel: SeekableByteChannel): SeekableByteChannel {
     try {
@@ -37,16 +37,16 @@ internal fun primeSeekable(channel: SeekableByteChannel): SeekableByteChannel {
     return channel
 }
 
-/** Metadati di un file importato nell'archivio cifrato. */
+/** Metadata of a file imported into the encrypted store. */
 class ImportedFile(val uuid: String, val name: String, val mime: String, val size: Long, val sha256: ByteArray)
 
 /**
- * Archivio cifrato degli allegati.
+ * Encrypted attachment store.
  *
- * Ogni file è cifrato a flussi (AES-256-GCM con HKDF, segmenti da 4 KB) con una chiave a sua
- * volta protetta dall'Android Keystore. Nemmeno con accesso al file system si possono leggere
- * immagini o documenti. I file in chiaro esistono solo, temporaneamente, quando l'utente
- * sceglie di aprirli con un'altra app.
+ * Each file is stream-encrypted (AES-256-GCM with HKDF, 4 KB segments) with a key that is itself
+ * protected by the Android Keystore. Even with file-system access, images and documents cannot be
+ * read. Plaintext files exist only, temporarily, when the user chooses to open them with another
+ * app.
  */
 class AttachmentStore(private val context: Context) {
 
@@ -65,7 +65,7 @@ class AttachmentStore(private val context: Context) {
     }
 
     private fun file(key: String): File {
-        // Difesa in profondità: la chiave non può mai contenere separatori di percorso.
+        // Defense in depth: the key can never contain path separators.
         require(KEY_REGEX.matches(key)) { "Chiave allegato non valida" }
         return File(dir, "$key.bin")
     }
@@ -82,26 +82,26 @@ class AttachmentStore(private val context: Context) {
 
     fun exists(uuid: String): Boolean = file(uuid).exists()
 
-    /** Spazio occupato su disco da un allegato (0 se non presente). */
+    /** Disk space used by an attachment (0 if not present). */
     fun sizeOf(uuid: String): Long = runCatching { file(uuid).length() }.getOrDefault(0L)
 
-    /** Spazio libero nella memoria del telefono dove Kumo salva gli allegati. */
+    /** Free space in the phone storage where Kumo saves attachments. */
     fun freeSpace(): Long = dir.usableSpace
 
     fun totalSpace(): Long = dir.totalSpace
 
     /**
-     * C'è posto per un file di [bytes] lasciando libero un margine, così il telefono non resta mai
-     * completamente pieno (altre app e Android stesso ne hanno bisogno)?
+     * Is there room for a file of [bytes] while keeping a margin free, so the phone never gets
+     * completely full (other apps and Android itself need it)?
      */
     fun hasRoomFor(bytes: Long): Boolean = freeSpace() - bytes >= SAFETY_MARGIN
 
-    /** Cancella tutti gli allegati (usato solo dal ripristino di un backup). */
+    /** Deletes all attachments (used only when restoring a backup). */
     fun wipeAll() {
         dir.listFiles()?.forEach { it.delete() }
     }
 
-    /** Copia (cifrando) un file scelto dall'utente. */
+    /** Copies (encrypting) a file chosen by the user. */
     fun import(uri: Uri, uuid: String, maxSize: Long): ImportedFile {
         val resolver = context.contentResolver
         var name = "file"
@@ -115,14 +115,14 @@ class AttachmentStore(private val context: Context) {
         if (declaredSize > maxSize) throw IOException("File troppo grande")
         val mime = resolver.getType(uri) ?: "application/octet-stream"
         val input = resolver.openInputStream(uri) ?: throw IOException("Impossibile leggere il file")
-        // Foto e video: via posizione GPS, modello del telefono e altri metadati (vedi MediaMetadata).
+        // Photos and videos: GPS location, phone model and other metadata removed (see MediaMetadata).
         return importStream(input, uuid, name, mime, maxSize, stripMetadata = true)
     }
 
     /**
-     * Qualità "normale": foto o video scelto dall'utente, ridotto (vedi [MediaCompressor]) e poi
-     * cifrato nell'archivio. null = non riducibile (tipo non adatto, già leggero, errore): si
-     * importa l'originale con [import]. La copia ridotta in chiaro viene cancellata subito.
+     * "Normal" quality: a photo or video chosen by the user, downscaled (see [MediaCompressor]) and
+     * then encrypted into the store. null = cannot be downscaled (unsuitable type, already light,
+     * error): import the original with [import]. The plaintext downscaled copy is deleted right away.
      */
     suspend fun importShrunk(uri: Uri, uuid: String, maxSize: Long): ImportedFile? {
         val resolver = context.contentResolver
@@ -146,10 +146,10 @@ class AttachmentStore(private val context: Context) {
             else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                 com.example.tuio.media.MediaCompressor.shrinkImage(context, uri, mime, declaredSize, tmp)
             }
-            // Non più leggero dell'originale (video già compresso, quasi fermo...): si invia l'originale.
+            // Not lighter than the original (video already compressed, nearly static...): send the original.
             if (!ok || tmp.length() > maxSize || (declaredSize > 0 && tmp.length() >= declaredSize)) return null
             val base = name.substringBeforeLast('.', name).ifBlank { "file" }
-            // Anche qui via i metadati (i video ridotti possono conservare la posizione).
+            // Strip metadata here too (downscaled videos can keep the location).
             importStream(FileInputStream(tmp), uuid, "$base.$ext", if (video) "video/mp4" else "image/jpeg", maxSize, stripMetadata = true)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -160,7 +160,7 @@ class AttachmentStore(private val context: Context) {
         }
     }
 
-    /** Cifra un file locale dell'app (es. un vocale appena registrato) nell'archivio. */
+    /** Encrypts a local app file (e.g. a just-recorded voice message) into the store. */
     fun importFile(file: File, uuid: String, mime: String, maxSize: Long): ImportedFile =
         importStream(FileInputStream(file), uuid, file.name, mime, maxSize)
 
@@ -173,7 +173,7 @@ class AttachmentStore(private val context: Context) {
         try {
             source.use { input ->
                 openOutput(uuid).use { encrypted ->
-                    // Tutto ciò che viene scritto è contato (limite), sommato all'hash e cifrato.
+                    // Everything written is counted (limit), added to the hash and encrypted.
                     val sink = object : OutputStream() {
                         override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
                         override fun write(b: ByteArray, off: Int, len: Int) {
@@ -195,9 +195,9 @@ class AttachmentStore(private val context: Context) {
     }
 
     /**
-     * Chi riceve deduce il tipo del file dal nome (non si fida di quello dichiarato): se il nome non
-     * ha l'estensione giusta (es. "1000034567" dal selettore foto) la si aggiunge, altrimenti una
-     * foto arriverebbe come documento generico.
+     * The recipient infers the file type from the name (it doesn't trust the declared one): if the
+     * name lacks the right extension (e.g. "1000034567" from the photo picker) it is added,
+     * otherwise a photo would arrive as a generic document.
      */
     private fun withExtension(name: String, mime: String): String {
         if (Sanitize.mimeFor(name) == mime) return name
@@ -209,22 +209,22 @@ class AttachmentStore(private val context: Context) {
         val KEY_REGEX = Regex("^[A-Za-z0-9_-]{1,80}$")
         const val MAX_IMAGE_DECODE = 40L * 1024 * 1024
         const val MAX_ANIMATED_DECODE = 25L * 1024 * 1024
-        /** Lato massimo dei fotogrammi di una GIF (preparati nel processo isolato). */
+        /** Maximum side of a GIF's frames (prepared in the isolated process). */
         const val ANIMATED_PX = 360
-        /** Anteprime fino a questo lato restano in memoria (chat, galleria, avatar); le foto grandi no. */
+        /** Thumbnails up to this side stay in memory (chat, gallery, avatars); large photos don't. */
         const val CACHE_MAX_PX = 720
         const val SAFETY_MARGIN = 200L * 1024 * 1024
-        /** Lato della foto di un contatto: basta per l'avatar grande della scheda. */
+        /** Side of a contact photo: enough for the large avatar on the contact screen. */
         const val AVATAR_PX = 512
-        /** Lato più lungo di uno sfondo: nitido anche sui tablet. */
+        /** Longest side of a wallpaper: sharp on tablets too. */
         const val WALLPAPER_PX = 1600
     }
 
-    // ------------------------------------------------------------ Foto dei contatti
+    // ------------------------------------------------------------ Contact photos
 
     /**
-     * Salva cifrata la foto di un contatto: ritaglio quadrato centrale, ridotta a [AVATAR_PX].
-     * Resta solo su questo telefono (non viene mai inviata al contatto).
+     * Saves a contact photo encrypted: centered square crop, downscaled to [AVATAR_PX].
+     * Stays on this phone only (never sent to the contact).
      */
     fun saveAvatar(key: String, source: Bitmap) {
         val side = minOf(source.width, source.height)
@@ -240,7 +240,7 @@ class AttachmentStore(private val context: Context) {
 
     fun loadAvatar(key: String): Bitmap? = thumbnail(key, AVATAR_PX)
 
-    /** Sfondo di chat scelto dall'utente: ridotto (al massimo [WALLPAPER_PX]) e salvato cifrato. */
+    /** Chat wallpaper chosen by the user: downscaled (at most [WALLPAPER_PX]) and saved encrypted. */
     fun saveWallpaper(key: String, source: Bitmap) {
         val longest = maxOf(source.width, source.height)
         val bmp = if (longest > WALLPAPER_PX) {
@@ -255,7 +255,7 @@ class AttachmentStore(private val context: Context) {
         }
     }
 
-    /** Immagine scelta dal telefono, decodificata (ridotta) solo in memoria: nessuna copia in chiaro. */
+    /** Image chosen from the phone, decoded (downscaled) in memory only: no plaintext copy. */
     fun decodeUri(uri: Uri, maxPx: Int): Bitmap? = runCatching {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
             val longest = maxOf(info.size.width, info.size.height)
@@ -267,9 +267,9 @@ class AttachmentStore(private val context: Context) {
     }.getOrNull()
 
     /**
-     * Anteprima ridotta di un'immagine, decifrata solo in memoria e decodificata nel processo
-     * isolato ([SafeDecoder]): un'immagine costruita per sfruttare un difetto del decoder non può
-     * raggiungere chiavi, database o allegati. L'orientamento EXIF della fotocamera viene applicato.
+     * Downscaled thumbnail of an image, decrypted in memory only and decoded in the isolated process
+     * ([SafeDecoder]): an image crafted to exploit a decoder bug cannot reach keys, database or
+     * attachments. The camera's EXIF orientation is applied.
      */
     fun thumbnail(uuid: String, maxPx: Int): Bitmap? = runCatching {
         val cacheKey = "$uuid:$maxPx"
@@ -281,24 +281,24 @@ class AttachmentStore(private val context: Context) {
     }.getOrNull()
 
     /**
-     * Anteprime già decodificate, solo in memoria: scorrendo la chat una foto non viene decifrata e
-     * decodificata di nuovo ogni volta che torna sullo schermo. Un ottavo della memoria dell'app al
-     * massimo; svuotata quando l'app va in background.
+     * Already-decoded thumbnails, in memory only: when scrolling the chat a photo isn't decrypted
+     * and decoded again every time it comes back on screen. At most one eighth of the app's memory;
+     * emptied when the app goes to the background.
      */
     private val thumbCache = object : android.util.LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 8).toInt()) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
 
-    /** L'app va in background: le anteprime decifrate non restano in memoria. */
+    /** The app goes to the background: decrypted thumbnails don't stay in memory. */
     fun clearThumbnails() = thumbCache.evictAll()
 
-    /** Immagine ricevuta come byte (es. foto del gruppo), decodificata nel processo isolato. */
+    /** Image received as bytes (e.g. group photo), decoded in the isolated process. */
     fun decodeReceived(bytes: ByteArray, maxPx: Int): Bitmap? =
         com.example.tuio.media.SafeDecoder.decodeBitmap(context, bytes, maxPx)
 
     /**
-     * GIF (o WebP animata) decifrata solo in memoria, pronta da animare nella chat.
-     * Restituisce un AnimatedImageDrawable se l'immagine è animata, altrimenti un'immagine fissa.
+     * GIF (or animated WebP) decrypted in memory only, ready to animate in the chat.
+     * Returns an animated drawable if the image is animated, otherwise a still image.
      */
     fun animatedDrawable(uuid: String): android.graphics.drawable.Drawable? = runCatching {
         if (file(uuid).length() > MAX_ANIMATED_DECODE) return null
@@ -307,28 +307,28 @@ class AttachmentStore(private val context: Context) {
     }.getOrNull()
 
     /**
-     * Canale decifrato con accesso casuale (seek): usato dal lettore video per riprodurre e
-     * saltare avanti/indietro senza mai scrivere il video in chiaro su disco.
+     * Decrypted random-access (seekable) channel: used by the video player to play and seek
+     * forward/back without ever writing the plaintext video to disk.
      */
     fun openSeekable(uuid: String): SeekableByteChannel =
         primeSeekable(aead.newSeekableDecryptingChannel(FileInputStream(file(uuid)).channel, aad(uuid)))
 
-    /** Decifra in una copia temporanea per aprirla con un'altra app (cancellata al prossimo avvio). */
+    /** Decrypts into a temporary copy to open it with another app (deleted at the next launch). */
     fun exportForViewing(uuid: String, name: String): Uri {
         val out = File(File(viewDir, file(uuid).nameWithoutExtension).apply { mkdirs() }, Sanitize.fileName(name))
         openInput(uuid).use { input -> FileOutputStream(out).use { input.copyTo(it) } }
         return FileProvider.getUriForFile(context, "${context.packageName}.files", out)
     }
 
-    /** Decifra il file in una destinazione scelta dall'utente (es. Download). */
+    /** Decrypts the file into a destination chosen by the user (e.g. Downloads). */
     fun exportTo(uuid: String, target: Uri) {
         val output = context.contentResolver.openOutputStream(target) ?: throw IOException("Destinazione non valida")
         openInput(uuid).use { input -> output.use { input.copyTo(it) } }
     }
 
     /**
-     * File temporaneo in cui l'app fotocamera salva una foto o un video. Viene cifrato
-     * nell'archivio appena scattato e poi cancellato.
+     * Temporary file where the camera app saves a photo or video. It is encrypted into the store
+     * right after capture and then deleted.
      */
     fun newCameraFile(video: Boolean): Pair<File, Uri> {
         val dir = File(context.cacheDir, "camera").apply { mkdirs() }
@@ -338,14 +338,14 @@ class AttachmentStore(private val context: Context) {
     }
 
     /**
-     * Immagine/GIF/sticker inserita dalla tastiera o incollata: il permesso di lettura concesso
-     * dalla tastiera è temporaneo, quindi la si copia SUBITO in un file privato (stessa cartella
-     * della fotocamera, cancellato dopo l'invio o l'annullamento e comunque alla pulizia). Il tipo
-     * resta quello vero (una GIF resta GIF: non viene ridotta). Oltre [maxBytes] = errore.
+     * Image/GIF/sticker inserted from the keyboard or pasted: the read permission granted by the
+     * keyboard is temporary, so it is copied RIGHT AWAY into a private file (same folder as the
+     * camera, deleted after sending or cancelling and in any case at cleanup). The type stays the
+     * real one (a GIF stays a GIF: it isn't downscaled). Above [maxBytes] = error.
      */
     fun stagePasted(uri: Uri, maxBytes: Long): Pair<File, Uri> {
-        // Solo contenuti di altre app: mai i file temporanei di Kumo stessa (es. un link messo negli
-        // appunti da un'app malevola per far reinviare una copia decifrata), come per "Condividi".
+        // Only content from other apps: never Kumo's own temporary files (e.g. a link put on the
+        // clipboard by a malicious app to get a decrypted copy re-sent), as for "Share".
         if (uri.scheme != android.content.ContentResolver.SCHEME_CONTENT ||
             uri.authority?.substringAfterLast('@')?.trim().equals("${context.packageName}.files", ignoreCase = true)
         ) throw IOException("Origine non ammessa")
@@ -377,8 +377,8 @@ class AttachmentStore(private val context: Context) {
     }
 
     /**
-     * Ripiego per la riproduzione: copia decifrata in una cartella PRIVATA dell'app (non
-     * condivisa con altre app), cancellata alla chiusura del video e a ogni avvio.
+     * Playback fallback: decrypted copy in a PRIVATE app folder (not shared with other apps),
+     * deleted when the video is closed and at every launch.
      */
     fun decryptForPlayback(uuid: String): File {
         val out = File(File(context.cacheDir, "play").apply { mkdirs() }, "${file(uuid).nameWithoutExtension}.media")
@@ -388,19 +388,19 @@ class AttachmentStore(private val context: Context) {
         return out
     }
 
-    /** Elimina le copie in chiaro temporanee (file aperti, scatti non ancora cifrati, video). */
+    /** Deletes temporary plaintext copies (opened files, not-yet-encrypted shots, videos). */
     fun clearViewCache() {
         File(context.cacheDir, "view").deleteRecursively()
-        // Fotocamera: solo gli scatti abbandonati (più vecchi di un'ora). Se Android ha chiuso Kumo
-        // mentre la fotocamera era aperta, è proprio salvando lo scatto che Kumo si riavvia: lo
-        // scatto in corso (e la sua cartella) non va cancellato, altrimenti la foto si perde.
+        // Camera: only abandoned shots (older than one hour). If Android killed Kumo while the camera
+        // was open, Kumo restarts precisely when the shot is saved: the shot in progress (and its
+        // folder) must not be deleted, otherwise the photo is lost.
         val cutoff = System.currentTimeMillis() - 60 * 60_000L
         File(context.cacheDir, "camera").listFiles()?.forEach { if (it.lastModified() < cutoff) it.delete() }
         File(context.cacheDir, "play").deleteRecursively()
         File(context.cacheDir, "voice").deleteRecursively()
     }
 
-    /** File temporaneo per la registrazione di un vocale (cifrato e cancellato appena finita). */
+    /** Temporary file for recording a voice message (encrypted and deleted as soon as it ends). */
     fun newVoiceFile(): File {
         val dir = File(context.cacheDir, "voice").apply { mkdirs() }
         val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.ROOT).format(java.util.Date())

@@ -8,15 +8,15 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import java.security.SecureRandom
 
 /**
- * Database locale cifrato per intero con SQLCipher (AES-256).
+ * Local database, fully encrypted with SQLCipher (AES-256).
  *
- * La passphrase è casuale (256 bit), generata al primo avvio e salvata solo in forma cifrata
- * nel [KeyVault], quindi protetta dall'Android Keystore. Senza questo telefono il file del
- * database è illeggibile.
+ * The passphrase is random (256 bits), generated at first launch and stored only in encrypted
+ * form in the [KeyVault], hence protected by the Android Keystore. Without this phone the database
+ * file is unreadable.
  */
 class SecureDatabase(private val context: Context, vault: KeyVault) {
 
-    /** Spazio occupato dal database cifrato (testi, contatti), file temporanei inclusi. */
+    /** Space used by the encrypted database (texts, contacts), temporary files included. */
     fun sizeOnDisk(): Long {
         val main = context.getDatabasePath(DB_NAME)
         return listOf("", "-wal", "-shm", "-journal").sumOf { java.io.File(main.path + it).length() }
@@ -42,7 +42,7 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
     private object Schema : SupportSQLiteOpenHelper.Callback(VERSION) {
         override fun onConfigure(db: SupportSQLiteDatabase) {
             db.setForeignKeyConstraintsEnabled(true)
-            // Le righe cancellate vengono sovrascritte con zeri, non solo marcate come libere.
+            // Deleted rows are overwritten with zeros, not just marked as free.
             db.query("PRAGMA secure_delete = ON").close()
         }
 
@@ -134,12 +134,12 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
         }
 
         /**
-         * Versione 20 (aggiunte in coda, controllando che la colonna non ci sia già: funziona da
-         * qualunque versione si parta e anche su un database appena creato):
-         * - quando un messaggio è partito, è stato consegnato e letto (anche per ogni membro di un
-         *   gruppo), per la finestra "Info";
-         * - consegne di gruppo affidate ad altri membri ("delega") quando chi scrive non riesce a
-         *   raggiungere qualcuno per molto tempo.
+         * Version 20+ (appended, checking that the column doesn't exist yet: works whatever version
+         * we start from and also on a freshly created database):
+         * - when a message was sent, delivered and read (also per group member), for the "Info"
+         *   dialog;
+         * - group deliveries handed over to other members ("delegation") when the author cannot
+         *   reach someone for a long time.
          */
         private fun ensureV20Columns(db: SupportSQLiteDatabase) {
             addColumn(db, "messages", "sent_at", "INTEGER")
@@ -149,21 +149,21 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
             addColumn(db, "group_deliveries", "read_at", "INTEGER")
             addColumn(db, "group_deliveries", "delegated_at", "INTEGER")
             addColumn(db, "group_deliveries", "helpers", "TEXT")
-            // Versione 21: foto profilo condivisa dal contatto (versione che ho) e mia foto da mandargli.
+            // Version 21: profile photo shared by the contact (the version I have) and my photo to send them.
             addColumn(db, "contacts", "peer_photo_ts", "INTEGER NOT NULL DEFAULT 0")
             addColumn(db, "contacts", "profile_push", "INTEGER NOT NULL DEFAULT 0")
-            // Versione 22: chat sicura creata da una chat Veloce (e viceversa), con la stessa persona.
+            // Version 22: secure chat created from a Fast chat (and vice versa), with the same person.
             addColumn(db, "contacts", "twin_id", "INTEGER")
-            // Proposta di chat sicura ricevuta dal contatto Veloce, in attesa che io la accetti.
+            // Secure-chat offer received from the Fast contact, waiting for me to accept it.
             addColumn(db, "contacts", "twin_offer", "TEXT")
-            // Versione 24: didascalia di foto, video e file (anche dei messaggi a tempo con allegato).
+            // Version 24: caption of photos, videos and files (also disappearing messages with attachments).
             addColumn(db, "messages", "caption", "TEXT")
-        // Versione 25: più foto/video inviati insieme come messaggio a tempo condividono un solo timer.
+        // Version 25: several photos/videos sent together as a disappearing message share a single timer.
         addColumn(db, "messages", "timed_group", "TEXT")
-        // Solo le righe con un gruppo (poche): il timer condiviso non scorre tutta la tabella.
+        // Only rows with a group (few): the shared timer doesn't scan the whole table.
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_messages_timed_group ON messages(contact_id, timed_group) WHERE timed_group IS NOT NULL")
-            // "Elimina per tutti" arrivato prima del messaggio (gruppi): vale solo se il messaggio,
-            // quando arriva, è davvero di chi ha chiesto di eliminarlo.
+            // "Delete for everyone" received before the message (groups): applies only if the message,
+            // when it arrives, really belongs to whoever asked to delete it.
             db.execSQL(
                 "CREATE TABLE IF NOT EXISTS pending_deletes (chat_id INTEGER NOT NULL, uuid TEXT NOT NULL, " +
                     "sender_id INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(chat_id, uuid, sender_id))"
@@ -181,10 +181,10 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
         }
 
         /**
-         * Gruppi. La "chat" del gruppo è una riga di contacts (status GROUP); qui ci sono l'id del
-         * gruppo condiviso tra i membri, la lista dei membri, le consegne per membro, la coda dei
-         * messaggi di controllo (inviti, lista membri, uscite) e gli inviti ricevuti.
-         * NB: "groups" è una parola chiave di SQLite, da qui "chat_groups".
+         * Groups. The group's "chat" is a contacts row (status GROUP); here are the group id shared
+         * among members, the member list, per-member deliveries, the queue of control messages
+         * (invites, roster, leaves) and received invites.
+         * NB: "groups" is an SQLite keyword, hence "chat_groups".
          */
         private fun createGroupTables(db: SupportSQLiteDatabase) {
             db.execSQL(
@@ -277,8 +277,8 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
         }
 
         /**
-         * Diffusione ad albero / nodi: messaggi di altri membri che devo passare a qualcuno (sono un
-         * ramo dell'albero o un nodo). Tolti quando il destinatario conferma (e lo dico all'autore).
+         * Tree / node fan-out: other members' messages I must pass on to someone (I am a branch of
+         * the tree or a node). Removed when the recipient confirms (and I tell the author).
          */
         private fun createGroupRelays(db: SupportSQLiteDatabase) {
             db.execSQL(
@@ -293,7 +293,7 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
             )
         }
 
-        /** Richieste "aggiungiamoci ai contatti" tra membri di un gruppo (in arrivo o inviate da me). */
+        /** "Let's add each other as contacts" requests between group members (incoming or sent by me). */
         private fun createPeerRequests(db: SupportSQLiteDatabase) {
             db.execSQL(
                 """
@@ -308,8 +308,8 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
         }
 
         /**
-         * Solo locale: "questa identità di gruppo è il mio contatto X". Si sa con certezza solo per
-         * chi ho invitato io (ha accettato sul canale 1:1) e per chi mi ha invitato.
+         * Local only: "this group identity is my contact X". Known for sure only for people I invited
+         * (they accepted over the 1:1 channel) and for whoever invited me.
          */
         private fun createGroupLinks(db: SupportSQLiteDatabase) {
             db.execSQL(
@@ -323,9 +323,9 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
         }
 
         /**
-         * Versione 16: voti dei sondaggi nei gruppi (chi ha votato cosa, visibile a tutti i membri) e
-         * "lapidi" dei messaggi di gruppo eliminati (a tempo o a mano): la sincronizzazione con gli
-         * altri membri non li riporta indietro.
+         * Version 16: poll votes in groups (who voted for what, visible to all members) and
+         * "tombstones" of deleted group messages (timed or manual): syncing with other members
+         * doesn't bring them back.
          */
         private fun createV16Tables(db: SupportSQLiteDatabase) {
             db.execSQL(
@@ -352,7 +352,7 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_messages_expires ON messages(expires_at) WHERE expires_at IS NOT NULL")
         }
 
-        /** Tabella storica (inviti letti dagli SMS, funzione rimossa): resta per compatibilità. */
+        /** Legacy table (invites read from SMS, feature removed): kept for compatibility. */
         private fun createRequestsTable(db: SupportSQLiteDatabase) {
             db.execSQL(
                 """
@@ -369,11 +369,11 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
 
         override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
             if (oldVersion < 19) {
-                // Chiamate disattivabili per singolo contatto.
+                // Calls can be disabled per contact.
                 db.execSQL("ALTER TABLE contacts ADD COLUMN calls_disabled INTEGER NOT NULL DEFAULT 0")
             }
             if (oldVersion < 2) {
-                // Prima versione di sviluppo (mai distribuita): si ricrea lo schema.
+                // First development version (never shipped): recreate the schema.
                 db.execSQL("DROP TABLE IF EXISTS messages")
                 db.execSQL("DROP TABLE IF EXISTS contacts")
                 db.execSQL("DROP TABLE IF EXISTS invites")
@@ -386,38 +386,38 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
                 createRequestsTable(db)
             }
             if (oldVersion in 2..4) {
-                // Rilevamento dei contatti che rifiutano la connessione (ci hanno eliminato).
+                // Detection of contacts that refuse the connection (they deleted us).
                 db.execSQL("ALTER TABLE contacts ADD COLUMN refused_at INTEGER")
             }
             if (oldVersion < 4) {
-                // Conferme di lettura. I messaggi già ricevuti prima dell'aggiornamento non generano
-                // conferme arretrate (seen = 2: "già gestito").
+                // Read receipts. Messages received before the update don't generate backlogged
+                // receipts (seen = 2: "already handled").
                 db.execSQL("ALTER TABLE messages ADD COLUMN seen INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("UPDATE messages SET seen = 2 WHERE outgoing = 0")
             }
             if (oldVersion < 6) {
-                // Utenti bloccati e chat archiviate.
+                // Blocked users and archived chats.
                 db.execSQL("ALTER TABLE contacts ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE contacts ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
             }
             if (oldVersion in 2..17) {
-                // File ricevuti in scaricamento automatico: nascosti (e senza notifica) finché non
-                // sono davvero sul telefono.
+                // Files being auto-downloaded: hidden (and not notified) until they are really on
+                // the phone.
                 db.execSQL("ALTER TABLE messages ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
             }
             if (oldVersion < 7) {
-                // Reazioni con emoji: la mia, quella del contatto e se la mia va ancora inviata.
+                // Emoji reactions: mine, the contact's, and whether mine still needs to be sent.
                 db.execSQL("ALTER TABLE messages ADD COLUMN my_reaction TEXT")
                 db.execSQL("ALTER TABLE messages ADD COLUMN their_reaction TEXT")
                 db.execSQL("ALTER TABLE messages ADD COLUMN reaction_sync INTEGER NOT NULL DEFAULT 0")
             }
             if (oldVersion in 11..16) {
-                // Nome e foto del gruppo decisi dagli admin: quando sono stati cambiati l'ultima volta.
+                // Group name and photo set by the admins: when they were last changed.
                 db.execSQL("ALTER TABLE chat_groups ADD COLUMN name_ts INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE chat_groups ADD COLUMN photo_ts INTEGER NOT NULL DEFAULT 0")
             }
             if (oldVersion in 2..15) {
-                // Messaggi a tempo, "visualizza una volta", importanti; chat silenziate e messaggio fissato.
+                // Disappearing, "view once" and starred messages; muted chats and pinned message.
                 db.execSQL("ALTER TABLE contacts ADD COLUMN disappear_ms INTEGER")
                 db.execSQL("ALTER TABLE contacts ADD COLUMN disappear_by TEXT")
                 db.execSQL("ALTER TABLE contacts ADD COLUMN muted_until INTEGER")
@@ -429,13 +429,13 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
                 createV16Tables(db)
             }
             if (oldVersion in 11..14) {
-                // Diffusione ad albero e nodi: quando inviare e con che ruolo; coda delle ritrasmissioni.
+                // Tree fan-out and nodes: when to send and with which role; relay queue.
                 db.execSQL("ALTER TABLE group_deliveries ADD COLUMN not_before INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE group_deliveries ADD COLUMN role INTEGER NOT NULL DEFAULT 0")
                 createGroupRelays(db)
             }
             if (oldVersion in 11..13) {
-                // Gruppi: catena dei messaggi (contatore + firma dell'autore) e chiavi di firma.
+                // Groups: message chain (counter + author signature) and signing keys.
                 db.execSQL("ALTER TABLE group_members ADD COLUMN sign_key BLOB")
                 createPeerRequests(db)
             }
@@ -444,42 +444,42 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
                 db.execSQL("ALTER TABLE messages ADD COLUMN g_meta TEXT")
             }
             if (oldVersion < 13) {
-                // Risposte: id del messaggio a cui si risponde (citato sopra la risposta).
+                // Replies: id of the message being replied to (quoted above the reply).
                 db.execSQL("ALTER TABLE messages ADD COLUMN reply_to TEXT")
             }
             if (oldVersion == 11) createGroupLinks(db)
             if (oldVersion < 11) {
-                // Gruppi: mittente dei messaggi di gruppo e tabelle dei gruppi.
+                // Groups: sender of group messages and the group tables.
                 db.execSQL("ALTER TABLE messages ADD COLUMN sender_id INTEGER")
                 db.execSQL("ALTER TABLE messages ADD COLUMN sender_name TEXT")
                 createGroupTables(db)
             }
             if (oldVersion < 10) {
-                // Foto del contatto scelta da me (file cifrato locale) e info personali (JSON):
-                // restano solo su questo telefono, non vengono mai inviate al contatto.
+                // Contact photo chosen by me (local encrypted file) and personal info (JSON):
+                // they stay on this phone only and are never sent to the contact.
                 db.execSQL("ALTER TABLE contacts ADD COLUMN avatar_key TEXT")
                 db.execSQL("ALTER TABLE contacts ADD COLUMN extra_info TEXT")
             }
             if (oldVersion < 9) {
-                // Chat fissate in cima alla lista (massimo 4): momento in cui sono state fissate.
+                // Chats pinned at the top of the list (at most 4): when they were pinned.
                 db.execSQL("ALTER TABLE contacts ADD COLUMN pinned_at INTEGER")
             }
             if (oldVersion < 8) {
-                // Messaggi modificati: quando, le versioni precedenti (JSON) e se la modifica va inviata.
+                // Edited messages: when, previous versions (JSON) and whether the edit needs sending.
                 db.execSQL("ALTER TABLE messages ADD COLUMN edited_at INTEGER")
                 db.execSQL("ALTER TABLE messages ADD COLUMN edit_history TEXT")
                 db.execSQL("ALTER TABLE messages ADD COLUMN edit_sync INTEGER NOT NULL DEFAULT 0")
             }
-            // Per ultima: a questo punto tutte le tabelle esistono.
+            // Last: at this point all tables exist.
             ensureV20Columns(db)
         }
     }
 
     companion object {
-        /** Versione dello schema (anche i backup sono legati a questa versione). */
+        /** Schema version (backups are tied to this version too). */
         const val SCHEMA_VERSION = 25
 
-        /** Backup più vecchi ripristinabili: le colonne aggiunte dopo prendono il valore predefinito. */
+        /** Oldest restorable backups: columns added later take their default value. */
         const val MIN_RESTORABLE_SCHEMA = 5
         private const val VERSION = SCHEMA_VERSION
         private const val DB_NAME = "tuio.db"
