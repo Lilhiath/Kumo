@@ -8,7 +8,7 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.Socket
 
-/** Connessione tramite il proxy SOCKS5 di Tor (il nome .onion viene risolto da Tor, mai in locale). */
+/** Connection through Tor's SOCKS5 proxy (the .onion name is resolved by Tor, never locally). */
 fun socksConnect(proxyPort: Int, host: String, port: Int, timeoutMs: Int): Socket {
     val socket = Socket()
     try {
@@ -17,7 +17,7 @@ fun socksConnect(proxyPort: Int, host: String, port: Int, timeoutMs: Int): Socke
         val out = socket.getOutputStream()
         val input = DataInputStream(socket.getInputStream())
 
-        out.write(byteArrayOf(5, 1, 0)) // SOCKS5, 1 metodo: nessuna autenticazione
+        out.write(byteArrayOf(5, 1, 0)) // SOCKS5, 1 method: no authentication
         out.flush()
         val greeting = ByteArray(2).also { input.readFully(it) }
         if (greeting[0].toInt() != 5 || greeting[1].toInt() != 0) throw IOException("Proxy SOCKS non valido")
@@ -42,7 +42,7 @@ fun socksConnect(proxyPort: Int, host: String, port: Int, timeoutMs: Int): Socke
     }
 }
 
-/** Connessione TCP diretta (solo modalità Veloce). */
+/** Direct TCP connection (Fast mode only). */
 fun directConnect(endpoint: String, timeoutMs: Int): Socket {
     val sep = endpoint.lastIndexOf(':')
     val host = endpoint.substring(0, sep).removePrefix("[").removeSuffix("]")
@@ -58,8 +58,8 @@ fun directConnect(endpoint: String, timeoutMs: Int): Socket {
 }
 
 /**
- * Indirizzi a cui questo telefono è raggiungibile direttamente: IPv4 della rete locale e IPv6
- * globali. Vengono comunicati SOLO ai contatti Veloci, dentro il canale cifrato.
+ * Addresses at which this phone is directly reachable: local-network IPv4 and global
+ * IPv6. They are shared ONLY with Fast contacts, inside the encrypted channel.
  */
 fun localEndpoints(port: Int): List<String> = runCatching {
     NetworkInterface.getNetworkInterfaces().toList()

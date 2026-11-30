@@ -16,7 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import net.freehaven.tor.control.TorControlCommands
 import org.torproject.jni.TorService
 
-/** Stato della rete Tor, mostrato in UI. */
+/** Tor network state, shown in the UI. */
 sealed interface TorState {
     data object Off : TorState
     data class Starting(val progress: Int, val summary: String) : TorState
@@ -25,10 +25,10 @@ sealed interface TorState {
 }
 
 /**
- * Tor integrato nell'app (nessuna app esterna come Orbot richiesta).
- * - Pubblica i nostri onion service: chi conosce la nostra chiave può raggiungerci ovunque,
- *   anche dietro NAT o rete mobile, senza alcun server e senza conoscere il nostro IP.
- * - Espone un proxy SOCKS locale per collegarsi agli onion service dei contatti.
+ * Tor built into the app (no external app such as Orbot required).
+ * - Publishes our onion services: whoever knows our key can reach us anywhere, even behind NAT
+ *   or a mobile network, without any server and without knowing our IP.
+ * - Exposes a local SOCKS proxy to connect to the contacts' onion services.
  */
 class TorRuntime(private val context: Context) {
 
@@ -53,7 +53,7 @@ class TorRuntime(private val context: Context) {
 
     val socksPort: Int? get() = service?.socksPort?.takeIf { it > 0 && _state.value == TorState.Online }
 
-    /** Avvia Tor (una volta per processo) e attende il primo circuito. */
+    /** Starts Tor (once per process) and waits for the first circuit. */
     suspend fun start() = mutex.withLock {
         if (_state.value == TorState.Online) return@withLock
         _state.value = TorState.Starting(0, "Avvio di Tor")
@@ -79,8 +79,8 @@ class TorRuntime(private val context: Context) {
     }
 
     /**
-     * Pubblica un onion service con la nostra chiave: la porta virtuale 80 viene inoltrata a
-     * [localPort] su 127.0.0.1. Restituisce l'indirizzo .onion.
+     * Publishes an onion service with our key: virtual port 80 is forwarded to [localPort] on
+     * 127.0.0.1. Returns the .onion address.
      */
     suspend fun publish(seed: ByteArray, publicKey: ByteArray, localPort: Int): String = mutex.withLock {
         val address = Onion.address(publicKey)
@@ -96,9 +96,9 @@ class TorRuntime(private val context: Context) {
     }
 
     /**
-     * Ripubblica un onion service: lo stesso indirizzo, ma Tor sceglie nuovi punti di ingresso e
-     * carica un nuovo descrittore. Serve quando nessuno riesce più a raggiungerci (punti di
-     * ingresso caduti, descrittore non aggiornato) senza dover riavviare l'app.
+     * Republishes an onion service: same address, but Tor picks new introduction points and
+     * uploads a new descriptor. Needed when nobody can reach us anymore (introduction points
+     * down, stale descriptor) without restarting the app.
      */
     suspend fun republish(seed: ByteArray, publicKey: ByteArray, localPort: Int): String {
         val address = Onion.address(publicKey)
@@ -112,10 +112,10 @@ class TorRuntime(private val context: Context) {
     }
 
     /**
-     * "Nuova identità" di Tor: circuiti nuovi per i prossimi collegamenti e, soprattutto, svuota la
-     * cache dei descrittori degli onion dei contatti e dei punti di ingresso falliti. Se un contatto
-     * ha riavviato il telefono, il vecchio descrittore in cache punta a ingressi che non esistono più
-     * e Tor continuerebbe a provarli per ore. Tor stesso la limita a una ogni 10 secondi.
+     * Tor "new identity": fresh circuits for the next connections and, above all, clears the cache
+     * of the contacts' onion descriptors and of failed introduction points. If a contact restarted
+     * their phone, the old cached descriptor points to introduction points that no longer exist and
+     * Tor would keep trying them for hours. Tor itself limits it to once every 10 seconds.
      */
     fun newIdentity() {
         runCatching { service?.torControlConnection?.signal("NEWNYM") }
@@ -123,10 +123,10 @@ class TorRuntime(private val context: Context) {
     }
 
     /**
-     * Il telefono resta irraggiungibile anche dopo aver ripubblicato gli onion: al prossimo avvio si
-     * riparte con uno stato di Tor pulito (guardie nuove), come dopo una reinstallazione. Lo stato
-     * di Tor sopravvive agli aggiornamenti dell'app e può contenere guardie difettose o non più in
-     * rete. Chiavi, contatti e messaggi non c'entrano: sono di Kumo, non di Tor.
+     * The phone stays unreachable even after republishing the onions: at the next start Tor begins
+     * with a clean state (new guards), as after a reinstall. Tor's state survives app updates and
+     * may contain faulty or offline guards. Keys, contacts and messages are not affected: they
+     * belong to Kumo, not to Tor.
      */
     fun requestStateReset() {
         runCatching { resetFlag().createNewFile() }
@@ -137,21 +137,21 @@ class TorRuntime(private val context: Context) {
     private fun applyPendingStateReset() {
         val flag = resetFlag()
         if (!flag.exists()) return
-        // app_TorService/data/state: guardie scelte, statistiche dei circuiti. La cache della rete
-        // (consenso, descrittori) resta: si riscarica comunque da sola quando scade.
+        // app_TorService/data/state: chosen guards, circuit statistics. The network cache
+        // (consensus, descriptors) stays: it is re-downloaded on its own when it expires anyway.
         val state = java.io.File(java.io.File(context.getDir("TorService", Context.MODE_PRIVATE), "data"), "state")
         val ok = !state.exists() || state.delete()
         Log.i(TAG, "Stato di Tor azzerato: ${if (ok) "guardie nuove" else "non riuscito"}")
         flag.delete()
     }
 
-    /** Tor risponde ancora ai comandi? (false = il processo di Tor si è fermato o è bloccato). */
+    /** Does Tor still answer commands? (false = the Tor process stopped or is stuck). */
     fun isAlive(): Boolean {
         val control = service?.torControlConnection ?: return false
         return runCatching { control.getInfo("version") != null }.getOrDefault(false)
     }
 
-    /** Stato interno di Tor (per i log di diagnosi). */
+    /** Tor's internal state (for diagnostic logs). */
     fun diagnostics(): String {
         val control = service?.torControlConnection ?: return "no control"
         fun info(key: String) = runCatching { control.getInfo(key)?.trim() }.getOrElse { "err:${it.message}" }
@@ -160,14 +160,14 @@ class TorRuntime(private val context: Context) {
     }
 
     /**
-     * Configurazione Tor rafforzata (sovrascrive i default di tor-android):
-     * - SOCKS su porta casuale, solo locale, con un circuito separato per ogni destinazione:
-     *   i collegamenti verso contatti diversi non condividono circuiti e non sono correlabili.
-     * - Nessun proxy HTTP: non serve e sarebbe una porta in più aperta sul telefono.
-     * - Meno scritture su disco.
-     * - Le guardie (primo nodo dei circuiti) che fanno fallire troppi circuiti vengono scartate:
-     *   Tor le tiene per mesi e, sopravvivendo agli aggiornamenti dell'app, una guardia difettosa
-     *   può rendere il telefono irraggiungibile finché non la cambia.
+     * Hardened Tor configuration (overrides tor-android's defaults):
+     * - SOCKS on a random, local-only port, with a separate circuit per destination: connections
+     *   to different contacts share no circuits and cannot be correlated.
+     * - No HTTP proxy: not needed and it would be one more open port on the phone.
+     * - Fewer disk writes.
+     * - Guards (first hop of circuits) that make too many circuits fail are dropped: Tor keeps
+     *   them for months and, since they survive app updates, a faulty guard can make the phone
+     *   unreachable until it changes.
      */
     private fun writeTorrc(bridges: String) = runCatching {
         TorService.getTorrc(context).writeText(
@@ -177,19 +177,19 @@ class TorRuntime(private val context: Context) {
             AvoidDiskWrites 1
             SafeLogging 1
             """.trimIndent() + "\n" + bridges +
-                // Solo build di debug: log di Tor in logcat (tag "Tor") per la diagnosi.
+                // Debug builds only: Tor log in logcat (tag "Tor") for diagnosis.
                 (if (com.example.tuio.BuildConfig.DEBUG) "Log notice syslog\n" else "")
         )
     }.onFailure { Log.e(TAG, "Impossibile scrivere torrc", it) }
 
-    /** Trasporti dei bridge (obfs4, Snowflake...) nello stesso processo: uno solo per app. */
+    /** Bridge transports (obfs4, Snowflake...) in the same process: only one per app. */
     private val transports by lazy {
         IPtProxy.Controller(
             java.io.File(context.filesDir, "pt").apply { mkdirs() }.path, false, false, "",
             object : IPtProxy.OnTransportEvents {
                 override fun connected(name: String?) { Log.i(TAG, "Bridge: $name collegato") }
                 override fun error(name: String?, error: java.lang.Exception?) { Log.w(TAG, "Bridge: $name errore ${error?.javaClass?.simpleName}") }
-                // Chiamato a ogni sessione chiusa (Tor ne apre e chiude): il trasporto resta in ascolto.
+                // Called on every closed session (Tor opens and closes them): the transport keeps listening.
                 override fun stopped(name: String?, error: java.lang.Exception?) { if (error != null) Log.w(TAG, "Bridge: $name sessione chiusa con errore") }
             },
         ).apply {
@@ -199,7 +199,7 @@ class TorRuntime(private val context: Context) {
         }
     }
 
-    /** Bridge attivi (Impostazioni): avvia i trasporti necessari e restituisce le righe per torrc. */
+    /** Active bridges (Settings): starts the needed transports and returns the lines for torrc. */
     private fun bridgeConfig(): String = runCatching {
         val lines = Bridges.activeLines(context)
         if (lines.isEmpty()) return@runCatching ""
@@ -210,14 +210,14 @@ class TorRuntime(private val context: Context) {
                 if (port > 0) "ClientTransportPlugin $name socks5 127.0.0.1:$port" else null
             }.onFailure { Log.w(TAG, "Trasporto $name non avviato: ${it.message}") }.getOrNull()
         }
-        // Anche se nessun trasporto parte, MAI ripiegare su Tor diretto in silenzio: chi ha scelto i
-        // bridge può trovarsi dove usare Tor apertamente è rischioso. Meglio non collegarsi.
+        // Even if no transport starts, NEVER silently fall back to direct Tor: whoever chose bridges
+        // may be somewhere using Tor openly is risky. Better not to connect.
         val usable = lines.filter { l -> Bridges.transportOf(l).let { t -> t == null || plugins.any { it.startsWith("ClientTransportPlugin $t ") } } }
             .ifEmpty { lines }
         Log.i(TAG, "Bridge attivi: ${usable.size} (${Bridges.mode(context)})")
         (listOf("UseBridges 1") + plugins + usable.map { "Bridge $it" }).joinToString("\n", postfix = "\n")
     }.onFailure { Log.e(TAG, "Configurazione bridge non riuscita", it) }
-        .getOrElse { if (Bridges.mode(context) == BridgeMode.OFF) "" else "UseBridges 1\n" } // fallisce chiuso
+        .getOrElse { if (Bridges.mode(context) == BridgeMode.OFF) "" else "UseBridges 1\n" } // fails closed
 
     companion object {
         const val VIRTUAL_PORT = 80

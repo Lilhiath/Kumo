@@ -28,15 +28,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.util.UUID
 
-/** Stato della chiamata (una sola per volta). */
+/** Call state (only one at a time). */
 sealed interface CallState {
     data object Idle : CallState
-    /** In uscita: [ringing] = il telefono dell'altro sta squillando. */
+    /** Outgoing: [ringing] = the other phone is ringing. */
     data class Outgoing(val contactId: Long, val callId: String, val ringing: Boolean) : CallState
     data class Incoming(val contactId: Long, val callId: String) : CallState
     /**
-     * In corso dal momento [since]; [direct] = collegamento diretto (altrimenti Tor);
-     * [reconnecting] = il collegamento è caduto e si sta ricollegando (la chiamata resta aperta).
+     * Ongoing since [since]; [direct] = direct connection (otherwise Tor);
+     * [reconnecting] = the connection dropped and is reconnecting (the call stays open).
      */
     data class Active(
         val contactId: Long,
@@ -45,13 +45,13 @@ sealed interface CallState {
         val direct: Boolean,
         val reconnecting: Boolean = false,
     ) : CallState
-    /** Appena finita (resta a schermo un paio di secondi). */
+    /** Just ended (stays on screen for a couple of seconds). */
     data class Ended(val contactId: Long, val reason: EndReason) : CallState
 }
 
 enum class EndReason { HANGUP, DECLINED, BUSY, NO_ANSWER, UNREACHABLE, LOST }
 
-/** Collegamento verso i contatti, fornito dal gestore delle connessioni. */
+/** Link to contacts, provided by the connection manager. */
 interface CallTransport {
     fun sendCallFrame(contactId: Long, frame: ByteArray): Boolean
     fun isLinked(contactId: Long): Boolean
@@ -60,14 +60,14 @@ interface CallTransport {
 }
 
 /**
- * Chiamate vocali 1:1. Viaggiano sullo stesso canale cifrato e autenticato dei messaggi (Noise):
- * diretto per i contatti Veloci quando i telefoni si raggiungono, altrimenti Tor. Attive per tutti
- * i contatti; si possono disattivare per singola chat (scheda del contatto).
+ * 1:1 voice calls. They travel over the same encrypted and authenticated channel as messages
+ * (Noise): direct for Fast contacts when the phones can reach each other, otherwise Tor. Enabled
+ * for all contacts; they can be disabled per chat (contact sheet).
  *
- * Gestione come una telefonata: suoneria e vibrazione (rispettando silenzioso/vibrazione del
- * telefono), tono di libero, occupato e fine chiamata, cuffie e vivavoce, schermo spento
- * all'orecchio, servizio in primo piano ([CallService]) per continuare con Kumo in background,
- * riconnessione automatica se il collegamento cade per qualche secondo.
+ * Handled like a phone call: ringtone and vibration (respecting the phone's silent/vibrate mode),
+ * ringback, busy and call-ended tones, headset and speakerphone, screen off at the ear, foreground
+ * service ([CallService]) to continue with Kumo in the background, automatic reconnection if the
+ * connection drops for a few seconds.
  */
 class CallManager(
     private val context: Context,
@@ -84,16 +84,16 @@ class CallManager(
     private val _speaker = MutableStateFlow(false)
     val speaker: StateFlow<Boolean> = _speaker.asStateFlow()
 
-    /** La voce esce dalle cuffie. */
+    /** The voice is coming out of the headset. */
     val headset: StateFlow<Boolean> get() = route.headset
 
-    /** Schermata di chiamata ridotta (si usa Kumo con la barra "torna alla chiamata" in alto). */
+    /** Call screen minimized (Kumo is used with the "back to call" bar at the top). */
     val minimized = MutableStateFlow(false)
 
-    /** "Rispondi" toccato nella notifica: la schermata di chiamata risponde appena aperta. */
+    /** "Answer" tapped in the notification: the call screen answers as soon as it opens. */
     val answerRequested = MutableStateFlow(false)
 
-    /** Contatto della chiamata attuale (per la notifica fissa). */
+    /** Contact of the current call (for the persistent notification). */
     @Volatile var peer: Contact? = null
         private set
 
@@ -106,10 +106,10 @@ class CallManager(
     private var ringWatchdog: Job? = null
     private var proximity: PowerManager.WakeLock? = null
     private val lock = Any()
-    /** L'ultima offerta ricevuta proponeva Opus (vale per la chiamata in arrivo corrente). */
+    /** The last received offer proposed Opus (applies to the current incoming call). */
     @Volatile private var peerOffersOpus = false
 
-    /** Segnali di chiamata dalla rete, gestiti uno alla volta e nell'ordine di arrivo. */
+    /** Call signals from the network, handled one at a time and in arrival order. */
     private val inbox = Channel<Pair<Contact, ByteArray>>(Channel.UNLIMITED)
 
     init {
@@ -117,9 +117,9 @@ class CallManager(
             for ((contact, frame) in inbox) runCatching { handleSignal(contact, frame) }
                 .onFailure { Log.w(TAG, "Segnale di chiamata non gestito: ${it.javaClass.simpleName}") }
         }
-        // Rete di sicurezza: appena la chiamata non è più "in arrivo" (risposta, rifiutata, il
-        // chiamante ha riagganciato, nessuna risposta, collegamento caduto...) la suoneria, la
-        // vibrazione e la notifica si fermano, qualunque sia la strada che ha chiuso la chiamata.
+        // Safety net: as soon as the call is no longer "incoming" (answered, declined, the caller
+        // hung up, no answer, connection dropped...) the ringtone, vibration and notification stop,
+        // whichever path closed the call.
         scope.launch {
             state.collect { s ->
                 if (s !is CallState.Incoming) {
@@ -132,11 +132,11 @@ class CallManager(
         }
     }
 
-    // ================================================================ Azioni dell'utente
+    // ================================================================ User actions
 
-    /** Chiamo un contatto (dalla chat). Il permesso del microfono è già stato concesso. */
+    /** I call a contact (from the chat). The microphone permission has already been granted. */
     fun start(contactId: Long) = scope.launch(Dispatchers.IO) {
-        // Chiamate disattivate per questo contatto (o contatto bloccato, eliminato...): niente.
+        // Calls disabled for this contact (or contact blocked, deleted...): nothing.
         val target = repo.getContact(contactId)?.takeIf { it.canCall } ?: return@launch
         val callId = UUID.randomUUID().toString()
         synchronized(lock) {
@@ -146,12 +146,12 @@ class CallManager(
         peer = target
         _muted.value = false
         _speaker.value = false
-        // Modalità telefono già adesso: il tono di libero si sente dalla capsula (o dalle cuffie).
+        // Phone mode right away: the ringback is heard from the earpiece (or the headset).
         route.enter()
-        // Da qui la chiamata continua anche se esci da Kumo o spegni lo schermo.
+        // From here the call continues even if you leave Kumo or turn off the screen.
         CallService.start(context)
         val t = transport ?: return@launch end(EndReason.UNREACHABLE, notify = false)
-        // Collegamento con il contatto (via Tor può richiedere decine di secondi).
+        // Connection with the contact (over Tor it may take tens of seconds).
         val linked = withTimeoutOrNull(CONNECT_TIMEOUT) {
             while (!t.isLinked(contactId)) {
                 t.warmUp(contactId, urgent = true)
@@ -161,8 +161,8 @@ class CallManager(
             true
         } == true
         if (!isCurrent(callId)) return@launch
-        // Nell'offerta dico quali codec so usare: Opus se il telefono lo supporta (le versioni
-        // vecchie ignorano il campo e la chiamata resta in μ-law).
+        // In the offer I state which codecs I can use: Opus if the phone supports it (old versions
+        // ignore the field and the call stays on μ-law).
         val offer = PeerProtocol.frame(
             PeerProtocol.CALL_OFFER,
             JSONObject().put("id", callId).apply { if (OpusCodec.supported) put("c", org.json.JSONArray().put(OpusCodec.NAME)) },
@@ -177,12 +177,12 @@ class CallManager(
         }
     }
 
-    /** Rispondo alla chiamata in arrivo. Il permesso del microfono è già stato concesso. */
+    /** I answer the incoming call. The microphone permission has already been granted. */
     fun accept() = scope.launch(Dispatchers.IO) {
         val s = _state.value as? CallState.Incoming ?: return@launch
         stopRinging()
         notifier.cancelCall()
-        // Opus solo se l'ha proposto chi chiama e lo supporta anche questo telefono.
+        // Opus only if the caller proposed it and this phone supports it too.
         val opus = peerOffersOpus && OpusCodec.supported
         val accept = PeerProtocol.frame(
             PeerProtocol.CALL_ACCEPT,
@@ -195,14 +195,14 @@ class CallManager(
         if (goActive(s.contactId, s.callId, opus)) CallService.start(context)
     }
 
-    /** Rifiuto la chiamata in arrivo. */
+    /** I decline the incoming call. */
     fun decline() = scope.launch(Dispatchers.IO) {
         val s = _state.value as? CallState.Incoming ?: return@launch
         transport?.sendCallFrame(s.contactId, frame(PeerProtocol.CALL_END, s.callId, "declined"))
         end(EndReason.DECLINED, notify = false)
     }
 
-    /** Riaggancio (o annullo la chiamata che sto facendo). */
+    /** I hang up (or cancel the call I am making). */
     fun hangUp() = scope.launch(Dispatchers.IO) {
         val (contactId, callId) = when (val s = _state.value) {
             is CallState.Outgoing -> s.contactId to s.callId
@@ -214,7 +214,7 @@ class CallManager(
         end(EndReason.HANGUP, notify = false)
     }
 
-    /** In chiamata con questo contatto (l'invio dei file aspetta, la voce ha la precedenza). */
+    /** In a call with this contact (file sending waits, voice has priority). */
     fun isActiveWith(contactId: Long): Boolean = (_state.value as? CallState.Active)?.contactId == contactId
 
     fun setMuted(on: Boolean) {
@@ -225,15 +225,15 @@ class CallManager(
     fun setSpeaker(on: Boolean) {
         _speaker.value = on
         route.setSpeaker(on)
-        // In vivavoce lo schermo resta acceso; all'orecchio si spegne avvicinandolo.
+        // On speakerphone the screen stays on; at the ear it turns off when brought close.
         if (on) releaseProximity() else if (_state.value is CallState.Active) acquireProximity()
     }
 
-    // ================================================================ Dalla rete
+    // ================================================================ From the network
 
     /**
-     * Voce ricevuta sul canale autenticato del contatto [contactId]: va subito alla riproduzione,
-     * senza letture del database. Si accetta solo dal contatto con cui la chiamata è in corso.
+     * Voice received on the authenticated channel of contact [contactId]: goes straight to
+     * playback, without database reads. Accepted only from the contact the call is ongoing with.
      */
     fun onAudio(contactId: Long, frame: ByteArray) {
         val s = _state.value
@@ -242,7 +242,7 @@ class CallManager(
         }
     }
 
-    /** Segnale di chiamata (offerta, squillo, risposta, fine) da un contatto, gestito in ordine. */
+    /** Call signal (offer, ringing, answer, end) from a contact, handled in order. */
     fun onFrame(contact: Contact, frame: ByteArray) {
         if (frame.isEmpty() || frame[0] == PeerProtocol.CALL_AUDIO) return
         inbox.trySend(contact to frame)
@@ -282,7 +282,7 @@ class CallManager(
                         "timeout" -> EndReason.NO_ANSWER
                         else -> EndReason.HANGUP
                     }
-                    // Chi chiamava ha riagganciato prima che rispondessi: chiamata persa.
+                    // The caller hung up before I answered: missed call.
                     end(reason, notify = wasIncoming)
                 }
             }
@@ -290,8 +290,8 @@ class CallManager(
     }
 
     /**
-     * Il collegamento con un contatto si è chiuso. Chiamata in corso: si prova a ricollegarsi per
-     * qualche secondo (la voce riprende da sola); in arrivo o mentre squilla: la chiamata è caduta.
+     * The connection with a contact closed. Ongoing call: try to reconnect for a few seconds (the
+     * voice resumes by itself); incoming or while ringing: the call dropped.
      */
     fun onLinkClosed(contactId: Long) {
         val s = _state.value
@@ -299,7 +299,7 @@ class CallManager(
             s is CallState.Active && s.contactId == contactId -> startReconnect(s)
             s is CallState.Incoming && s.contactId == contactId ->
                 scope.launch(Dispatchers.IO) { end(EndReason.LOST, notify = true) }
-            // In uscita, finché si sta ancora collegando, il collegamento non c'è ancora: si aspetta.
+            // Outgoing, while still connecting, there is no connection yet: wait.
             s is CallState.Outgoing && s.contactId == contactId && s.ringing ->
                 scope.launch(Dispatchers.IO) { end(EndReason.LOST, notify = false) }
         }
@@ -338,7 +338,7 @@ class CallManager(
 
     private suspend fun onOffer(contact: Contact, callId: String) {
         val t = transport ?: return
-        // Solo contatti veri, attivi, non bloccati e con le chiamate non disattivate per questa chat.
+        // Only real, active, non-blocked contacts with calls not disabled for this chat.
         if (!contact.canCall) {
             t.sendCallFrame(contact.id, frame(PeerProtocol.CALL_END, callId, "declined"))
             return
@@ -352,8 +352,8 @@ class CallManager(
             }
         }
         if (busy) {
-            // Sono già in chiamata: all'altro risulta "occupato", io sento un avviso e trovo la
-            // chiamata persa nella sua chat.
+            // I am already in a call: the other person gets "busy", I hear a notice and find the
+            // missed call in their chat.
             t.sendCallFrame(contact.id, frame(PeerProtocol.CALL_END, callId, "busy"))
             val s = _state.value
             if ((s is CallState.Active || s is CallState.Outgoing) && s.contactIdOrNull() != contact.id) {
@@ -370,16 +370,16 @@ class CallManager(
         t.sendCallFrame(contact.id, frame(PeerProtocol.CALL_RINGING, callId))
         startRinging(callId)
         notifier.incomingCall(contact)
-        // La chiamata potrebbe essere già finita nel frattempo (timeout, collegamento caduto).
+        // The call may have ended in the meantime (timeout, connection dropped).
         if (!isCurrent(callId)) {
             stopRinging()
             notifier.cancelCall()
         }
     }
 
-    // ================================================================ Interno
+    // ================================================================ Internals
 
-    /** La chiamata diventa "in corso". false = nel frattempo è finita (nulla da fare). */
+    /** The call becomes "ongoing". false = it ended in the meantime (nothing to do). */
     private fun goActive(contactId: Long, callId: String, opus: Boolean): Boolean {
         synchronized(lock) {
             if (!isCurrent(callId)) return false
@@ -388,8 +388,8 @@ class CallManager(
             route.stopTone()
             route.enter()
             _muted.value = false
-            // Opus concordato ma non avviabile qui (raro): si chiude la chiamata invece di mandare
-            // voce che l'altro non saprebbe decodificare.
+            // Opus agreed but not startable here (rare): close the call instead of sending voice
+            // the other side could not decode.
             val codec: VoiceCodec = if (opus) OpusCodec.create() ?: run {
                 Log.w(TAG, "Opus concordato ma non disponibile")
                 scope.launch(Dispatchers.IO) {
@@ -410,9 +410,9 @@ class CallManager(
     }
 
     /**
-     * Fine della chiamata: audio fermo, suono di fine, avviso nella chat, poi la schermata sparisce.
-     * Non annullabile: spesso la chiude proprio il timer (nessuna risposta) o la riconnessione, che
-     * qui dentro vengono annullati; senza NonCancellable la chiusura si fermerebbe a metà.
+     * End of the call: audio stopped, end sound, notice in the chat, then the screen disappears.
+     * Not cancellable: it is often closed by the timer (no answer) or the reconnection itself, which
+     * get cancelled in here; without NonCancellable the shutdown would stop halfway.
      */
     private suspend fun end(reason: EndReason, notify: Boolean) = withContext(NonCancellable) { endNow(reason, notify) }
 
@@ -431,12 +431,12 @@ class CallManager(
             val contactId = prev.contactIdOrNull() ?: return
             _state.value = CallState.Ended(contactId, reason)
         }
-        // Suono di fine (occupato, rifiutata, caduta...) solo per chi era già "al telefono".
+        // End sound (busy, declined, dropped...) only for whoever was already "on the phone".
         val toneMs = if (prev is CallState.Incoming) 0L else route.endTone(reason)
         recordEvent(prev, notify)
         delay(maxOf(ENDED_SHOWN, toneMs))
         synchronized(lock) {
-            // Se nel frattempo è iniziata un'altra chiamata, l'audio resta suo.
+            // If another call started in the meantime, the audio stays with it.
             if (_state.value is CallState.Ended) {
                 route.leave()
                 _state.value = CallState.Idle
@@ -447,13 +447,13 @@ class CallManager(
         }
     }
 
-    /** Avviso nella chat ("📞 Chiamata · 2:31", "📞 Chiamata persa"). */
+    /** Notice in the chat ("📞 Call · 2:31", "📞 Missed call"). */
     private suspend fun recordEvent(prev: CallState, missedNotification: Boolean) {
         runCatching {
             when (prev) {
                 is CallState.Active -> {
                     val secs = ((System.currentTimeMillis() - prev.since) / 1000).toInt()
-                    // Chi ha chiamato non lo sappiamo qui: l'avviso dice solo la durata.
+                    // We don't know here who called: the notice says only the duration.
                     repo.addCallEvent(prev.contactId, GroupEvent.CALL_DONE, formatDuration(secs))
                 }
                 is CallState.Outgoing -> repo.addCallEvent(prev.contactId, GroupEvent.CALL_OUT_NO_ANSWER, null)
@@ -482,8 +482,8 @@ class CallManager(
     }
 
     /**
-     * Suoneria e vibrazione come una telefonata, rispettando la modalità del telefono. Si fermano
-     * appena la chiamata non è più in arrivo (vedi init) e comunque dopo [RING_TIMEOUT] + 5 s.
+     * Ringtone and vibration like a phone call, respecting the phone's mode. They stop as soon as
+     * the call is no longer incoming (see init) and in any case after [RING_TIMEOUT] + 5 s.
      */
     @Synchronized
     private fun startRinging(callId: String) {
@@ -528,7 +528,7 @@ class CallManager(
         runCatching { context.getSystemService(Vibrator::class.java)?.cancel() }
     }
 
-    /** All'orecchio lo schermo si spegne (niente tocchi per sbaglio), come nelle telefonate. */
+    /** At the ear the screen turns off (no accidental touches), as in phone calls. */
     private fun acquireProximity() {
         if (proximity?.isHeld == true || _speaker.value) return
         runCatching {
@@ -551,11 +551,11 @@ class CallManager(
 
     companion object {
         private const val TAG = "CallManager"
-        /** Tempo massimo per collegarsi al contatto prima di arrendersi (Tor può essere lento). */
+        /** Max time to connect to the contact before giving up (Tor can be slow). */
         private const val CONNECT_TIMEOUT = 60_000L
-        /** Squilli senza risposta. */
+        /** Ringing without answer. */
         private const val RING_TIMEOUT = 45_000L
-        /** Collegamento caduto durante la chiamata: tempo per ricollegarsi prima di chiuderla. */
+        /** Connection dropped during the call: time to reconnect before closing it. */
         private const val RECONNECT_TIMEOUT = 20_000L
         private const val ENDED_SHOWN = 2_000L
         private const val MAX_CALL_MS = 4 * 60 * 60_000L

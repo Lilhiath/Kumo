@@ -16,9 +16,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 
 /**
- * Servizio in primo piano: tiene in vita Tor e le porte in ascolto, così i contatti possono
- * raggiungerti senza alcun server. La notifica fissa è obbligatoria per Android ed è anche
- * un'indicazione onesta per l'utente.
+ * Foreground service: keeps Tor and the listening ports alive, so contacts can reach you without
+ * any server. The persistent notification is mandatory on Android and is also an honest signal
+ * to the user.
  */
 class TuIoService : Service() {
 
@@ -34,8 +34,8 @@ class TuIoService : Service() {
             notifier.serviceNotification(),
             if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0,
         )
-        // Nessun aggiornamento della notifica con lo stato della rete: resta statica e silenziosa.
-        // Lo stato della connessione si vede solo dentro l'app.
+        // No notification updates with the network state: it stays static and silent.
+        // The connection state is visible only inside the app.
         container.connections.start()
     }
 
@@ -55,7 +55,7 @@ class TuIoService : Service() {
     }
 }
 
-/** Riavvia il servizio dopo l'accensione del telefono, solo se l'identità è già stata creata. */
+/** Restarts the service after the phone boots, only if the identity has already been created. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return

@@ -4,14 +4,14 @@ import android.content.Context
 import androidx.core.content.edit
 
 /**
- * Bridge Tor: per le reti (o i paesi) dove Tor è bloccato. Un bridge è un punto d'ingresso nella
- * rete Tor non elencato pubblicamente; i "pluggable transport" (obfs4, Snowflake) fanno sembrare
- * il traffico qualcos'altro. Spenti di default: senza blocchi Tor diretto è più veloce.
+ * Tor bridges: for networks (or countries) where Tor is blocked. A bridge is an entry point into
+ * the Tor network that is not publicly listed; "pluggable transports" (obfs4, Snowflake) make the
+ * traffic look like something else. Off by default: without blocking, direct Tor is faster.
  *
- * Valgono solo per il traffico via Tor (Invisibile, gruppi e il ripiego delle chat Veloci); il
- * collegamento diretto delle chat Veloci non passa da Tor.
+ * They apply only to traffic over Tor (Invisible, groups and the Fast chats' fallback); the
+ * direct connection of Fast chats does not go through Tor.
  *
- * Le scelte sono salvate nelle preferenze private dell'app (servono prima che Tor parta).
+ * The choices are saved in the app's private preferences (they are needed before Tor starts).
  */
 enum class BridgeMode { OFF, SNOWFLAKE, OBFS4, CUSTOM }
 
@@ -22,9 +22,9 @@ object Bridges {
     private const val MAX_LINES = 20
 
     /**
-     * Bridge integrati di Tor Browser (bridges.torproject.org/moat/circumvention/builtin,
-     * 23/11/2026). Se smettono di funzionare, se ne chiedono di nuovi a bridges.torproject.org o
-     * via email a bridges@torproject.org e si incollano in "Bridge personalizzati".
+     * Tor Browser's built-in bridges (bridges.torproject.org/moat/circumvention/builtin,
+     * 23/11/2026). If they stop working, request new ones from bridges.torproject.org or by
+     * email to bridges@torproject.org and paste them into "Custom bridges".
      */
     private val BUILTIN_OBFS4 = listOf(
         "obfs4 146.57.248.225:22 10A6CD36A537FCE513A322361547444B393989F0 cert=K1gDtDAIcUfeLqbstggjIw2rtgIKqdIhUlHp82XRqNSq/mtAjp1BIC9vHKJ2FAEpGssTPw iat-mode=0",
@@ -44,7 +44,7 @@ object Bridges {
             "url=$SNOWFLAKE_URL fronts=$SNOWFLAKE_FRONTS ice=$SNOWFLAKE_ICE utls-imitate=hellorandomizedalpn",
     )
 
-    /** Trasporti che sappiamo usare (gli altri tipi di riga vengono scartati). */
+    /** Transports we know how to use (other line types are discarded). */
     val TRANSPORTS = setOf("obfs4", "snowflake", "webtunnel", "meek_lite")
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -54,11 +54,11 @@ object Bridges {
 
     fun customText(context: Context): String = prefs(context).getString(K_CUSTOM, "").orEmpty()
 
-    /** Salva subito su disco: subito dopo si riavvia l'app per applicarla. */
+    /** Saves to disk immediately: right after, the app restarts to apply it. */
     fun save(context: Context, mode: BridgeMode, custom: String) =
         prefs(context).edit(commit = true) { putString(K_MODE, mode.name); putString(K_CUSTOM, custom.trim()) }
 
-    /** Righe dei bridge da usare ora (vuoto = Tor diretto). */
+    /** Bridge lines to use now (empty = direct Tor). */
     fun activeLines(context: Context): List<String> = when (mode(context)) {
         BridgeMode.OFF -> emptyList()
         BridgeMode.SNOWFLAKE -> BUILTIN_SNOWFLAKE
@@ -67,9 +67,9 @@ object Bridges {
     }
 
     /**
-     * Righe incollate dall'utente (da bridges.torproject.org, email o un amico): una per riga,
-     * con o senza "Bridge " davanti. Tenute solo quelle valide: un trasporto noto oppure un bridge
-     * semplice "IP:porta IMPRONTA". Mai caratteri che potrebbero aggiungere altre opzioni a Tor.
+     * Lines pasted by the user (from bridges.torproject.org, email or a friend): one per line,
+     * with or without a leading "Bridge ". Only valid ones are kept: a known transport or a plain
+     * "IP:port FINGERPRINT" bridge. Never characters that could add other options to Tor.
      */
     fun parse(text: String): List<String> = text.lineSequence()
         .map { it.trim().removePrefix("Bridge ").removePrefix("bridge ").trim() }
@@ -80,6 +80,6 @@ object Bridges {
         }
         .distinct().take(MAX_LINES).toList()
 
-    /** Trasporto di una riga (null = bridge semplice, non serve un trasporto). */
+    /** Transport of a line (null = plain bridge, no transport needed). */
     fun transportOf(line: String): String? = line.substringBefore(' ').takeIf { it in TRANSPORTS }
 }

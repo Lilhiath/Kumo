@@ -21,12 +21,12 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Servizio in primo piano della chiamata (tipo "microfono"): finché c'è una chiamata in uscita o
- * in corso, la voce continua anche con Kumo in background o lo schermo spento. Mostra la notifica
- * fissa della chiamata (nome, durata, pulsante Riaggancia) e si ferma da solo a chiamata finita.
+ * Foreground service for the call (type "microphone"): while there is an outgoing or ongoing call,
+ * the voice keeps going even with Kumo in the background or the screen off. Shows the persistent
+ * call notification (name, duration, Hang up button) and stops by itself when the call ends.
  *
- * Android permette di avviarlo solo con Kumo in primo piano: lo avvia [CallManager] quando chiami
- * o rispondi (sempre da Kumo aperta, anche rispondendo dalla notifica: si apre Kumo).
+ * Android allows starting it only with Kumo in the foreground: [CallManager] starts it when you
+ * call or answer (always from an open Kumo, even when answering from the notification: Kumo opens).
  */
 class CallService : Service() {
 
@@ -51,14 +51,14 @@ class CallService : Service() {
                 ServiceCompat.startForeground(this, Notifier.CALL_ONGOING_ID, notifier.ongoingCall(state, calls.peer), type)
             }
             if (ok.isFailure) {
-                // Senza servizio la chiamata funziona lo stesso, ma solo con Kumo aperta.
+                // Without the service the call still works, but only with Kumo open.
                 Log.w(TAG, "Servizio chiamata non avviato: ${ok.exceptionOrNull()?.javaClass?.simpleName}")
                 stopSelf()
                 return START_NOT_STICKY
             }
             foreground = true
         }
-        // La notifica segue la chiamata ("Chiamata in corso…" → durata); a chiamata finita si chiude.
+        // The notification follows the call ("Call in progress…" → duration); it closes when the call ends.
         watcher?.cancel()
         watcher = scope.launch {
             calls.state.collect { s ->
@@ -86,9 +86,9 @@ class CallService : Service() {
         private const val TAG = "CallService"
 
         /**
-         * Avvio (solo con Kumo in primo piano e il permesso del microfono: altrimenti Android
-         * rifiuterebbe il servizio). startService e non startForegroundService: se qualcosa va
-         * storto non c'è l'obbligo dei 5 secondi che farebbe chiudere l'app.
+         * Start (only with Kumo in the foreground and the microphone permission: otherwise Android
+         * would refuse the service). startService and not startForegroundService: if something goes
+         * wrong there is no 5-second obligation that would crash the app.
          */
         fun start(context: Context) {
             if (!AppVisibility.foreground) return
@@ -99,7 +99,7 @@ class CallService : Service() {
     }
 }
 
-/** Pulsanti nelle notifiche di chiamata: Rifiuta (in arrivo) e Riaggancia (in corso). */
+/** Buttons in call notifications: Decline (incoming) and Hang up (ongoing). */
 class CallActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val calls = (context.applicationContext as TuIoApp).container.connections.calls ?: return

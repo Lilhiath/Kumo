@@ -1,9 +1,9 @@
 package com.example.tuio.net
 
 /**
- * L'app è sullo schermo (in primo piano) o no. Con l'app aperta i collegamenti con i contatti
- * restano attivi più a lungo, così i messaggi di una conversazione arrivano subito senza dover
- * ricostruire ogni volta il percorso Tor; in background si chiudono presto per la batteria.
+ * Whether the app is on screen (foreground) or not. With the app open, connections with contacts
+ * stay alive longer, so the messages of a conversation arrive right away without rebuilding the
+ * Tor path every time; in the background they close soon to save battery.
  */
 object AppVisibility {
     @Volatile var foreground: Boolean = false

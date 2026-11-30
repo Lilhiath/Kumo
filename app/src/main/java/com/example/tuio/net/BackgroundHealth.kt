@@ -12,27 +12,27 @@ import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 
 /**
- * Può Kumo ricevere i messaggi a schermo spento? Senza server non esistono notifiche "push":
- * l'app deve restare attiva in background, e diverse impostazioni di Android (o del produttore
- * del telefono) possono fermarla. Qui si controlla tutto ciò che si può controllare e si apre
- * l'impostazione giusta per sistemarlo.
+ * Can Kumo receive messages with the screen off? Without a server there are no "push"
+ * notifications: the app must stay alive in the background, and several Android (or phone maker)
+ * settings can stop it. Here we check everything that can be checked and open the right setting
+ * to fix it.
  */
 object BackgroundHealth {
 
     enum class Check {
-        /** Ottimizzazione batteria di Android (Doze): Kumo deve esserne escluso. */
+        /** Android battery optimization (Doze): Kumo must be exempted from it. */
         BATTERY,
-        /** Uso in background limitato dall'utente o da Android ("Con restrizioni"). */
+        /** Background usage restricted by the user or by Android ("Restricted"). */
         RESTRICTED,
-        /** Notifiche disattivate: i messaggi arrivano ma l'utente non lo sa. */
+        /** Notifications disabled: messages arrive but the user doesn't know. */
         NOTIFICATIONS,
-        /** Risparmio energetico aggiuntivo del produttore (Xiaomi, Huawei, Samsung...): non verificabile, lo conferma l'utente. */
+        /** Extra battery saver from the maker (Xiaomi, Huawei, Samsung...): not verifiable, the user confirms it. */
         MAKER,
     }
 
     class Status(val check: Check, val ok: Boolean)
 
-    /** Tutti i controlli. [makerDone] = l'utente ha confermato di aver sistemato quello del produttore. */
+    /** All checks. [makerDone] = the user confirmed they fixed the maker's one. */
     fun checks(context: Context, makerDone: Boolean): List<Status> = buildList {
         val pm = context.getSystemService(PowerManager::class.java)
         add(Status(Check.BATTERY, pm?.isIgnoringBatteryOptimizations(context.packageName) != false))
@@ -53,26 +53,26 @@ object BackgroundHealth {
     fun hasProblems(context: Context, makerDone: Boolean) = checks(context, makerDone).any { !it.ok }
 
     /**
-     * Nome del produttore se il telefono ha un risparmio energetico suo, oltre a quello di Android,
-     * noto per chiudere le app in background (vedi dontkillmyapp.com). null = Android standard.
+     * Maker name if the phone has its own battery saver, on top of Android's, known for killing
+     * background apps (see dontkillmyapp.com). null = stock Android.
      */
     fun makerName(): String? {
         val m = (Build.MANUFACTURER ?: "").lowercase()
         return MAKERS.firstOrNull { m.contains(it) }?.let { Build.MANUFACTURER.replaceFirstChar(Char::titlecase) }
     }
 
-    /** Apre l'impostazione che sistema il controllo. false = nessuna schermata disponibile. */
+    /** Opens the setting that fixes the check. false = no screen available. */
     fun open(context: Context, check: Check): Boolean {
         val pkg = context.packageName
         val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))
         val candidates = when (check) {
             Check.BATTERY -> listOf(
-                // Finestra diretta "Consentire a Kumo di restare attivo?": un tocco e fatto.
+                // Direct dialog "Let Kumo stay active?": one tap and done.
                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$pkg")),
                 Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
                 details,
             )
-            // Info app → Batteria → "Senza restrizioni".
+            // App info → Battery → "Unrestricted".
             Check.RESTRICTED -> listOf(details)
             Check.NOTIFICATIONS -> listOf(
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg),
@@ -92,7 +92,7 @@ object BackgroundHealth {
         "samsung", "asus", "meizu", "letv", "tecno", "infinix", "itel", "blackview", "ulefone", "wiko",
     )
 
-    /** Schermate "avvio automatico / app protette" dei produttori: si prova la prima che esiste. */
+    /** Makers' "autostart / protected apps" screens: try the first one that exists. */
     private val MAKER_SCREENS = listOf(
         "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
         "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",

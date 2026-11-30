@@ -17,21 +17,21 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * Il telefono può fare da \"nodo\" per i propri gruppi: è in carica E su una rete non a consumo
- * (Wi-Fi o cavo), e l'utente non l'ha disattivato. Da nodo diffonde i messaggi a tutti i membri e
- * tiene i collegamenti aperti più a lungo: costa batteria e dati che in quel momento non pesano.
+ * The phone can act as a \"hub\" for its groups: it is charging AND on an unmetered network
+ * (Wi-Fi or cable), and the user has not disabled it. As a hub it spreads messages to all members
+ * and keeps connections open longer: it costs battery and data that don't matter at that moment.
  */
 class HubMonitor(context: Context, enabled: StateFlow<Boolean>, scope: CoroutineScope) {
     private val charging = MutableStateFlow(false)
     private val unmetered = MutableStateFlow(false)
 
-    /** true = in questo momento faccio da nodo per i miei gruppi. */
+    /** true = right now I act as a hub for my groups. */
     val isHub: StateFlow<Boolean> = combine(enabled, charging, unmetered) { on, power, wifi -> on && power && wifi }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
     init {
         val app = context.applicationContext
-        // Stato della carica: il broadcast \"sticky\" dà subito lo stato attuale, poi i cambiamenti.
+        // Charging state: the \"sticky\" broadcast gives the current state right away, then the changes.
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
                 charging.value = when (intent.action) {
@@ -50,7 +50,7 @@ class HubMonitor(context: Context, enabled: StateFlow<Boolean>, scope: Coroutine
             ContextCompat.registerReceiver(app, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
                 ?.let { receiver.onReceive(app, it) }
         }
-        // Rete: \"non a consumo\" = Wi-Fi o cavo (e non un hotspot del telefono, che è a consumo).
+        // Network: \"unmetered\" = Wi-Fi or cable (and not a phone hotspot, which is metered).
         runCatching {
             app.getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(
                 object : ConnectivityManager.NetworkCallback() {

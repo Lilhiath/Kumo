@@ -24,33 +24,33 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 
 /**
- * Notifiche, pensate per disturbare il meno possibile:
- * - Servizio: Android esige una notifica per il servizio che tiene Kumo sempre raggiungibile e
- *   NON permette alle app di nasconderla (un canale creato già spento viene riacceso dal sistema).
- *   Può farlo solo l'utente: il canale è a importanza minima e l'app guida l'utente a spegnerlo
- *   una volta sola (vedi [serviceNotificationVisible]); dopo, il servizio gira senza notifica.
- * - Messaggi: una sola notifica per contatto ("3 nuovi messaggi"), che sparisce appena apri la
- *   chat; nessuna notifica se la chat è già aperta. Il contenuto si mostra SOLO se l'utente lo
- *   sceglie nelle Impostazioni ([showPreview], spento di default), e mai per i messaggi a tempo,
- *   "una volta" o da accettare. A telefono bloccato decide Android ("contenuti sensibili"):
- *   altrimenti si vede la versione pubblica, sempre minima.
+ * Notifications, designed to disturb as little as possible:
+ * - Service: Android requires a notification for the service that keeps Kumo always reachable and
+ *   does NOT let apps hide it (a channel created already off is turned back on by the system).
+ *   Only the user can: the channel has minimum importance and the app guides the user to turn it
+ *   off once (see [serviceNotificationVisible]); after that the service runs without a notification.
+ * - Messages: a single notification per contact ("3 new messages"), which disappears as soon as
+ *   you open the chat; no notification if the chat is already open. The content is shown ONLY if
+ *   the user chooses so in Settings ([showPreview], off by default), and never for timed, "once"
+ *   or to-be-accepted messages. On a locked phone Android decides ("sensitive content"):
+ *   otherwise the public version is shown, always minimal.
  */
 class Notifier(private val context: Context) {
 
-    /** Mostrare il testo dei messaggi nelle notifiche (impostazione dell'utente). */
+    /** Show the message text in notifications (user setting). */
     @Volatile var showPreview: () -> Boolean = { false }
 
-    /** Chat attualmente visibile sullo schermo (null = nessuna). */
+    /** Chat currently visible on screen (null = none). */
     @Volatile var activeChatId: Long? = null
 
     private val nm = context.getSystemService(NotificationManager::class.java)
 
-    /** Testi nella lingua scelta nell'app (anche se diversa da quella del telefono). */
+    /** Texts in the language chosen in the app (even if different from the phone's). */
     private val res get() = AppLanguage.localized(context)
 
     init {
-        // L'importanza di un canale esistente non si può cambiare via codice: i vecchi canali
-        // vengono rimossi e sostituiti (servizio silenzioso, messaggi con suono e banner).
+        // An existing channel's importance cannot be changed from code: old channels are
+        // removed and replaced (silent service, messages with sound and banner).
         OLD_CHANNELS.forEach(nm::deleteNotificationChannel)
         nm.createNotificationChannel(
             NotificationChannel(CH_SERVICE, res.getString(R.string.notif_channel_service), NotificationManager.IMPORTANCE_MIN).apply {
@@ -74,10 +74,10 @@ class Notifier(private val context: Context) {
                 vibrationPattern = longArrayOf(0, 250, 150, 250)
                 enableLights(true)
                 lightColor = 0xFF00A884.toInt()
-                setShowBadge(true) // pallino/numero sull'icona dell'app
+                setShowBadge(true) // dot/number on the app icon
             }
         )
-        // Chiamate: banner in primo piano, senza suono (la suoneria la fa Kumo, finché squilla).
+        // Calls: heads-up banner, no sound (Kumo plays the ringtone while it rings).
         nm.createNotificationChannel(
             NotificationChannel(CH_CALLS, res.getString(R.string.notif_channel_calls), NotificationManager.IMPORTANCE_HIGH).apply {
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
@@ -85,7 +85,7 @@ class Notifier(private val context: Context) {
                 enableVibration(false)
             }
         )
-        // Chiamata in corso: notifica fissa in cima, senza suono (nessun banner: IMPORTANCE_DEFAULT).
+        // Ongoing call: persistent notification at the top, no sound (no banner: IMPORTANCE_DEFAULT).
         nm.createNotificationChannel(
             NotificationChannel(CH_CALL_ONGOING, res.getString(R.string.notif_channel_call_ongoing), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
@@ -97,11 +97,11 @@ class Notifier(private val context: Context) {
     }
 
     /**
-     * Chiamata in arrivo, finché squilla: pulsanti Rispondi / Rifiuta; a telefono bloccato o con lo
-     * schermo spento si apre a tutto schermo (se Android lo permette, vedi [canUseFullScreenCalls]).
+     * Incoming call, while ringing: Answer / Decline buttons; on a locked phone or with the screen
+     * off it opens full screen (if Android allows it, see [canUseFullScreenCalls]).
      */
     fun incomingCall(contact: Contact) {
-        // Kumo già aperto: la schermata di chiamata è davanti, il banner la coprirebbe soltanto.
+        // Kumo already open: the call screen is in front, the banner would only cover it.
         if (AppVisibility.foreground) return
         val r = res
         val public = NotificationCompat.Builder(context, CH_CALLS)
@@ -136,7 +136,7 @@ class Notifier(private val context: Context) {
         NotificationManagerCompat.from(context).cancel(CALL_ID)
     }
 
-    /** Notifica fissa della chiamata in uscita / in corso (quella del servizio [CallService]). */
+    /** Persistent notification of the outgoing / ongoing call (the one of [CallService]). */
     fun ongoingCall(state: CallState, contact: Contact?): Notification {
         val r = res
         val text = when (state) {
@@ -156,7 +156,7 @@ class Notifier(private val context: Context) {
             .setColor(0xFF00A884.toInt())
             .setContentTitle(contact?.name ?: r.getString(R.string.app_name))
             .setContentText(text)
-            // Stile "chiamata": in cima alle notifiche, con il pulsante rosso Riaggancia sempre visibile.
+            // "Call" style: at the top of notifications, with the red Hang up button always visible.
             .setStyle(NotificationCompat.CallStyle.forOngoingCall(person, actionIntent(CallActionReceiver.ACTION_HANG_UP)))
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -177,16 +177,16 @@ class Notifier(private val context: Context) {
     }
 
     /**
-     * Android 14+: le chiamate a tutto schermo (anche a telefono bloccato) richiedono un permesso
-     * che l'utente può togliere. false = la chiamata arriva solo come notifica.
+     * Android 14+: full-screen calls (also on a locked phone) require a permission the user can
+     * revoke. false = the call arrives only as a notification.
      */
     fun canUseFullScreenCalls(): Boolean = Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent()
 
-    /** Impostazione di sistema per permettere le chiamate a tutto schermo (Android 14+). */
+    /** System setting to allow full-screen calls (Android 14+). */
     fun fullScreenCallsSettingsIntent(): Intent =
         Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:" + context.packageName))
 
-    /** Apre Kumo sulla schermata di chiamata ([answer] = e risponde subito). */
+    /** Opens Kumo on the call screen ([answer] = and answers right away). */
     private fun callIntent(answer: Boolean): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -205,7 +205,7 @@ class Notifier(private val context: Context) {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-    /** Chiamata persa (nessuno ha risposto, o era già finita prima che rispondessi). */
+    /** Missed call (nobody answered, or it had already ended before I answered). */
     fun missedCall(contact: Contact) {
         val r = res
         val public = NotificationCompat.Builder(context, CH_MESSAGES)
@@ -228,8 +228,8 @@ class Notifier(private val context: Context) {
     }
 
     /**
-     * true se l'utente vedrà e sentirà le notifiche dei messaggi: permesso concesso, notifiche
-     * dell'app attive e canale "Messaggi" non silenziato.
+     * true if the user will see and hear message notifications: permission granted, app
+     * notifications enabled and the "Messages" channel not silenced.
      */
     fun messageAlertsEnabled(): Boolean {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
@@ -237,7 +237,7 @@ class Notifier(private val context: Context) {
         return importance >= NotificationManager.IMPORTANCE_HIGH
     }
 
-    /** Impostazioni di sistema delle notifiche di TuIo (canale Messaggi se le notifiche sono attive). */
+    /** System notification settings for the app (Messages channel if notifications are enabled). */
     fun messageSettingsIntent(): Intent =
         if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
             Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
@@ -248,8 +248,8 @@ class Notifier(private val context: Context) {
         }
 
     /**
-     * Notifica di servizio: statica e minimale. Spiega che si può togliere: da Android 14 basta
-     * scorrerla via (il servizio resta attivo); prima si spegne dalle impostazioni notifiche.
+     * Service notification: static and minimal. It explains it can be removed: since Android 14 just
+     * swipe it away (the service stays active); before that, turn it off in notification settings.
      */
     fun serviceNotification(): Notification {
         val r = res
@@ -270,16 +270,16 @@ class Notifier(private val context: Context) {
     }
 
     /**
-     * Nuovo messaggio: suono + banner con il nome del contatto (mai il contenuto).
-     * [unreadCount] = messaggi non letti di quel contatto, letti dal database (sopravvive al
-     * riavvio dell'app); il launcher lo usa per il numerino sull'icona.
+     * New message: sound + banner with the contact's name (content only if enabled, see [showPreview]).
+     * [unreadCount] = unread messages of that contact, read from the database (survives an app
+     * restart); the launcher uses it for the number on the icon.
      */
     fun incomingMessage(
         contact: Contact, message: Message, unreadCount: Int, mentionedBy: String? = null, readableText: String? = null,
     ) {
-        // Chat già aperta: il messaggio si vede subito, nessuna notifica.
+        // Chat already open: the message is visible right away, no notification.
         if (activeChatId == contact.id) return
-        // Chat silenziata: nessuna notifica, tranne quando mi menzionano in un gruppo.
+        // Muted chat: no notification, except when I am mentioned in a group.
         if (contact.isMuted() && mentionedBy == null) return
         val count = unreadCount.coerceAtLeast(1)
         val r = res
@@ -288,7 +288,7 @@ class Notifier(private val context: Context) {
         val text = when {
             message.state == MessageState.PENDING_APPROVAL -> r.getString(R.string.notif_message_pending)
             preview != null -> preview
-            // Gruppi: chi mi ha menzionato ("@io"), senza il testo del messaggio.
+            // Groups: who mentioned me ("@me"), without the message text.
             mentionedBy != null -> r.getString(R.string.notif_mentioned, mentionedBy)
             else -> countText
         }
@@ -312,12 +312,12 @@ class Notifier(private val context: Context) {
             .setBadgeIconType(NotificationCompat.BADGE_ICON_SMALL)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setDefaults(NotificationCompat.DEFAULT_ALL) // Android < 8 (dalla 8 decide il canale)
+            .setDefaults(NotificationCompat.DEFAULT_ALL) // Android < 8 (from 8 on the channel decides)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(public)
             .setWhen(System.currentTimeMillis())
             .setShowWhen(true)
-            .setOnlyAlertOnce(false) // suona a ogni nuovo messaggio, non solo al primo
+            .setOnlyAlertOnce(false) // sounds for every new message, not only the first
             .setAutoCancel(true)
             .setContentIntent(openIntent(contact.id))
             .build()
@@ -325,9 +325,9 @@ class Notifier(private val context: Context) {
     }
 
     /**
-     * Anteprima del messaggio per la notifica (solo se l'utente l'ha scelta). null = niente
-     * contenuto: messaggi a tempo e "una volta" (resterebbero nelle notifiche dopo essere spariti),
-     * da accettare (nascosti finché non li accetti) e avvisi dei gruppi.
+     * Message preview for the notification (only if the user chose it). null = no content: timed
+     * and "once" messages (they would stay in notifications after disappearing), messages to accept
+     * (hidden until accepted) and group notices.
      */
     private fun previewLine(m: Message, readableText: String?): String? {
         if (m.state == MessageState.PENDING_APPROVAL || m.isViewOnce || m.expireMs != null || m.hidden) return null
@@ -344,13 +344,13 @@ class Notifier(private val context: Context) {
             else -> return null
         }.take(MAX_PREVIEW_CHARS)
         if (body.isEmpty()) return null
-        // Gruppi: chi l'ha scritto, come nelle altre app.
+        // Groups: who wrote it, as in other apps.
         return m.senderName?.let { "$it: $body" } ?: body
     }
 
     /**
-     * Invito a un gruppo: "Ivan ti vuole nel gruppo «Gita»" (frase senza genere). Si accetta o
-     * rifiuta dall'elenco delle chat.
+     * Group invite: "Ivan invites you to the group «Trip»" (gender-neutral sentence). Accepted or
+     * declined from the chat list.
      */
     fun groupInvite(fromName: String, groupName: String) {
         val r = res
@@ -374,7 +374,7 @@ class Notifier(private val context: Context) {
         notify(GROUP_INVITE_ID, n)
     }
 
-    /** Un membro di un mio gruppo chiede di aggiungerci ai contatti (si risponde dall'elenco chat). */
+    /** A member of one of my groups asks to add each other as contacts (answered from the chat list). */
     fun peerRequest(name: String, groupName: String?) {
         val r = res
         val text = r.getString(R.string.notif_peer_request, name, groupName.orEmpty())
@@ -399,7 +399,7 @@ class Notifier(private val context: Context) {
         notify(PEER_REQUEST_ID, n)
     }
 
-    /** Messaggi letti: la notifica del contatto sparisce. */
+    /** Messages read: the contact's notification disappears. */
     fun clearForContact(contactId: Long) {
         NotificationManagerCompat.from(context).cancel(MESSAGE_BASE_ID + contactId.toInt())
     }
@@ -444,8 +444,8 @@ class Notifier(private val context: Context) {
         private const val CH_MESSAGES = "messages_alert"
 
         /**
-         * Segreto casuale (solo in memoria) messo nelle notifiche: MainActivity apre una chat solo se
-         * l'intent lo contiene. Così un'altra app non può aprire una chat (e farla risultare letta).
+         * Random secret (memory only) put in notifications: MainActivity opens a chat only if the
+         * intent contains it. So another app cannot open a chat (and make it look read).
          */
         val LAUNCH_TOKEN: String = java.util.UUID.randomUUID().toString()
     }

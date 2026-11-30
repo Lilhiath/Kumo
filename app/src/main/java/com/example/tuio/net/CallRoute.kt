@@ -13,11 +13,11 @@ import android.os.Looper
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * Parte "telefono" della chiamata:
- * - modalità comunicazione e focus audio (la musica si mette in pausa, gli altri suoni si abbassano);
- * - dove esce la voce: cuffie Bluetooth o con filo se collegate, altrimenti la capsula, oppure
- *   il vivavoce; se colleghi o scolleghi le cuffie durante la chiamata si adegua da sola;
- * - i toni: libero (squilla dall'altra parte), occupato, fine chiamata, seconda chiamata in arrivo.
+ * The "phone" part of the call:
+ * - communication mode and audio focus (music pauses, other sounds duck);
+ * - where the voice comes out: Bluetooth or wired headset if connected, otherwise the earpiece, or
+ *   the speakerphone; if you plug or unplug the headset during the call it adapts by itself;
+ * - the tones: ringback (it rings on the other side), busy, call ended, second incoming call.
  */
 class CallRoute(context: Context) {
 
@@ -29,7 +29,7 @@ class CallRoute(context: Context) {
     @Volatile private var speaker = false
     private var tones: ToneGenerator? = null
 
-    /** La voce esce dalle cuffie (Bluetooth o con filo)? Per mostrarlo nella schermata. */
+    /** Is the voice coming out of the headset (Bluetooth or wired)? To show it on screen. */
     val headset = MutableStateFlow(false)
 
     private val deviceCallback = object : AudioDeviceCallback() {
@@ -37,7 +37,7 @@ class CallRoute(context: Context) {
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = applyRoute()
     }
 
-    /** Inizio chiamata (in uscita o appena risposto). */
+    /** Call start (outgoing or just answered). */
     @Synchronized
     fun enter() {
         if (active) return
@@ -56,7 +56,7 @@ class CallRoute(context: Context) {
         applyRoute()
     }
 
-    /** Fine chiamata: tutto come prima. */
+    /** Call end: everything back as before. */
     @Synchronized
     fun leave() {
         if (!active) return
@@ -82,9 +82,9 @@ class CallRoute(context: Context) {
     }
 
     /**
-     * Riafferma la modalità telefono. Da Android 13 il sistema la toglie se per qualche secondo
-     * l'app non suona né registra (succede mentre ci si collega via Tor): va rimessa quando parte
-     * l'audio (tono di libero, voce).
+     * Reasserts the phone mode. Since Android 13 the system drops it if for a few seconds the app
+     * neither plays nor records (it happens while connecting over Tor): it must be set again when
+     * audio starts (ringback, voice).
      */
     @Synchronized
     fun ensureCallMode() {
@@ -93,7 +93,7 @@ class CallRoute(context: Context) {
         applyRoute()
     }
 
-    /** Cuffie (Bluetooth o con filo) collegate in questo momento. */
+    /** Headset (Bluetooth or wired) connected right now. */
     fun headsetConnected(): Boolean = runCatching {
         am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in HEADSETS }
     }.getOrDefault(false)
@@ -107,7 +107,7 @@ class CallRoute(context: Context) {
                 val target = if (speaker) {
                     devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
                 } else {
-                    // Prima le cuffie (nell'ordine di HEADSETS), poi la capsula.
+                    // Headsets first (in HEADSETS order), then the earpiece.
                     HEADSETS.firstNotNullOfOrNull { type -> devices.firstOrNull { it.type == type } }
                         ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE }
                 }
@@ -128,19 +128,19 @@ class CallRoute(context: Context) {
 
     // ------------------------------------------------------------------ Toni
 
-    /** Tono di libero (l'altro telefono squilla), finché non si chiama [stopTone]. */
+    /** Ringback tone (the other phone is ringing), until [stopTone] is called. */
     fun startRingback() {
         ensureCallMode()
         play(ToneGenerator.TONE_SUP_RINGTONE, -1)
     }
 
-    /** Tono breve quando l'altro risponde. */
+    /** Short tone when the other person answers. */
     fun connectedBeep() = play(ToneGenerator.TONE_PROP_BEEP, 150)
 
-    /** Durante una chiamata arriva un'altra chiamata (che viene rifiutata come "occupato"). */
+    /** Another call arrives during a call (and is rejected as "busy"). */
     fun callWaitingBeep() = play(ToneGenerator.TONE_SUP_CALL_WAITING, 900)
 
-    /** Suono di fine chiamata; ritorna la sua durata in ms (per aspettarla prima di chiudere). */
+    /** Call-ended sound; returns its duration in ms (to wait for it before closing). */
     fun endTone(reason: EndReason): Long {
         val (tone, ms) = when (reason) {
             EndReason.BUSY, EndReason.DECLINED -> ToneGenerator.TONE_SUP_BUSY to 2_400
@@ -171,7 +171,7 @@ class CallRoute(context: Context) {
             .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
-        /** Cuffie, in ordine di preferenza. */
+        /** Headsets, in order of preference. */
         private val HEADSETS = buildList {
             if (Build.VERSION.SDK_INT >= 31) { add(AudioDeviceInfo.TYPE_BLE_HEADSET) }
             add(AudioDeviceInfo.TYPE_BLUETOOTH_SCO)

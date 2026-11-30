@@ -16,23 +16,23 @@ import java.util.concurrent.LinkedBlockingDeque
 import java.util.concurrent.TimeUnit
 
 /**
- * Audio di una chiamata (sperimentale).
+ * Call audio (experimental).
  *
- * - Cattura dal microfono in modalità "comunicazione" con cancellazione dell'eco, riduzione del
- *   rumore e guadagno automatico del telefono (quando disponibili).
- * - Codifica [VoiceCodec]: Opus a 16 kHz se entrambi i telefoni lo supportano (voce più chiara e un
- *   quarto dei dati), altrimenti G.711 μ-law a 8 kHz. Ogni pacchetto è 40 ms di voce, preceduto da
- *   un numero di sequenza.
- * - Invio su un thread a parte: se la rete rallenta, i pacchetti più vecchi si scartano invece di
- *   accumulare ritardo.
- * - Riproduzione con un piccolo buffer: parte con ~120 ms e, se i pacchetti si accumulano (Tor che
- *   li consegna a ondate), salta i più vecchi oltre ~600 ms per non far crescere il ritardo.
+ * - Microphone capture in "communication" mode with the phone's echo cancellation, noise
+ *   suppression and automatic gain (when available).
+ * - [VoiceCodec] encoding: Opus at 16 kHz if both phones support it (clearer voice and a quarter
+ *   of the data), otherwise G.711 μ-law at 8 kHz. Each packet is 40 ms of voice, preceded by a
+ *   sequence number.
+ * - Sending on a separate thread: if the network slows down, the oldest packets are dropped
+ *   instead of accumulating delay.
+ * - Playback with a small buffer: starts with ~120 ms and, if packets pile up (Tor delivering
+ *   them in waves), skips the oldest beyond ~600 ms so the delay does not grow.
  */
 class CallAudio(
     @Suppress("unused") private val context: Context,
-    /** Invia un pacchetto audio (frame completo) al contatto; false = collegamento non disponibile. */
+    /** Sends an audio packet (full frame) to the contact; false = connection unavailable. */
     private val send: (ByteArray) -> Boolean,
-    /** Codec concordato con l'altro telefono all'inizio della chiamata. */
+    /** Codec agreed with the other phone at the start of the call. */
     private val codec: VoiceCodec = UlawCodec(),
 ) {
     private val sampleRate = codec.sampleRate
@@ -50,7 +50,7 @@ class CallAudio(
     private val incomingLock = Object()
     private var lastSeq = -1
 
-    // Statistiche (solo log di debug).
+    // Statistics (debug log only).
     @Volatile private var statSent = 0
     @Volatile private var statSendFail = 0
     @Volatile private var statDroppedOut = 0
@@ -59,7 +59,7 @@ class CallAudio(
     @Volatile private var statUnderrun = 0
     private var lastStatAt = 0L
 
-    @SuppressLint("MissingPermission") // il permesso del microfono lo chiede la schermata di chiamata
+    @SuppressLint("MissingPermission") // the microphone permission is requested by the call screen
     fun start() {
         if (running) return
         running = true
@@ -79,17 +79,17 @@ class CallAudio(
         codec.close()
     }
 
-    /** Pacchetto audio ricevuto (senza il byte di tipo): numero di sequenza + campioni μ-law. */
+    /** Received audio packet (without the type byte): sequence number + μ-law samples. */
     fun onPacket(payload: ByteArray) {
         if (!running || payload.size < 3 || payload.size > MAX_PACKET) return
         val seq = ((payload[0].toInt() and 0xFF) shl 8) or (payload[1].toInt() and 0xFF)
-        // Pacchetto vecchio o doppio (dopo un giro del contatore a 16 bit si riparte).
+        // Old or duplicate packet (after the 16-bit counter wraps around it starts over).
         if (lastSeq >= 0) {
             val diff = (seq - lastSeq) and 0xFFFF
             if (diff == 0 || diff > 0x8000) return
         }
-        // Pacchetti saltati (scartati dal mittente quando la rete rallenta): il salto del numero di
-        // sequenza li rivela. Si segnano come "vuoti" così la riproduzione li maschera.
+        // Skipped packets (dropped by the sender when the network slows down): the jump in the
+        // sequence number reveals them. They are marked as "gaps" so playback conceals them.
         val missing = if (lastSeq < 0) 0 else (((seq - lastSeq) and 0xFFFF) - 1).coerceIn(0, MAX_GAP_FILL)
         lastSeq = seq
         val pcm = codec.decode(payload.copyOfRange(2, payload.size))?.takeIf { it.isNotEmpty() } ?: return
@@ -97,16 +97,16 @@ class CallAudio(
             repeat(missing) { incoming.addLast(GAP) }
             incoming.addLast(pcm)
             statRecv++
-            // Troppo ritardo accumulato: si tengono solo gli ultimi pacchetti.
+            // Too much accumulated delay: keep only the latest packets.
             while (incoming.size > MAX_PLAY_QUEUE) { incoming.removeFirst(); statDroppedIn++ }
             incomingLock.notifyAll()
         }
     }
 
     /**
-     * Microfono, ricreato se il sistema lo chiude (cambio di dispositivo audio, server audio
-     * riavviato). Il ritmo è sempre quello reale: 25 pacchetti al secondo, mai di più, anche se il
-     * microfono restituisse dati più in fretta (succede su alcuni dispositivi cambiando uscita audio).
+     * Microphone, recreated if the system closes it (audio device change, audio server restarted).
+     * The pace is always real time: 25 packets per second, never more, even if the microphone
+     * returned data faster (it happens on some devices when switching audio output).
      */
     private fun recordLoop() {
         var seq = 0
@@ -124,7 +124,7 @@ class CallAudio(
         }
     }
 
-    /** Una sessione del microfono; ritorna (prossimo numero di sequenza, pacchetti prodotti). */
+    /** One microphone session; returns (next sequence number, packets produced). */
     @SuppressLint("MissingPermission")
     private fun recordSession(startSeq: Int, startedAt: Long, alreadyProduced: Long): Pair<Int, Long> {
         var seq = startSeq
@@ -142,7 +142,7 @@ class CallAudio(
             record?.release()
             return seq to produced
         }
-        // Effetti del telefono: eco (fondamentale in vivavoce), rumore, volume.
+        // Phone effects: echo (essential on speakerphone), noise, volume.
         val effects = listOfNotNull(
             if (AcousticEchoCanceler.isAvailable()) AcousticEchoCanceler.create(record.audioSessionId) else null,
             if (NoiseSuppressor.isAvailable()) NoiseSuppressor.create(record.audioSessionId) else null,
@@ -162,15 +162,15 @@ class CallAudio(
                     read += n
                 }
                 if (error < 0) {
-                    // Microfono chiuso dal sistema: si ricrea (vedi recordLoop).
+                    // Microphone closed by the system: recreate it (see recordLoop).
                     if (error == AudioRecord.ERROR_DEAD_OBJECT || ++errors > 50) break
                     Thread.sleep(20)
                     continue
                 }
                 if (read < frameSamples) continue
                 errors = 0
-                // Metronomo: un pacchetto ogni 40 ms di tempo reale. In anticipo di poco si aspetta;
-                // se il microfono corre (dati più veloci del tempo reale) il pacchetto si scarta.
+                // Metronome: one packet every 40 ms of real time. Slightly early: wait;
+                // if the microphone runs ahead (data faster than real time) the packet is dropped.
                 produced++
                 val dueNs = produced * frameNs
                 val elapsed = System.nanoTime() - startedAt
@@ -184,7 +184,7 @@ class CallAudio(
                 frame[2] = seq.toByte()
                 System.arraycopy(payload, 0, frame, 3, payload.size)
                 seq = (seq + 1) and 0xFFFF
-                // Coda piena (rete lenta): via il pacchetto più vecchio, conta il presente.
+                // Queue full (slow network): drop the oldest packet, the present matters.
                 if (!outgoing.offerLast(frame)) {
                     outgoing.pollFirst()
                     outgoing.offerLast(frame)
@@ -226,16 +226,16 @@ class CallAudio(
                         .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                         .build()
                 )
-                // Cuscinetto hardware ~160 ms: assorbe i rallentamenti del thread (GC, CPU) senza
-                // far "scattare" l'uscita audio.
+                // ~160 ms hardware cushion: absorbs thread slowdowns (GC, CPU) without making the
+                // audio output "stutter".
                 .setBufferSizeInBytes(maxOf(minBuf, frameSamples * 2 * 4))
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
         }.getOrNull() ?: return
         val silence = ShortArray(frameSamples)
         var buffering = true
-        var lastFrame: ShortArray? = null   // ultimo frame vero, per mascherare i vuoti
-        var conceal = 0                      // vuoti mascherati di fila
+        var lastFrame: ShortArray? = null   // last real frame, to conceal gaps
+        var conceal = 0                      // consecutive concealed gaps
         try {
             track.play()
             while (running) {
@@ -244,22 +244,22 @@ class CallAudio(
                     if (buffering) null else incoming.pollFirst().also { if (it != null) trimDelay() }
                 }
                 val out: ShortArray = when {
-                    // Audio vero (dopo un vuoto mascherato entra con una breve dissolvenza).
+                    // Real audio (after a concealed gap it comes in with a short fade).
                     item != null && item.isNotEmpty() -> {
                         if (conceal > 0) fadeIn(item, (1f - conceal.toFloat() / CONCEAL_FRAMES).coerceAtLeast(0f))
                         lastFrame = item; conceal = 0; item
                     }
-                    // Vuoto segnalato (pacchetto perso) in mezzo al parlato: si maschera, poi
-                    // continua l'audio che segue (nessun riavvio del buffer).
+                    // Signalled gap (lost packet) in the middle of speech: conceal it, then
+                    // continue with the following audio (no buffer restart).
                     item != null -> { statUnderrun++; concealment(lastFrame, ++conceal) }
-                    // In attesa della scorta iniziale.
+                    // Waiting for the initial reserve.
                     buffering -> silence
-                    // Coda vuota (pacchetti in ritardo): si maschera per ~200 ms...
+                    // Empty queue (late packets): conceal for ~200 ms...
                     conceal < CONCEAL_FRAMES && lastFrame != null -> { statUnderrun++; concealment(lastFrame, ++conceal) }
-                    // ...poi silenzio e si riaspetta un minimo di scorta, per non andare a scatti.
+                    // ...then silence and wait again for a minimum reserve, to avoid stuttering.
                     else -> { buffering = true; conceal = 0; lastFrame = null; silence }
                 }
-                // write() è bloccante: scandisce il tempo reale.
+                // write() blocks: it paces real time.
                 track.write(out, 0, out.size)
             }
         } catch (e: Exception) {
@@ -271,17 +271,17 @@ class CallAudio(
     }
 
     /**
-     * Copia via via più attenuata dell'ultimo frame: riempie un vuoto (pacchetto perso o in ritardo)
-     * senza il "clic" del silenzio netto, sfumando verso zero se il vuoto dura più frame.
+     * Progressively attenuated copy of the last frame: fills a gap (lost or late packet) without
+     * the "click" of sharp silence, fading to zero if the gap lasts several frames.
      */
     private fun concealment(last: ShortArray?, step: Int): ShortArray =
         concealFrame(last, step, CONCEAL_FRAMES) ?: ShortArray(frameSamples)
 
     /**
-     * Gli orologi dei due telefoni non vanno mai esattamente alla stessa velocità: chi registra un
-     * filo più veloce di chi riproduce fa crescere la coda, e con lei il ritardo. Oltre una soglia si
-     * salta un pacchetto, di preferenza una pausa (non si sente); se il ritardo è già alto, anche voce.
-     * Va chiamata con [incomingLock] in mano.
+     * The two phones' clocks never run at exactly the same speed: a recorder slightly faster than
+     * the player makes the queue grow, and the delay with it. Beyond a threshold a packet is
+     * skipped, preferably a pause (inaudible); if the delay is already high, voice too.
+     * Must be called while holding [incomingLock].
      */
     private fun trimDelay() {
         val next = incoming.peekFirst() ?: return
@@ -301,36 +301,36 @@ class CallAudio(
 
     companion object {
         private const val TAG = "CallAudio"
-        /** Dimensione massima di un pacchetto ricevuto (numero di sequenza + voce codificata). */
+        /** Maximum size of a received packet (sequence number + encoded voice). */
         private const val MAX_PACKET = 4_000
-        /** Anticipo massimo tollerato sul tempo reale. */
+        /** Maximum tolerated lead over real time. */
         private const val MAX_AHEAD_NS = 200_000_000L
         private const val MAX_MIC_RESTARTS = 5
-        /** Pacchetti in attesa di invio al massimo (~1 s). */
+        /** Max packets waiting to be sent (~1 s). */
         private const val MAX_SEND_QUEUE = 25
-        /** Scorta minima prima di riprodurre (~120 ms). */
+        /** Minimum reserve before playing (~120 ms). */
         private const val START_FRAMES = 3
-        /** Ritardo massimo accumulato nella riproduzione (~720 ms). */
+        /** Maximum accumulated playback delay (~720 ms). */
         private const val MAX_PLAY_QUEUE = 18
-        /** Oltre ~280 ms di scorta si saltano le pause... */
+        /** Beyond ~280 ms of reserve pauses are skipped... */
         private const val TARGET_PLAY_QUEUE = 7
-        /** ...oltre ~480 ms anche la voce. */
+        /** ...beyond ~480 ms voice too. */
         private const val HIGH_PLAY_QUEUE = 12
-        /** Quanti frame mascherare al massimo prima di arrendersi al silenzio (~200 ms). */
+        /** Max frames to conceal before giving in to silence (~200 ms). */
         private const val CONCEAL_FRAMES = 5
-        /** Vuoti consecutivi da riempire al massimo per un salto di sequenza (~400 ms). */
+        /** Max consecutive gaps to fill for a sequence jump (~400 ms). */
         private const val MAX_GAP_FILL = 10
-        /** Segnaposto di "vuoto" nella coda di riproduzione (frame perso, da mascherare). */
+        /** "Gap" placeholder in the playback queue (lost frame, to conceal). */
         private val GAP = ShortArray(0)
-        /** Livello medio sotto cui un pacchetto è "pausa" (circa -40 dBFS). */
+        /** Average level below which a packet is a "pause" (about -40 dBFS). */
         private const val QUIET_LEVEL = 330
 
         /**
-         * Frame di mascheramento numero [step] (1, 2, ...) ricavato dall'ultimo frame vero:
-         * - copie alternate rovesciate/dritte, così ogni giunzione è continua (la fine di una
-         *   copia è uguale all'inizio della successiva): niente "clic";
-         * - volume che scende in modo continuo dentro il frame, fino a zero dopo [max] frame.
-         * null = vuoto troppo lungo, silenzio.
+         * Concealment frame number [step] (1, 2, ...) derived from the last real frame:
+         * - alternating reversed/forward copies, so every junction is continuous (the end of one
+         *   copy equals the start of the next): no "click";
+         * - volume falling continuously within the frame, down to zero after [max] frames.
+         * null = gap too long, silence.
          */
         internal fun concealFrame(last: ShortArray?, step: Int, max: Int): ShortArray? {
             if (last == null || last.isEmpty() || step < 1 || step > max) return null
@@ -346,8 +346,8 @@ class CallAudio(
         }
 
         /**
-         * Breve dissolvenza in entrata (~5 ms) sul primo frame vero dopo un vuoto mascherato, dal
-         * volume [from] a cui era arrivato il mascheramento (0 = dal silenzio) fino al pieno.
+         * Short fade-in (~5 ms) on the first real frame after a concealed gap, from the volume
+         * [from] the concealment had reached (0 = from silence) up to full.
          */
         internal fun fadeIn(pcm: ShortArray, from: Float) {
             val len = minOf(FADE_IN_SAMPLES, pcm.size)
@@ -359,7 +359,7 @@ class CallAudio(
 
         private const val FADE_IN_SAMPLES = 40
 
-        /** Pacchetto quasi silenzioso (media dei valori assoluti). */
+        /** Nearly silent packet (mean of absolute values). */
         internal fun isQuiet(pcm: ShortArray): Boolean {
             if (pcm.isEmpty()) return true
             var sum = 0L

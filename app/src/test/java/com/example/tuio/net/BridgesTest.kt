@@ -19,12 +19,12 @@ class BridgesTest {
         assertEquals(3, lines.size) // testo libero scartato, doppione tolto, "Bridge " tolto
         assertEquals("obfs4", Bridges.transportOf(lines[0]))
         assertEquals("webtunnel", Bridges.transportOf(lines[1]))
-        assertNull(Bridges.transportOf(lines[2])) // bridge semplice: nessun trasporto
+        assertNull(Bridges.transportOf(lines[2])) // plain bridge: no transport
     }
 
     @Test
     fun rejectsInjectedTorOptions() {
-        // Un a capo nascosto o caratteri di controllo non devono poter aggiungere opzioni a torrc.
+        // A hidden newline or control characters must not be able to add options to torrc.
         val lines = Bridges.parse("obfs4 1.2.3.4:443 FP cert=x\u0000\nSocksPort 0.0.0.0:9050\nControlPort 9051")
         assertEquals(0, lines.size)
     }

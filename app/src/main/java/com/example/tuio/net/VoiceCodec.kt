@@ -8,22 +8,22 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Codifica della voce di una chiamata. Ogni pacchetto di rete porta 40 ms di voce.
- * - [UlawCodec]: G.711 μ-law a 8 kHz (~64 kbit/s), sempre disponibile e compatibile con tutte le
- *   versioni di Kumo.
- * - [OpusCodec]: Opus a 16 kHz (voce a banda larga, ~18 kbit/s), con i codec di sistema
- *   (Android 10+). Un quarto dei dati: su Tor, dove i pacchetti arrivano "a ondate", meno dati
- *   vuol dire meno ritardo accumulato. Si usa solo se entrambi i telefoni lo supportano.
+ * Voice encoding for a call. Each network packet carries 40 ms of voice.
+ * - [UlawCodec]: G.711 μ-law at 8 kHz (~64 kbit/s), always available and compatible with all
+ *   Kumo versions.
+ * - [OpusCodec]: Opus at 16 kHz (wideband voice, ~18 kbit/s), with the system codecs
+ *   (Android 10+). A quarter of the data: on Tor, where packets arrive "in waves", less data
+ *   means less accumulated delay. Used only if both phones support it.
  */
 interface VoiceCodec : AutoCloseable {
     val name: String
-    /** Frequenza dei campioni registrati e riprodotti. */
+    /** Sample rate of recorded and played samples. */
     val sampleRate: Int
-    /** Campioni per pacchetto (40 ms). */
+    /** Samples per packet (40 ms). */
     val frameSamples: Int
-    /** Pacchetto da inviare per [frameSamples] campioni; null = ancora niente (ritardo del codec). */
+    /** Packet to send for [frameSamples] samples; null = nothing yet (codec delay). */
     fun encode(pcm: ShortArray): ByteArray?
-    /** Campioni decodificati (a [sampleRate]); null = pacchetto non valido. */
+    /** Decoded samples (at [sampleRate]); null = invalid packet. */
     fun decode(payload: ByteArray): ShortArray?
     override fun close() {}
 }
@@ -41,8 +41,8 @@ class UlawCodec : VoiceCodec {
 }
 
 /**
- * Opus con MediaCodec (encoder e decoder di sistema). Un pacchetto di rete contiene uno o più
- * pacchetti Opus (il codec li produce da 20 ms): `[n][len hi][len lo][dati]...`.
+ * Opus with MediaCodec (system encoder and decoder). A network packet contains one or more
+ * Opus packets (the codec produces 20 ms ones): `[n][len hi][len lo][data]...`.
  */
 class OpusCodec private constructor(
     private val encoder: MediaCodec,
@@ -51,7 +51,7 @@ class OpusCodec private constructor(
     override val name = NAME
     override val sampleRate = RATE
     override val frameSamples = RATE * 40 / 1000
-    /** Frequenza a cui il decoder restituisce i campioni (di solito 48 kHz): si riporta a [RATE]. */
+    /** Rate at which the decoder returns samples (usually 48 kHz): resampled to [RATE]. */
     private var decodedRate = RATE
     private val inBytes = ByteArray(frameSamples * 2)
 
@@ -123,7 +123,7 @@ class OpusCodec private constructor(
         private const val MAX_PACKETS = 8
         private const val MAX_PACKET_BYTES = 1_500
 
-        /** Questo telefono ha sia l'encoder che il decoder Opus di sistema? */
+        /** Does this phone have both the system Opus encoder and decoder? */
         val supported: Boolean by lazy {
             runCatching {
                 val list = MediaCodecList(MediaCodecList.REGULAR_CODECS)
@@ -132,7 +132,7 @@ class OpusCodec private constructor(
             }.getOrDefault(false)
         }
 
-        /** Encoder e decoder pronti, o null (non supportato o errore): si usa μ-law. */
+        /** Encoder and decoder ready, or null (unsupported or error): μ-law is used. */
         fun create(): OpusCodec? {
             if (!supported) return null
             var enc: MediaCodec? = null
@@ -171,7 +171,7 @@ class OpusCodec private constructor(
             put(1)                        // versione
             put(1)                        // canali
             putShort(PRE_SKIP_SAMPLES.toShort())
-            putInt(RATE)                  // frequenza originale (solo informativa)
+            putInt(RATE)                  // original rate (informational only)
             putShort(0)                   // guadagno
             put(0)                        // mappatura canali
             flip()
@@ -179,7 +179,7 @@ class OpusCodec private constructor(
 
         private fun longLe(v: Long): ByteBuffer = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(v).apply { flip() }
 
-        /** Più pacchetti Opus in un pacchetto di rete. */
+        /** Several Opus packets in one network packet. */
         internal fun pack(packets: List<ByteArray>): ByteArray {
             val list = packets.take(MAX_PACKETS)
             val out = ByteArray(1 + list.sumOf { 2 + it.size })
@@ -193,7 +193,7 @@ class OpusCodec private constructor(
             return out
         }
 
-        /** Inverso di [pack]; null = pacchetto malformato (si scarta). */
+        /** Inverse of [pack]; null = malformed packet (dropped). */
         internal fun unpack(data: ByteArray): List<ByteArray>? {
             if (data.isEmpty()) return null
             val n = data[0].toInt() and 0xFF
@@ -210,7 +210,7 @@ class OpusCodec private constructor(
             return if (pos == data.size) out else null
         }
 
-        /** Ricampionamento lineare (es. 48 kHz del decoder → 16 kHz della chiamata). */
+        /** Linear resampling (e.g. the decoder's 48 kHz → the call's 16 kHz). */
         internal fun resample(pcm: ShortArray, from: Int, to: Int): ShortArray {
             if (from == to || pcm.isEmpty()) return pcm
             val outLen = (pcm.size.toLong() * to / from).toInt()
