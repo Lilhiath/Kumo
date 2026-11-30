@@ -9,21 +9,21 @@ import java.io.OutputStream
 import java.nio.ByteBuffer
 
 /**
- * Toglie dalle foto e dai video i metadati che possono rivelare chi sei o dove sei:
- * posizione GPS, modello e numero di serie del telefono, data e ora dello scatto, programmi usati,
- * commenti, miniature nascoste. Si fa PRIMA che il file entri nell'archivio cifrato, quindi non
- * parte mai nulla di tutto questo.
+ * Strips from photos and videos the metadata that can reveal who or where you are:
+ * GPS location, phone model and serial number, capture date and time, software used, comments,
+ * hidden thumbnails. This happens BEFORE the file enters the encrypted store, so none of it is
+ * ever sent.
  *
- * - JPEG: via i blocchi EXIF/XMP/IPTC/commenti; resta solo l'orientamento (altrimenti le foto
- *   verticali apparirebbero ruotate). Nessuna ricompressione: qualità identica.
- * - PNG / WebP: via i blocchi di testo, EXIF e XMP.
- * - HEIC / HEIF / AVIF: ricodificate in JPEG (i loro metadati sono annidati nel contenitore).
- * - Video MP4 / MOV / 3GP: la posizione (©xyz e ISO 6709) viene cancellata dai metadati.
- * Se un file è malformato si copia com'è dal punto in cui non si riesce più a interpretarlo.
+ * - JPEG: EXIF/XMP/IPTC/comment segments removed; only the orientation is kept (otherwise portrait
+ *   photos would appear rotated). No recompression: identical quality.
+ * - PNG / WebP: text, EXIF and XMP chunks removed.
+ * - HEIC / HEIF / AVIF: re-encoded as JPEG (their metadata is nested in the container).
+ * - MP4 / MOV / 3GP video: the location (©xyz and ISO 6709) is erased from the metadata.
+ * If a file is malformed it is copied as-is from the point where it can no longer be parsed.
  */
 object MediaMetadata {
 
-    /** Tipo e nome finali (le HEIC diventano JPEG). */
+    /** Final type and name (HEIC becomes JPEG). */
     class Result(val mime: String, val name: String)
 
     fun copyStripped(mime: String, name: String, input: InputStream, out: OutputStream, maxSize: Long): Result = when (mime.lowercase()) {
@@ -46,11 +46,11 @@ object MediaMetadata {
         while (true) {
             val b = inp.read()
             if (b < 0) return
-            if (b != 0xFF) { out.write(b); inp.copyTo(out, BUF); return } // non interpretabile: copia
+            if (b != 0xFF) { out.write(b); inp.copyTo(out, BUF); return } // unparseable: copy
             var marker = inp.read()
-            while (marker == 0xFF) marker = inp.read() // byte di riempimento
+            while (marker == 0xFF) marker = inp.read() // fill bytes
             if (marker < 0) return
-            // Senza lunghezza: SOI/EOI/RST/TEM.
+            // No length: SOI/EOI/RST/TEM.
             if (marker == 0xD8 || marker == 0xD9 || marker in 0xD0..0xD7 || marker == 0x01) {
                 out.write(0xFF); out.write(marker)
                 if (marker == 0xD9) { inp.copyTo(out, BUF); return }
@@ -62,18 +62,18 @@ object MediaMetadata {
             inp.readFully(data)
             val drop = marker == 0xE1 || marker in 0xE3..0xED || marker == 0xEF || marker == 0xFE
             if (marker == 0xE1 && !orientationWritten) {
-                // Al posto dell'EXIF completo, un EXIF minimo con il solo orientamento.
+                // Instead of the full EXIF, a minimal EXIF with the orientation only.
                 exifOrientation(data)?.takeIf { it in 2..8 }?.let { out.write(minimalExif(it)); orientationWritten = true }
             }
             if (!drop) {
                 out.write(0xFF); out.write(marker); out.write(len shr 8); out.write(len and 0xFF)
                 out.write(data)
             }
-            if (marker == 0xDA) { inp.copyTo(out, BUF); return } // inizio dei dati dell'immagine
+            if (marker == 0xDA) { inp.copyTo(out, BUF); return } // start of image data
         }
     }
 
-    /** Orientamento (tag 0x0112) dall'EXIF di un JPEG, se c'è. */
+    /** Orientation (tag 0x0112) from a JPEG's EXIF, if present. */
     private fun exifOrientation(d: ByteArray): Int? = runCatching {
         if (d.size < 14 || String(d, 0, 4, Charsets.ISO_8859_1) != "Exif") return null
         val t = 6
@@ -116,7 +116,7 @@ object MediaMetadata {
             if (len < 0) { out.writeInt(len); out.write(type); inp.copyTo(out, BUF); return }
             val keep = name !in PNG_DROP
             if (keep) { out.writeInt(len); out.write(type) }
-            var left = len.toLong() + 4 // dati + CRC
+            var left = len.toLong() + 4 // data + CRC
             while (left > 0) {
                 val n = inp.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
                 if (n < 0) return
@@ -146,7 +146,7 @@ object MediaMetadata {
             val padded = size + (size and 1)
             if (name != "EXIF" && name != "XMP ") {
                 val chunk = b.copyOfRange(p, minOf(b.size, p + 8 + padded))
-                // Il blocco VP8X dichiara se ci sono EXIF/XMP: le indicazioni vengono tolte.
+                // The VP8X chunk declares whether EXIF/XMP are present: those flags are cleared.
                 if (name == "VP8X" && chunk.size > 8) chunk[8] = (chunk[8].toInt() and 0x08.inv() and 0x04.inv()).toByte()
                 chunks.write(chunk)
             }
@@ -161,12 +161,12 @@ object MediaMetadata {
 
     private fun reencode(input: InputStream, out: OutputStream, mime: String, name: String, maxSize: Long): Result {
         val bytes = readAll(input, maxSize)
-        // ImageDecoder applica già l'orientamento: il JPEG risultante non ha bisogno di EXIF.
+        // ImageDecoder already applies the orientation: the resulting JPEG doesn't need EXIF.
         val bmp = runCatching {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { d, _, _ -> d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE }
         }.getOrNull()
         if (bmp == null) {
-            // Non decodificabile: inviata com'è (meglio che non poterla inviare).
+            // Not decodable: sent as-is (better than not being able to send it).
             out.write(bytes)
             return Result(mime, name)
         }
@@ -177,7 +177,7 @@ object MediaMetadata {
 
     // ---------------------------------------------------------------- Video (MP4 / MOV / 3GP)
 
-    /** Box \"moov\" più grandi di così si copiano senza modifiche (non succede con i video normali). */
+    /** "moov" boxes larger than this are copied unchanged (doesn't happen with normal videos). */
     private const val MAX_MOOV = 64 * 1024 * 1024
 
     private fun mp4(input: InputStream, out: OutputStream) {
@@ -198,7 +198,7 @@ object MediaMetadata {
                 size = ByteBuffer.wrap(large).long
                 headerLen = 16
             }
-            if (size == 0L) { out.write(header); large?.let(out::write); inp.copyTo(out, BUF); return } // fino alla fine
+            if (size == 0L) { out.write(header); large?.let(out::write); inp.copyTo(out, BUF); return } // until the end
             if (size < headerLen) { out.write(header); large?.let(out::write); inp.copyTo(out, BUF); return }
             val payload = size - headerLen
             if (type == "moov" && payload <= MAX_MOOV) {
@@ -219,7 +219,7 @@ object MediaMetadata {
         }
     }
 
-    /** Scende in moov → trak; dentro udta/meta cancella la posizione. */
+    /** Descends into moov → trak; inside udta/meta it erases the location. */
     private fun cleanBoxes(d: ByteArray, start: Int, end: Int) {
         var p = start
         while (p + 8 <= end) {
@@ -241,7 +241,7 @@ object MediaMetadata {
     private val ISO6709 = Regex("[+-]\\d{2}(\\.\\d+)?[+-]\\d{3}(\\.\\d+)?([+-]\\d+(\\.\\d+)?)?/?")
 
     private fun scrubLocation(d: ByteArray, start: Int, end: Int) {
-        // ©xyz (posizione dei video Android/QuickTime): diventa un box \"free\" azzerato.
+        // ©xyz (location of Android/QuickTime videos): becomes a zeroed "free" box.
         for (i in start + 4 until end - 4) {
             if ((d[i].toInt() and 0xFF) == 0xA9 && d[i + 1] == 'x'.code.toByte() && d[i + 2] == 'y'.code.toByte() && d[i + 3] == 'z'.code.toByte()) {
                 val size = be32(d, i - 4)
@@ -251,7 +251,7 @@ object MediaMetadata {
                 }
             }
         }
-        // Coordinate in formato ISO 6709 (es. \"+45.4642+009.1900/\", usato anche da Apple): cifre azzerate.
+        // Coordinates in ISO 6709 format (e.g. "+45.4642+009.1900/", also used by Apple): digits zeroed.
         val text = String(d, start, end - start, Charsets.ISO_8859_1)
         ISO6709.findAll(text).forEach { m ->
             for (k in m.range) {
@@ -261,7 +261,7 @@ object MediaMetadata {
         }
     }
 
-    // ---------------------------------------------------------------- Utilità
+    // ---------------------------------------------------------------- Utilities
 
     private const val BUF = 64 * 1024
 

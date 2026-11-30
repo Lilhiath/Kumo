@@ -1,53 +1,53 @@
 package com.example.tuio.data
 
-/** Come due utenti si collegano tra loro. Scelto da chi crea l'invito, per ogni contatto. */
+/** How two users connect to each other. Chosen by whoever creates the invite, per contact. */
 enum class ConnectionMode {
-    /** Collegamento diretto quando possibile (stessa rete / IPv6), altrimenti Tor. Il contatto può vedere il tuo IP. */
+    /** Direct connection when possible (same network / IPv6), otherwise Tor. The contact can see your IP. */
     FAST,
 
-    /** Sempre e solo Tor. Nessuno vede il tuo IP. */
+    /** Always and only Tor. Nobody sees your IP. */
     HIDDEN,
 }
 
-/** Come è stata (eventualmente) verificata l'identità del contatto. */
+/** How the contact's identity was verified (if at all). */
 enum class VerificationMethod {
     NONE,
 
-    /** QR code scansionato di persona. */
+    /** QR code scanned in person. */
     QR_IN_PERSON,
 
-    /** Codice di sicurezza confrontato a voce. */
+    /** Safety code compared by voice. */
     SAFETY_CODE,
 }
 
 enum class ContactStatus {
-    /** Chiave ricevuta, in attesa del primo collegamento cifrato. */
+    /** Key received, waiting for the first encrypted connection. */
     PENDING_HANDSHAKE,
     ACTIVE,
 
     /**
-     * Abbiamo inviato un invito a distanza (SMS / altra app) e la chat esiste già con il nome
-     * scelto da noi, ma l'altro non l'ha ancora accettato: le sue chiavi non sono ancora note
-     * (public_key/onion_key sono segnaposto casuali). Nessuna connessione in uscita.
+     * We sent a remote invite (SMS / other app) and the chat already exists with the name we
+     * chose, but the other person hasn't accepted it yet: their keys are not known yet
+     * (public_key/onion_key are random placeholders). No outgoing connections.
      */
     INVITED,
 
     /**
-     * La Cassaforte: "chat" con se stessi per note e file privati. Una sola, creata al primo uso.
-     * Non è un vero contatto (chiavi segnaposto): nessuna connessione, nessun invio, mai in lista.
+     * The Vault: a "chat" with yourself for private notes and files. Only one, created on first use.
+     * Not a real contact (placeholder keys): no connections, nothing sent, never in the list.
      */
     VAULT,
 
     /**
-     * Un gruppo: la "chat" del gruppo (chiavi segnaposto, come la Cassaforte). I membri e lo stato
-     * sono nella tabella chat_groups / group_members; i messaggi partono verso ogni membro.
+     * A group: the group's "chat" (placeholder keys, like the Vault). Members and state are in the
+     * chat_groups / group_members tables; messages are sent to every member.
      */
     GROUP,
 
     /**
-     * Membro di un mio gruppo che NON è un mio contatto: serve solo per il traffico del gruppo
-     * (sempre via Tor). Mai mostrato in lista, nessuna chat privata. Sparisce quando non è più
-     * in nessun gruppo attivo con me.
+     * Member of one of my groups who is NOT my contact: used only for group traffic (always over
+     * Tor). Never shown in the list, no private chat. Removed once they are no longer in any
+     * active group with me.
      */
     GROUP_PEER,
 }
@@ -63,66 +63,66 @@ class Contact(
     val autoAccept: Boolean,
     val status: ContactStatus,
     val createdAt: Long,
-    /** Token dell'invito del contatto, da presentare al primo collegamento. */
+    /** The contact's invite token, to present on the first connection. */
     val inviteToken: ByteArray?,
-    /** Ultimi indirizzi diretti noti (solo modalità Veloce), es. "192.168.1.5:41234". */
+    /** Last known direct addresses (Fast mode only), e.g. "192.168.1.5:41234". */
     val directEndpoints: List<String>,
     val lastSeen: Long?,
-    /** Quando il suo telefono, pur raggiungibile, ha rifiutato la connessione (ci ha eliminato). */
+    /** When their phone, although reachable, refused the connection (they deleted us). */
     val refusedAt: Long?,
-    /** Bloccato: nessuna connessione in entrata o in uscita, nessun messaggio ricevuto. */
+    /** Blocked: no incoming or outgoing connections, no messages received. */
     val blocked: Boolean = false,
-    /** Archiviata: la chat non compare nell'elenco principale. */
+    /** Archived: the chat doesn't appear in the main list. */
     val archived: Boolean = false,
-    /** Fissata in cima alla lista (quando): null = non fissata. */
+    /** Pinned at the top of the list (when): null = not pinned. */
     val pinnedAt: Long? = null,
-    /** Foto scelta da me per questo contatto (chiave nell'archivio cifrato); mai inviata. */
+    /** Photo I chose for this contact (key in the encrypted store); never sent. */
     val avatarKey: String? = null,
-    /** Info personali che aggiungo io (compleanno, note...): restano solo su questo telefono. */
+    /** Personal info I add (birthday, notes...): stays on this phone only. */
     val extraInfo: List<ContactField> = emptyList(),
-    /** Messaggi a tempo: durata (null = spenti) e chi li ha impostati (null = io). */
+    /** Disappearing messages: duration (null = off) and who set them (null = me). */
     val disappearMs: Long? = null,
     val disappearBy: String? = null,
-    /** Notifiche silenziate fino a quando (null = no; [Long.MAX_VALUE] = sempre). */
+    /** Notifications muted until when (null = not muted; [Long.MAX_VALUE] = forever). */
     val mutedUntil: Long? = null,
-    /** Messaggio fissato in cima alla chat (id del messaggio), null = nessuno. */
+    /** Message pinned at the top of the chat (message id), null = none. */
     val pinnedMessage: String? = null,
-    /** Chiamate disattivate per questo contatto: niente pulsante e le sue chiamate vengono rifiutate. */
+    /** Calls disabled for this contact: no button, and their calls are rejected. */
     val callsDisabled: Boolean = false,
-    /** Versione (ora di modifica) della foto profilo che il contatto mi ha condiviso; 0 = nessuna. */
+    /** Version (modification time) of the profile photo the contact shared with me; 0 = none. */
     val peerPhotoTs: Long = 0,
     /**
-     * Chat "gemella" con la stessa persona: per una chat Veloce, la sua chat sicura (Invisibile)
-     * creata da qui senza SMS; per quella sicura, la Veloce da cui è nata. null = nessuna.
+     * "Twin" chat with the same person: for a Fast chat, its secure (Invisible) chat created from
+     * here without SMS; for the secure one, the Fast chat it came from. null = none.
      */
     val twinId: Long? = null,
-    /** Il contatto Veloce mi propone la chat sicura (invito in attesa del mio sì). */
+    /** The Fast contact offers me the secure chat (invite waiting for my yes). */
     val twinOffer: String? = null,
 ) {
-    /** Si può chiamare: contatto vero, attivo, non bloccato e con le chiamate non disattivate. */
+    /** Can be called: real contact, active, not blocked and with calls not disabled. */
     val canCall get() = status == ContactStatus.ACTIVE && !blocked && !isGroup && !isVault && !isGroupPeer && !callsDisabled
     val isPinned get() = pinnedAt != null
 
     fun isMuted(now: Long = System.currentTimeMillis()) = mutedUntil != null && mutedUntil > now
 
-    /** La Cassaforte personale (non un contatto vero). */
+    /** The personal Vault (not a real contact). */
     val isVault get() = status == ContactStatus.VAULT
 
     val isVerified get() = verification != VerificationMethod.NONE
 
-    /** Invito inviato e non ancora accettato. */
+    /** Invite sent and not yet accepted. */
     val isInvited get() = status == ContactStatus.INVITED
 
-    /** La chat di un gruppo. */
+    /** A group's chat. */
     val isGroup get() = status == ContactStatus.GROUP
 
-    /** Membro di un gruppo che non è tra i miei contatti (solo traffico del gruppo). */
+    /** Group member who is not among my contacts (group traffic only). */
     val isGroupPeer get() = status == ContactStatus.GROUP_PEER
 
-    /** Si può invitare in un gruppo: contatto vero, già collegato almeno una volta, non bloccato. */
+    /** Can be invited to a group: real contact, connected at least once, not blocked. */
     val canJoinGroups get() = status == ContactStatus.ACTIVE && !blocked
 
-    /** Invito inviato e scaduto senza essere usato. */
+    /** Invite sent and expired without being used. */
     fun inviteExpired(now: Long = System.currentTimeMillis()) =
         isInvited && now - createdAt > (if (twinId != null) TuIoRepository.TWIN_INVITE_VALIDITY_MS else INVITE_VALIDITY_MS)
 
@@ -134,22 +134,22 @@ class Contact(
         other.avatarKey == avatarKey && other.extraInfo == extraInfo &&
         other.disappearMs == disappearMs && other.disappearBy == disappearBy &&
         other.mutedUntil == mutedUntil && other.pinnedMessage == pinnedMessage &&
-        // Ogni campo mostrato nella UI deve stare qui: se manca, lo StateFlow considera il contatto
-        // "uguale" e la schermata non si aggiorna (era il bug dell'interruttore delle chiamate).
+        // Every field shown in the UI must be listed here: if one is missing, the StateFlow treats
+        // the contact as "equal" and the screen doesn't update (that was the calls-switch bug).
         other.callsDisabled == callsDisabled && other.twinId == twinId && other.twinOffer == twinOffer
 
     override fun hashCode() = id.hashCode()
 }
 
 /**
- * [EVENT] = avviso di sistema nella chat di un gruppo ("Ivan ha cambiato la foto del gruppo"):
- * creato da ogni telefono per conto suo, mai inviato, sincronizzato o inoltrato. Vedi [GroupEvent].
+ * [EVENT] = system notice in a group chat ("Ivan changed the group photo"): created by each phone
+ * on its own, never sent, synced or forwarded. See [GroupEvent].
  */
 enum class MessageKind { TEXT, FILE, EVENT }
 
-/** Contenuto di un avviso di sistema del gruppo (JSON nel corpo del messaggio). */
+/** Content of a group system notice (JSON in the message body). */
 class GroupEvent(val type: String, val actor: String, val extra: String) {
-    /** L'ho fatto io (nome vuoto). */
+    /** I did it (empty name). */
     val byMe get() = actor.isEmpty()
 
     companion object {
@@ -158,26 +158,26 @@ class GroupEvent(val type: String, val actor: String, val extra: String) {
         const val NAME = "name"
         const val JOINED = "join"
         const val LEFT = "leave"
-        // x = nome del membro tolto; a vuoto = l'ho tolto io, "?" = non si sa chi, altrimenti l'admin.
+        // x = name of the removed member; a empty = I removed them, "?" = unknown, otherwise the admin.
         const val REMOVED = "removed"
-        // Un admin mi ha tolto dal gruppo (a = il suo nome, "?" = non si sa).
+        // An admin removed me from the group (a = their name, "?" = unknown).
         const val REMOVED_YOU = "removed_you"
-        // x = nome del membro diventato amministratore (a vuoto = l'ho nominato io).
+        // x = name of the member who became admin (a empty = I appointed them).
         const val ADMIN = "admin"
-        // Sono diventato io amministratore.
+        // I became admin.
         const val ADMIN_YOU = "admin_you"
-        // x = nome della persona che ho invitato (solo sul telefono di chi invita).
+        // x = name of the person I invited (only on the inviter's phone).
         const val INVITED = "invited"
-        // Chiamate 1:1 (anche nelle chat singole): x = durata ("2:31").
+        // 1:1 calls (also in one-to-one chats): x = duration ("2:31").
         const val CALL_DONE = "call"
         const val CALL_OUT_NO_ANSWER = "call_noanswer"
         const val CALL_MISSED = "call_missed"
-        // Messaggi eliminati (anche nelle chat singole), al posto del messaggio:
-        // x = quanti messaggi a tempo ricevuti sono spariti;
+        // Deleted messages (also in one-to-one chats), in place of the message:
+        // x = how many received disappearing messages vanished;
         const val TIMER_DELETED = "timer_del"
-        // eliminato "per tutti" dal suo autore (a = nome dell'autore, vuoto = io).
+        // deleted "for everyone" by its author (a = author's name, empty = me).
         const val DELETED = "deleted"
-        // Chat sicura creata dalla chat Veloce (a = chi l'ha creata, vuoto = io).
+        // Secure chat created from the Fast chat (a = who created it, empty = me).
         const val SECURE_TWIN = "secure_twin"
 
         fun encode(type: String, actor: String?, extra: String?): String =
@@ -191,31 +191,31 @@ class GroupEvent(val type: String, val actor: String, val extra: String) {
 }
 
 enum class MessageState {
-    /** In uscita: in coda sul dispositivo, in attesa che il contatto sia raggiungibile. */
+    /** Outgoing: queued on the device, waiting for the contact to be reachable. */
     QUEUED,
 
-    /** In uscita: trasmesso al telefono del contatto. */
+    /** Outgoing: transmitted to the contact's phone. */
     SENT,
 
-    /** In uscita: il contatto ha confermato la ricezione (ma non l'ha ancora letto). */
+    /** Outgoing: the contact confirmed receipt (but hasn't read it yet). */
     DELIVERED,
 
-    /** In uscita: il contatto ha aperto la chat e visto il messaggio. */
+    /** Outgoing: the contact opened the chat and saw the message. */
     READ,
 
-    /** In arrivo: file annunciato ma non scaricato (download automatico disattivato). */
+    /** Incoming: file announced but not downloaded (auto-download off). */
     OFFERED,
 
-    /** In arrivo: download richiesto, in attesa che il mittente sia raggiungibile. */
+    /** Incoming: download requested, waiting for the sender to be reachable. */
     REQUESTED,
 
-    /** In arrivo: non scaricato per mancanza di spazio sul telefono (si riprova solo a mano). */
+    /** Incoming: not downloaded for lack of space on the phone (retried only manually). */
     NO_SPACE,
 
-    /** In arrivo: file in fase di ricezione. */
+    /** Incoming: file being received. */
     RECEIVING,
 
-    /** In arrivo: da un contatto per cui non è attiva la ricezione automatica. */
+    /** Incoming: from a contact for whom automatic acceptance is not enabled. */
     PENDING_APPROVAL,
     RECEIVED,
     REJECTED,
@@ -227,54 +227,54 @@ data class Message(
     val contactId: Long,
     val outgoing: Boolean,
     val kind: MessageKind,
-    /** Testo del messaggio, oppure nome del file. */
+    /** Message text, or file name. */
     val body: String,
     val fileMime: String?,
     val fileSize: Long,
     val transferred: Long,
     val timestamp: Long,
     val state: MessageState,
-    /** La mia reazione (emoji) a questo messaggio, null = nessuna. */
+    /** My reaction (emoji) to this message, null = none. */
     val myReaction: String? = null,
-    /** La reazione del contatto, null = nessuna. */
+    /** The contact's reaction, null = none. */
     val theirReaction: String? = null,
-    /** Ultima modifica del testo (null = mai modificato). */
+    /** Last text edit (null = never edited). */
     val editedAt: Long? = null,
-    /** Versioni precedenti del testo, dalla più vecchia: resta traccia su entrambi i telefoni. */
+    /** Previous versions of the text, oldest first: a record is kept on both phones. */
     val editHistory: List<EditedVersion> = emptyList(),
-    /** Gruppi: chi l'ha scritto (contatto locale del membro) e il nome mostrato. null = 1:1 o mio. */
+    /** Groups: who wrote it (the member's local contact) and the displayed name. null = 1:1 or mine. */
     val senderId: Long? = null,
     val senderName: String? = null,
-    /** Gruppi: reazioni di tutti i membri già riassunte (es. "👍 2  ❤️"), null = nessuna. */
+    /** Groups: reactions of all members, already summarized (e.g. "👍 2  ❤️"), null = none. */
     val groupReactions: String? = null,
-    /** Gruppi, messaggi miei: a quanti membri è stato consegnato, su quanti. */
+    /** Groups, my messages: delivered to how many members, out of how many. */
     val groupDelivered: Int = 0,
     val groupTotal: Int = 0,
-    /** Risposta: id del messaggio citato (null = non è una risposta). */
+    /** Reply: id of the quoted message (null = not a reply). */
     val replyTo: String? = null,
-    /** Il messaggio citato, se è ancora in questa chat (null = eliminato o mai ricevuto). */
+    /** The quoted message, if it is still in this chat (null = deleted or never received). */
     val quoted: Message? = null,
-    /** In arrivo e non ancora visto (per la linea "messaggi non letti" riaprendo la chat). */
+    /** Incoming and not yet seen (for the "unread messages" divider when reopening the chat). */
     val unread: Boolean = false,
-    /** Messaggio a tempo: durata e quando sparirà (null = resta). */
+    /** Disappearing message: duration and when it will vanish (null = stays). */
     val expireMs: Long? = null,
     val expiresAt: Long? = null,
     /**
-     * "Visualizza una volta": 0 = no, 1 = da aprire, 2 = rimosso dalla chat (aperto da me, oppure
-     * mio e scaduto), 3 = mio e aperto da chi l'ha ricevuto (rimosso dalla chat).
+     * "View once": 0 = no, 1 = to open, 2 = removed from the chat (opened by me, or mine and
+     * expired), 3 = mine and opened by the recipient (removed from the chat).
      */
     val viewOnce: Int = 0,
-    /** Messaggio importante (⭐), solo su questo telefono. */
+    /** Starred message (⭐), on this phone only. */
     val starred: Boolean = false,
-    /** File ricevuto in scaricamento automatico, non ancora arrivato: non si mostra e non si notifica. */
+    /** File being auto-downloaded, not arrived yet: not shown and not notified. */
     val hidden: Boolean = false,
-    /** Gruppi: sondaggio con i voti di tutti (null = non è un sondaggio). */
+    /** Groups: poll with everyone's votes (null = not a poll). */
     val poll: PollView? = null,
-    /** Didascalia di una foto, un video o un file (null = nessuna). */
+    /** Caption of a photo, video or file (null = none). */
     val caption: String? = null,
     /**
-     * Messaggio a tempo con più foto/video inviati insieme: stesso id per tutti. Si mostrano
-     * raggruppati e condividono un solo timer (parte alla lettura del primo).
+     * Disappearing message with several photos/videos sent together: same id for all of them.
+     * They are shown grouped and share a single timer (starting when the first one is read).
      */
     val timedGroup: String? = null,
 ) {
@@ -284,50 +284,50 @@ data class Message(
     val isEdited get() = editedAt != null
     val isImage get() = kind == MessageKind.FILE && fileMime?.startsWith("image/") == true
     val isGif get() = isImage && fileMime == "image/gif"
-    /** GIF o WebP (gli sticker della tastiera sono spesso WebP animate): mostrate animate. */
+    /** GIF or WebP (keyboard stickers are often animated WebP): shown animated. */
     val isAnimatable get() = isGif || (isImage && fileMime == "image/webp")
     val isVideo get() = kind == MessageKind.FILE && fileMime?.startsWith("video/") == true
     val isAudio get() = kind == MessageKind.FILE && fileMime?.startsWith("audio/") == true
 
-    /** Chiave dell'allegato nell'archivio cifrato (vedi [storageKey]). */
+    /** Key of the attachment in the encrypted store (see [storageKey]). */
     val storageKey get() = storageKey(uuid, contactId, outgoing)
 }
 
-/** Stato della mia partecipazione a un gruppo. */
+/** State of my membership in a group. */
 enum class GroupState {
     ACTIVE,
 
-    /** Sono uscito io: la chat resta (sola lettura) finché non la elimino. */
+    /** I left: the chat stays (read-only) until I delete it. */
     LEFT,
 
-    /** Un amministratore mi ha rimosso. */
+    /** An admin removed me. */
     REMOVED,
 }
 
-/** Un membro di un gruppo, come appare nella lista ricevuta dagli amministratori. */
+/** A group member, as listed in the roster received from the admins. */
 class GroupMember(
-    /** Chiave X25519 (identità Invisibile) del membro: lo identifica nel gruppo. */
+    /** The member's X25519 key (Invisible identity): identifies them in the group. */
     val key: ByteArray,
     val onionKey: ByteArray,
-    /** Nome scelto dal membro stesso (quello che vedono tutti). */
+    /** Name chosen by the member themselves (the one everyone sees). */
     val rosterName: String,
-    /** Nome mostrato a me: quello della mia rubrica se è un mio contatto, altrimenti [rosterName]. */
+    /** Name shown to me: the one in my contacts if they are my contact, otherwise [rosterName]. */
     val name: String,
     val admin: Boolean,
     val joinedAt: Long,
-    /** Contatto locale usato per collegarsi a lui (null = sono io). */
+    /** Local contact used to connect to them (null = me). */
     val contactId: Long?,
     val isMe: Boolean,
-    /** È anche un mio contatto (non solo un membro del gruppo). */
+    /** Also one of my contacts (not just a group member). */
     val isContact: Boolean,
     val blocked: Boolean = false,
-    /** Chiave Ed25519 con cui firma i suoi messaggi (null = gruppo creato prima della catena). */
+    /** Ed25519 key they sign their messages with (null = group created before the chain). */
     val signKey: ByteArray? = null,
-    /** Gli ho chiesto di aggiungerci ai contatti e non ha ancora risposto. */
+    /** I asked them to add each other as contacts and they haven't answered yet. */
     val contactRequested: Boolean = false,
 )
 
-/** Un membro di un mio gruppo chiede di aggiungerci ai contatti. */
+/** A member of one of my groups asks to add each other as contacts. */
 class PeerRequest(val contactId: Long, val name: String, val groupName: String?, val receivedAt: Long)
 
 class GroupInfo(
@@ -337,7 +337,7 @@ class GroupInfo(
     val epoch: Long,
     val state: GroupState,
     val members: List<GroupMember>,
-    /** Contatti invitati che non hanno ancora accettato. */
+    /** Invited contacts who haven't accepted yet. */
     val pending: List<Contact>,
 ) {
     val isActive get() = state == GroupState.ACTIVE
@@ -345,7 +345,7 @@ class GroupInfo(
     val freeSlots get() = MAX_GROUP_MEMBERS - members.size - pending.size
 }
 
-/** Invito a un gruppo ricevuto da un mio contatto. */
+/** Group invite received from one of my contacts. */
 class GroupInvite(
     val id: Long,
     val gid: ByteArray,
@@ -354,39 +354,39 @@ class GroupInvite(
     val groupName: String,
     val memberCount: Int,
     val receivedAt: Long,
-    /** Ho accettato: aspetto che chi mi ha invitato mi aggiunga. */
+    /** I accepted: waiting for the inviter to add me. */
     val accepted: Boolean,
 )
 
-/** Persone in un gruppo, me compreso. */
+/** People in a group, me included. */
 const val MAX_GROUP_MEMBERS = 20
 
-/** Sondaggio con i voti: per ogni opzione chi l'ha scelta (nomi come li vedo io) e le mie scelte. */
+/** Poll with votes: for each option who chose it (names as I see them) and my choices. */
 class PollView(val poll: Polls.Poll, val voters: List<List<String>>, val mine: Set<Int>, val totalVoters: Int)
 
-/** Durate dei messaggi a tempo proposte (come nelle altre app). */
+/** Offered disappearing-message durations (like other apps). */
 val DISAPPEAR_OPTIONS = listOf(
-    60L * 1000,                 // 1 minuto (dalla lettura: messaggi "da leggere e sparire")
-    5L * 60 * 1000,             // 5 minuti
-    60L * 60 * 1000,            // 1 ora
-    24L * 60 * 60 * 1000,       // 1 giorno
-    7L * 24 * 60 * 60 * 1000,   // 1 settimana
-    28L * 24 * 60 * 60 * 1000,  // 4 settimane
+    60L * 1000,                 // 1 minute (from reading: "read and vanish" messages)
+    5L * 60 * 1000,             // 5 minutes
+    60L * 60 * 1000,            // 1 hour
+    24L * 60 * 60 * 1000,       // 1 day
+    7L * 24 * 60 * 60 * 1000,   // 1 week
+    28L * 24 * 60 * 60 * 1000,  // 4 weeks
 )
 
-/** Limiti accettati per una durata ricevuta da un altro telefono. */
+/** Accepted limits for a duration received from another phone. */
 const val MIN_DISAPPEAR_MS = 60_000L
 const val MAX_DISAPPEAR_MS = 366L * 24 * 60 * 60 * 1000
 
-/** Un'informazione personale su un contatto (es. "Compleanno" → "12 maggio"). */
+/** A piece of personal info about a contact (e.g. "Birthday" → "12 May"). */
 data class ContactField(val label: String, val value: String)
 
-/** Un testo sostituito da una modifica: com'era e fino a quando è rimasto così. */
+/** A text replaced by an edit: what it was and until when it stayed that way. */
 data class EditedVersion(val text: String, val replacedAt: Long)
 
 /**
- * Chiave locale di un allegato. Per i file in arrivo include l'id del contatto: un contatto non
- * può mai sovrascrivere i file di un altro contatto o i nostri, anche conoscendone l'id.
+ * Local key of an attachment. For incoming files it includes the contact id: a contact can never
+ * overwrite another contact's files or ours, even knowing their id.
  */
 fun storageKey(uuid: String, contactId: Long, outgoing: Boolean) =
     if (outgoing) uuid else "in${contactId}_$uuid"
@@ -395,15 +395,15 @@ data class ChatSummary(
     val contact: Contact,
     val lastMessage: Message?,
     val pendingCount: Int,
-    /** Messaggi ricevuti non ancora visti (badge verde nella lista chat). */
+    /** Received messages not yet seen (green badge in the chat list). */
     val unreadCount: Int,
-    /** Momento del messaggio in uscita più vecchio ancora in coda (null = nessuno). */
+    /** Time of the oldest outgoing message still queued (null = none). */
     val oldestQueuedAt: Long?,
 ) {
     val delivery get() = deliveryProblem(contact, oldestQueuedAt)
 }
 
-/** Categorie di allegati per la gestione dello spazio. */
+/** Attachment categories for storage management. */
 enum class MediaCategory(@androidx.annotation.StringRes val label: Int) {
     PHOTO(com.example.tuio.R.string.media_photos),
     VIDEO(com.example.tuio.R.string.media_videos),
@@ -420,8 +420,8 @@ enum class MediaCategory(@androidx.annotation.StringRes val label: Int) {
     }
 }
 
-/** Spazio occupato dagli allegati di una chat, per categoria. */
-/** [name] = null se il contatto è stato eliminato. */
+/** Space used by a chat's attachments, per category. */
+/** [name] = null if the contact was deleted. */
 class ChatStorage(val contactId: Long, val name: String?, val bytes: Map<MediaCategory, Long>) {
     val total get() = bytes.values.sum()
 }
@@ -435,23 +435,23 @@ class StorageStats(
     val perChat: List<ChatStorage>,
 )
 
-/** Problemi di consegna verso un contatto, mostrati in chat e nella lista. */
+/** Delivery problems towards a contact, shown in the chat and in the list. */
 enum class DeliveryProblem {
-    /** Il suo telefono è raggiungibile ma rifiuta la connessione: probabilmente ci ha eliminato. */
+    /** Their phone is reachable but refuses the connection: they probably deleted us. */
     REFUSED,
 
-    /** Messaggi in coda da oltre [UNREACHABLE_AFTER_MS] senza alcun collegamento. */
+    /** Messages queued for more than [UNREACHABLE_AFTER_MS] without any connection. */
     UNREACHABLE,
 }
 
 const val UNREACHABLE_AFTER_MS = 48L * 60 * 60 * 1000
 
-/** Validità di un invito a distanza (vedi TuIoRepository.INVITE_VALIDITY_HOURS). */
+/** Validity of a remote invite (see TuIoRepository.INVITE_VALIDITY_HOURS). */
 const val INVITE_VALIDITY_MS = 48L * 60 * 60 * 1000
 
 fun deliveryProblem(contact: Contact, oldestQueuedAt: Long?, now: Long = System.currentTimeMillis()): DeliveryProblem? = when {
-    // Gruppi: un membro offline non rende "irraggiungibile" tutto il gruppo. Cassaforte: i messaggi
-    // restano solo su questo telefono, non c'è nessuno a cui consegnarli.
+    // Groups: one offline member doesn't make the whole group "unreachable". Vault: messages stay
+    // on this phone only, there is nobody to deliver them to.
     oldestQueuedAt == null || contact.blocked || contact.isGroup || contact.isVault -> null
     contact.refusedAt != null -> DeliveryProblem.REFUSED
     now - oldestQueuedAt > UNREACHABLE_AFTER_MS &&

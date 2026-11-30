@@ -9,61 +9,61 @@ import kotlinx.coroutines.flow.map
 
 private val Context.settings by preferencesDataStore(name = "settings")
 
-/** Preferenze NON sensibili (nessun dato personale o segreto qui dentro). */
+/** NON-sensitive preferences (no personal data or secrets in here). */
 class SettingsStore(private val context: Context) {
 
     val onboardingDone: Flow<Boolean> = context.settings.data.map { it[ONBOARDING_DONE] ?: false }
 
-    /** Condizioni d'uso viste e accettate al primo avvio (ne resta l'ora, solo su questo telefono). */
+    /** Terms of use seen and accepted at first launch (only the time is kept, on this phone only). */
     val termsAccepted: Flow<Boolean> = context.settings.data.map { (it[TERMS_ACCEPTED_AT] ?: 0L) > 0L }
     val appLockEnabled: Flow<Boolean> = context.settings.data.map { it[APP_LOCK] ?: false }
     val notificationsAsked: Flow<Boolean> = context.settings.data.map { it[NOTIF_ASKED] ?: false }
 
-    /** Conferme di lettura (doppia spunta): attive di default, disattivabili per privacy. */
+    /** Read receipts (double tick): on by default, can be turned off for privacy. */
     val readReceipts: Flow<Boolean> = context.settings.data.map { it[READ_RECEIPTS] ?: true }
 
     /**
-     * Testo dei messaggi nelle notifiche: spento di default (solo "Nuovo messaggio"). Acceso, il
-     * testo esce dalla protezione di Kumo (lo vedono Android e le app con accesso alle notifiche).
+     * Message text in notifications: off by default (only "New message"). When on, the text leaves
+     * Kumo's protection (Android and apps with notification access can see it).
      */
     val notificationPreview: Flow<Boolean> = context.settings.data.map { it[NOTIF_PREVIEW] ?: false }
 
-    /** Download automatico di immagini e video ricevuti (se spenti, si chiede prima di scaricare). */
+    /** Auto-download of received images and videos (when off, the user is asked before downloading). */
     val autoDownloadImages: Flow<Boolean> = context.settings.data.map { it[AUTO_IMAGES] ?: true }
     val autoDownloadVideos: Flow<Boolean> = context.settings.data.map { it[AUTO_VIDEOS] ?: true }
 
-    /** L'utente ha confermato di aver escluso Kumo dal risparmio energetico del produttore del telefono. */
+    /** The user confirmed they excluded Kumo from the phone maker's battery saver. */
     val backgroundMakerDone: Flow<Boolean> = context.settings.data.map { it[BG_MAKER_DONE] ?: false }
 
-    /** Velocità dei vocali scelta l'ultima volta (1x, 1.5x o 2x): resta finché non la si cambia. */
+    /** Voice message speed chosen last time (1x, 1.5x or 2x): kept until changed. */
     val voiceSpeed: Flow<Float> = context.settings.data.map { it[VOICE_SPEED] ?: 1f }
 
-    /** Foto e video inviati in qualità originale (lenta su Tor) invece che ridotti. */
+    /** Photos and videos sent in original quality (slow over Tor) instead of downscaled. */
     val sendHd: Flow<Boolean> = context.settings.data.map { it[SEND_HD] ?: false }
 
-    /** Avviso prima di aprire un link nel browser (disattivabile con "Non mostrare più"). */
+    /** Warning before opening a link in the browser (can be turned off with "Don't show again"). */
     val warnLinks: Flow<Boolean> = context.settings.data.map { it[WARN_LINKS] ?: true }
 
     /**
-     * In carica e in Wi-Fi, il telefono fa da "nodo" per i propri gruppi: diffonde i messaggi a tutti
-     * i membri e li tiene pronti per chi torna online. Attivo di default, disattivabile.
+     * While charging on Wi-Fi, the phone acts as a "node" for its groups: it spreads messages to all
+     * members and keeps them ready for whoever comes back online. On by default, can be turned off.
      */
     val groupHub: Flow<Boolean> = context.settings.data.map { it[GROUP_HUB] ?: true }
 
-    /** Avviso prima di aprire un file con un'altra app (copia temporanea non cifrata). */
+    /** Warning before opening a file with another app (temporary unencrypted copy). */
     val warnOpenExternal: Flow<Boolean> = context.settings.data.map { it[WARN_OPEN] ?: true }
 
-    /** Posizione dell'ultimo backup creato (solo l'indirizzo del file, nessun dato): serve a
-     *  cancellarlo quando se ne crea uno nuovo, così ne esiste sempre al massimo uno. */
+    /** Location of the last backup created (only the file address, no data): used to delete it
+     *  when a new one is created, so there is never more than one. */
     val lastBackupUri: Flow<String?> = context.settings.data.map { it[LAST_BACKUP] }
 
     /**
-     * Sfondo delle chat: "" = tinta unita, "p:<nome>" = uno dei nostri, "i:<chiave>" = immagine
-     * scelta dall'utente (il file è cifrato nell'archivio di Kumo; qui c'è solo la chiave).
+     * Chat wallpaper: "" = solid color, "p:<name>" = one of ours, "i:<key>" = image chosen by the
+     * user (the file is encrypted in Kumo's store; only the key is stored here).
      */
     val wallpaper: Flow<String> = context.settings.data.map { it[WALLPAPER] ?: "" }
 
-    /** Sfondo scelto per una chat (null = come tutte le altre). */
+    /** Wallpaper chosen for one chat (null = same as all the others). */
     fun chatWallpaper(contactId: Long): Flow<String?> = context.settings.data.map { it[chatWallKey(contactId)] }
 
     suspend fun setWallpaper(spec: String) = context.settings.edit { it[WALLPAPER] = spec }
@@ -71,13 +71,13 @@ class SettingsStore(private val context: Context) {
         if (spec == null) it.remove(chatWallKey(contactId)) else it[chatWallKey(contactId)] = spec
     }
 
-    /** Sfondo dell'elenco delle chat (schermata principale), stesso formato. */
+    /** Wallpaper of the chat list (home screen), same format. */
     val homeWallpaper: Flow<String> = context.settings.data.map { it[HOME_WALLPAPER] ?: "" }
     suspend fun setHomeWallpaper(spec: String) = context.settings.edit { it[HOME_WALLPAPER] = spec }
 
     /**
-     * "Applica a tutte le chat": toglie gli sfondi scelti per le singole chat. Restituisce quelli
-     * tolti (per cancellare le eventuali immagini).
+     * "Apply to all chats": removes the wallpapers chosen for individual chats. Returns the removed
+     * ones (to delete any images).
      */
     suspend fun clearChatWallpapers(): List<String> {
         val removed = mutableListOf<String>()

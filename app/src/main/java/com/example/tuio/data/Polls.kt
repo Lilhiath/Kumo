@@ -1,8 +1,8 @@
 package com.example.tuio.data
 
 /**
- * Messaggio a tempo ricevuto: sparisce [expireMs] dopo che l'ho VISTO (il conto alla rovescia lo
- * fa partire [TuIoRepository.startReadTimers]; valori fuori dai limiti ignorati).
+ * Received disappearing message: it vanishes [expireMs] after I have SEEN it (the countdown is
+ * started by [TuIoRepository.startReadTimers]; out-of-range values are ignored).
  */
 internal fun android.content.ContentValues.putExpiry(expireMs: Long?) {
     val ms = expireMs?.takeIf { it in MIN_DISAPPEAR_MS..MAX_DISAPPEAR_MS } ?: return
@@ -10,30 +10,30 @@ internal fun android.content.ContentValues.putExpiry(expireMs: Long?) {
 }
 
 /**
- * Più foto/video a tempo inviati insieme: id comune (un UUID) che li raggruppa e fa partire un
- * solo timer. Vale solo per un messaggio a tempo valido; un id non valido viene ignorato.
+ * Several disappearing photos/videos sent together: a shared id (a UUID) that groups them and
+ * starts a single timer. Applies only to a valid disappearing message; an invalid id is ignored.
  */
 internal fun android.content.ContentValues.putTimedGroup(expireMs: Long?, group: String?) {
     if (expireMs?.takeIf { it in MIN_DISAPPEAR_MS..MAX_DISAPPEAR_MS } == null) return
     put("timed_group", validTimedGroup(group) ?: return)
 }
 
-/** Id di gruppo a tempo accettabile (UUID), altrimenti null. */
+/** Acceptable timed-group id (UUID), otherwise null. */
 internal fun validTimedGroup(group: String?): String? = group?.takeIf { Sanitize.isValidId(it) }
 
 /**
- * Sondaggi nei gruppi. Il sondaggio è un normale messaggio di testo (quindi firmato dall'autore
- * come tutti i messaggi del gruppo: nessuno può alterarne domanda o opzioni), con un segno
- * invisibile all'inizio. Le versioni precedenti di Kumo lo mostrano come testo leggibile:
+ * Polls in groups. A poll is a normal text message (so it is signed by its author like every
+ * group message: nobody can alter the question or options), with an invisible marker at the
+ * start. Older versions of Kumo show it as readable text:
  *
- *   📊 Domanda
- *   • opzione 1
- *   • opzione 2
+ *   📊 Question
+ *   • option 1
+ *   • option 2
  *
- * I voti viaggiano a parte (POLL_VOTE), da ogni membro direttamente agli altri.
+ * Votes travel separately (POLL_VOTE), from each member directly to the others.
  */
 object Polls {
-    /** Segno invisibile (U+2063 U+2063) = una sola scelta; (U+2063 U+2064) = più scelte. */
+    /** Invisible marker (U+2063 U+2063) = single choice; (U+2063 U+2064) = multiple choice. */
     private const val MARK_SINGLE = "⁣⁣📊 "
     private const val MARK_MULTI = "⁣⁤📊 "
     private const val BULLET = "\n• "
@@ -45,7 +45,7 @@ object Polls {
 
     data class Poll(val question: String, val options: List<String>, val multi: Boolean)
 
-    /** Testo del messaggio per un nuovo sondaggio (domanda e opzioni ripulite). null = non valido. */
+    /** Message text for a new poll (cleaned question and options). null = invalid. */
     fun encode(question: String, options: List<String>, multi: Boolean): String? {
         val q = clean(question, MAX_QUESTION)
         val opts = options.map { clean(it, MAX_OPTION) }.filter { it.isNotEmpty() }.distinct().take(MAX_OPTIONS)
@@ -53,7 +53,7 @@ object Polls {
         return (if (multi) MARK_MULTI else MARK_SINGLE) + q + opts.joinToString("") { BULLET + it }
     }
 
-    /** Il sondaggio contenuto nel testo, oppure null se è un messaggio normale. */
+    /** The poll contained in the text, or null if it is a normal message. */
     fun parse(body: String): Poll? {
         val multi = when {
             body.startsWith(MARK_SINGLE) -> false
@@ -67,16 +67,16 @@ object Polls {
         return Poll(question, options, multi)
     }
 
-    /** Testo leggibile del sondaggio (anteprime, ricerca, inoltri). */
+    /** Readable text of the poll (previews, search, forwards). */
     fun plain(body: String): String = parse(body)?.let { p -> p.question + p.options.joinToString("") { "\n• $it" } } ?: body
 
-    /** Scelte valide per questo sondaggio: indici esistenti, una sola se non è a scelta multipla. */
+    /** Valid choices for this poll: existing indices, only one if it is not multiple choice. */
     fun validChoices(poll: Poll, choices: Collection<Int>): List<Int> {
         val valid = choices.filter { it in poll.options.indices }.distinct()
         return if (poll.multi) valid.sorted() else valid.take(1)
     }
 
-    /** Una riga, senza a capo né caratteri invisibili di controllo. */
+    /** A single line, without newlines or invisible control characters. */
     private fun clean(s: String, max: Int): String =
         s.replace('\n', ' ').replace('\r', ' ').filter { !it.isISOControl() && it != '⁣' && it != '⁤' }.trim().take(max)
 }

@@ -1,26 +1,26 @@
 package com.example.tuio.data
 
 /**
- * Menzioni nei gruppi, indipendenti dai nomi.
+ * Mentions in groups, independent of names.
  *
- * Nel messaggio non viaggia il nome (ognuno chiama le persone come vuole) ma un riferimento al
- * membro: \"@[k:<chiave di gruppo in base64url>]\". Ogni telefono lo mostra come \"@\" + il nome che
- * QUELL'UTENTE ha dato a quella persona: se scrivo \"@Pippo ciao\", chi si è chiamato Giuseppe vede
- * \"@Giuseppe ciao\", e chi lo ha salvato come Peppe vede \"@Peppe ciao\".
+ * The message doesn't carry the name (everyone calls people whatever they like) but a reference
+ * to the member: "@[k:<group key in base64url>]". Each phone shows it as "@" + the name THAT
+ * USER gave that person: if I write "@Pippo hi", the member who named himself Giuseppe sees
+ * "@Giuseppe hi", and whoever saved him as Peppe sees "@Peppe hi".
  */
 object Mentions {
     private val TOKEN = Regex("@\\[k:([A-Za-z0-9_-]{43})]")
 
-    /** Riferimento di un membro (chiave di gruppo di 32 byte → 43 caratteri base64url). */
+    /** A member's reference (32-byte group key → 43 base64url characters). */
     fun id(key: ByteArray): String = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(key)
 
-    /** Il testo menziona il membro con questo riferimento? */
+    /** Does the text mention the member with this reference? */
     fun mentions(text: String, id: String): Boolean = text.contains("@[k:$id]")
 
     /**
-     * Prima di inviare: ogni \"@Nome\" (a inizio parola) che corrisponde a un membro diventa il suo
-     * riferimento. [names] = (nome come lo vedo io, riferimento); i nomi più lunghi hanno la
-     * precedenza (\"@Anna Maria\" non diventa \"@Anna\" + \" Maria\").
+     * Before sending: every "@Name" (at the start of a word) matching a member becomes their
+     * reference. [names] = (name as I see it, reference); longer names take precedence
+     * ("@Anna Maria" doesn't become "@Anna" + " Maria").
      */
     fun tokenize(text: String, names: List<Pair<String, String>>): String {
         if ('@' !in text || names.isEmpty()) return text
@@ -47,10 +47,10 @@ object Mentions {
         return out.toString()
     }
 
-    /** Testo da mostrare e, per ogni menzione, dove si trova (inizio, fine) e chi è. */
+    /** Text to display and, for each mention, where it is (start, end) and who it is. */
     class Rendered(val text: String, val spans: List<Triple<Int, Int, String>>)
 
-    /** Riferimenti → \"@\" + nome scelto da me per quel membro ([nameOf] null = membro sconosciuto). */
+    /** References → "@" + the name I chose for that member ([nameOf] null = unknown member). */
     fun render(text: String, nameOf: (String) -> String?): Rendered {
         if ("@[k:" !in text) return Rendered(text, emptyList())
         val out = StringBuilder()
@@ -68,6 +68,6 @@ object Mentions {
         return Rendered(out.toString(), spans)
     }
 
-    /** Solo il testo (anteprime, citazioni, inoltri fuori dal gruppo). */
+    /** Text only (previews, quotes, forwards outside the group). */
     fun plain(text: String, nameOf: (String) -> String?): String = render(text, nameOf).text
 }

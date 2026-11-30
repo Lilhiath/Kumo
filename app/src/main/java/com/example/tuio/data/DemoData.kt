@@ -11,9 +11,9 @@ import android.graphics.Shader
 import java.io.ByteArrayOutputStream
 
 /**
- * SOLO BUILD DI DEBUG: contatti e chat di fantasia per fare gli screenshot di Google Play senza
- * un secondo telefono. Nessun dato reale; i contatti demo non vengono mai contattati (chiavi
- * casuali, nessun messaggio in coda).
+ * DEBUG BUILD ONLY: made-up contacts and chats to take the Google Play screenshots without a
+ * second phone. No real data; the demo contacts are never contacted (random keys, no queued
+ * messages).
  */
 internal object DemoData {
 
@@ -21,8 +21,8 @@ internal object DemoData {
         val outgoing: Boolean,
         val minutesAgo: Int,
         val text: String? = null,
-        val photo: Int? = null,          // indice di [photo]
-        val fileName: String? = null,    // documento
+        val photo: Int? = null,          // index into [photo]
+        val fileName: String? = null,    // document
         val state: MessageState = if (outgoing) MessageState.READ else MessageState.RECEIVED,
         val unread: Boolean = false,
         val myReaction: String? = null,
@@ -84,7 +84,7 @@ internal object DemoData {
         Chat("Luke", ConnectionMode.FAST, VerificationMethod.NONE, status = ContactStatus.INVITED, lastSeenMinutesAgo = null, messages = emptyList()),
     )
 
-    /** Foto di fantasia disegnate al volo: 0 = tramonto sul mare, 1 = montagne all'alba. */
+    /** Made-up photos drawn on the fly: 0 = sunset over the sea, 1 = mountains at dawn. */
     fun photo(index: Int): ByteArray {
         val w = 1200
         val h = 900
@@ -135,6 +135,6 @@ internal object DemoData {
         }
     }
 
-    /** Documento di fantasia (solo per mostrarne nome e dimensione in chat). */
+    /** Made-up document (only to show its name and size in the chat). */
     fun document(): ByteArray = ("%PDF-1.4\n% Kumo demo\n" + "x".repeat(180_000)).toByteArray()
 }

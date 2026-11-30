@@ -6,30 +6,30 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-/** Dove si applica uno sfondo. */
+/** Where a wallpaper is applied. */
 sealed interface WallSlot {
-    /** Una sola chat. */
+    /** A single chat. */
     data class Chat(val contactId: Long) : WallSlot
-    /** Tutte le chat (quelle senza uno sfondo loro). */
+    /** All chats (those without their own wallpaper). */
     data object AllChats : WallSlot
-    /** L'elenco delle chat (schermata principale). */
+    /** The chat list (home screen). */
     data object Home : WallSlot
 }
 
-/** Cosa si è scelto. */
+/** What was chosen. */
 sealed interface WallChoice {
     data class Preset(val id: String) : WallChoice
     data object Plain : WallChoice
     data class FromUri(val uri: Uri) : WallChoice
     data class FromMessage(val messageId: Long) : WallChoice
-    /** Solo per una chat: torna a usare lo sfondo di tutte le chat. */
+    /** For a single chat only: go back to using the all-chats wallpaper. */
     data object SameAsOthers : WallChoice
 }
 
 /**
- * Sfondi: delle singole chat, di tutte le chat e dell'elenco chat.
- * Le immagini scelte dall'utente (dal telefono o da Kumo) sono copiate ridotte e cifrate
- * nell'archivio di Kumo; l'originale non viene toccato. Tutto resta solo su questo telefono.
+ * Wallpapers: for individual chats, for all chats and for the chat list.
+ * Images chosen by the user (from the phone or from Kumo) are copied, downscaled and encrypted,
+ * into Kumo's store; the original is not touched. Everything stays on this phone only.
  */
 class WallpaperStore(
     private val settings: SettingsStore,
@@ -37,8 +37,8 @@ class WallpaperStore(
     private val repo: TuIoRepository,
 ) {
     /**
-     * Applica [choice] a [slot]. Con [alsoClearChats] (\"tutte le chat\" scelto dentro una chat) le
-     * chat che avevano uno sfondo loro tornano a usare quello comune. false = immagine non leggibile.
+     * Applies [choice] to [slot]. With [alsoClearChats] ("all chats" chosen from inside a chat) the
+     * chats that had their own wallpaper go back to the shared one. false = unreadable image.
      */
     suspend fun apply(slot: WallSlot, choice: WallChoice, alsoClearChats: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         val spec = when (choice) {
@@ -58,12 +58,12 @@ class WallpaperStore(
             WallSlot.AllChats -> settings.setWallpaper(spec.orEmpty())
             WallSlot.Home -> settings.setHomeWallpaper(spec.orEmpty())
         }
-        // L'immagine precedente non serve più: cancellata dall'archivio.
+        // The previous image is no longer needed: deleted from the store.
         if (old != null && old != spec) deleteImage(old)
         true
     }
 
-    /** Chat eliminata: il suo sfondo (e l'eventuale immagine) non serve più. */
+    /** Chat deleted: its wallpaper (and any image) is no longer needed. */
     suspend fun forget(contactId: Long) = apply(WallSlot.Chat(contactId), WallChoice.SameAsOthers)
 
     private suspend fun current(slot: WallSlot): String? = when (slot) {
