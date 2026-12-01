@@ -76,7 +76,8 @@ Please read this before relying on Kumo:
 Requirements:
 
 - Android Studio (recent version) with Android SDK Platform **37.2** (`compileSdk 37.2`).
-- The Gradle wrapper downloads Gradle and a matching JDK automatically.
+- JDK 17 or newer (the JDK bundled with Android Studio works). The Gradle wrapper
+  downloads Gradle itself and verifies its checksum.
 
 ```sh
 ./gradlew :app:assembleDebug        # debug APK
