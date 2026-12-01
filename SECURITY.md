@@ -46,4 +46,4 @@ Out of scope (please report these to the respective projects):
 
 ## Supported versions
 
-Only the latest release published on Google Play receives security fixes.
+Only the latest release (on Google Play and on GitHub Releases) receives security fixes.

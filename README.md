@@ -106,7 +106,8 @@ The `store/` folder contains the Google Play listing assets.
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome. For larger changes, please open an
-issue first so we can discuss the approach.
+issue first so we can discuss the approach. See [CONTRIBUTING.md](CONTRIBUTING.md),
+including the rules on the use of AI tools.
 
 Security vulnerabilities are the exception: please report them privately as described
 in [SECURITY.md](SECURITY.md), not in a public issue.
