@@ -1,0 +1,35 @@
+Kumo est la messagerie privée qui ne passe par les serveurs de personne. Tes messages voyagent chiffrés de bout en bout directement de ton téléphone à celui de ton contact, via les services onion de Tor. Personne entre les deux ne peut les lire. Pas même nous.
+
+<b>Pas de compte, pas de numéro de téléphone</b>
+Pas d'inscription, pas d'e-mail, pas de numéro. Ton identité est une clé cryptographique créée sur ton téléphone, et elle n'en sort jamais.
+
+<b>Pas de serveur, pas de cloud</b>
+Il n'existe aucune archive centrale de tes discussions à pirater, vendre ou transmettre. Ni publicité, ni statistiques, ni traceurs. Gratuite et open source (GPLv3).
+
+<b>Chiffré partout</b>
+<ul>
+<li>En transit : protocole Noise (Noise_IK_25519_ChaChaPoly_SHA256) avec de nouvelles clés à chaque connexion.</li>
+<li>Sur ton téléphone : base de données SQLCipher et pièces jointes chiffrées, clés protégées par l'Android Keystore.</li>
+<li>Par défaut, les notifications n'affichent pas le contenu et les captures d'écran des discussions sont bloquées.</li>
+<li>Les images reçues sont décodées dans un processus isolé ; le GPS et les métadonnées sont retirés des photos que tu envoies.</li>
+</ul>
+
+<b>Deux modes de connexion</b>
+<ul>
+<li>Invisible : toujours via le réseau Tor intégré. Personne, pas même ton contact, ne voit ton adresse IP.</li>
+<li>Rapide : lorsque c'est possible, les téléphones se connectent directement (ton contact peut voir ton IP), avec Tor en secours.</li>
+</ul>
+
+<b>Ajoute tes contacts en toute sécurité</b>
+En personne avec un QR code, ou à distance avec un lien d'invitation à usage unique. Comparez 6 symboles de sécurité pour être sûrs que personne ne s'est interposé.
+
+<b>Tout ce qu'il te faut</b>
+Textes, photos, vidéos, messages vocaux, fichiers, emoji et réactions. Groupes sans serveur jusqu'à 20 personnes, appels vocaux (bêta), messages éphémères et « vue unique », un Coffre-fort pour tes notes privées et des ponts Tor optionnels (obfs4, Snowflake) pour les réseaux censurés.
+
+<b>Ton téléphone, tes règles</b>
+Verrouillage de l'app par empreinte, visage ou code PIN. Sauvegarde chiffrée protégée par un mot de passe que toi seul connais.
+
+<b>Bon à savoir</b>
+Comme aucun serveur ne conserve tes messages, un message est remis lorsque les deux téléphones sont en ligne. D'ici là, il attend, chiffré, sur ton téléphone. Aucun audit de sécurité indépendant n'a encore été réalisé : les revues et signalements sont les bienvenus.
+
+Code source : https://github.com/Lilhiath/Kumo

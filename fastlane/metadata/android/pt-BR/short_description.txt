@@ -1,0 +1,1 @@
+Chat criptografado sem servidores, sem número e sem nuvem, pelo Tor.

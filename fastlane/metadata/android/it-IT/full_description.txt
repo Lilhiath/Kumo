@@ -1,0 +1,35 @@
+Kumo è la chat privata che non passa dai server di nessuno. I tuoi messaggi viaggiano cifrati end-to-end direttamente dal tuo telefono a quello del tuo contatto, attraverso gli onion service di Tor. Nessuno nel mezzo può leggerli. Nemmeno noi.
+
+<b>Nessun account, nessun numero di telefono</b>
+Niente registrazione, niente email, niente numero. La tua identità è una chiave crittografica creata sul tuo telefono, e da lì non esce mai.
+
+<b>Nessun server, nessun cloud</b>
+Non esiste un archivio centrale delle tue chat da violare, vendere o consegnare. Niente pubblicità, statistiche o tracker. Gratuita e open source (GPLv3).
+
+<b>Cifrato ovunque</b>
+<ul>
+<li>In viaggio: protocollo Noise (Noise_IK_25519_ChaChaPoly_SHA256) con chiavi nuove a ogni collegamento.</li>
+<li>Sul telefono: database SQLCipher e allegati cifrati, chiavi protette dall'Android Keystore.</li>
+<li>Di default le notifiche non mostrano il contenuto dei messaggi e gli screenshot delle chat sono bloccati.</li>
+<li>Le immagini ricevute sono decodificate in un processo isolato; dalle foto che invii vengono tolti GPS e metadati.</li>
+</ul>
+
+<b>Due modalità di connessione</b>
+<ul>
+<li>Invisibile: sempre attraverso la rete Tor integrata. Nessuno, nemmeno il tuo contatto, vede il tuo indirizzo IP.</li>
+<li>Veloce: quando possibile i telefoni si collegano direttamente (il contatto può vedere il tuo IP), con Tor come riserva.</li>
+</ul>
+
+<b>Aggiungi i contatti in sicurezza</b>
+Di persona con un QR code, oppure a distanza con un link d'invito monouso. Confrontate 6 simboli di sicurezza per essere certi che nessuno si sia messo in mezzo.
+
+<b>Tutto quello che serve</b>
+Testi, foto, video, messaggi vocali, file, emoji e reazioni. Gruppi senza server fino a 20 persone, chiamate vocali (beta), messaggi a tempo e "visualizza una volta", una Cassaforte per le tue note private e bridge Tor opzionali (obfs4, Snowflake) per le reti censurate.
+
+<b>Il tuo telefono, le tue regole</b>
+Blocco dell'app con impronta, volto o PIN. Backup cifrato con una password che conosci solo tu.
+
+<b>Buono a sapersi</b>
+Non essendoci un server che conserva i messaggi, un messaggio viene consegnato quando entrambi i telefoni sono online. Fino ad allora aspetta, cifrato, sul tuo telefono. Non è ancora stata fatta una revisione di sicurezza indipendente: revisioni e segnalazioni sono benvenute.
+
+Codice sorgente: https://github.com/Lilhiath/Kumo

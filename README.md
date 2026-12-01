@@ -12,6 +12,19 @@ sign-up: your identity is a key pair created on your device.
 
 Free, no ads, no analytics, no trackers, no data collection.
 
+## Install
+
+- **Google Play:** https://play.google.com/store/apps/details?id=app.kumo.messenger
+- **APK:** from [GitHub Releases](https://github.com/Lilhiath/Kumo/releases). Most phones
+  need the `arm64-v8a` file; older 32-bit phones need `armeabi-v7a`. To get updates
+  automatically, add this repository to [Obtainium](https://github.com/ImranR98/Obtainium).
+
+The APKs on GitHub are signed with a different key than the Google Play version, so you
+cannot update one with the other: to switch, uninstall first (make an encrypted backup
+in *Settings* before doing so). Each release lists the SHA-256 fingerprint of the signing
+certificate, so you can verify the APK (for example with
+[AppVerifier](https://github.com/soupslurpr/AppVerifier)).
+
 ---
 
 ## How it works

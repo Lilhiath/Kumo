@@ -1,0 +1,35 @@
+Kumo ist der private Messenger, der über niemandes Server läuft. Deine Nachrichten werden Ende-zu-Ende-verschlüsselt direkt von deinem Handy zu dem deines Kontakts übertragen, über Tor-Onion-Dienste. Niemand dazwischen kann sie lesen. Nicht einmal wir.
+
+<b>Kein Konto, keine Telefonnummer</b>
+Keine Registrierung, keine E-Mail, keine Nummer. Deine Identität ist ein kryptografischer Schlüssel, der auf deinem Handy erzeugt wird und es nie verlässt.
+
+<b>Keine Server, keine Cloud</b>
+Es gibt kein zentrales Archiv deiner Chats, das gehackt, verkauft oder herausgegeben werden könnte. Keine Werbung, keine Analyse, keine Tracker. Kostenlos und Open Source (GPLv3).
+
+<b>Überall verschlüsselt</b>
+<ul>
+<li>Unterwegs: Noise-Protokoll (Noise_IK_25519_ChaChaPoly_SHA256) mit neuen Schlüsseln bei jeder Verbindung.</li>
+<li>Auf deinem Handy: SQLCipher-Datenbank und verschlüsselte Anhänge, Schlüssel geschützt durch den Android Keystore.</li>
+<li>Standardmäßig zeigen Benachrichtigungen keinen Inhalt, und Screenshots von Chats sind blockiert.</li>
+<li>Empfangene Bilder werden in einem isolierten Prozess dekodiert; aus gesendeten Fotos werden GPS und Metadaten entfernt.</li>
+</ul>
+
+<b>Zwei Verbindungsmodi</b>
+<ul>
+<li>Unsichtbar: immer über das integrierte Tor-Netzwerk. Niemand, nicht einmal dein Kontakt, sieht deine IP-Adresse.</li>
+<li>Schnell: wenn möglich verbinden sich die Handys direkt (dein Kontakt kann deine IP sehen), mit Tor als Ausweichweg.</li>
+</ul>
+
+<b>Kontakte sicher hinzufügen</b>
+Persönlich per QR-Code oder aus der Ferne mit einem einmaligen Einladungslink. Vergleicht 6 Sicherheitssymbole, um sicherzugehen, dass sich niemand dazwischengeschaltet hat.
+
+<b>Alles, was du brauchst</b>
+Texte, Fotos, Videos, Sprachnachrichten, Dateien, Emojis und Reaktionen. Serverlose Gruppen mit bis zu 20 Personen, Sprachanrufe (Beta), selbstlöschende und einmal ansehbare Nachrichten, ein Tresor für deine privaten Notizen und optionale Tor-Bridges (obfs4, Snowflake) für zensierte Netze.
+
+<b>Dein Handy, deine Regeln</b>
+App-Sperre mit Fingerabdruck, Gesicht oder PIN. Verschlüsselte Sicherung mit einem Passwort, das nur du kennst.
+
+<b>Gut zu wissen</b>
+Da kein Server deine Nachrichten speichert, wird eine Nachricht zugestellt, wenn beide Handys online sind. Bis dahin wartet sie verschlüsselt auf deinem Handy. Ein unabhängiges Sicherheitsaudit gibt es noch nicht: Prüfungen und Hinweise sind willkommen.
+
+Quellcode: https://github.com/Lilhiath/Kumo

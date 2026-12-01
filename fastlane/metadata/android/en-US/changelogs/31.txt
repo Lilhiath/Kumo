@@ -1,0 +1,1 @@
+First public release of Kumo outside Google Play: private peer-to-peer messenger over Tor, with no servers, no account and end-to-end encryption.

@@ -1,0 +1,1 @@
+Erste öffentliche Version von Kumo außerhalb von Google Play: privater Peer-to-Peer-Messenger über Tor, ohne Server, ohne Konto und mit Ende-zu-Ende-Verschlüsselung.

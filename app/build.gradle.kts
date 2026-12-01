@@ -3,6 +3,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// True when an .aab is being built (see the ABI splits below).
+val buildingBundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
+
 android {
     namespace = "com.example.tuio"
     compileSdk {
@@ -55,6 +58,19 @@ android {
     bundle {
         language {
             enableSplit = false
+        }
+    }
+    // One APK per CPU architecture for GitHub Releases / IzzyOnDroid / Obtainium: Tor and IPtProxy
+    // weigh ~30-37 MB per architecture, so a universal APK would be ~150 MB.
+    // AGP refuses to build an .aab with ABI splits on, so they are enabled only when no bundle task
+    // was requested ("Generate Signed App Bundle" keeps working; Play splits by ABI by itself).
+    // 32-bit x86 is left out: the bundled native libraries do not fully support it.
+    splits {
+        abi {
+            isEnable = !buildingBundle
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = false
         }
     }
 }

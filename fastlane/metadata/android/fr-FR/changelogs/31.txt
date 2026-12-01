@@ -1,0 +1,1 @@
+Première version publique de Kumo hors de Google Play : messagerie privée pair-à-pair via Tor, sans serveur, sans compte et chiffrée de bout en bout.

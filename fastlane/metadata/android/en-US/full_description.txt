@@ -1,0 +1,35 @@
+Kumo is a private messenger that doesn't go through anyone's servers. Your messages travel end-to-end encrypted directly from your phone to your contact's phone, over Tor onion services. Nobody in between can read them. Not even us.
+
+<b>No account, no phone number</b>
+No sign-up, no email, no phone number. Your identity is a cryptographic key created on your phone, and it never leaves it.
+
+<b>No servers, no cloud</b>
+There is no central archive of your chats to hack, sell or hand over. No ads, no analytics, no trackers. Free and open source (GPLv3).
+
+<b>Encrypted everywhere</b>
+<ul>
+<li>In transit: Noise protocol (Noise_IK_25519_ChaChaPoly_SHA256) with fresh keys for every connection.</li>
+<li>On your phone: SQLCipher database and encrypted attachments, keys protected by the Android Keystore.</li>
+<li>By default notifications show no message content, and screenshots of chats are blocked.</li>
+<li>Received images are decoded in an isolated process; GPS and metadata are stripped from photos you send.</li>
+</ul>
+
+<b>Two connection modes</b>
+<ul>
+<li>Invisible: always through the built-in Tor network. Nobody, not even your contact, sees your IP address.</li>
+<li>Fast: when possible the phones connect directly (your contact can see your IP), with Tor as a fallback.</li>
+</ul>
+
+<b>Add contacts safely</b>
+In person with a QR code, or remotely with a one-time invite link. Compare 6 security symbols to be sure nobody got in between.
+
+<b>Everything you need</b>
+Text, photos, videos, voice messages, files, emoji and reactions. Serverless groups of up to 20 people, voice calls (beta), disappearing and view-once messages, a private Vault for your own notes, and optional Tor bridges (obfs4, Snowflake) for censored networks.
+
+<b>Your phone, your rules</b>
+App lock with fingerprint, face or PIN. Encrypted backup protected by a password only you know.
+
+<b>Good to know</b>
+Since there is no server holding your messages, a message is delivered when both phones are online. Until then it waits, encrypted, on your phone. No independent security audit has been done yet: reviews and reports are welcome.
+
+Source code: https://github.com/Lilhiath/Kumo

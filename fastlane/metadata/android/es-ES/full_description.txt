@@ -1,0 +1,35 @@
+Kumo es el chat privado que no pasa por los servidores de nadie. Tus mensajes viajan cifrados de extremo a extremo directamente de tu teléfono al de tu contacto, a través de los servicios onion de Tor. Nadie en medio puede leerlos. Ni siquiera nosotros.
+
+<b>Sin cuenta, sin número de teléfono</b>
+Sin registro, sin email, sin número. Tu identidad es una clave criptográfica creada en tu teléfono, y nunca sale de él.
+
+<b>Sin servidores, sin nube</b>
+No existe un archivo central de tus chats que se pueda hackear, vender o entregar. Sin publicidad, analíticas ni rastreadores. Gratuito y de código abierto (GPLv3).
+
+<b>Cifrado en todas partes</b>
+<ul>
+<li>En tránsito: protocolo Noise (Noise_IK_25519_ChaChaPoly_SHA256) con claves nuevas en cada conexión.</li>
+<li>En tu teléfono: base de datos SQLCipher y adjuntos cifrados, claves protegidas por el Android Keystore.</li>
+<li>Por defecto las notificaciones no muestran el contenido y las capturas de pantalla de los chats están bloqueadas.</li>
+<li>Las imágenes recibidas se decodifican en un proceso aislado; a las fotos que envías se les quitan el GPS y los metadatos.</li>
+</ul>
+
+<b>Dos modos de conexión</b>
+<ul>
+<li>Invisible: siempre a través de la red Tor integrada. Nadie, ni siquiera tu contacto, ve tu dirección IP.</li>
+<li>Rápido: cuando es posible los teléfonos se conectan directamente (tu contacto puede ver tu IP), con Tor como respaldo.</li>
+</ul>
+
+<b>Añade contactos con seguridad</b>
+En persona con un código QR, o a distancia con un enlace de invitación de un solo uso. Comparad 6 símbolos de seguridad para estar seguros de que nadie se ha colado.
+
+<b>Todo lo que necesitas</b>
+Textos, fotos, vídeos, mensajes de voz, archivos, emojis y reacciones. Grupos sin servidores de hasta 20 personas, llamadas de voz (beta), mensajes temporales y de "ver una vez", una Caja fuerte para tus notas privadas y puentes Tor opcionales (obfs4, Snowflake) para redes censuradas.
+
+<b>Tu teléfono, tus reglas</b>
+Bloqueo de la app con huella, rostro o PIN. Copia de seguridad cifrada con una contraseña que solo tú conoces.
+
+<b>Bueno saber</b>
+Como no hay ningún servidor que guarde tus mensajes, un mensaje se entrega cuando los dos teléfonos están en línea. Hasta entonces espera, cifrado, en tu teléfono. Aún no se ha hecho una auditoría de seguridad independiente: las revisiones y los informes son bienvenidos.
+
+Código fuente: https://github.com/Lilhiath/Kumo

@@ -1,0 +1,1 @@
+Primeira versão pública do Kumo fora do Google Play: chat privado peer-to-peer pelo Tor, sem servidores, sem conta e com criptografia de ponta a ponta.

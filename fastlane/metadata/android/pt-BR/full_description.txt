@@ -1,0 +1,35 @@
+O Kumo é o chat privado que não passa pelos servidores de ninguém. Suas mensagens viajam criptografadas de ponta a ponta diretamente do seu telefone para o do seu contato, pelos serviços onion do Tor. Ninguém no meio consegue lê-las. Nem nós.
+
+<b>Sem conta, sem número de telefone</b>
+Sem cadastro, sem e-mail, sem número. Sua identidade é uma chave criptográfica criada no seu telefone, e ela nunca sai de lá.
+
+<b>Sem servidores, sem nuvem</b>
+Não existe um arquivo central das suas conversas para ser invadido, vendido ou entregue. Sem anúncios, análises ou rastreadores. Gratuito e de código aberto (GPLv3).
+
+<b>Criptografado em todo lugar</b>
+<ul>
+<li>Em trânsito: protocolo Noise (Noise_IK_25519_ChaChaPoly_SHA256) com chaves novas a cada conexão.</li>
+<li>No seu telefone: banco de dados SQLCipher e anexos criptografados, chaves protegidas pelo Android Keystore.</li>
+<li>Por padrão as notificações não mostram o conteúdo e as capturas de tela das conversas são bloqueadas.</li>
+<li>As imagens recebidas são decodificadas em um processo isolado; GPS e metadados são removidos das fotos que você envia.</li>
+</ul>
+
+<b>Dois modos de conexão</b>
+<ul>
+<li>Invisível: sempre pela rede Tor integrada. Ninguém, nem mesmo seu contato, vê seu endereço IP.</li>
+<li>Rápido: quando possível os telefones se conectam diretamente (seu contato pode ver seu IP), com o Tor como reserva.</li>
+</ul>
+
+<b>Adicione contatos com segurança</b>
+Pessoalmente com um QR code, ou a distância com um link de convite de uso único. Comparem 6 símbolos de segurança para ter certeza de que ninguém se meteu no meio.
+
+<b>Tudo o que você precisa</b>
+Textos, fotos, vídeos, mensagens de voz, arquivos, emojis e reações. Grupos sem servidores de até 20 pessoas, chamadas de voz (beta), mensagens temporárias e de "visualização única", um Cofre para suas notas privadas e pontes Tor opcionais (obfs4, Snowflake) para redes censuradas.
+
+<b>Seu telefone, suas regras</b>
+Bloqueio do app com digital, rosto ou PIN. Backup criptografado com uma senha que só você conhece.
+
+<b>Bom saber</b>
+Como não há servidor guardando suas mensagens, uma mensagem é entregue quando os dois telefones estão online. Até lá ela espera, criptografada, no seu telefone. Ainda não foi feita uma auditoria de segurança independente: revisões e relatos são bem-vindos.
+
+Código-fonte: https://github.com/Lilhiath/Kumo
