@@ -57,6 +57,8 @@ certificate, so you can verify the APK (for example with
 Please read this before relying on Kumo:
 
 - **No independent security audit has been done yet.** Reviews and reports are very welcome.
+- **Development.** Kumo was developed with help from an AI assistant (Claude); all changes
+  were reviewed and tested by the developer.
 - **No store-and-forward.** There is no server to hold messages, so they are delivered
   when both phones are online.
 - **Fast mode reveals your IP address to your contact.** Use Invisible mode when that
