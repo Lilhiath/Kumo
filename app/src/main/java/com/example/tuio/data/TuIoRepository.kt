@@ -1426,12 +1426,17 @@ class TuIoRepository(
             requestWork()
             return@io
         }
-        if (m.state == MessageState.QUEUED || isVault(m.contactId)) {
-            // Not received by anyone (queued, or a Vault note): nothing to track.
-            // The contact never received it: nothing to track.
-            db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put(field, text) },
-                "id = ? AND state = ?", arrayOf<Any>(messageId, MessageState.QUEUED.name))
-        } else {
+        // Not received by anyone (a Vault note, or still queued): simply replaced, nothing to
+        // track. Vault notes are saved as SENT, hence no state check for them; in chats the send
+        // may start meanwhile, so if it is no longer queued the edit is tracked and sent instead.
+        val replaced = when {
+            isVault(m.contactId) -> db.update("messages", SQLiteDatabase.CONFLICT_ABORT,
+                ContentValues().apply { put(field, text) }, "id = ?", arrayOf<Any>(messageId)) > 0
+            m.state == MessageState.QUEUED -> db.update("messages", SQLiteDatabase.CONFLICT_ABORT,
+                ContentValues().apply { put(field, text) }, "id = ? AND state = ?", arrayOf<Any>(messageId, MessageState.QUEUED.name)) > 0
+            else -> false
+        }
+        if (!replaced) {
             val now = System.currentTimeMillis()
             db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
                 put(field, text)

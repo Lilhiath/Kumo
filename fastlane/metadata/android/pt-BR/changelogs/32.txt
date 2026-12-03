@@ -1,3 +1,4 @@
 • Edite a legenda de fotos, vídeos e arquivos enviados (também álbuns e grupos); as versões anteriores continuam visíveis no histórico de edições.
 • Grupos: as edições chegam também a quem recebe a mensagem mais tarde; mensagens ainda não enviadas já saem editadas.
 • Grupos: corrigido o descarte de textos editados por quem os recebia com atraso.
+• Cofre: agora é possível editar as notas.

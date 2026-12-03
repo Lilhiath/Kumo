@@ -1,3 +1,4 @@
 • Bildunterschrift gesendeter Fotos, Videos und Dateien bearbeiten (auch Alben und Gruppen); frühere Versionen bleiben im Bearbeitungsverlauf sichtbar.
 • Gruppen: Änderungen erreichen jetzt auch Mitglieder, die die Nachricht später erhalten; noch nicht gesendete Nachrichten gehen bereits bearbeitet raus.
 • Gruppen: Bearbeitete Texte werden von verspäteten Empfängern nicht mehr verworfen.
+• Tresor: Notizen lassen sich jetzt bearbeiten.

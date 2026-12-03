@@ -1,3 +1,4 @@
 • Edita el pie de fotos, vídeos y archivos enviados (también álbumes y grupos); las versiones anteriores siguen visibles en el historial de ediciones.
 • Grupos: las ediciones llegan también a quien recibe el mensaje más tarde; los mensajes aún no enviados salen ya editados.
 • Grupos: corregido el descarte de textos editados por quien los recibía con retraso.
+• Caja fuerte: ahora se pueden editar las notas.
