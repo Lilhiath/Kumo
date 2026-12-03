@@ -1,0 +1,3 @@
+• Modifie la légende des photos, vidéos et fichiers envoyés (albums et groupes aussi) ; les versions précédentes restent visibles dans l'historique des modifications.
+• Groupes : les modifications arrivent aussi à ceux qui reçoivent le message plus tard ; les messages pas encore envoyés partent déjà modifiés.
+• Groupes : correction des textes modifiés rejetés par ceux qui les recevaient en retard.

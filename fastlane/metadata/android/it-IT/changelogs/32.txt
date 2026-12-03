@@ -1,0 +1,3 @@
+• Modifica la didascalia di foto, video e file inviati (anche album e gruppi); le versioni precedenti restano visibili nella cronologia modifiche.
+• Gruppi: le modifiche arrivano anche a chi riceve il messaggio più tardi; i messaggi non ancora partiti vengono inviati già modificati.
+• Gruppi: corretto lo scarto dei testi modificati da parte di chi li riceveva in ritardo.
