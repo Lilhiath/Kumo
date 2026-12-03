@@ -629,15 +629,70 @@ class GroupManager internal constructor(
         }, "id = ?", arrayOf(m.id))
     }
 
-    /** I edited one of my group messages: the edit goes to whoever had already received it. */
-    internal fun broadcastEdit(m: Message, text: String) {
+    /**
+     * I edited one of my group messages: the edit goes to whoever had already received it (the
+     * others get it right after the message, see [followUpEdit]). [everyone] = the message was
+     * re-signed already edited ([resignEdited]): the edit also goes to all members, in case a copy
+     * was leaving just then (whoever doesn't have the message simply ignores it).
+     */
+    internal fun broadcastEdit(m: Message, text: String, everyone: Boolean = false) {
         val gid = gidOf(m.contactId) ?: return
         val payload = JSONObject().put("id", m.uuid).put("body", text).put("g", b64(gid))
+        if (everyone) {
+            ensurePeers(m.contactId)
+            peerIds(m.contactId).forEach { enqueue(it, PeerProtocol.EDIT, payload) }
+            return
+        }
         db.query(
             "SELECT peer_id FROM group_deliveries WHERE message_id = ? AND state != ?",
             arrayOf<Any>(m.id, MessageState.QUEUED.name)
         ).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
             .forEach { enqueue(it, PeerProtocol.EDIT, payload) }
+    }
+
+    /** My edited message just went out to this member: the edit follows (see markDeliverySent). */
+    private fun followUpEdit(messageId: Long, peerId: Long) {
+        val (uuid, groupId, text) = db.query(
+            "SELECT uuid, contact_id, CASE WHEN kind = 'FILE' THEN caption ELSE body END FROM messages WHERE id = ? AND outgoing = 1 AND edited_at IS NOT NULL",
+            arrayOf(messageId)
+        ).use { if (it.moveToFirst() && !it.isNull(2)) Triple(it.getString(0), it.getLong(1), it.getString(2)) else null } ?: return
+        val gid = gidOf(groupId) ?: return
+        enqueue(peerId, PeerProtocol.EDIT, JSONObject().put("id", uuid).put("body", text).put("g", b64(gid)))
+    }
+
+    /**
+     * True if my group message has not gone out to anyone yet (sent_at is set on the first copy
+     * sent and never cleared, even if that copy is later re-queued).
+     */
+    internal fun neverSent(messageId: Long): Boolean =
+        db.query("SELECT 1 FROM messages WHERE id = ? AND sent_at IS NULL AND g_meta IS NOT NULL", arrayOf(messageId))
+            .use { it.moveToFirst() }
+
+    /**
+     * My edited message that nobody has received yet: signed again over the new text/caption with
+     * the same counter, time and links, so it goes out already edited (no history: nobody saw the
+     * old version). Call inside the same transaction as the edit, so a frame is never built with
+     * the new text and the old signature.
+     */
+    internal fun resignEdited(messageId: Long) {
+        val m = repo.loadMessage(messageId) ?: return
+        val gid = gidOf(m.contactId) ?: return
+        val meta = db.query("SELECT g_meta FROM messages WHERE id = ?", arrayOf(messageId))
+            .use { if (it.moveToFirst() && !it.isNull(0)) JSONObject(it.getString(0)) else null } ?: return
+        val isFile = m.kind == MessageKind.FILE
+        val p = meta.getJSONArray("p")
+        val prev = (0 until p.length()).map(p::getString)
+        val body = if (isFile) meta.optString("rn").ifEmpty { m.body } else m.body
+        val mime = if (isFile) meta.optString("rm").ifEmpty { m.fileMime ?: "application/octet-stream" } else ""
+        val once = isFile && m.isViewOnce
+        val cap = m.caption?.takeIf { isFile }
+        val tg = m.timedGroup?.takeIf { isFile && m.expireMs != null }
+        val sig = identity.signGroupMessage(
+            signedBytes(gid, m.uuid, myKey(), meta.getLong("lc"), meta.getLong("ts"), prev, m.kind, body, mime, m.fileSize, fileSha(messageId), m.replyTo, extras(m.expireMs, once, cap, tg))
+        )
+        meta.put("s", b64(sig)).remove("ob")
+        if (cap != null) meta.put("cap", cap) else meta.remove("cap")
+        db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("g_meta", meta.toString()) }, "id = ?", arrayOf(messageId))
     }
 
     /**
@@ -886,8 +941,11 @@ class GroupManager internal constructor(
     }
 
     suspend fun markDeliverySent(messageId: Long, peerId: Long) = repo.io {
-        db.update("group_deliveries", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("state", MessageState.SENT.name) },
+        val changed = db.update("group_deliveries", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("state", MessageState.SENT.name) },
             "message_id = ? AND peer_id = ? AND state = ?", arrayOf<Any>(messageId, peerId, MessageState.QUEUED.name))
+        // Edited before reaching this member: the message went out as signed (original), the edit
+        // follows it (control messages go out at the next round, so always after the message).
+        if (changed > 0) followUpEdit(messageId, peerId)
         // First time the message goes out to someone (for "Info" and for the fallback timings).
         db.execSQL("UPDATE messages SET sent_at = COALESCE(sent_at, ?) WHERE id = ?", arrayOf<Any>(System.currentTimeMillis(), messageId))
         recomputeState(messageId)

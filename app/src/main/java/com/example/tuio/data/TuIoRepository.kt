@@ -1399,14 +1399,29 @@ class TuIoRepository(
         val field = if (isCaption) "caption" else "body"
         if (groups.isGroup(m.contactId)) {
             if (!groups.isActiveGroup(m.contactId)) return@io
-            groups.keepSignedBody(m)
-            val now = System.currentTimeMillis()
-            db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
-                put(field, text)
-                put("edited_at", now)
-                put("edit_history", encodeHistory(m.editHistory + EditedVersion(old, now)))
-            }, "id = ?", arrayOf(messageId))
-            groups.broadcastEdit(m, text)
+            var resigned = false
+            db.beginTransaction()
+            try {
+                if (groups.neverSent(messageId)) {
+                    // Nobody has it yet: it goes out already edited, re-signed (no history).
+                    db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put(field, text) },
+                        "id = ?", arrayOf(messageId))
+                    groups.resignEdited(messageId)
+                    resigned = true
+                } else {
+                    groups.keepSignedBody(m)
+                    val now = System.currentTimeMillis()
+                    db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
+                        put(field, text)
+                        put("edited_at", now)
+                        put("edit_history", encodeHistory(m.editHistory + EditedVersion(old, now)))
+                    }, "id = ?", arrayOf(messageId))
+                }
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+            groups.broadcastEdit(m, text, everyone = resigned)
             notifyChanged()
             requestWork()
             return@io
