@@ -614,6 +614,21 @@ class GroupManager internal constructor(
         peerIds(m.contactId).forEach { enqueue(it, PeerProtocol.REACTION, payload) }
     }
 
+    /**
+     * Before the first edit of a group text: the signature covers the ORIGINAL body, so it is kept
+     * in g_meta ("ob") and messages forwarded later (relays, late members) stay verifiable.
+     * Captions don't need it: the signed one is already in g_meta ("cap").
+     */
+    internal fun keepSignedBody(m: Message) {
+        if (m.kind != MessageKind.TEXT) return
+        val meta = db.query("SELECT g_meta FROM messages WHERE id = ?", arrayOf(m.id))
+            .use { if (it.moveToFirst() && !it.isNull(0)) JSONObject(it.getString(0)) else null } ?: return
+        if (meta.has("ob")) return
+        db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
+            put("g_meta", meta.put("ob", m.body).toString())
+        }, "id = ?", arrayOf(m.id))
+    }
+
     /** I edited one of my group messages: the edit goes to whoever had already received it. */
     internal fun broadcastEdit(m: Message, text: String) {
         val gid = gidOf(m.contactId) ?: return
@@ -1596,7 +1611,8 @@ class GroupManager internal constructor(
             it.optString("tg").takeIf { g -> g.isNotEmpty() }?.let { g -> j.put("tg", g) }
             }
             when (kind) {
-                MessageKind.TEXT -> PeerProtocol.TEXT to j.put("body", c.getString(2))
+                // Edited text: the signed original (the edit travels separately, see broadcastEdit).
+                MessageKind.TEXT -> PeerProtocol.TEXT to j.put("body", meta?.optString("ob")?.takeIf { it.isNotEmpty() } ?: c.getString(2))
                 MessageKind.FILE -> {
                     val sha = if (c.isNull(5)) return null else c.getBlob(5)
                     PeerProtocol.FILE_OFFER to j
@@ -1923,21 +1939,15 @@ class GroupManager internal constructor(
         repo.notifyChanged()
     }
 
-    /** A member edited one of their messages: the previous text stays in the history. */
+    /** A member edited one of their messages (or a caption): the previous version stays in the history. */
     suspend fun incomingEdit(peer: Contact, gid: ByteArray, uuid: String, text: String) = repo.io {
         val (groupId, _) = memberContext(peer, gid) ?: return@io
         val m = db.query(
-            "SELECT * FROM messages WHERE contact_id = ? AND uuid = ? AND outgoing = 0 AND kind = ? AND sender_id = ?",
-            arrayOf<Any>(groupId, uuid, MessageKind.TEXT.name, peer.id)
+            "SELECT * FROM messages WHERE contact_id = ? AND uuid = ? AND outgoing = 0 AND kind IN (?, ?) AND sender_id = ?",
+            arrayOf<Any>(groupId, uuid, MessageKind.TEXT.name, MessageKind.FILE.name, peer.id)
         ).use { if (it.moveToFirst()) with(repo) { it.toMessage() } else null } ?: return@io
-        if (m.body == text) return@io
-        val now = System.currentTimeMillis()
-        db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
-            put("body", text)
-            put("edited_at", now)
-            put("edit_history", repo.encodeHistory(m.editHistory + EditedVersion(m.body, now)))
-        }, "id = ?", arrayOf(m.id))
-        repo.notifyChanged()
+        keepSignedBody(m)
+        repo.applyIncomingEdit(m, text)
     }
 
     // ================================================================ For the chat UI

@@ -33,6 +33,7 @@
 
     <string name="chat_edit">Modifier</string>
     <string name="chat_edit_title">Modifier le message</string>
+    <string name="chat_edit_caption_title">Modifier la légende</string>
     <string name="chat_edit_note">Ton contact verra que le message a été modifié et pourra lire la version précédente.</string>
     <string name="chat_edited">modifié</string>
     <string name="chat_edit_history_title">Historique des modifications</string>

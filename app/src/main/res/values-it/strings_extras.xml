@@ -33,6 +33,7 @@
 
     <string name="chat_edit">Modifica</string>
     <string name="chat_edit_title">Modifica messaggio</string>
+    <string name="chat_edit_caption_title">Modifica didascalia</string>
     <string name="chat_edit_note">Il tuo contatto vedrà che il messaggio è stato modificato e potrà leggere la versione precedente.</string>
     <string name="chat_edited">modificato</string>
     <string name="chat_edit_history_title">Cronologia modifiche</string>

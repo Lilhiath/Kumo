@@ -33,6 +33,7 @@
 
     <string name="chat_edit">Editar</string>
     <string name="chat_edit_title">Editar mensaje</string>
+    <string name="chat_edit_caption_title">Editar pie de foto</string>
     <string name="chat_edit_note">Tu contacto verá que el mensaje se ha editado y podrá leer la versión anterior.</string>
     <string name="chat_edited">editado</string>
     <string name="chat_edit_history_title">Historial de ediciones</string>

@@ -134,6 +134,7 @@ fun AlbumBubble(
     onOpenItem: (Message) -> Unit,
     onOpenAll: () -> Unit,
     onDownload: (Message) -> Unit,
+    onShowHistory: (Message) -> Unit = {},
 ) {
     val first = items.first()
     val last = items.last()
@@ -210,6 +211,11 @@ fun AlbumBubble(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.End,
                 ) {
+                    // Edited caption: tapping "edited" shows the previous versions.
+                    items.firstOrNull { it.isEdited }?.let { edited ->
+                        EditedLabel { onShowHistory(edited) }
+                        Spacer(Modifier.width(4.dp))
+                    }
                     // Timed: the same clock as single messages (one timer for the whole album).
                     if (first.expireMs != null) {
                         com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Timer, null, 14.dp)

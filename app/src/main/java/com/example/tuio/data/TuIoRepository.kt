@@ -1380,22 +1380,31 @@ class TuIoRepository(
     // ================================================================ Edited messages
 
     /**
-     * Edits one of my text messages. If it had not been sent yet it is simply replaced;
-     * otherwise the previous text stays in the history (visible on both phones) and the edit is
-     * sent to the contact as soon as reachable.
+     * Edits one of my text messages, or the caption of one of my photos/videos/files. If it had
+     * not been sent yet it is simply replaced; otherwise the previous version stays in the history
+     * (visible on both phones) and the edit is sent to the contact as soon as reachable.
+     * A caption can be changed but not added or removed (older versions only accept non-empty
+     * edits, and only for texts: they simply ignore caption edits).
      */
     suspend fun editMyMessage(messageId: Long, newText: String) = io {
-        val text = newText.trim()
-        require(text.isNotEmpty() && text.length <= MAX_TEXT_CHARS) { "Testo non valido" }
         val m = loadMessage(messageId) ?: return@io
-        if (!m.outgoing || m.kind != MessageKind.TEXT || m.body == text) return@io
+        if (!m.outgoing) return@io
+        val isCaption = m.kind == MessageKind.FILE
+        val old = if (isCaption) m.caption ?: return@io else m.body
+        if (!isCaption && m.kind != MessageKind.TEXT) return@io
+        if (isCaption && m.isViewOnce) return@io
+        val text = if (isCaption) cleanCaption(newText) else newText.trim()
+        require(!text.isNullOrEmpty() && text.length <= MAX_TEXT_CHARS) { "Testo non valido" }
+        if (old == text) return@io
+        val field = if (isCaption) "caption" else "body"
         if (groups.isGroup(m.contactId)) {
             if (!groups.isActiveGroup(m.contactId)) return@io
+            groups.keepSignedBody(m)
             val now = System.currentTimeMillis()
             db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
-                put("body", text)
+                put(field, text)
                 put("edited_at", now)
-                put("edit_history", encodeHistory(m.editHistory + EditedVersion(m.body, now)))
+                put("edit_history", encodeHistory(m.editHistory + EditedVersion(old, now)))
             }, "id = ?", arrayOf(messageId))
             groups.broadcastEdit(m, text)
             notifyChanged()
@@ -1405,14 +1414,14 @@ class TuIoRepository(
         if (m.state == MessageState.QUEUED || isVault(m.contactId)) {
             // Not received by anyone (queued, or a Vault note): nothing to track.
             // The contact never received it: nothing to track.
-            db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("body", text) },
+            db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put(field, text) },
                 "id = ? AND state = ?", arrayOf<Any>(messageId, MessageState.QUEUED.name))
         } else {
             val now = System.currentTimeMillis()
             db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
-                put("body", text)
+                put(field, text)
                 put("edited_at", now)
-                put("edit_history", encodeHistory(m.editHistory + EditedVersion(m.body, now)))
+                put("edit_history", encodeHistory(m.editHistory + EditedVersion(old, now)))
                 put("edit_sync", 1)
             }, "id = ?", arrayOf(messageId))
             requestWork()
@@ -1422,10 +1431,10 @@ class TuIoRepository(
 
     class PendingEdit(val messageId: Long, val uuid: String, val text: String, val editedAt: Long)
 
-    /** My edits still to send to this contact. */
+    /** My edits still to send to this contact (for files: the new caption). */
     suspend fun pendingEdits(contactId: Long): List<PendingEdit> = io {
         db.query(
-            "SELECT id, uuid, body, edited_at FROM messages WHERE contact_id = ? AND outgoing = 1 AND edit_sync = 1 LIMIT 200",
+            "SELECT id, uuid, $EDITED_TEXT, edited_at FROM messages WHERE contact_id = ? AND outgoing = 1 AND edit_sync = 1 LIMIT 200",
             arrayOf(contactId)
         ).use { c -> buildList { while (c.moveToNext()) add(PendingEdit(c.getLong(0), c.getString(1), c.getString(2), c.getLong(3))) } }
     }
@@ -1433,25 +1442,38 @@ class TuIoRepository(
     /** Edit sent. If the text changed again in the meantime, it stays to be sent. */
     suspend fun markEditSent(e: PendingEdit) = io {
         db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("edit_sync", 0) },
-            "id = ? AND body = ?", arrayOf<Any>(e.messageId, e.text))
+            "id = ? AND $EDITED_TEXT = ?", arrayOf<Any>(e.messageId, e.text))
     }
 
     /**
-     * The contact edited one of their messages: new text, and the previous one stays in the
-     * history (so nobody can change what they wrote without leaving a trace).
+     * The contact edited one of their messages (or a caption): new text, and the previous one
+     * stays in the history (so nobody can change what they wrote without leaving a trace).
      */
     suspend fun incomingEdit(contact: Contact, uuid: String, text: String) = io {
         if (contact.blocked) return@io
         val m = db.query(
-            "SELECT * FROM messages WHERE contact_id = ? AND uuid = ? AND outgoing = 0 AND kind = ?",
-            arrayOf<Any>(contact.id, uuid, MessageKind.TEXT.name)
+            "SELECT * FROM messages WHERE contact_id = ? AND uuid = ? AND outgoing = 0 AND kind IN (?, ?)",
+            arrayOf<Any>(contact.id, uuid, MessageKind.TEXT.name, MessageKind.FILE.name)
         ).use { if (it.moveToFirst()) it.toMessage() else null } ?: return@io
-        if (m.state == MessageState.REJECTED || m.body == text) return@io
+        if (m.state == MessageState.REJECTED) return@io
+        applyIncomingEdit(m, text)
+    }
+
+    /**
+     * Applies a received edit (1:1 or group): texts change the body, files the caption (only if
+     * they already had one, never on "view once"). Caller has already checked the author.
+     */
+    internal fun applyIncomingEdit(m: Message, raw: String) {
+        val isCaption = m.kind == MessageKind.FILE
+        val old = if (isCaption) m.caption ?: return else m.body
+        if (isCaption && m.isViewOnce) return
+        val text = if (isCaption) cleanCaption(raw) ?: return else raw
+        if (old == text) return
         val now = System.currentTimeMillis()
         db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
-            put("body", text)
+            put(if (isCaption) "caption" else "body", text)
             put("edited_at", now)
-            put("edit_history", encodeHistory(m.editHistory + EditedVersion(m.body, now)))
+            put("edit_history", encodeHistory(m.editHistory + EditedVersion(old, now)))
         }, "id = ?", arrayOf(m.id))
         notifyChanged()
     }
@@ -2254,6 +2276,8 @@ class TuIoRepository(
         const val MAX_TEXT_CHARS = 10_000
         /** Incoming texts up to 16,000 characters are still accepted (older versions). */
         const val MAX_INCOMING_TEXT_CHARS = 16_000
+        /** SQL: the editable text of a message (body for texts, caption for files). */
+        private const val EDITED_TEXT = "CASE WHEN kind = 'FILE' THEN caption ELSE body END"
         /** After 24 hours an auto-downloading file not yet arrived is shown anyway. */
         const val HIDDEN_MAX_MS = 24 * 60 * 60_000L
         /** Previous versions kept for each message (the most recent). */

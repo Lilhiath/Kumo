@@ -348,7 +348,7 @@ class ChatViewModel(
     fun reject(id: Long) = viewModelScope.launch { repository.rejectMessage(id) }
     fun acceptAlways() = viewModelScope.launch { repository.approveAllAndTrust(contactId, autoDownload) }
 
-    /** Edits one of my text messages (the previous text stays in the history). */
+    /** Edits one of my text messages or captions (the previous version stays in the history). */
     fun edit(m: Message, text: String) = viewModelScope.launch {
         runCatching { repository.editMyMessage(m.id, text) }
     }
@@ -991,8 +991,16 @@ fun ChatScreen(
         // and, if it is my text, edit it.
         val target = if (selectionMode) selected.singleOrNull()?.let { id -> messages.firstOrNull { it.id == id } } else null
         if (selectionMode) {
-            val editable = target != null && target.outgoing && target.kind == MessageKind.TEXT &&
-                target.state != MessageState.REJECTED && !c.blocked && com.example.tuio.data.Polls.parse(target.body) == null
+            // What "Edit" changes: my text, or the caption of my photo/video/file. A whole album
+            // selected counts as its captioned item.
+            val editTarget = target ?: albums.anchors.values
+                .firstOrNull { a -> a.size == selected.size && a.all { it.id in selected } }
+                ?.singleOrNull { it.caption != null }
+            val editable = editTarget != null && editTarget.outgoing && editTarget.state != MessageState.REJECTED && !c.blocked && when (editTarget.kind) {
+                MessageKind.TEXT -> com.example.tuio.data.Polls.parse(editTarget.body) == null
+                MessageKind.FILE -> editTarget.caption != null && !editTarget.isViewOnce
+                MessageKind.EVENT -> false
+            }
             val chosen = messages.filter { it.id in selected }
             val forwardable = chosen.any { it.state !in NOT_FORWARDABLE && !it.isViewOnce && it.expireMs == null }
             val allStarred = chosen.isNotEmpty() && chosen.all { it.starred }
@@ -1048,7 +1056,7 @@ fun ChatScreen(
                 },
                 onForward = if (forwardable) ({ forwardIds = chosen.map { it.id } }) else null,
                 onDelete = if (selected.isNotEmpty()) ({ confirmDelete = true }) else null,
-                onEdit = if (editable) ({ editing = target }) else null,
+                onEdit = if (editable) ({ editing = editTarget }) else null,
                 onReply = if (target != null && canWrite && target.state !in NOT_REPLYABLE) ({ startReply(target) }) else null,
             )
         } else if (searching) {
@@ -1140,6 +1148,7 @@ fun ChatScreen(
                         onOpenItem = openAlbumItem,
                         onOpenAll = { albumOpen = m.id },
                         onDownload = { viewModel.download(it.id) },
+                        onShowHistory = { historyFor = it },
                     )
                 } else if (m.kind == MessageKind.EVENT) GroupEventRow(m) else when (m.state) {
                     MessageState.PENDING_APPROVAL -> PendingMessage(
@@ -1468,11 +1477,13 @@ fun ChatScreen(
 
     ChatPart {
     editing?.let { m ->
+        val isCaption = m.kind == MessageKind.FILE
         EditMessageDialog(
-            original = Mentions.plain(m.body, mentionNameOf),
+            original = if (isCaption) m.caption.orEmpty() else Mentions.plain(m.body, mentionNameOf),
+            isCaption = isCaption,
             onDismiss = { editing = null },
             onSave = { text ->
-                viewModel.edit(m, withMentions(text))
+                viewModel.edit(m, if (isCaption) text else withMentions(text))
                 editing = null
                 selected.clear()
             },
@@ -2229,17 +2240,7 @@ private fun Bubble(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             // "edited": tapping it shows the previous versions.
-                            if (m.isEdited) {
-                                Text(
-                                    stringResource(R.string.chat_edited),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextPrimary.copy(alpha = 0.75f),
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .clickable(onClick = onShowHistory)
-                                        .padding(horizontal = 2.dp),
-                                )
-                            }
+                            if (m.isEdited) EditedLabel(onShowHistory)
                             MessageMarks(m)
                             // Groups: how many members it reached (e.g. 3/5).
                             if (m.outgoing && m.groupTotal > 0 && m.groupDelivered < m.groupTotal) {
@@ -2249,7 +2250,7 @@ private fun Bubble(
                             if (m.outgoing && showTicks) StatusTicks(m.state, group = m.groupTotal > 0)
                         }
                     }
-                    MessageKind.FILE -> FileContent(m, time, video, audio, senderName, thumbnail, animated, onOpen, onSave, onDownload, onSelect, context, showTicks)
+                    MessageKind.FILE -> FileContent(m, time, video, audio, senderName, thumbnail, animated, onOpen, onSave, onDownload, onSelect, context, showTicks, onShowHistory)
                     MessageKind.EVENT -> Unit // disegnati a parte (GroupEventRow)
                 }
             }
@@ -2265,19 +2266,37 @@ private fun Bubble(
     }
 }
 
-/** Editing one of my messages: the contact will see it was edited (and the previous version). */
+/** "edited" next to the time: tapping it shows the previous versions. */
 @Composable
-private fun EditMessageDialog(original: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+internal fun EditedLabel(onClick: () -> Unit) {
+    Text(
+        stringResource(R.string.chat_edited),
+        style = MaterialTheme.typography.labelSmall,
+        color = TextPrimary.copy(alpha = 0.75f),
+        modifier = Modifier
+            .clip(RoundedCornerShape(4.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 2.dp),
+    )
+}
+
+/**
+ * Editing one of my messages (or a caption): the contact will see it was edited (and the
+ * previous version). A caption can't be emptied: see TuIoRepository.editMyMessage.
+ */
+@Composable
+private fun EditMessageDialog(original: String, isCaption: Boolean, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf(original) }
+    val max = if (isCaption) TuIoRepository.MAX_CAPTION_CHARS else TuIoRepository.MAX_TEXT_CHARS
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_edit_title)) },
+        title = { Text(stringResource(if (isCaption) R.string.chat_edit_caption_title else R.string.chat_edit_title)) },
         text = {
             SecureDialogWindow() // separate window: no screenshots nor fake accessibility services
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.OutlinedTextField(
                     value = text,
-                    onValueChange = { if (it.length <= TuIoRepository.MAX_TEXT_CHARS) text = it },
+                    onValueChange = { if (it.length <= max) text = it },
                     minLines = 2,
                     maxLines = 8,
                     modifier = Modifier.fillMaxWidth(),
@@ -2319,7 +2338,8 @@ private fun EditHistoryDialog(m: Message, nameOf: (String) -> String?, onDismiss
                         current = false,
                     )
                 }
-                HistoryEntry(stringResource(R.string.chat_edit_current), Mentions.plain(m.body, nameOf), current = true)
+                val current = if (m.kind == MessageKind.FILE) m.caption.orEmpty() else Mentions.plain(m.body, nameOf)
+                HistoryEntry(stringResource(R.string.chat_edit_current), current, current = true)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
@@ -2510,6 +2530,7 @@ private fun FileContent(
     onLongPress: () -> Unit,
     context: android.content.Context,
     showTicks: Boolean = true,
+    onShowHistory: () -> Unit = {},
 ) {
     val transferring = m.state == MessageState.RECEIVING ||
         (m.outgoing && m.transferred > 0 && m.transferred < m.fileSize)
@@ -2654,6 +2675,11 @@ private fun FileContent(
             }
         }
         Spacer(Modifier.weight(1f))
+        // Edited caption: tapping "edited" shows the previous versions.
+        if (m.isEdited && !m.isViewOnce) {
+            EditedLabel(onShowHistory)
+            Spacer(Modifier.width(4.dp))
+        }
         MessageMarks(m)
         Spacer(Modifier.width(4.dp))
         Text(time, style = MaterialTheme.typography.labelSmall, color = TextPrimary.copy(alpha = 0.6f))

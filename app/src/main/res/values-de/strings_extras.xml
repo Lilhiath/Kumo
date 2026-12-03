@@ -33,6 +33,7 @@
 
     <string name="chat_edit">Bearbeiten</string>
     <string name="chat_edit_title">Nachricht bearbeiten</string>
+    <string name="chat_edit_caption_title">Bildunterschrift bearbeiten</string>
     <string name="chat_edit_note">Dein Kontakt sieht, dass die Nachricht bearbeitet wurde, und kann die vorherige Version lesen.</string>
     <string name="chat_edited">bearbeitet</string>
     <string name="chat_edit_history_title">Bearbeitungsverlauf</string>
