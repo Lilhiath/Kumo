@@ -1,4 +1,4 @@
-Kumo è la chat privata che non passa dai server di nessuno. I tuoi messaggi viaggiano cifrati end-to-end direttamente dal tuo telefono a quello del tuo contatto, attraverso gli onion service di Tor. Nessuno nel mezzo può leggerli. Nemmeno noi.
+Kumo è la chat privata e cifrata che funziona senza numero di telefono, senza account e senza server. I tuoi messaggi viaggiano cifrati end-to-end direttamente dal tuo telefono a quello del tuo contatto (peer-to-peer), attraverso gli onion service di Tor. Nessuno nel mezzo può leggerli. Nemmeno noi.
 
 <b>Nessun account, nessun numero di telefono</b>
 Niente registrazione, niente email, niente numero. La tua identità è una chiave crittografica creata sul tuo telefono, e da lì non esce mai.

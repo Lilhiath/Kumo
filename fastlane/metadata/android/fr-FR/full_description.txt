@@ -1,4 +1,4 @@
-Kumo est la messagerie privée qui ne passe par les serveurs de personne. Tes messages voyagent chiffrés de bout en bout directement de ton téléphone à celui de ton contact, via les services onion de Tor. Personne entre les deux ne peut les lire. Pas même nous.
+Kumo est la messagerie privée et chiffrée qui fonctionne sans numéro de téléphone, sans compte et sans serveur. Tes messages voyagent chiffrés de bout en bout directement de ton téléphone à celui de ton contact (pair-à-pair), via les services onion de Tor. Personne entre les deux ne peut les lire. Pas même nous.
 
 <b>Pas de compte, pas de numéro de téléphone</b>
 Pas d'inscription, pas d'e-mail, pas de numéro. Ton identité est une clé cryptographique créée sur ton téléphone, et elle n'en sort jamais.

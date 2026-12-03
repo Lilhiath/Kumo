@@ -1,1 +1,1 @@
-Chat cifrata senza server, senza numero e senza cloud, attraverso Tor.
+Messenger privato e cifrato: senza numero, senza account, senza server, via Tor.

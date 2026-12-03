@@ -1,1 +1,1 @@
-Messagerie chiffrée sans serveur, sans numéro et sans cloud, via Tor.
+Messagerie privée et chiffrée : sans numéro, sans compte, sans serveur, via Tor.

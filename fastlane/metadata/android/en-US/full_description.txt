@@ -1,4 +1,4 @@
-Kumo is a private messenger that doesn't go through anyone's servers. Your messages travel end-to-end encrypted directly from your phone to your contact's phone, over Tor onion services. Nobody in between can read them. Not even us.
+Kumo is a private, encrypted messenger that works without a phone number, without an account and without servers. Your messages travel end-to-end encrypted directly from your phone to your contact's phone (peer-to-peer), over Tor onion services. Nobody in between can read them. Not even us.
 
 <b>No account, no phone number</b>
 No sign-up, no email, no phone number. Your identity is a cryptographic key created on your phone, and it never leaves it.

@@ -1,1 +1,1 @@
-Verschlüsselter Chat ohne Server, ohne Nummer und ohne Cloud, über Tor.
+Privater Messenger: ohne Telefonnummer, ohne Konto, ohne Server, über Tor.
