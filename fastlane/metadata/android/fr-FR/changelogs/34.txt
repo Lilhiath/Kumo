@@ -1,0 +1,5 @@
+• Appels : voix plus fluide via Tor ; le tampon s'adapte au réseau et ne coupe plus les mots.
+• Modifie la légende des photos, vidéos et fichiers envoyés (albums et groupes aussi), avec historique.
+• Groupes : les modifications arrivent aussi à ceux qui reçoivent le message plus tard ; les messages non envoyés partent déjà modifiés.
+• Groupes : les textes modifiés ne sont plus rejetés en cas de retard.
+• Coffre-fort : la modification des notes fonctionne désormais.

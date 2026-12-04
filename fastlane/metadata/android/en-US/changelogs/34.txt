@@ -1,0 +1,5 @@
+• Calls: smoother voice over Tor; the buffer adapts to the network and no longer cuts words.
+• Edit the caption of sent photos, videos and files (also albums and groups), with edit history.
+• Groups: edits also reach members who get the message later; unsent messages go out already edited.
+• Groups: edited texts are no longer discarded by late recipients.
+• Vault: editing a note now works.

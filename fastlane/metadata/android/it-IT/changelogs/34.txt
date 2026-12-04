@@ -1,0 +1,5 @@
+• Chiamate: voce più fluida su Tor; il buffer si adatta alla rete e non taglia più le parole.
+• Modifica la didascalia di foto, video e file inviati (anche album e gruppi), con cronologia.
+• Gruppi: le modifiche arrivano anche a chi riceve il messaggio dopo; quelli non ancora partiti escono già modificati.
+• Gruppi: i testi modificati non vengono più scartati da chi li riceve in ritardo.
+• Cassaforte: ora la modifica delle note funziona.

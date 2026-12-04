@@ -1,0 +1,5 @@
+• Anrufe: flüssigere Sprache über Tor; der Puffer passt sich dem Netz an und schneidet keine Wörter mehr ab.
+• Bildunterschrift gesendeter Fotos, Videos und Dateien bearbeiten (auch Alben und Gruppen), mit Verlauf.
+• Gruppen: Änderungen erreichen auch später empfangende Mitglieder; noch nicht gesendete Nachrichten gehen bereits bearbeitet raus.
+• Gruppen: Bearbeitete Texte werden bei Verspätung nicht mehr verworfen.
+• Tresor: Notizen lassen sich jetzt bearbeiten.

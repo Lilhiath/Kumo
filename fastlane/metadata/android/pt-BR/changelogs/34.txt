@@ -1,0 +1,5 @@
+• Chamadas: voz mais fluida pelo Tor; o buffer se adapta à rede e não corta mais palavras.
+• Edite a legenda de fotos, vídeos e arquivos enviados (também álbuns e grupos), com histórico.
+• Grupos: as edições chegam também a quem recebe a mensagem depois; as não enviadas já saem editadas.
+• Grupos: textos editados não são mais descartados por quem os recebe com atraso.
+• Cofre: agora é possível editar as notas.

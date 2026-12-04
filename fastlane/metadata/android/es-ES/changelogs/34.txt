@@ -1,0 +1,5 @@
+• Llamadas: voz más fluida por Tor; el búfer se adapta a la red y ya no corta palabras.
+• Edita el pie de fotos, vídeos y archivos enviados (también álbumes y grupos), con historial.
+• Grupos: las ediciones llegan también a quien recibe el mensaje más tarde; los no enviados salen ya editados.
+• Grupos: los textos editados ya no se descartan al llegar con retraso.
+• Caja fuerte: ahora se pueden editar las notas.
