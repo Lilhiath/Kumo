@@ -1,6 +1,7 @@
 package com.example.tuio.net
 
 import android.media.MediaCodec
+import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.util.Log
@@ -8,7 +9,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Voice encoding for a call. Each network packet carries 40 ms of voice.
+ * Voice encoding for a call. Each network packet carries 40 ms of voice (60 ms over Tor, see
+ * [CallAudio]); decoders accept any packet length up to a few hundred ms.
  * - [UlawCodec]: G.711 μ-law at 8 kHz (~64 kbit/s), always available and compatible with all
  *   Kumo versions.
  * - [OpusCodec]: Opus at 16 kHz (wideband voice, ~18 kbit/s), with the system codecs
@@ -19,9 +21,9 @@ interface VoiceCodec : AutoCloseable {
     val name: String
     /** Sample rate of recorded and played samples. */
     val sampleRate: Int
-    /** Samples per packet (40 ms). */
+    /** Nominal samples per packet (40 ms): bounds for incoming packets. */
     val frameSamples: Int
-    /** Packet to send for [frameSamples] samples; null = nothing yet (codec delay). */
+    /** Packet to send for [pcm]; null = nothing yet (codec delay). */
     fun encode(pcm: ShortArray): ByteArray?
     /** Decoded samples (at [sampleRate]); null = invalid packet. */
     fun decode(payload: ByteArray): ShortArray?
@@ -53,10 +55,11 @@ class OpusCodec private constructor(
     override val frameSamples = RATE * 40 / 1000
     /** Rate at which the decoder returns samples (usually 48 kHz): resampled to [RATE]. */
     private var decodedRate = RATE
-    private val inBytes = ByteArray(frameSamples * 2)
+    private var inBytes = ByteArray(frameSamples * 2)
 
     override fun encode(pcm: ShortArray): ByteArray? = runCatching {
-        ByteBuffer.wrap(inBytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().put(pcm, 0, minOf(pcm.size, frameSamples))
+        if (inBytes.size != pcm.size * 2) inBytes = ByteArray(pcm.size * 2)
+        ByteBuffer.wrap(inBytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().put(pcm)
         val inIndex = encoder.dequeueInputBuffer(TIMEOUT_US)
         if (inIndex >= 0) {
             val buf = encoder.getInputBuffer(inIndex)!!
@@ -138,10 +141,18 @@ class OpusCodec private constructor(
             var enc: MediaCodec? = null
             var dec: MediaCodec? = null
             return runCatching {
-                val encFormat = MediaFormat.createAudioFormat(MIME, RATE, 1).apply {
-                    setInteger(MediaFormat.KEY_BIT_RATE, BITRATE)
-                }
                 enc = MediaCodec.createEncoderByType(MIME).apply {
+                    // Constant bitrate when available (as qTox does): packet sizes then don't
+                    // follow the speech, which over an encrypted channel could still hint at what
+                    // is being said; steadier traffic for Tor too.
+                    val cbr = runCatching {
+                        codecInfo.getCapabilitiesForType(MIME).encoderCapabilities
+                            ?.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR) == true
+                    }.getOrDefault(false)
+                    val encFormat = MediaFormat.createAudioFormat(MIME, RATE, 1).apply {
+                        setInteger(MediaFormat.KEY_BIT_RATE, BITRATE)
+                        if (cbr) setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
+                    }
                     configure(encFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
                     start()
                 }

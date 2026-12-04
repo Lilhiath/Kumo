@@ -399,7 +399,8 @@ class CallManager(
                 return false
             } else UlawCodec()
             if (com.example.tuio.BuildConfig.DEBUG) Log.d(TAG, "Codec della chiamata: ${codec.name}")
-            val a = CallAudio(context, { f -> transport?.sendCallFrame(contactId, f) == true }, codec)
+            // Packet size and initial reserve depend on the route at the start (kept for the call).
+            val a = CallAudio(context, { f -> transport?.sendCallFrame(contactId, f) == true }, codec, direct = transport?.isDirect(contactId) == true)
             audio = a
             a.start()
             route.ensureCallMode()
