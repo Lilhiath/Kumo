@@ -1,0 +1,3 @@
+• Compartilhe uma localização: procure um lugar, envie a sua localização (com a precisão) ou escolha um ponto no mapa e mova o alfinete. O mapa e a pesquisa passam só pelo Tor e nunca ficam salvos no telefone.
+• Nova tela de envio de fotos e vídeos: prévia grande, botão HD logo acima da legenda.
+• Transições entre as telas mais fluidas e rápidas.

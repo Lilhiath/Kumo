@@ -1,0 +1,3 @@
+• Partage une position : recherche un lieu, envoie ta position (avec sa précision) ou choisis un point sur la carte et déplace l'épingle. La carte et la recherche passent uniquement par Tor et ne sont jamais enregistrées sur le téléphone.
+• Nouvel écran d'envoi des photos et vidéos : grand aperçu, bouton HD juste au-dessus de la légende.
+• Transitions entre les écrans plus fluides et plus rapides.

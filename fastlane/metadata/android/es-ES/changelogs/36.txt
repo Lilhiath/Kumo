@@ -1,0 +1,3 @@
+• Comparte una ubicación: busca un lugar, envía tu ubicación (con su precisión) o elige un punto del mapa y mueve el marcador. El mapa y la búsqueda pasan solo por Tor y nunca se guardan en el teléfono.
+• Nueva pantalla para enviar fotos y vídeos: vista previa grande, botón HD justo encima del pie de foto.
+• Transiciones entre pantallas más fluidas y rápidas.

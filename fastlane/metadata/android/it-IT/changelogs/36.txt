@@ -1,0 +1,3 @@
+• Condividi una posizione: cerca un luogo, invia la tua posizione (con la precisione) o scegli un punto sulla mappa e sposta lo spillo. Mappa e ricerca passano solo da Tor e non vengono mai salvate sul telefono.
+• Nuova schermata di invio di foto e video: anteprima grande, pulsante HD proprio sopra la didascalia.
+• Transizioni tra le schermate più fluide e veloci.
