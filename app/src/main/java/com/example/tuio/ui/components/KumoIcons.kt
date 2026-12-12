@@ -140,6 +140,20 @@ object KumoIcons {
         }
     }
 
+    /** Map pin (shared location): teardrop outline with a small circle, same line style. */
+    val Location: ImageVector by lazy {
+        icon("Location") {
+            line {
+                moveTo(12f, 21.2f)
+                curveTo(8.6f, 17.6f, 5.5f, 13.9f, 5.5f, 10f)
+                arcTo(6.5f, 6.5f, 0f, false, true, 18.5f, 10f)
+                curveTo(18.5f, 13.9f, 15.4f, 17.6f, 12f, 21.2f)
+                close()
+            }
+            line { circle(12f, 10f, 2.4f) }
+        }
+    }
+
     val Search: ImageVector by lazy {
         icon("Search") {
             line { circle(10.5f, 10.5f, 6.5f) }
@@ -554,6 +568,7 @@ object KumoIcons {
         "➕" -> PersonAdd
         "⬇" -> Download
         "📱" -> Document
+        "📍" -> Location
         else -> null
     }
 }
