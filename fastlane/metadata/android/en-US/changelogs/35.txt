@@ -1,0 +1,2 @@
+• Share a location: search a street, city or place, send your own position (with its accuracy shown) or pick any point on the map, and move the pin until it's exactly right.
+• The map and the search go only through Tor and are never saved on the phone. Your contact sees a small map in the chat and can open it full screen or in another map app.

@@ -1,0 +1,2 @@
+• Comparte una ubicación: busca una calle, ciudad o lugar, envía tu ubicación (con la precisión indicada) o elige cualquier punto del mapa, y mueve el marcador hasta dejarlo en el sitio exacto.
+• El mapa y la búsqueda pasan solo por Tor y nunca se guardan en el teléfono. Tu contacto ve un pequeño mapa en el chat y puede abrirlo a pantalla completa o en otra app de mapas.

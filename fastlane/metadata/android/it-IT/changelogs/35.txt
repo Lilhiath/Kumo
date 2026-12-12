@@ -1,0 +1,2 @@
+• Condividi una posizione: cerca una via, una città o un luogo, invia la tua posizione (con la precisione indicata) o scegli un punto qualsiasi sulla mappa, e sposta lo spillo finché è nel punto giusto.
+• Mappa e ricerca passano solo da Tor e non vengono mai salvate sul telefono. Il contatto vede una piccola mappa in chat e può aprirla a schermo intero o in un'altra app di mappe.

@@ -1,0 +1,2 @@
+• Partage une position : recherche une rue, une ville ou un lieu, envoie ta position (avec sa précision) ou choisis n'importe quel point sur la carte, puis déplace l'épingle jusqu'au bon endroit.
+• La carte et la recherche passent uniquement par Tor et ne sont jamais enregistrées sur le téléphone. Ton contact voit une petite carte dans la discussion et peut l'ouvrir en plein écran ou dans une autre app de cartes.
