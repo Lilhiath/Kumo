@@ -17,9 +17,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -88,75 +102,156 @@ val CaptureSaver: androidx.compose.runtime.saveable.Saver<Pair<java.io.File, and
 )
 
 /**
- * Confirmation for sending a photo or video, with preview, optional caption and the HD checkbox:
- * without it Kumo sends a downscaled copy (much faster over Tor); with it, the original.
+ * Sending a photo or video: the preview fills the screen, below it the HD switch (right) and the
+ * optional caption in a rounded box next to the send button. Without HD Kumo sends a downscaled
+ * copy (much faster over Tor); with HD, the original (explained in the guide).
  * [defaultHd] = "HD by default" setting. "View once": no caption (it would remain).
  */
 @Composable
 fun SendMediaDialog(media: PendingMedia, defaultHd: Boolean, onSend: (hd: Boolean, caption: String?) -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
-    var hd by remember(media) { mutableStateOf(defaultHd) }
-    var caption by androidx.compose.runtime.saveable.rememberSaveable(media.uri.toString()) { mutableStateOf("") }
     val preview by produceState<android.graphics.Bitmap?>(null, media) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { mediaPreview(context, media) }
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { mediaPreview(context, media, LARGE_PREVIEW_PX) }
     }
-    AlertDialog(
-        onDismissRequest = onCancel,
+    MediaSendScaffold(
         // View once: the title says so, so it is not mistaken for a normal send.
-        title = {
-            Text(stringResource(when {
-                media.viewOnce && media.video -> R.string.view_once_video
-                media.viewOnce -> R.string.view_once_photo
-                media.video -> R.string.send_media_video
-                else -> R.string.send_media_photo
-            }))
-        },
-        text = {
-            // Scrollable: with the keyboard open or on small screens the caption stays reachable.
-            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(
-                    Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 260.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val bmp = preview
-                    if (bmp != null) {
-                        androidx.compose.foundation.Image(
-                            bmp.asImageBitmap(),
-                            contentDescription = null,
-                            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
-                        )
-                        if (media.video) Text("▶", style = MaterialTheme.typography.displaySmall)
-                    } else {
-                        com.example.tuio.ui.components.KumoIcon(
-                            if (media.video) com.example.tuio.ui.components.KumoIcons.Video else com.example.tuio.ui.components.KumoIcons.Gallery,
-                            null, 48.dp,
-                        )
+        title = stringResource(when {
+            media.viewOnce && media.video -> R.string.view_once_video
+            media.viewOnce -> R.string.view_once_photo
+            media.video -> R.string.send_media_video
+            else -> R.string.send_media_photo
+        }),
+        stateKey = media.uri.toString(),
+        withCaption = !media.viewOnce,
+        defaultHd = defaultHd,
+        onSend = onSend,
+        onCancel = onCancel,
+    ) {
+        val bmp = preview
+        if (bmp != null) {
+            androidx.compose.foundation.Image(
+                bmp.asImageBitmap(),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)),
+            )
+            if (media.video) PlayBadge()
+        } else {
+            CircularProgressIndicator(color = Color.White)
+        }
+    }
+}
+
+/**
+ * Common layout for sending photos/videos: top bar (back + title), the preview as large as
+ * possible, then the HD switch on the right just above the caption box (rounded, optional) with
+ * the round send button beside it. The keyboard pushes the bottom part up.
+ */
+@Composable
+private fun MediaSendScaffold(
+    title: String,
+    stateKey: String,
+    withCaption: Boolean,
+    defaultHd: Boolean,
+    onSend: (hd: Boolean, caption: String?) -> Unit,
+    onCancel: () -> Unit,
+    preview: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+) {
+    var hd by androidx.compose.runtime.saveable.rememberSaveable(stateKey) { mutableStateOf(defaultHd) }
+    var caption by androidx.compose.runtime.saveable.rememberSaveable(stateKey) { mutableStateOf("") }
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onCancel,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        SecureDialogWindow()
+        Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onCancel) {
+                        Icon(com.example.tuio.ui.components.BarIcons.Back, stringResource(R.string.action_cancel), tint = Color.White)
                     }
+                    Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (!media.viewOnce) {
-                    androidx.compose.material3.OutlinedTextField(
-                        value = caption,
-                        onValueChange = { caption = it.take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS) },
-                        label = { Text(stringResource(R.string.caption_hint)) },
-                        maxLines = 4,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center,
+                    content = preview,
+                )
+                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+                    HdSwitch(hd) { hd = it }
                 }
                 Row(
-                    Modifier.fillMaxWidth().clickable { hd = !hd },
-                    verticalAlignment = Alignment.CenterVertically,
+                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.Bottom,
                 ) {
-                    androidx.compose.material3.Checkbox(checked = hd, onCheckedChange = { hd = it })
-                    Text(stringResource(R.string.send_media_hd), fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                    if (withCaption) {
+                        TextField(
+                            value = caption,
+                            onValueChange = { caption = it.take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS) },
+                            placeholder = { Text(stringResource(R.string.caption_hint)) },
+                            maxLines = 4,
+                            shape = RoundedCornerShape(24.dp),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.White.copy(alpha = 0.12f),
+                                unfocusedContainerColor = Color.White.copy(alpha = 0.12f),
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedPlaceholderColor = Color.White.copy(alpha = 0.6f),
+                                unfocusedPlaceholderColor = Color.White.copy(alpha = 0.6f),
+                            ),
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    val send = stringResource(R.string.chat_send)
+                    Surface(
+                        color = com.example.tuio.ui.theme.Accent,
+                        shape = CircleShape,
+                        modifier = Modifier.size(56.dp).clip(CircleShape)
+                            .clickable(onClickLabel = send) { onSend(hd, caption.trim().takeIf { withCaption && it.isNotEmpty() }) },
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.SendPlane, send, 26.dp)
+                        }
+                    }
                 }
-                Text(stringResource(R.string.send_media_hd_hint), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
-        },
-        confirmButton = { TextButton(onClick = { onSend(hd, caption.trim().takeIf { it.isNotEmpty() && !media.viewOnce }) }) { Text(stringResource(R.string.chat_send)) } },
-        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) } },
-    )
+        }
+    }
+}
+
+/** "HD" switch: highlighted with a check when on (original quality). */
+@Composable
+private fun HdSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
+    val label = stringResource(R.string.send_media_hd)
+    Surface(
+        color = if (on) com.example.tuio.ui.theme.Accent else Color.White.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(16.dp),
+        border = if (on) null else androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+        modifier = Modifier.clip(RoundedCornerShape(16.dp))
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
+            .semantics { contentDescription = label },
+    ) {
+        Text(
+            if (on) "✓ HD" else "HD",
+            color = Color.White,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+        )
+    }
+}
+
+/** ▶ on video previews. */
+@Composable
+private fun PlayBadge() {
+    Surface(color = Color.Black.copy(alpha = 0.45f), shape = CircleShape) {
+        Text("▶", color = Color.White, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
+    }
 }
 
 /** Saver for the multiple selection awaiting confirmation (rotation, Kumo killed by Android). */
@@ -166,70 +261,53 @@ val UriListSaver: androidx.compose.runtime.saveable.Saver<List<android.net.Uri>?
 )
 
 /**
- * Confirmation for sending several photos and videos together: small previews and the same HD
- * checkbox as for a single photo (applies to all). In the chat they arrive grouped in an album.
+ * Sending several photos and videos together: the same screen as for a single one, with a grid of
+ * previews filling the space; the HD switch applies to all. In the chat they arrive as an album.
  */
 @Composable
 fun SendAlbumDialog(uris: List<android.net.Uri>, defaultHd: Boolean, onSend: (hd: Boolean, caption: String?) -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
-    var hd by remember(uris) { mutableStateOf(defaultHd) }
-    var caption by androidx.compose.runtime.saveable.rememberSaveable(uris.firstOrNull()?.toString()) { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(androidx.compose.ui.res.pluralStringResource(R.plurals.send_album_title, uris.size, uris.size)) },
-        text = {
-            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                    columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
-                ) {
-                    items(uris.size) { i ->
-                        val uri = uris[i]
-                        val isVideo = remember(uri) { context.contentResolver.getType(uri)?.startsWith("video/") == true }
-                        val bmp by produceState<android.graphics.Bitmap?>(null, uri) {
-                            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                mediaPreview(context, PendingMedia(uri, isVideo, viewOnce = false), SMALL_PREVIEW_PX)
-                            }
-                        }
-                        Box(
-                            Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.3f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            bmp?.let {
-                                androidx.compose.foundation.Image(
-                                    it.asImageBitmap(), contentDescription = null,
-                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                    modifier = Modifier.matchParentSize(),
-                                )
-                            }
-                            if (isVideo) Text("▶", color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.titleLarge)
-                        }
+    MediaSendScaffold(
+        title = androidx.compose.ui.res.pluralStringResource(R.plurals.send_album_title, uris.size, uris.size),
+        stateKey = uris.firstOrNull()?.toString().orEmpty(),
+        withCaption = true,
+        defaultHd = defaultHd,
+        onSend = onSend,
+        onCancel = onCancel,
+    ) {
+        // Few items: two large columns; more: three.
+        val columns = if (uris.size <= 4) 2 else 3
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(columns),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            items(uris.size) { i ->
+                val uri = uris[i]
+                val isVideo = remember(uri) { context.contentResolver.getType(uri)?.startsWith("video/") == true }
+                val bmp by produceState<android.graphics.Bitmap?>(null, uri) {
+                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        mediaPreview(context, PendingMedia(uri, isVideo, viewOnce = false), if (columns == 2) PREVIEW_PX / 2 else SMALL_PREVIEW_PX)
                     }
                 }
-                // Album caption: shown under the photos.
-                androidx.compose.material3.OutlinedTextField(
-                    value = caption,
-                    onValueChange = { caption = it.take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS) },
-                    label = { Text(stringResource(R.string.caption_hint)) },
-                    maxLines = 4,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(
-                    Modifier.fillMaxWidth().clickable { hd = !hd },
-                    verticalAlignment = Alignment.CenterVertically,
+                Box(
+                    Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(10.dp))
+                        .background(Color.White.copy(alpha = 0.08f)),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    androidx.compose.material3.Checkbox(checked = hd, onCheckedChange = { hd = it })
-                    Text(stringResource(R.string.send_media_hd), fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                    bmp?.let {
+                        androidx.compose.foundation.Image(
+                            it.asImageBitmap(), contentDescription = null,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.matchParentSize(),
+                        )
+                    }
+                    if (isVideo) PlayBadge()
                 }
-                Text(stringResource(R.string.send_media_hd_hint), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
-        },
-        confirmButton = { TextButton(onClick = { onSend(hd, caption.trim().takeIf { it.isNotEmpty() }) }) { Text(stringResource(R.string.chat_send)) } },
-        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) } },
-    )
+        }
+    }
 }
 
 private const val SMALL_PREVIEW_PX = 240
@@ -260,6 +338,8 @@ private fun mediaPreview(context: android.content.Context, media: PendingMedia, 
 }.getOrNull()
 
 private const val PREVIEW_PX = 720
+/** Full-screen preview before sending (still only in memory). */
+private const val LARGE_PREVIEW_PX = 1280
 
 /**
  * Attachment from the phone or from Kumo. "From Kumo" = a file already in the encrypted storage

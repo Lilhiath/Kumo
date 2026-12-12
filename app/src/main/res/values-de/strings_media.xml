@@ -26,7 +26,6 @@
     <string name="send_media_photo">Foto senden</string>
     <string name="send_media_video">Video senden</string>
     <string name="send_media_hd">HD · Originalqualität</string>
-    <string name="send_media_hd_hint">Ohne HD sendet Kumo eine leichtere Kopie (Fotos 1600 px, Videos 720p), die über Tor viel schneller ankommt. Mit HD wird die Originaldatei gesendet, was Minuten dauern kann.</string>
     <string name="chat_preparing_video">Video wird vorbereitet…</string>
 
     <string name="attach_source_title">Auswählen aus</string>
