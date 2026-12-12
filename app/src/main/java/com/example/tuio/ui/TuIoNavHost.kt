@@ -169,7 +169,14 @@ private fun MainNavHost(nav: NavHostController, container: AppContainer) {
     val repo = container.repository
     val back: () -> Unit = { nav.popBackStack() }
 
-    NavHost(navController = nav, startDestination = Routes.HOME) {
+    NavHost(
+        navController = nav,
+        startDestination = Routes.HOME,
+        enterTransition = Motion.enter,
+        exitTransition = Motion.exit,
+        popEnterTransition = Motion.popEnter,
+        popExitTransition = Motion.popExit,
+    ) {
         composable(Routes.HOME) {
             val scope = androidx.compose.runtime.rememberCoroutineScope()
             val vaultName = androidx.compose.ui.res.stringResource(com.example.tuio.R.string.vault_name)

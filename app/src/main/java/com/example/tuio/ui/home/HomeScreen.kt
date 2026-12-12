@@ -309,6 +309,9 @@ fun HomeScreen(
                     online = chat.contact.id in connected,
                     onClick = { onOpenChat(chat.contact.id) },
                     onAction = { onAction(it, chat.contact) },
+                    // A chat that moves to the top (new message), appears or disappears glides
+                    // into place instead of jumping.
+                    modifier = Modifier.animateItem(),
                 )
             }
         }
@@ -330,13 +333,14 @@ fun ChatRow(
     online: Boolean,
     onClick: () -> Unit,
     onAction: (ChatAction) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val c = chat.contact
     val last = chat.lastMessage
     val problem = chat.delivery
     val problemColor = if (problem == DeliveryProblem.REFUSED) MaterialTheme.colorScheme.error else WarningOrange
     var menu by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier) {
     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
         ChatActionMenuItems(c, withInfo = true) { menu = false; onAction(it) }
     }
