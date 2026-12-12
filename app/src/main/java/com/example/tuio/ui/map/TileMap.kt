@@ -4,8 +4,6 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -227,26 +225,17 @@ fun TileMap(
     }
 
     val gestureCallback by androidx.compose.runtime.rememberUpdatedState(onUserGesture)
+    val tapCallback by androidx.compose.runtime.rememberUpdatedState(onTap)
     var gestures = modifier.onSizeChanged { state.viewport = it }
     if (interactive) {
-        gestures = gestures
-            .pointerInput(Unit) {
-                detectTransformGestures { centroid, pan, zoom, _ ->
-                    gestureCallback()
-                    state.pan(pan)
-                    val center = Offset(state.viewport.width / 2f, state.viewport.height / 2f)
-                    state.zoomAround(zoom, centroid - center)
-                }
-            }
-            .pointerInput(onTap) {
-                detectTapGestures(
-                    onTap = { p -> onTap?.let { cb -> state.toLatLon(p).let { (a, o) -> cb(a, o) } } },
-                    onDoubleTap = { p ->
-                        gestureCallback()
-                        state.zoomAround(2f, p - Offset(state.viewport.width / 2f, state.viewport.height / 2f))
-                    },
-                )
-            }
+        gestures = gestures.pointerInput(Unit) {
+            mapGestures(
+                state = state,
+                scope = scope,
+                onGesture = { gestureCallback() },
+                onTap = { p -> tapCallback?.let { cb -> state.toLatLon(p).let { (a, o) -> cb(a, o) } } },
+            )
+        }
     }
     // Clipped: edge tiles extend beyond the view and must not cover what is around the map.
     Box(gestures.clipToBounds().background(LandColor)) {

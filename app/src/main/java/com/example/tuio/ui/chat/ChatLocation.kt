@@ -80,6 +80,7 @@ import com.example.tuio.ui.components.KumoIcon
 import com.example.tuio.ui.components.KumoIcons
 import com.example.tuio.ui.map.MapState
 import com.example.tuio.ui.map.TileMap
+import com.example.tuio.ui.map.animateTo
 import com.example.tuio.ui.map.drawMyLocation
 import com.example.tuio.ui.map.drawPin
 import com.example.tuio.ui.theme.Accent
@@ -126,6 +127,13 @@ fun LocationPickerDialog(onSend: (lat: Double, lon: Double, label: String) -> Un
     var fix by remember { mutableStateOf<Location?>(null) }
     var following by remember { mutableStateOf(false) }
     var approximate by remember { mutableStateOf(false) }
+    /** Next GPS fix: fly there (Google Maps style); later small updates just follow. */
+    var flyToFix by remember { mutableStateOf(false) }
+    var flight by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun flyTo(lat: Double, lon: Double, zoom: Double = state.zoom) {
+        flight?.cancel()
+        flight = scope.launch { state.animateTo(lat, lon, zoom) }
+    }
 
     /** The user chose a point some other way: stop following the GPS, label to be recomputed. */
     fun userMoved() {
@@ -139,6 +147,7 @@ fun LocationPickerDialog(onSend: (lat: Double, lon: Double, label: String) -> Un
         if (fine || coarse) {
             approximate = !fine
             following = true
+            flyToFix = true
             gps = GpsStatus.WAITING
         } else gps = GpsStatus.DENIED
     }
@@ -149,7 +158,8 @@ fun LocationPickerDialog(onSend: (lat: Double, lon: Double, label: String) -> Un
             approximate = !fine
             following = true
             gps = GpsStatus.WAITING
-            fix?.let { state.moveTo(it.latitude, it.longitude, maxOf(state.zoom, FIX_ZOOM)) }
+            val f = fix
+            if (f != null) flyTo(f.latitude, f.longitude, maxOf(state.zoom, FIX_ZOOM)) else flyToFix = true
             if (labelSource != LabelSource.TYPED) labelSource = LabelSource.AUTO
         } else {
             permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
@@ -165,7 +175,12 @@ fun LocationPickerDialog(onSend: (lat: Double, lon: Double, label: String) -> Un
                 // Keep the most accurate recent fix (a worse one only if the old one is stale).
                 if (cur == null || loc.accuracy <= cur.accuracy * 1.2f || loc.time - cur.time > STALE_MS) {
                     fix = loc
-                    if (following) state.moveTo(loc.latitude, loc.longitude, maxOf(state.zoom, FIX_ZOOM))
+                    when {
+                        !following -> Unit
+                        flyToFix -> { flyToFix = false; flyTo(loc.latitude, loc.longitude, maxOf(state.zoom, FIX_ZOOM)) }
+                        // Small updates while following: no animation (unless a flight is still going).
+                        flight?.isActive != true -> state.moveTo(loc.latitude, loc.longitude, maxOf(state.zoom, FIX_ZOOM))
+                    }
                 }
             }
         } catch (_: LocationOffException) {
@@ -221,8 +236,8 @@ fun LocationPickerDialog(onSend: (lat: Double, lon: Double, label: String) -> Un
                         state = state,
                         http = http,
                         modifier = Modifier.fillMaxSize(),
-                        onTap = { lat, lon -> userMoved(); state.moveTo(lat, lon) },
-                        onUserGesture = { userMoved() },
+                        onTap = { lat, lon -> userMoved(); flyTo(lat, lon) },
+                        onUserGesture = { userMoved(); flight?.cancel() },
                     ) {
                         fix?.let { f -> drawMyLocation(state.toScreen(f.latitude, f.longitude), state.metersToPx(f.accuracy.toDouble())) }
                         drawPin(Offset(size.width / 2, size.height / 2))
@@ -244,7 +259,7 @@ fun LocationPickerDialog(onSend: (lat: Double, lon: Double, label: String) -> Un
                                         Column(
                                             Modifier.fillMaxWidth().clickable {
                                                 following = false
-                                                state.moveTo(r.lat, r.lon, r.zoom)
+                                                flyTo(r.lat, r.lon, r.zoom)
                                                 label = listOf(r.name, r.detail).filter { it.isNotBlank() }.joinToString(", ")
                                                 labelSource = LabelSource.SEARCH
                                                 results = null
@@ -331,6 +346,7 @@ private fun gpsNote(gps: GpsStatus, fix: Location?, following: Boolean, approxim
 fun LocationViewerDialog(place: Locations.Place, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val state = remember(place) { MapState(place.lat, place.lon, VIEW_ZOOM) }
+    val scope = rememberCoroutineScope()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         SecureDialogWindow()
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
@@ -346,7 +362,7 @@ fun LocationViewerDialog(place: Locations.Place, onDismiss: () -> Unit) {
                     Surface(
                         color = Bar, shape = RoundedCornerShape(24.dp), shadowElevation = 4.dp,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).padding(bottom = 16.dp)
-                            .clip(RoundedCornerShape(24.dp)).clickable { state.moveTo(place.lat, place.lon, maxOf(state.zoom, VIEW_ZOOM)) },
+                            .clip(RoundedCornerShape(24.dp)).clickable { scope.launch { state.animateTo(place.lat, place.lon, maxOf(state.zoom, VIEW_ZOOM)) } },
                     ) {
                         Text("◎", color = TextPrimary, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
                     }
