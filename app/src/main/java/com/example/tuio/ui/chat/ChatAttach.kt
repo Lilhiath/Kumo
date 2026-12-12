@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.lazy.LazyColumn
@@ -159,12 +160,47 @@ private fun MediaSendScaffold(
 ) {
     var hd by androidx.compose.runtime.saveable.rememberSaveable(stateKey) { mutableStateOf(defaultHd) }
     var caption by androidx.compose.runtime.saveable.rememberSaveable(stateKey) { mutableStateOf("") }
+    SendScreen(
+        title = title,
+        onCancel = onCancel,
+        text = if (withCaption) caption else null,
+        onText = { caption = it.take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS) },
+        textHint = stringResource(R.string.caption_hint),
+        controls = { HdSwitch(hd) { hd = it } },
+        onSend = { onSend(hd, caption.trim().takeIf { withCaption && it.isNotEmpty() }) },
+        content = preview,
+    )
+}
+
+/**
+ * The full-screen "send" layout shared by every photo/video send (single, album, from Kumo,
+ * timed message): dark background, back + [title] at the top, [content] as large as possible,
+ * then a row of [controls] aligned right just above the rounded text box ([text], null = no box)
+ * with the round send button beside it ([sendCount] > 1 shows how many). The keyboard pushes the
+ * bottom part up.
+ */
+@Composable
+internal fun SendScreen(
+    title: String,
+    onCancel: () -> Unit,
+    text: String?,
+    onText: (String) -> Unit,
+    textHint: String,
+    onSend: () -> Unit,
+    textMaxLines: Int = 4,
+    sendEnabled: Boolean = true,
+    sendCount: Int = 0,
+    /** Confirm instead of send (picking attachments for something else): a check mark. */
+    confirmOnly: Boolean = false,
+    controls: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+    content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+) {
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onCancel,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         SecureDialogWindow()
-        Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
+        Surface(color = Color.Black, modifier = Modifier.fillMaxSize().semantics { paneTitle = title }) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onCancel) {
@@ -175,21 +211,24 @@ private fun MediaSendScaffold(
                 Box(
                     Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp),
                     contentAlignment = Alignment.Center,
-                    content = preview,
+                    content = content,
                 )
-                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                    HdSwitch(hd) { hd = it }
-                }
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = controls,
+                )
                 Row(
                     Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.Bottom,
                 ) {
-                    if (withCaption) {
+                    if (text != null) {
                         TextField(
-                            value = caption,
-                            onValueChange = { caption = it.take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS) },
-                            placeholder = { Text(stringResource(R.string.caption_hint)) },
-                            maxLines = 4,
+                            value = text,
+                            onValueChange = onText,
+                            placeholder = { Text(textHint) },
+                            maxLines = textMaxLines,
                             shape = RoundedCornerShape(24.dp),
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = Color.White.copy(alpha = 0.12f),
@@ -208,19 +247,51 @@ private fun MediaSendScaffold(
                     }
                     Spacer(Modifier.width(10.dp))
                     val send = stringResource(R.string.chat_send)
-                    Surface(
-                        color = com.example.tuio.ui.theme.Accent,
-                        shape = CircleShape,
-                        modifier = Modifier.size(56.dp).clip(CircleShape)
-                            .clickable(onClickLabel = send) { onSend(hd, caption.trim().takeIf { withCaption && it.isNotEmpty() }) },
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.SendPlane, send, 26.dp)
+                    Box {
+                        Surface(
+                            color = if (sendEnabled) com.example.tuio.ui.theme.Accent else Color.White.copy(alpha = 0.12f),
+                            shape = CircleShape,
+                            modifier = Modifier.size(56.dp).clip(CircleShape)
+                                .clickable(enabled = sendEnabled, onClickLabel = send, onClick = onSend),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (confirmOnly) {
+                                    Text("✓", color = Color.White.copy(alpha = if (sendEnabled) 1f else 0.4f), style = MaterialTheme.typography.headlineSmall)
+                                } else {
+                                    com.example.tuio.ui.components.KumoIcon(
+                                        com.example.tuio.ui.components.KumoIcons.SendPlane, send, 26.dp,
+                                        Modifier.alpha(if (sendEnabled) 1f else 0.4f),
+                                    )
+                                }
+                            }
+                        }
+                        if (sendCount > 1) {
+                            Surface(
+                                color = Color.White, shape = CircleShape,
+                                modifier = Modifier.align(Alignment.TopEnd).size(22.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("$sendCount", color = Color.Black, style = MaterialTheme.typography.labelSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** Dark rounded chip for the controls row of [SendScreen] (e.g. "add photos", timer). */
+@Composable
+internal fun SendChip(onClick: () -> Unit, label: String, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Surface(
+        color = Color.White.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+        modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = label, onClick = onClick).semantics { contentDescription = label },
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, content = content)
     }
 }
 
@@ -248,7 +319,7 @@ private fun HdSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
 
 /** ▶ on video previews. */
 @Composable
-private fun PlayBadge() {
+internal fun PlayBadge() {
     Surface(color = Color.Black.copy(alpha = 0.45f), shape = CircleShape) {
         Text("▶", color = Color.White, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
     }
@@ -464,25 +535,33 @@ private fun KumoMediaMultiPicker(
     val images by produceState<List<Message>?>(null) { value = loadImages() }
     val chosen = remember { androidx.compose.runtime.mutableStateListOf<Message>() }
     var caption by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.kumo_media_title)) },
-        text = {
+    SendScreen(
+        title = stringResource(R.string.kumo_media_title),
+        onCancel = onDismiss,
+        text = if (withCaption) caption else null,
+        onText = { caption = it.take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS) },
+        textHint = stringResource(R.string.caption_hint),
+        sendEnabled = chosen.isNotEmpty(),
+        sendCount = chosen.size,
+        confirmOnly = confirmText != null,
+        onSend = { onSend(chosen.toList(), caption.trim().takeIf { withCaption && it.isNotEmpty() }) },
+    ) {
             val list = images
             when {
-                list == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                list == null -> CircularProgressIndicator(color = Color.White)
                 list.isEmpty() -> Text(
                     stringResource(R.string.avatar_no_images),
+                    color = Color.White.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                 )
-                else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (max > 1) Text(stringResource(R.string.pick_up_to, max), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                else -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (max > 1) Text(stringResource(R.string.pick_up_to, max), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(horizontal = 4.dp))
                     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                         columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                     ) {
                         items(list.size, key = { list[it].id }) { i ->
                             val m = list[i]
@@ -529,32 +608,9 @@ private fun KumoMediaMultiPicker(
                             }
                         }
                     }
-                    if (withCaption) androidx.compose.material3.OutlinedTextField(
-                        value = caption,
-                        onValueChange = { caption = it.take(com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS) },
-                        label = { Text(stringResource(R.string.caption_hint)) },
-                        maxLines = 3,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = chosen.isNotEmpty(),
-                onClick = { onSend(chosen.toList(), caption.trim().takeIf { withCaption && it.isNotEmpty() }) },
-            ) {
-                Text(
-                    when {
-                        confirmText != null -> confirmText
-                        chosen.size > 1 -> stringResource(R.string.send_count, chosen.size)
-                        else -> stringResource(R.string.chat_send)
-                    },
-                )
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
+    }
 }
 
 /** List of documents (and videos) already in Kumo, newest first. */

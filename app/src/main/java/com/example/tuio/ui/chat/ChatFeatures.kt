@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -116,7 +118,7 @@ sealed interface TimedItem {
 private fun TimedThumb(
     item: TimedItem,
     thumbnail: suspend (com.example.tuio.data.Message) -> android.graphics.Bitmap?,
-    size: androidx.compose.ui.unit.Dp,
+    modifier: Modifier,
     onRemove: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -129,8 +131,8 @@ private fun TimedThumb(
         }
     }
     Box(
-        Modifier.size(size).clip(RoundedCornerShape(12.dp))
-            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.3f)),
+        modifier.clip(RoundedCornerShape(12.dp))
+            .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f)),
     ) {
         preview?.let {
             androidx.compose.foundation.Image(
@@ -217,88 +219,62 @@ fun TimedMessageDialog(
     val hasAttachment = items.isNotEmpty()
     val maxChars = if (!hasAttachment) com.example.tuio.data.TuIoRepository.MAX_TEXT_CHARS else com.example.tuio.data.TuIoRepository.MAX_CAPTION_CHARS
     val canSend = text.isNotBlank() || hasAttachment
-    val title = stringResource(R.string.timed_title)
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = androidx.compose.material3.AlertDialogDefaults.shape,
-            color = androidx.compose.material3.AlertDialogDefaults.containerColor,
-            tonalElevation = androidx.compose.material3.AlertDialogDefaults.TonalElevation,
-            modifier = Modifier.semantics { paneTitle = title },
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                // Chosen attachments: thumbnails in a row (scrollable), each with an "x" to remove it.
-                if (items.isNotEmpty()) {
-                    androidx.compose.foundation.lazy.LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                    ) {
-                        items(items.size, key = { i -> items[i].let { if (it is TimedItem.Kumo) "k${it.message.id}" else "p${(it as TimedItem.Phone).uri}" } }) { i ->
-                            val item = items[i]
-                            TimedThumb(item, thumbnail, size = if (items.size == 1) 96.dp else 76.dp) { items.remove(item) }
-                        }
+    // Same full-screen layout as every photo/video send: attachments on top, the controls (add
+    // photos, duration) right above the text box, round send button.
+    SendScreen(
+        title = stringResource(R.string.timed_title),
+        onCancel = onDismiss,
+        text = text,
+        onText = { text = it.take(maxChars) },
+        textHint = stringResource(if (!hasAttachment) R.string.timed_hint else R.string.caption_hint),
+        textMaxLines = 6,
+        sendEnabled = canSend,
+        onSend = { onSend(text.trim(), items.toList(), duration) },
+        controls = {
+            // Attach photos or videos (up to MAX_MEDIA_PICK in total).
+            val addLabel = stringResource(R.string.timed_add_media)
+            SendChip(onClick = { if (room > 0) source = AttachKind.IMAGE else limitToast() }, label = addLabel) {
+                com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Gallery, null, 18.dp)
+                Spacer(Modifier.width(6.dp))
+                Text("+", color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.labelLarge)
+            }
+            // Duration (from reading): small dropdown selector.
+            var durationMenu by remember { mutableStateOf(false) }
+            Box {
+                SendChip(onClick = { durationMenu = true }, label = stringResource(R.string.timed_duration)) {
+                    com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Timer, null, 18.dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text(timerLabel(duration), style = MaterialTheme.typography.labelLarge, color = androidx.compose.ui.graphics.Color.White, maxLines = 1)
+                }
+                androidx.compose.material3.DropdownMenu(expanded = durationMenu, onDismissRequest = { durationMenu = false }) {
+                    DISAPPEAR_OPTIONS.forEach { ms ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(timerLabel(ms)) },
+                            onClick = { duration = ms; durationMenu = false },
+                            trailingIcon = if (ms == duration) ({ Icon(Icons.Default.Check, null, tint = Accent) }) else null,
+                        )
                     }
                 }
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it.take(maxChars) },
-                    placeholder = { Text(stringResource(if (!hasAttachment) R.string.timed_hint else R.string.caption_hint), color = TextSecondary) },
-                    minLines = 4,
-                    maxLines = 8,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // Allega foto o video (fino a MAX_MEDIA_PICK in tutto).
-                    IconButton(onClick = { if (room > 0) source = AttachKind.IMAGE else limitToast() }) {
-                        com.example.tuio.ui.components.KumoIcon(
-                            com.example.tuio.ui.components.KumoIcons.Gallery, stringResource(R.string.timed_add_media), 24.dp,
-                        )
-                    }
-                    Spacer(Modifier.width(4.dp))
-                    // Duration (from reading): small dropdown selector.
-                    var durationMenu by remember { mutableStateOf(false) }
-                    val durationLabel = stringResource(R.string.timed_duration)
-                    Box {
-                        Surface(
-                            onClick = { durationMenu = true },
-                            shape = RoundedCornerShape(50),
-                            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.07f),
-                            modifier = Modifier.semantics { contentDescription = durationLabel },
-                        ) {
-                            Row(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                                com.example.tuio.ui.components.KumoIcon(com.example.tuio.ui.components.KumoIcons.Timer, null, 18.dp)
-                                Spacer(Modifier.width(6.dp))
-                                Text(timerLabel(duration), style = MaterialTheme.typography.labelLarge, color = TextPrimary, maxLines = 1)
-                            }
-                        }
-                        androidx.compose.material3.DropdownMenu(expanded = durationMenu, onDismissRequest = { durationMenu = false }) {
-                            DISAPPEAR_OPTIONS.forEach { ms ->
-                                androidx.compose.material3.DropdownMenuItem(
-                                    text = { Text(timerLabel(ms)) },
-                                    onClick = { duration = ms; durationMenu = false },
-                                    trailingIcon = if (ms == duration) ({ Icon(Icons.Default.Check, null, tint = Accent) }) else null,
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    // Send: the round button as in the chat.
-                    Box(
-                        Modifier.size(48.dp).clip(CircleShape)
-                            .background(
-                                if (canSend) com.example.tuio.ui.components.KumoIcons.ActionGradient
-                                else androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f)),
-                            )
-                            .clickable(enabled = canSend, role = androidx.compose.ui.semantics.Role.Button) {
-                                onSend(text.trim(), items.toList(), duration)
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        com.example.tuio.ui.components.KumoIcon(
-                            com.example.tuio.ui.components.KumoIcons.SendPlane, stringResource(R.string.chat_send), 22.dp,
-                            Modifier.alpha(if (canSend) 1f else 0.4f),
-                        )
-                    }
+            }
+        },
+    ) {
+        if (items.isEmpty()) {
+            // Nothing attached yet: just the timer, large and discreet.
+            com.example.tuio.ui.components.KumoIcon(
+                com.example.tuio.ui.components.KumoIcons.Timer, null, 72.dp, Modifier.alpha(0.5f),
+            )
+        } else {
+            // Chosen attachments, each with an "x" to remove it: one large, or a grid.
+            val columns = when (items.size) { 1 -> 1; in 2..4 -> 2; else -> 3 }
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(columns),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp, if (items.size == 1) Alignment.CenterVertically else Alignment.Top),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items(items.size, key = { i -> items[i].let { if (it is TimedItem.Kumo) "k${it.message.id}" else "p${(it as TimedItem.Phone).uri}" } }) { i ->
+                    val item = items[i]
+                    TimedThumb(item, thumbnail, Modifier.fillMaxWidth().aspectRatio(1f)) { items.remove(item) }
                 }
             }
         }
