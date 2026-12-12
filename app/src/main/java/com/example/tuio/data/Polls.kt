@@ -67,8 +67,12 @@ object Polls {
         return Poll(question, options, multi)
     }
 
-    /** Readable text of the poll (previews, search, forwards). */
-    fun plain(body: String): String = parse(body)?.let { p -> p.question + p.options.joinToString("") { "\n• $it" } } ?: body
+    /**
+     * Readable text of the poll (previews, search, forwards). Shared locations too (see
+     * [Locations.plain]): every call site that shows a message as text gets them right.
+     */
+    fun plain(body: String): String =
+        parse(body)?.let { p -> p.question + p.options.joinToString("") { "\n• $it" } } ?: Locations.plain(body)
 
     /** Valid choices for this poll: existing indices, only one if it is not multiple choice. */
     fun validChoices(poll: Poll, choices: Collection<Int>): List<Int> {

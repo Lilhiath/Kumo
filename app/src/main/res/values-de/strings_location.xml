@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_attach_location">📍  Standort</string>
+    <string name="location_title">Standort senden</string>
+    <string name="location_search_hint">Straße, Stadt oder Ort suchen</string>
+    <string name="location_search">Suchen</string>
+    <string name="location_search_none">Keine Ergebnisse</string>
+    <string name="location_search_error">Suche fehlgeschlagen (Tor kann langsam sein). Versuch es nochmal.</string>
+    <string name="location_my">Mein Standort</string>
+    <string name="location_move_hint">Karte ziehen oder einen Punkt antippen: Die Nadel in der Mitte ist das, was du sendest.</string>
+    <string name="location_label_hint">Name des Ortes (optional)</string>
+    <string name="location_zoom_in">Vergrößere die Karte, um einen genauen Punkt zu wählen.</string>
+    <string name="location_denied">Keine Standortberechtigung: Suche den Ort oder wähle ihn auf der Karte.</string>
+    <string name="location_off">Der Standort ist auf dem Handy ausgeschaltet: Schalte ihn ein oder wähle den Punkt auf der Karte.</string>
+    <string name="location_approximate">Du hast nur den ungefähren Standort erlaubt: Der Punkt kann einige km danebenliegen. Verschiebe die Karte auf den genauen Punkt.</string>
+    <string name="location_no_fix">Suche deinen Standort… (draußen oder am Fenster geht es schneller)</string>
+    <string name="location_improving">Genauigkeit ±%1$d m, wird besser…</string>
+    <string name="location_inaccurate">Geringe Genauigkeit (±%1$d m): Prüfe den Punkt und verschiebe die Karte bei Bedarf.</string>
+    <string name="location_accuracy">Genauigkeit ±%1$d m</string>
+    <string name="location_waiting_tor">Warte auf Tor, um die Karte zu laden…</string>
+    <string name="location_open_with">In einer anderen App öffnen</string>
+    <string name="location_copy">Koordinaten kopieren</string>
+    <string name="location_copied">Koordinaten kopiert</string>
+    <string name="location_no_app">Keine Karten-App installiert</string>
+</resources>

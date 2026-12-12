@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_attach_location">📍  Posizione</string>
+    <string name="location_title">Invia posizione</string>
+    <string name="location_search_hint">Cerca una via, una città o un luogo</string>
+    <string name="location_search">Cerca</string>
+    <string name="location_search_none">Nessun risultato</string>
+    <string name="location_search_error">Ricerca non riuscita (Tor può essere lento). Riprova.</string>
+    <string name="location_my">La mia posizione</string>
+    <string name="location_move_hint">Trascina la mappa o tocca un punto: lo spillo al centro è ciò che invierai.</string>
+    <string name="location_label_hint">Nome del luogo (facoltativo)</string>
+    <string name="location_zoom_in">Ingrandisci la mappa per scegliere un punto preciso.</string>
+    <string name="location_denied">Nessun permesso di posizione: cerca il luogo o sceglilo sulla mappa.</string>
+    <string name="location_off">La posizione è disattivata sul telefono: attivala, oppure scegli il punto sulla mappa.</string>
+    <string name="location_approximate">Hai consentito solo la posizione approssimativa: il punto può sbagliare di qualche km. Sposta la mappa sul punto esatto.</string>
+    <string name="location_no_fix">Cerco la tua posizione… (all\'aperto o vicino a una finestra è più veloce)</string>
+    <string name="location_improving">Precisione ±%1$d m, sto migliorando…</string>
+    <string name="location_inaccurate">Precisione bassa (±%1$d m): controlla il punto e sposta la mappa se serve.</string>
+    <string name="location_accuracy">Precisione ±%1$d m</string>
+    <string name="location_waiting_tor">In attesa di Tor per caricare la mappa…</string>
+    <string name="location_open_with">Apri in un\'altra app</string>
+    <string name="location_copy">Copia coordinate</string>
+    <string name="location_copied">Coordinate copiate</string>
+    <string name="location_no_app">Nessuna app di mappe installata</string>
+</resources>

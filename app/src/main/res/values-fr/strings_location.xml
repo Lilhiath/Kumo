@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_attach_location">📍  Position</string>
+    <string name="location_title">Envoyer une position</string>
+    <string name="location_search_hint">Rechercher une rue, une ville ou un lieu</string>
+    <string name="location_search">Rechercher</string>
+    <string name="location_search_none">Aucun résultat</string>
+    <string name="location_search_error">La recherche a échoué (Tor peut être lent). Réessaie.</string>
+    <string name="location_my">Ma position</string>
+    <string name="location_move_hint">Fais glisser la carte ou touche un point : l\'épingle au centre est ce que tu enverras.</string>
+    <string name="location_label_hint">Nom du lieu (facultatif)</string>
+    <string name="location_zoom_in">Zoome pour choisir un point précis.</string>
+    <string name="location_denied">Pas d\'autorisation de position : recherche le lieu ou choisis-le sur la carte.</string>
+    <string name="location_off">La localisation est désactivée sur le téléphone : active-la ou choisis le point sur la carte.</string>
+    <string name="location_approximate">Tu n\'as autorisé que la position approximative : le point peut être décalé de quelques km. Déplace la carte sur le point exact.</string>
+    <string name="location_no_fix">Recherche de ta position… (plus rapide dehors ou près d\'une fenêtre)</string>
+    <string name="location_improving">Précision ±%1$d m, en amélioration…</string>
+    <string name="location_inaccurate">Précision faible (±%1$d m) : vérifie le point et déplace la carte si besoin.</string>
+    <string name="location_accuracy">Précision ±%1$d m</string>
+    <string name="location_waiting_tor">En attente de Tor pour charger la carte…</string>
+    <string name="location_open_with">Ouvrir dans une autre app</string>
+    <string name="location_copy">Copier les coordonnées</string>
+    <string name="location_copied">Coordonnées copiées</string>
+    <string name="location_no_app">Aucune app de cartes installée</string>
+</resources>

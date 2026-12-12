@@ -31,6 +31,15 @@
         android:name="android.hardware.microphone"
         android:required="false" />
 
+    <!-- Location: only when the user taps "My location" while sharing a place, and only while that
+         screen is open (no background location). Without it the place can still be searched or
+         picked on the map. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature
+        android:name="android.hardware.location.gps"
+        android:required="false" />
+
     <!-- The camera is only needed to scan QR codes in person (requested at runtime). -->
     <uses-feature
         android:name="android.hardware.camera"

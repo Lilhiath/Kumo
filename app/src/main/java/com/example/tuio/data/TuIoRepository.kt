@@ -1091,8 +1091,10 @@ class TuIoRepository(
             when (m.kind) {
                 MessageKind.TEXT -> if (m.body.isNotBlank()) {
                     // From a group: mentions become names (outside the group the references make no sense).
-                    // A forwarded poll becomes plain text (you vote only in its own group).
-                    val body = Polls.plain(if (groups.isGroup(m.contactId)) groups.plainMentions(m.contactId, m.body) else m.body)
+                    // A forwarded poll becomes plain text (you vote only in its own group); a shared
+                    // location stays a location.
+                    val body = if (Locations.parse(m.body) != null) m.body
+                    else Polls.plain(if (groups.isGroup(m.contactId)) groups.plainMentions(m.contactId, m.body) else m.body)
                     insertOutgoing(targetContactId, UUID.randomUUID().toString(), MessageKind.TEXT, body, null, 0, null)
                     count++
                 }

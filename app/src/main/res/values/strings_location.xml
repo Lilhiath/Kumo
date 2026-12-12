@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_attach_location">📍  Location</string>
+    <string name="location_title">Send location</string>
+    <string name="location_search_hint">Search a street, city or place</string>
+    <string name="location_search">Search</string>
+    <string name="location_search_none">No results</string>
+    <string name="location_search_error">Search failed (Tor may be slow). Try again.</string>
+    <string name="location_my">My location</string>
+    <string name="location_move_hint">Drag the map or tap a point: the pin in the center is what you\'ll send.</string>
+    <string name="location_label_hint">Place name (optional)</string>
+    <string name="location_zoom_in">Zoom in to pick a precise point.</string>
+    <string name="location_denied">No location permission: search the place or pick it on the map.</string>
+    <string name="location_off">Location is off on this phone: turn it on, or pick the point on the map.</string>
+    <string name="location_approximate">Only approximate location allowed: the point may be off by a few km. Move the map to the exact spot.</string>
+    <string name="location_no_fix">Looking for your position… (it\'s faster outdoors or near a window)</string>
+    <string name="location_improving">Accuracy ±%1$d m, improving…</string>
+    <string name="location_inaccurate">Low accuracy (±%1$d m): check the point and move the map if needed.</string>
+    <string name="location_accuracy">Accuracy ±%1$d m</string>
+    <string name="location_waiting_tor">Waiting for Tor to load the map…</string>
+    <string name="location_open_with">Open in another app</string>
+    <string name="location_copy">Copy coordinates</string>
+    <string name="location_copied">Coordinates copied</string>
+    <string name="location_no_app">No map app installed</string>
+</resources>

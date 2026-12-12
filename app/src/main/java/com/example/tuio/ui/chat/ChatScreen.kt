@@ -678,6 +678,9 @@ fun ChatScreen(
     var timedDialog by rememberSaveable { mutableStateOf(false) }
     var muteDialog by remember { mutableStateOf(false) }
     var pollDialog by remember { mutableStateOf(false) }
+    // Shared location: picker (sending) and full-screen view (received or sent).
+    var locationDialog by rememberSaveable { mutableStateOf(false) }
+    var viewPlace by remember { mutableStateOf<com.example.tuio.data.Locations.Place?>(null) }
     var infoFor by remember { mutableStateOf<Message?>(null) }
     var onceImage by remember { mutableStateOf<Message?>(null) }
     // "View once" video: separate player, full screen only and without "open with".
@@ -997,7 +1000,8 @@ fun ChatScreen(
                 .firstOrNull { a -> a.size == selected.size && a.all { it.id in selected } }
                 ?.singleOrNull { it.caption != null }
             val editable = editTarget != null && editTarget.outgoing && editTarget.state != MessageState.REJECTED && !c.blocked && when (editTarget.kind) {
-                MessageKind.TEXT -> com.example.tuio.data.Polls.parse(editTarget.body) == null
+                MessageKind.TEXT -> com.example.tuio.data.Polls.parse(editTarget.body) == null &&
+                    com.example.tuio.data.Locations.parse(editTarget.body) == null
                 MessageKind.FILE -> editTarget.caption != null && !editTarget.isViewOnce
                 MessageKind.EVENT -> false
             }
@@ -1202,6 +1206,7 @@ fun ChatScreen(
                         onLink = openLink,
                         onShowReactions = { reactionsFor = m },
                         onShowHistory = { historyFor = m },
+                        onOpenPlace = { viewPlace = it },
                         // Vault: no recipient, so no delivery ticks.
                         showTicks = !c.isVault,
                         quoteAuthor = m.quoted?.let(authorOf),
@@ -1351,6 +1356,7 @@ fun ChatScreen(
                                 // Timed message: text (and attachment) that disappears after reading.
                                 KumoMenuItem(stringResource(R.string.chat_attach_timed), { attachMenu = false; timedDialog = true })
                             }
+                            KumoMenuItem(stringResource(R.string.chat_attach_location), { attachMenu = false; locationDialog = true })
                             if (c.isGroup) {
                                 KumoMenuItem(stringResource(R.string.poll_create), { attachMenu = false; pollDialog = true })
                             }
@@ -1553,6 +1559,16 @@ fun ChatScreen(
             onDismiss = { pollDialog = false },
         )
     }
+    if (locationDialog) {
+        LocationPickerDialog(
+            onSend = { lat, lon, label ->
+                com.example.tuio.data.Locations.encode(lat, lon, label)?.let { viewModel.send(it, takeReply()) }
+                locationDialog = false
+            },
+            onDismiss = { locationDialog = false },
+        )
+    }
+    viewPlace?.let { p -> LocationViewerDialog(p, onDismiss = { viewPlace = null }) }
     infoFor?.let { m ->
         MessageInfoDialog(
             contactName = if (c.isGroup) null else c.name,
@@ -2102,6 +2118,8 @@ private fun Bubble(
     onVote: (Set<Int>) -> Unit = {},
     canVote: Boolean = false,
     you: String = "",
+    /** Shared location: open it full screen. */
+    onOpenPlace: (com.example.tuio.data.Locations.Place) -> Unit = {},
 ) {
     val context = LocalContext.current
     val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(m.timestamp))
@@ -2219,8 +2237,11 @@ private fun Bubble(
                     MessageKind.TEXT -> {
                         // Clickable links (with a warning before opening the browser).
                         val poll = m.poll
+                        val place = remember(m.body) { com.example.tuio.data.Locations.parse(m.body) }
                         if (poll != null) {
                             PollContent(poll, you, canVote, onVote)
+                        } else if (place != null) {
+                            LocationContent(place, selectionMode, onSelect, onOpen = { onOpenPlace(place) })
                         } else {
                             val text = remember(m.body, onLink, mentionNameOf) {
                                 val rendered = Mentions.render(m.body, mentionNameOf)

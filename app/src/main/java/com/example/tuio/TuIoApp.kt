@@ -73,6 +73,9 @@ class AppContainer(app: Application) {
     val repository by lazy { TuIoRepository(database, identity, attachments) }
     val backup by lazy { com.example.tuio.data.BackupManager(app, database, vault, attachments) }
     val tor by lazy { TorRuntime(app) }
+    /** HTTPS through Tor only (map tiles and place search for shared locations). */
+    val torHttp by lazy { com.example.tuio.net.TorHttp(tor) }
+    val geocoder by lazy { com.example.tuio.net.Geocoder(torHttp) }
     /** While charging on Wi-Fi: the phone acts as a node for its groups (unless the user turned it off). */
     val hub by lazy { com.example.tuio.net.HubMonitor(app, groupHub, appScope) }
     val connections by lazy {
