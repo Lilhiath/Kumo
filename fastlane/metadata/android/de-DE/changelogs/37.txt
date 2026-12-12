@@ -1,0 +1,4 @@
+• Standort teilen: Suche einen Ort, sende deinen Standort (mit Genauigkeit) oder wähle einen Punkt auf der Karte und verschiebe die Nadel. Karte und Suche laufen nur über Tor und werden nie auf dem Handy gespeichert.
+• Schnelle Karte mit vertrauten Gesten: wischen, Doppeltippen zum Vergrößern, Tippen mit zwei Fingern zum Verkleinern.
+• Neuer Sendebildschirm für Fotos und Videos: große Vorschau, HD-Schalter über der Bildunterschrift.
+• Flüssigere Übergänge zwischen den Bildschirmen.

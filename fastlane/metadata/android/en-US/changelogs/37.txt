@@ -1,3 +1,4 @@
 • Share a location: search a place, send your own position (with its accuracy) or pick any point on the map and move the pin. Map and search go only through Tor and are never saved on the phone.
+• Fast map with familiar gestures: fling, pinch, double tap to zoom in, two-finger tap to zoom out.
 • New send screen for photos and videos: large preview, HD switch right above the caption.
 • Smoother, faster transitions between screens.
