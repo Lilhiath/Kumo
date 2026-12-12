@@ -46,8 +46,6 @@ import kotlin.math.pow
 import kotlin.math.sinh
 import kotlin.math.tan
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 
 /** Web Mercator in "tile units": at zoom z the world is 2^z tiles wide. */
 internal object WebMercator {
@@ -65,17 +63,34 @@ internal object WebMercator {
 
 /**
  * Map tiles from OpenStreetMap, ONLY through Tor ([TorHttp]) and kept ONLY in memory: nothing
- * written to disk, so the phone keeps no trace of the places looked at. At most two downloads at
- * a time (OpenStreetMap tile usage policy); a failed tile is retried after a while.
+ * written to disk, so the phone keeps no trace of the places looked at.
+ *
+ * Speed over Tor comes from:
+ * - two workers (OpenStreetMap tile usage policy), each with its own kept-open connection
+ *   ([TorHttp.KeepAlive]): after the first tile, each one costs a single round trip;
+ * - downloading only what a map on screen wants NOW: every map ([want]) replaces its list at
+ *   each move, so tiles of places already scrolled past are not downloaded at all, and the
+ *   most recently moved map is served first;
+ * - lists ordered from the view center outwards, with low-resolution tiles first where nothing
+ *   is shown yet (the whole view is covered quickly, then sharpens).
+ * A failed tile is retried after a while.
  */
 internal object MapTiles {
-    private const val URL = "https://tile.openstreetmap.org/%d/%d/%d.png"
+    private const val HOST = "tile.openstreetmap.org"
     private const val MAX_TILE_BYTES = 300 * 1024
     private const val RETRY_MS = 20_000L
-    private val cache = LruCache<String, ImageBitmap>(140)
+    private const val WORKERS = 2
+    private const val IDLE_CLOSE_MS = 45_000L
+    private val cache = LruCache<String, ImageBitmap>(200)
     private val failedAt = ConcurrentHashMap<String, Long>()
     private val loading = ConcurrentHashMap.newKeySet<String>()
-    private val downloads = Semaphore(2)
+
+    /** Tiles wanted by each map on screen, most recently updated last. */
+    private val wanted = LinkedHashMap<Any, List<Triple<Int, Int, Int>>>()
+    private val lock = Any()
+    private val wake = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+    private var workers = 0
 
     /** Bumped at every tile that arrives: maps on screen redraw. */
     var version by mutableIntStateOf(0)
@@ -84,24 +99,80 @@ internal object MapTiles {
     fun key(z: Int, x: Int, y: Int) = "$z/$x/$y"
     fun cached(z: Int, x: Int, y: Int): ImageBitmap? = cache.get(key(z, x, y))
 
-    suspend fun load(http: TorHttp, z: Int, x: Int, y: Int) {
-        val k = key(z, x, y)
-        if (cache.get(k) != null) return
-        if ((failedAt[k] ?: 0L) > System.currentTimeMillis() - RETRY_MS) return
-        if (!loading.add(k)) return
+    /** The tiles [owner] (a map on screen) needs, in order of importance; replaces its previous list. */
+    fun want(http: TorHttp, owner: Any, tiles: List<Triple<Int, Int, Int>>) {
+        synchronized(lock) {
+            wanted.remove(owner)
+            if (tiles.isNotEmpty()) wanted[owner] = tiles
+            while (workers < WORKERS) {
+                workers++
+                scope.launch { work(http) }
+            }
+        }
+        wake.trySend(Unit)
+    }
+
+    /** [owner] left the screen: its tiles are no longer needed. */
+    fun release(owner: Any) {
+        synchronized(lock) { wanted.remove(owner) }
+    }
+
+    /**
+     * Next tile to download (most recently moved map first), marked as loading if [take];
+     * null = nothing to do.
+     */
+    private fun next(take: Boolean = true): Triple<Int, Int, Int>? = synchronized(lock) {
+        val now = System.currentTimeMillis()
+        for (list in wanted.values.toList().asReversed()) for (t in list) {
+            val k = key(t.first, t.second, t.third)
+            if (cache.get(k) != null || (failedAt[k] ?: 0L) > now - RETRY_MS || k in loading) continue
+            if (take) loading.add(k)
+            return t
+        }
+        null
+    }
+
+    private suspend fun work(http: TorHttp) {
+        val conn = http.KeepAlive(HOST)
         try {
-            val bytes = downloads.withPermit { http.get(URL.format(z, x, y), MAX_TILE_BYTES, "image/png") }
-            val opts = BitmapFactory.Options().apply { inPreferredConfig = android.graphics.Bitmap.Config.RGB_565 }
-            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: throw java.io.IOException("Tessera non valida")
-            cache.put(k, bmp.asImageBitmap())
-            failedAt.remove(k)
-            version++
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            failedAt[k] = System.currentTimeMillis()
+            while (true) {
+                val t = next()
+                if (t == null) {
+                    // Nothing to do: wait for new requests; after a long pause close the connection.
+                    val woken = kotlinx.coroutines.withTimeoutOrNull(IDLE_CLOSE_MS) { wake.receive() }
+                    if (woken == null) {
+                        // Checked under the lock [want] uses to start workers: no request is lost.
+                        synchronized(lock) {
+                            if (next(take = false) == null) {
+                                workers--
+                                return
+                            }
+                        }
+                    }
+                    continue
+                }
+                val (z, x, y) = t
+                val k = key(z, x, y)
+                try {
+                    if (!http.ready) throw java.io.IOException("Tor non pronto")
+                    val bytes = conn.get("/$z/$x/$y.png", MAX_TILE_BYTES, "image/png")
+                    val opts = BitmapFactory.Options().apply { inPreferredConfig = android.graphics.Bitmap.Config.RGB_565 }
+                    val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: throw java.io.IOException("Tessera non valida")
+                    cache.put(k, bmp.asImageBitmap())
+                    failedAt.remove(k)
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { version++ }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    failedAt[k] = System.currentTimeMillis()
+                } finally {
+                    loading.remove(k)
+                }
+                // Another worker may be waiting for work this one cannot take on in parallel.
+                wake.trySend(Unit)
+            }
         } finally {
-            loading.remove(k)
+            conn.close()
         }
     }
 }
@@ -216,12 +287,20 @@ fun TileMap(
     val needed = if (size == IntSize.Zero) emptyList() else
         ys.flatMap { y -> xs.map { x -> Triple(z, Math.floorMod(x, n), y) } }
 
+    val owner = androidx.compose.runtime.remember { Any() }
+    androidx.compose.runtime.DisposableEffect(owner) { onDispose { MapTiles.release(owner) } }
     LaunchedEffect(needed, torReady) {
         if (!torReady) return@LaunchedEffect
         // Nearest to the center first.
-        needed.sortedBy { (_, x, y) -> (x - cx) * (x - cx) + (y - cy) * (y - cy) }.forEach { (tz, tx, ty) ->
-            if (MapTiles.cached(tz, tx, ty) == null) scope.launch { MapTiles.load(http, tz, tx, ty) }
-        }
+        val sharp = needed.sortedBy { (_, x, y) -> (x + 0.5 - cx).let { it * it } + (y + 0.5 - cy).let { it * it } }
+        // Where nothing at all can be shown yet, a tile two levels up first: one download covers
+        // 16 tiles of the view (blurry), so the map appears at once and then sharpens.
+        val coarse = sharp.mapNotNull { (tz, tx, ty) ->
+            if (tz < 3 || MapTiles.cached(tz, tx, ty) != null) return@mapNotNull null
+            if ((1..4).any { up -> tz - up >= 0 && MapTiles.cached(tz - up, tx shr up, ty shr up) != null }) null
+            else Triple(tz - 2, tx shr 2, ty shr 2)
+        }.distinct()
+        MapTiles.want(http, owner, coarse + sharp)
     }
 
     val gestureCallback by androidx.compose.runtime.rememberUpdatedState(onUserGesture)

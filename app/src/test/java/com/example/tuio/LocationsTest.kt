@@ -113,6 +113,21 @@ class LocationsTest {
     }
 
     @Test
+    fun httpKeepAliveReadsBackToBackResponses() {
+        val stream = ("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nab" +
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\ncd\r\n0\r\n\r\n" +
+            "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nef").byteInputStream()
+        val first = TorHttp.readResponseKeepAlive(stream, 100)
+        assertEquals("ab", String(first.first)); assertEquals(true, first.second)
+        val second = TorHttp.readResponseKeepAlive(stream, 100)
+        assertEquals("cd", String(second.first)); assertEquals(true, second.second)
+        val third = TorHttp.readResponseKeepAlive(stream, 100)
+        assertEquals("ef", String(third.first)); assertEquals(false, third.second)
+        val untilClose = TorHttp.readResponseKeepAlive("HTTP/1.1 200 OK\r\n\r\nxyz".byteInputStream(), 100)
+        assertEquals("xyz", String(untilClose.first)); assertEquals(false, untilClose.second)
+    }
+
+    @Test
     fun httpErrorsAndLimits() {
         try {
             TorHttp.readResponse("HTTP/1.1 429 Too Many\r\n\r\n".byteInputStream(), 100)
