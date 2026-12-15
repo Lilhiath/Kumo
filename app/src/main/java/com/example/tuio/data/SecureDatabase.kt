@@ -167,6 +167,8 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
             addColumn(db, "contacts", "draft", "TEXT")
             addColumn(db, "contacts", "hidden_chat", "INTEGER NOT NULL DEFAULT 0")
             addColumn(db, "messages", "scheduled_at", "INTEGER")
+            // Waveform of voice notes (see Waveform), drawn in the bubble.
+            addColumn(db, "messages", "waveform", "TEXT")
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_messages_scheduled ON messages(scheduled_at) WHERE scheduled_at IS NOT NULL")
             // "Delete for everyone" received before the message (groups): applies only if the message,
             // when it arrives, really belongs to whoever asked to delete it.
@@ -483,7 +485,7 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
 
     companion object {
         /** Schema version (backups are tied to this version too). */
-        const val SCHEMA_VERSION = 26
+        const val SCHEMA_VERSION = 27
 
         /** Oldest restorable backups: columns added later take their default value. */
         const val MIN_RESTORABLE_SCHEMA = 5

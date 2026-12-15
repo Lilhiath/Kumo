@@ -916,6 +916,8 @@ class ConnectionManager(
             if (m.kind == MessageKind.FILE) m.caption?.let { put("cap", it) }
             // Several timed photos/videos sent together: a single timer (older versions ignore it).
             if (m.kind == MessageKind.FILE && m.expireMs != null) m.timedGroup?.let { put("tg", it) }
+        // Voice note waveform (older versions ignore it and show a plain seek bar).
+        if (m.isAudio) m.waveform?.let { put("wf", it) }
         }
 
         private fun expireOf(j: JSONObject): Long? = j.optLong("x", 0).takeIf { it > 0 }
@@ -1253,6 +1255,7 @@ class ConnectionManager(
                         now, meta.uuid, meta.name, meta.mime, meta.size, meta.sha, autoDownload(meta.mime), meta.replyTo,
                         expireOf(j), j.optInt("v", 0) == 1, caption = j.optString("cap").take(TuIoRepository.MAX_CAPTION_CHARS * 2),
                         timedGroup = j.optString("tg").takeIf { it.isNotEmpty() },
+                    waveform = j.optString("wf").takeIf { it.isNotEmpty() },
                     )
                         // Auto-download: no notification now, it comes when the file is complete.
                         ?.takeIf { !it.hidden }

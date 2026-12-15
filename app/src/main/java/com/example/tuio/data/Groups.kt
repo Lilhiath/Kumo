@@ -1524,6 +1524,7 @@ class GroupManager internal constructor(
             TuIoRepository.cleanCaption(a.caption)?.let { put("caption", it) }
             putTimedGroup(a.expireMs, a.timedGroup)
             if (once) put("view_once", 1)
+            if (mime.startsWith("audio/")) Waveform.clean(frame.optString("wf"))?.let { put("waveform", it) }
         }?.also {
             planRelays(a.groupId, it.message.id, uuid, a.authorKey, a.authorId, link, frame)
             // Arrived after the first of its batch was seen: same expiry as the others.
@@ -1649,7 +1650,7 @@ class GroupManager internal constructor(
     private fun buildFrame(messageId: Long): Pair<Byte, JSONObject>? {
         return db.query(
             """
-            SELECT m.uuid, m.kind, m.body, m.file_mime, m.file_size, m.file_sha256, m.reply_to, m.g_meta, m.outgoing, g.gid
+            SELECT m.uuid, m.kind, m.body, m.file_mime, m.file_size, m.file_sha256, m.reply_to, m.g_meta, m.outgoing, g.gid, m.waveform
             FROM messages m JOIN chat_groups g ON g.contact_id = m.contact_id WHERE m.id = ?
             """.trimIndent(),
             arrayOf(messageId)
@@ -1678,6 +1679,8 @@ class GroupManager internal constructor(
                         .put("mime", meta?.optString("rm")?.takeIf { it.isNotEmpty() } ?: (if (c.isNull(3)) "application/octet-stream" else c.getString(3)))
                         .put("size", c.getLong(4))
                         .put("sha", b64(sha))
+                        // Voice note waveform (unsigned: only drawn, harmless if altered).
+                        .apply { if (!c.isNull(10)) put("wf", c.getString(10)) }
                 }
                 MessageKind.EVENT -> null // local notices: never sent
             }

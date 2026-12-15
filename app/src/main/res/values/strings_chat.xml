@@ -23,6 +23,9 @@
     </plurals>
     <string name="chat_delete_text">They will be permanently deleted from this phone, together with photos, videos and files. They are not deleted from %1$s\'s phone.</string>
     <string name="chat_voice_cancel">Cancel voice message</string>
+    <string name="chat_voice_review">Stop and listen before sending</string>
+    <string name="chat_voice_play_preview">Listen to the voice message</string>
+    <string name="chat_voice_pause_preview">Pause</string>
     <string name="chat_recording">Recording…</string>
     <string name="chat_input_hint">Message</string>
     <string name="chat_attach_photo">📷  Take photo</string>

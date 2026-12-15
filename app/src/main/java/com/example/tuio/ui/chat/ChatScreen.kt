@@ -20,6 +20,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -313,9 +314,9 @@ class ChatViewModel(
     fun newVoiceFile(): File = store.newVoiceFile()
 
     /** Voice note just recorded: encrypted, queued; the plaintext recording is deleted. */
-    fun sendVoice(file: File, onError: (Int) -> Unit, replyTo: String? = null) = viewModelScope.launch {
+    fun sendVoice(file: File, onError: (Int) -> Unit, replyTo: String? = null, waveform: String? = null) = viewModelScope.launch {
         withContext(NonCancellable) {
-            runCatching { repository.sendVoice(contactId, file, replyTo) }.onFailure { onError(R.string.chat_error_voice_send) }
+            runCatching { repository.sendVoice(contactId, file, replyTo, waveform) }.onFailure { onError(R.string.chat_error_voice_send) }
         }
     }
 
@@ -554,21 +555,54 @@ fun ChatScreen(
             micPermission.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
+    // Voice note stopped to be listened to before sending (null = none).
+    var voiceDraft by remember { mutableStateOf<VoiceDraft?>(null) }
+    val voiceError: (Int) -> Unit = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
     val finishRecording: () -> Unit = {
+        val waveform = recorder.waveform()
         val file = recorder.stop()
-        if (file != null) viewModel.sendVoice(file, { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }, takeReply())
+        if (file != null) viewModel.sendVoice(file, voiceError, takeReply(), waveform)
         else Toast.makeText(context, R.string.chat_voice_too_short, Toast.LENGTH_SHORT).show()
+    }
+    val reviewRecording: () -> Unit = {
+        val waveform = recorder.waveform()
+        val duration = recorder.elapsedMs
+        val file = recorder.stop()
+        if (file != null) voiceDraft = VoiceDraft(file, duration, waveform)
+        else Toast.makeText(context, R.string.chat_voice_too_short, Toast.LENGTH_SHORT).show()
+    }
+    val sendVoiceDraft: () -> Unit = {
+        voiceDraft?.let { d ->
+            d.release()
+            voiceDraft = null
+            viewModel.sendVoice(d.file, voiceError, takeReply(), d.waveform)
+        }
+    }
+    val deleteVoiceDraft: () -> Unit = {
+        voiceDraft?.let { d ->
+            d.release()
+            voiceDraft = null
+            viewModel.discardCapture(d.file)
+        }
     }
     LaunchedEffect(recorder.recording) {
         while (recorder.recording) {
             recorder.tick()
             // Maximum duration reached: the recorder stops, the voice note is sent.
             if (recorder.elapsedMs >= VoiceRecorder.MAX_DURATION_MS) finishRecording()
-            kotlinx.coroutines.delay(200)
+            kotlinx.coroutines.delay(VoiceRecorder.TICK_MS)
         }
     }
-    // Leaving the chat during a recording discards the recording.
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (recorder.recording) recorder.cancel() } }
+    // Another audio started: the preview pauses.
+    LaunchedEffect(audio.isPlaying) { if (audio.isPlaying) voiceDraft?.pause() }
+    // Leaving the chat during a recording (or with a voice note not sent) discards it.
+    val currentVoiceDraft by androidx.compose.runtime.rememberUpdatedState(voiceDraft)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            if (recorder.recording) recorder.cancel()
+            currentVoiceDraft?.let { it.release(); it.file.delete() }
+        }
+    }
     val scope = rememberCoroutineScope()
     val toast: (Int) -> Unit = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
 
@@ -1303,8 +1337,13 @@ fun ChatScreen(
                 .padding(horizontal = 6.dp, vertical = 6.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
-            if (recorder.recording) {
-                // Registrazione in corso: ● tempo, annulla, invia.
+            if (voiceDraft != null) {
+                // Listening before sending: delete, ▶, waveform, duration (send = round button).
+                Surface(color = Bar, shape = RoundedCornerShape(26.dp), modifier = Modifier.weight(1f).heightIn(min = 50.dp)) {
+                    VoiceDraftBar(voiceDraft!!, onDelete = deleteVoiceDraft, modifier = Modifier.heightIn(min = 50.dp))
+                }
+            } else if (recorder.recording) {
+                // Recording: ● time, live waveform, delete, stop-and-listen, send.
                 Surface(color = Bar, shape = RoundedCornerShape(26.dp), modifier = Modifier.weight(1f).heightIn(min = 50.dp)) {
                     Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { recorder.cancel() }) {
@@ -1312,9 +1351,16 @@ fun ChatScreen(
                         }
                         Text("●", color = MaterialTheme.colorScheme.error)
                         Spacer(Modifier.width(8.dp))
-                        Text(formatClock(recorder.elapsedMs), color = TextPrimary, modifier = Modifier.weight(1f))
-                        Text(stringResource(R.string.chat_recording), color = TextSecondary, style = MaterialTheme.typography.labelMedium)
-                        Spacer(Modifier.width(8.dp))
+                        Text(formatClock(recorder.elapsedMs), color = TextPrimary)
+                        Spacer(Modifier.width(10.dp))
+                        LiveWaveform(recorder.levels, Modifier.weight(1f))
+                        val reviewLabel = stringResource(R.string.chat_voice_review)
+                        IconButton(onClick = reviewRecording, modifier = Modifier.semantics { contentDescription = reviewLabel }) {
+                            // Stop square: the recording stops and can be listened to.
+                            Box(Modifier.size(26.dp).border(2.dp, MaterialTheme.colorScheme.error, CircleShape), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.error))
+                            }
+                        }
                     }
                 }
             } else Surface(color = Bar, shape = RoundedCornerShape(26.dp), modifier = Modifier.weight(1f)) {
@@ -1470,6 +1516,7 @@ fun ChatScreen(
                     .background(KumoIcons.ActionGradient)
                     .clickable {
                         when {
+                            voiceDraft != null -> sendVoiceDraft()
                             recorder.recording -> finishRecording()
                             hasText -> {
                                 viewModel.send(withMentions(draft.text.toString().trim()), takeReply())
@@ -1480,7 +1527,7 @@ fun ChatScreen(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                if (hasText || recorder.recording) {
+                if (hasText || recorder.recording || voiceDraft != null) {
                     KumoIcon(KumoIcons.SendPlane, stringResource(R.string.chat_send), 26.dp)
                 } else {
                     KumoIcon(KumoIcons.MicWhite, stringResource(R.string.chat_mic), 26.dp)
@@ -2656,7 +2703,7 @@ private fun FileContent(
         InlineVideo(video, m.storageKey, size, onLongPress = onLongPress)
     } else if (m.isAudio && available) {
         // Voice note played in the chat, decrypted on the fly, at 1x / 1.5x / 2x speed.
-        VoiceMessage(audio, m.storageKey)
+        VoiceMessage(audio, m.storageKey, m.waveform)
     } else {
         Surface(
             color = Color.Black.copy(alpha = 0.15f),

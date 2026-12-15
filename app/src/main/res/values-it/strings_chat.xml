@@ -24,6 +24,9 @@
     </plurals>
     <string name="chat_delete_text">Verranno cancellati definitivamente da questo telefono, insieme a foto, video e file. Non vengono cancellati dal telefono di %1$s.</string>
     <string name="chat_voice_cancel">Annulla vocale</string>
+    <string name="chat_voice_review">Ferma e ascolta prima di inviare</string>
+    <string name="chat_voice_play_preview">Ascolta il vocale</string>
+    <string name="chat_voice_pause_preview">Pausa</string>
     <string name="chat_recording">Registrazione…</string>
     <string name="chat_input_hint">Messaggio</string>
     <string name="chat_attach_photo">📷  Scatta foto</string>

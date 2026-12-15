@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,6 +54,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -65,6 +70,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import com.example.tuio.data.AttachmentStore
+import com.example.tuio.data.Waveform
 import com.example.tuio.ui.theme.Accent
 import com.example.tuio.ui.theme.TextPrimary
 import com.example.tuio.ui.theme.TextSecondary
@@ -84,6 +90,9 @@ import java.nio.ByteBuffer
 class VoiceRecorder(private val context: Context, private val newFile: () -> File) {
     var recording by mutableStateOf(false); private set
     var elapsedMs by mutableLongStateOf(0L); private set
+    /** Microphone levels (0..1) sampled at each [tick]: live waveform and the one sent. */
+    val levels = mutableStateListOf<Float>()
+    private var primed = false
     private var recorder: MediaRecorder? = null
     private var file: File? = null
     private var startedAt = 0L
@@ -105,6 +114,8 @@ class VoiceRecorder(private val context: Context, private val newFile: () -> Fil
         file = f
         startedAt = System.currentTimeMillis()
         elapsedMs = 0
+        levels.clear()
+        primed = false
         recording = true
         true
     }.getOrElse {
@@ -115,8 +126,16 @@ class VoiceRecorder(private val context: Context, private val newFile: () -> Fil
     }
 
     fun tick() {
-        if (recording) elapsedMs = System.currentTimeMillis() - startedAt
+        if (!recording) return
+        elapsedMs = System.currentTimeMillis() - startedAt
+        // Loudest sample since the previous call; the very first call always returns 0 and is skipped.
+        val amp = runCatching { recorder?.maxAmplitude ?: 0 }.getOrDefault(0)
+        if (!primed) { primed = true; return }
+        if (levels.size < MAX_LEVELS) levels += (amp / 32767f).coerceIn(0f, 1f)
     }
+
+    /** Waveform of the recording just made, to send with it. */
+    fun waveform(): String? = Waveform.fromLevels(levels.toList())
 
     /** Stops and returns the file, or null if too short/invalid (in which case it is deleted). */
     fun stop(): File? {
@@ -142,6 +161,9 @@ class VoiceRecorder(private val context: Context, private val newFile: () -> Fil
     companion object {
         const val MAX_DURATION_MS = 15 * 60 * 1000
         const val MIN_DURATION_MS = 700L
+        /** Interval between two [tick]s while recording. */
+        const val TICK_MS = 100L
+        private const val MAX_LEVELS = (MAX_DURATION_MS / TICK_MS).toInt() + 100
         private const val TAG = "TuIoVoice"
     }
 }
@@ -454,7 +476,8 @@ private suspend fun voiceDuration(store: AttachmentStore, key: String): Long? = 
 
 /** Voice note bubble: ▶/❚❚, draggable progress bar, duration and speed. */
 @Composable
-fun VoiceMessage(controller: ChatAudioController, key: String) {
+fun VoiceMessage(controller: ChatAudioController, key: String, waveform: String? = null) {
+    val bars = remember(waveform) { Waveform.decode(waveform) }
     val active = controller.playingKey == key
     val knownDuration by produceState<Long?>(null, key) { value = voiceDuration(controller.store, key) }
     val total = if (active && controller.duration > 0) controller.duration else knownDuration ?: 0L
@@ -474,7 +497,11 @@ fun VoiceMessage(controller: ChatAudioController, key: String) {
             )
         }
         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-            SeekBar(fraction = fraction, enabled = active, onSeek = controller::seekTo)
+            if (bars != null) {
+                WaveformBar(bars, fraction = fraction, enabled = active, onSeek = controller::seekTo)
+            } else {
+                SeekBar(fraction = fraction, enabled = active, onSeek = controller::seekTo)
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (active && controller.position > 0) formatClock(controller.position) else formatClock(total),
@@ -536,6 +563,176 @@ private fun SeekBar(fraction: Float, enabled: Boolean, onSeek: (Float) -> Unit) 
                     .background(Accent)
             )
         }
+    }
+}
+
+/**
+ * Waveform: played bars bright, the rest dimmed; tap or drag to seek. Not the accent color: it
+ * would vanish on the green of my own bubbles.
+ */
+@Composable
+fun WaveformBar(bars: FloatArray, fraction: Float, enabled: Boolean, onSeek: (Float) -> Unit, modifier: Modifier = Modifier) {
+    val played = TextPrimary
+    val rest = TextPrimary.copy(alpha = 0.35f)
+    androidx.compose.foundation.Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(26.dp)
+            .seekGestures(enabled, onSeek),
+    ) {
+        val n = bars.size
+        val step = size.width / n
+        val barWidth = (step * 0.6f).coerceAtLeast(1f)
+        val minHeight = 2.dp.toPx()
+        for (i in 0 until n) {
+            val h = (bars[i] * size.height).coerceAtLeast(minHeight)
+            val x = i * step + (step - barWidth) / 2
+            drawRoundRect(
+                color = if ((i + 0.5f) / n <= fraction) played else rest,
+                topLeft = androidx.compose.ui.geometry.Offset(x, (size.height - h) / 2),
+                size = androidx.compose.ui.geometry.Size(barWidth, h),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2),
+            )
+        }
+    }
+}
+
+/** While recording: the latest microphone levels, scrolling from the right. */
+@Composable
+fun LiveWaveform(levels: List<Float>, modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.error
+    androidx.compose.foundation.Canvas(modifier.height(24.dp)) {
+        val barWidth = 3.dp.toPx()
+        val step = barWidth + 2.dp.toPx()
+        val count = (size.width / step).toInt().coerceAtLeast(1)
+        val shown = levels.takeLast(count)
+        val minHeight = 2.dp.toPx()
+        shown.forEachIndexed { i, level ->
+            // Square root as in [Waveform]: quiet speech is still visible.
+            val h = (kotlin.math.sqrt(level) * size.height).coerceAtLeast(minHeight)
+            val x = size.width - (shown.size - i) * step
+            drawRoundRect(
+                color = color,
+                topLeft = androidx.compose.ui.geometry.Offset(x, (size.height - h) / 2),
+                size = androidx.compose.ui.geometry.Size(barWidth, h),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2),
+            )
+        }
+    }
+}
+
+private fun Modifier.seekGestures(enabled: Boolean, onSeek: (Float) -> Unit) = this
+    .pointerInput(enabled) {
+        if (!enabled) return@pointerInput
+        detectTapGestures { onSeek((it.x / size.width).coerceIn(0f, 1f)) }
+    }
+    .pointerInput(enabled) {
+        if (!enabled) return@pointerInput
+        detectHorizontalDragGestures { change, _ -> onSeek((change.position.x / size.width).coerceIn(0f, 1f)) }
+    }
+
+// ============================================================================ Listen before sending
+
+/**
+ * Voice note recorded but not yet sent: it can be listened to (from the private plaintext file,
+ * which never leaves the app) and then sent or deleted.
+ */
+class VoiceDraft(val file: File, val durationMs: Long, val waveform: String?) {
+    var isPlaying by mutableStateOf(false); private set
+    var position by mutableLongStateOf(0L); private set
+    private var player: android.media.MediaPlayer? = null
+
+    fun toggle() {
+        val p = player ?: runCatching {
+            android.media.MediaPlayer().apply {
+                setAudioAttributes(
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                setDataSource(file.absolutePath)
+                setOnCompletionListener { mp ->
+                    this@VoiceDraft.isPlaying = false
+                    this@VoiceDraft.position = 0
+                    runCatching { mp.seekTo(0) }
+                }
+                prepare()
+            }
+        }.onFailure { Log.e("TuIoVoice", "Anteprima vocale non riproducibile", it) }.getOrNull()?.also { player = it } ?: return
+        if (p.isPlaying) { p.pause(); isPlaying = false } else { p.start(); isPlaying = true }
+    }
+
+    fun seekTo(fraction: Float) {
+        val p = player ?: return
+        val to = (durationMs * fraction).toLong()
+        runCatching { p.seekTo(to.toInt()) }
+        position = to
+    }
+
+    fun pause() {
+        player?.takeIf { it.isPlaying }?.pause()
+        isPlaying = false
+    }
+
+    fun updateProgress() {
+        player?.let { p -> runCatching { if (p.isPlaying) position = p.currentPosition.toLong() } }
+    }
+
+    /** Stops playback; the file itself is deleted (or sent) by whoever owns the draft. */
+    fun release() {
+        runCatching { player?.release() }
+        player = null
+        isPlaying = false
+    }
+}
+
+/** Bar shown in place of the text field while listening to a voice note before sending it. */
+@Composable
+fun VoiceDraftBar(draft: VoiceDraft, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+    LaunchedEffect(draft, draft.isPlaying) {
+        while (draft.isPlaying) {
+            draft.updateProgress()
+            delay(100)
+        }
+    }
+    val bars = remember(draft) { Waveform.decode(draft.waveform) }
+    val fraction = if (draft.durationMs > 0) (draft.position.toFloat() / draft.durationMs).coerceIn(0f, 1f) else 0f
+    Row(modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.IconButton(onClick = onDelete) {
+            androidx.compose.material3.Icon(
+                Icons.Default.Delete,
+                contentDescription = androidx.compose.ui.res.stringResource(com.example.tuio.R.string.chat_voice_cancel),
+                tint = MaterialTheme.colorScheme.error,
+            )
+        }
+        val playLabel = androidx.compose.ui.res.stringResource(
+            if (draft.isPlaying) com.example.tuio.R.string.chat_voice_pause_preview else com.example.tuio.R.string.chat_voice_play_preview
+        )
+        Box(
+            Modifier.size(34.dp).clip(CircleShape).background(Accent)
+                .clickable { draft.toggle() }
+                .semantics { contentDescription = playLabel },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                if (draft.isPlaying) "❚❚" else "▶",
+                color = MaterialTheme.colorScheme.onPrimary,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.weight(1f)) {
+            if (bars != null) WaveformBar(bars, fraction, enabled = true, onSeek = draft::seekTo)
+            else SeekBar(fraction, enabled = true, onSeek = draft::seekTo)
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            formatClock(if (draft.position > 0) draft.position else draft.durationMs),
+            color = TextPrimary, style = MaterialTheme.typography.labelMedium,
+        )
+        Spacer(Modifier.width(8.dp))
     }
 }
 

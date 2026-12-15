@@ -515,11 +515,11 @@ class TuIoRepository(
     }
 
     /** Freshly recorded voice message: encrypted into storage, queued, plaintext file deleted. */
-    suspend fun sendVoice(contactId: Long, recording: java.io.File, replyTo: String? = null) = io {
+    suspend fun sendVoice(contactId: Long, recording: java.io.File, replyTo: String? = null, waveform: String? = null) = io {
         try {
             val uuid = UUID.randomUUID().toString()
             val f = attachments.importFile(recording, uuid, "audio/mp4", MAX_FILE_SIZE)
-            insertOutgoing(contactId, uuid, MessageKind.FILE, f.name, f.mime, f.size, f.sha256, replyTo)
+            insertOutgoing(contactId, uuid, MessageKind.FILE, f.name, f.mime, f.size, f.sha256, replyTo, waveform = Waveform.clean(waveform))
         } finally {
             recording.delete()
         }
@@ -1768,7 +1768,7 @@ class TuIoRepository(
     suspend fun incomingFileOffer(
         contact: Contact, uuid: String, name: String, mime: String, size: Long, sha256: ByteArray, autoDownload: Boolean,
         replyTo: String? = null, expireMs: Long? = null, viewOnce: Boolean = false, caption: String? = null,
-        timedGroup: String? = null,
+        timedGroup: String? = null, waveform: String? = null,
     ): Message? = io {
         if (contact.blocked || messageExists(contact.id, uuid) || isTombstoned(contact.id, uuid)) return@io null
         unarchive(contact.id)
@@ -1782,6 +1782,7 @@ class TuIoRepository(
             putExpiry(expireMs)
             putTimedGroup(expireMs, timedGroup)
             cleanCaption(caption)?.let { put("caption", it) }
+            if (mime.startsWith("audio/")) Waveform.clean(waveform)?.let { put("waveform", it) }
             // "View once" applies whatever the inferred type: it must never end up among normal files.
             if (viewOnce) put("view_once", 1)
             // Auto-download: the message appears (and is notified) only when the file has arrived.
@@ -2057,7 +2058,7 @@ class TuIoRepository(
     private fun insertOutgoing(
         contactId: Long, uuid: String, kind: MessageKind, body: String, mime: String?, size: Long, sha: ByteArray?,
         replyTo: String? = null, viewOnce: Boolean = false, expireMs: Long? = null, caption: String? = null,
-        timedGroup: String? = null,
+        timedGroup: String? = null, waveform: String? = null,
     ) {
         // Nothing is sent in the Vault: the note is "saved" immediately, no queue.
         val vault = isVault(contactId)
@@ -2071,6 +2072,7 @@ class TuIoRepository(
             timer?.let { put("expire_ms", it) }
             putTimedGroup(timer, timedGroup)
             caption?.let { put("caption", it) }
+            waveform?.let { put("waveform", it) }
             if (viewOnce) put("view_once", 1)
             put("uuid", uuid)
             put("contact_id", contactId)
@@ -2285,6 +2287,8 @@ class TuIoRepository(
         hidden = getColumnIndex("hidden").let { it >= 0 && getLong(it) == 1L },
         caption = strOrNull("caption")?.takeIf { it.isNotBlank() },
         timedGroup = getColumnIndex("timed_group").let { if (it < 0 || isNull(it)) null else getString(it) },
+        waveform = getColumnIndex("waveform").let { if (it < 0 || isNull(it)) null else getString(it) },
+        scheduledAt = getColumnIndex("scheduled_at").let { if (it < 0 || isNull(it)) null else getLong(it) },
     )
 
     companion object {

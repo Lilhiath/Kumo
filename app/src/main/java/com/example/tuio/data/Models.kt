@@ -277,8 +277,13 @@ data class Message(
      * They are shown grouped and share a single timer (starting when the first one is read).
      */
     val timedGroup: String? = null,
+    /** Voice notes: waveform from the recording (see Waveform), null = none (older versions). */
+    val waveform: String? = null,
+    /** Scheduled message: sent by this phone at this time (null = normal message). */
+    val scheduledAt: Long? = null,
 ) {
     val isReply get() = replyTo != null
+    val isScheduled get() = scheduledAt != null
     val isViewOnce get() = viewOnce != 0
 
     val isEdited get() = editedAt != null
