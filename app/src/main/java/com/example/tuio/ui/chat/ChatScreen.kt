@@ -1,6 +1,7 @@
 package com.example.tuio.ui.chat
 
 import android.Manifest
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.text.input.placeCursorAtEnd
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -268,6 +269,10 @@ class ChatViewModel(
 
     fun saveTranscript(messageId: Long, text: String) {
         viewModelScope.launch { runCatching { repository.saveTranscript(messageId, text) } }
+    }
+
+    fun saveWaveform(messageId: Long, waveform: String) {
+        viewModelScope.launch { runCatching { repository.saveWaveform(messageId, waveform) } }
     }
 
     /** [replyTo] = id of the message replied to; [expireMs] = timed message (from reading). */
@@ -538,10 +543,13 @@ fun ChatScreen(
     var toSave by remember { mutableStateOf<Message?>(null) }
     var confirmSave by remember { mutableStateOf<Message?>(null) }
     val listState = rememberLazyListState()
+    // Height (px) of what sits above each bubble in its list item (day chip, unread divider, spacing).
+    val headerPx = remember { androidx.compose.runtime.mutableStateMapOf<Long, Int>() }
     val video = rememberChatVideoController(viewModel.attachments)
     val audio = rememberChatAudioController(viewModel.attachments)
     // Voice note transcribed on this phone: kept with the message (blank = removed).
     audio.onTranscript = viewModel::saveTranscript
+    audio.onWaveform = viewModel::saveWaveform
     // Voice notes in a row: when one ends the next starts, only if adjacent (no other message in
     // between) and already on the phone; otherwise stop.
     audio.nextAfter = { key ->
@@ -1207,12 +1215,16 @@ fun ChatScreen(
                 // Album: items after the first are drawn inside its bubble.
                 if (m.id in albums.hidden) return@itemsIndexed
                 val prev = messages.getOrNull(index - 1)
-                if (prev == null || !sameDay(prev.timestamp, m.timestamp)) DayChip(dayLabel(m.timestamp))
-                unreadMarker?.takeIf { it.first == m.id }?.let { UnreadDivider(it.second) }
                 // Consecutive bubbles from the same sender: no "tail" and less spacing.
                 val grouped = prev != null && prev.outgoing == m.outgoing && prev.senderId == m.senderId &&
                     sameDay(prev.timestamp, m.timestamp)
-                Spacer(Modifier.size(if (grouped) 2.dp else 8.dp))
+                // Day chip, unread divider and spacing above the bubble: measured, so the reaction
+                // bar goes right above the bubble and not above "Today" / "1 unread message".
+                Column(Modifier.fillMaxWidth().onSizeChanged { headerPx[m.id] = it.height }) {
+                    if (prev == null || !sameDay(prev.timestamp, m.timestamp)) DayChip(dayLabel(m.timestamp))
+                    unreadMarker?.takeIf { it.first == m.id }?.let { UnreadDivider(it.second) }
+                    Spacer(Modifier.size(if (grouped) 2.dp else 8.dp))
+                }
                 val album = albums.anchors[m.id]
                 // Group notices ("Ivan changed the group photo"): centered, without a bubble.
                 if (album != null) {
@@ -1306,9 +1318,11 @@ fun ChatScreen(
             val barPx = with(LocalDensity.current) { 64.dp.roundToPx() }
             val layout = listState.layoutInfo
             val item = layout.visibleItemsInfo.firstOrNull { it.key == target.id }
+            // Top of the bubble itself: below the day chip / unread divider of its list item.
+            val bubbleTop = item?.let { it.offset + (headerPx[target.id] ?: 0) }
             val barY = when {
-                item == null -> 0
-                item.offset - barPx >= 0 -> item.offset - barPx
+                item == null || bubbleTop == null -> 0
+                bubbleTop - barPx >= 0 -> bubbleTop - barPx
                 else -> item.offset + item.size
             }.coerceIn(0, (layout.viewportEndOffset - barPx).coerceAtLeast(0))
             Box(Modifier.align(Alignment.TopCenter).offset { androidx.compose.ui.unit.IntOffset(0, barY) }) {

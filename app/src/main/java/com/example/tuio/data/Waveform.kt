@@ -6,9 +6,9 @@ import java.util.Base64
  * Waveform of a voice note: [BARS] levels (0..255), Base64 in the message ("wf").
  *
  * It is computed by whoever RECORDS, from the microphone levels, and travels with the message:
- * the recipient only draws it and never parses the audio file to get it (no untrusted media goes
- * through a native parser just for a drawing). Voice notes from older versions have none: they
- * are shown with the plain progress bar.
+ * the recipient only draws it and does not decode received audio just for a drawing. Voice notes
+ * from older versions and audio files have none: plain progress bar until the user plays them,
+ * then it is computed locally from the decoded audio (see VoiceTranscriber.waveform).
  */
 object Waveform {
     const val BARS = 48

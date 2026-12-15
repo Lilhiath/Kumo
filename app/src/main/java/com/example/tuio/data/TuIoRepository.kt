@@ -498,6 +498,20 @@ class TuIoRepository(
         if (n > 0) notifyChanged()
     }
 
+    /**
+     * Waveform computed on this phone for an audio message that came without one (local only:
+     * the one received with the message, if any, is never replaced).
+     */
+    suspend fun saveWaveform(messageId: Long, waveform: String) = io {
+        val value = Waveform.clean(waveform) ?: return@io
+        val n = db.update(
+            "messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("waveform", value) },
+            "id = ? AND kind = ? AND file_mime LIKE 'audio/%' AND waveform IS NULL",
+            arrayOf<Any>(messageId, MessageKind.FILE.name),
+        )
+        if (n > 0) notifyChanged()
+    }
+
     /** Disables/re-enables calls with this contact (on this phone only). */
     suspend fun setCallsDisabled(contactId: Long, disabled: Boolean) = updateContact(contactId) {
         put("calls_disabled", if (disabled) 1 else 0)

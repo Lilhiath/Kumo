@@ -214,6 +214,22 @@ class ChatAudioController(private val context: Context, internal val store: Atta
         }
     }
 
+    /** Waveform computed on this phone for an audio message without one: saved with it (set by the chat). */
+    var onWaveform: ((Long, String) -> Unit)? = null
+    private val waveformTried = HashSet<Long>()
+
+    /**
+     * Voice note from an older version, or an audio file: no waveform came with it. It is computed
+     * once, when the user plays it, and then shown like the others.
+     */
+    fun ensureWaveform(messageId: Long, key: String) {
+        if (messageId == 0L || !waveformTried.add(messageId)) return
+        scope.launch {
+            val wf = withContext(Dispatchers.Default) { VoiceTranscriber.waveform(store, key) } ?: return@launch
+            onWaveform?.invoke(messageId, wf)
+        }
+    }
+
     /** Chat closed: transcriptions in progress are dropped. */
     fun release() {
         stop()
@@ -523,7 +539,10 @@ fun VoiceMessage(
     // Compact: ▶ | thin bar + duration | speed, all on one row.
     Row(Modifier.width(VOICE_WIDTH), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(36.dp).clip(CircleShape).background(Accent).clickable { controller.toggle(key) },
+            Modifier.size(36.dp).clip(CircleShape).background(Accent).clickable {
+                if (bars == null) controller.ensureWaveform(messageId, key)
+                controller.toggle(key)
+            },
             contentAlignment = Alignment.Center,
         ) {
             Text(

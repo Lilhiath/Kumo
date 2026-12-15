@@ -16,6 +16,7 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import com.example.tuio.R
 import com.example.tuio.data.AttachmentStore
+import com.example.tuio.data.Waveform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -137,6 +138,39 @@ object VoiceTranscriber {
         putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         putExtra(RecognizerIntent.EXTRA_ENABLE_FORMATTING, RecognizerIntent.FORMATTING_OPTIMIZE_QUALITY)
     }
+
+    /**
+     * Waveform of an audio message that came without one (voice notes from older versions, audio
+     * files): loudest sample every 100 ms of the decoded audio, as the recorder does with the mic.
+     * Called only when the user plays it (the system player decodes it anyway at that moment).
+     */
+    fun waveform(store: AttachmentStore, key: String): String? = runCatching {
+        val levels = ArrayList<Float>()
+        val window = SAMPLE_RATE / 10
+        var peak = 0
+        var count = 0
+        var low = -1 // first byte of a sample split across two writes
+        val sink = object : OutputStream() {
+            override fun write(b: Int) = sample(b and 0xFF)
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                for (i in off until off + len) sample(b[i].toInt() and 0xFF)
+            }
+            private fun sample(byte: Int) {
+                if (low < 0) { low = byte; return }
+                val v = ((byte shl 8) or low).toShort().toInt()
+                low = -1
+                peak = maxOf(peak, kotlin.math.abs(v))
+                if (++count == window) {
+                    levels += peak / 32768f
+                    peak = 0
+                    count = 0
+                }
+            }
+        }
+        decodeTo(store, key, sink) { true }
+        if (count > 0) levels += peak / 32768f
+        Waveform.fromLevels(levels)
+    }.getOrNull()
 
     /** Encrypted voice note → 16 kHz mono 16-bit PCM, written as it is decoded. */
     private fun decodeTo(store: AttachmentStore, key: String, out: OutputStream, active: () -> Boolean) {
