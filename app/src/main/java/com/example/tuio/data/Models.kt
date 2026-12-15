@@ -399,6 +399,8 @@ data class ChatSummary(
     val unreadCount: Int,
     /** Time of the oldest outgoing message still queued (null = none). */
     val oldestQueuedAt: Long?,
+    /** Text written but not sent (shown in the list as "Draft: …"). */
+    val draft: String? = null,
 ) {
     val delivery get() = deliveryProblem(contact, oldestQueuedAt)
 }

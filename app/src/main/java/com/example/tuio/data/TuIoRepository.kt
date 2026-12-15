@@ -394,6 +394,22 @@ class TuIoRepository(
         put("archived", if (archived) 1 else 0)
     }
 
+    /** Text left in the chat's input field (encrypted database only, never sent). */
+    suspend fun draft(contactId: Long): String? = io {
+        db.query("SELECT draft FROM contacts WHERE id = ?", arrayOf<Any>(contactId))
+            .use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }
+    }
+
+    /** Saves (blank = removes) the draft; the chat list is refreshed only if it changed. */
+    suspend fun saveDraft(contactId: Long, text: String) = io {
+        val value = text.takeIf { it.isNotBlank() }?.take(MAX_TEXT_CHARS)
+        val old = db.query("SELECT draft FROM contacts WHERE id = ?", arrayOf<Any>(contactId))
+            .use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }
+        if (old == value) return@io
+        db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("draft", value) }, "id = ?", arrayOf(contactId))
+        notifyChanged()
+    }
+
     /** Disables/re-enables calls with this contact (on this phone only). */
     suspend fun setCallsDisabled(contactId: Long, disabled: Boolean) = updateContact(contactId) {
         put("calls_disabled", if (disabled) 1 else 0)
@@ -2177,6 +2193,8 @@ class TuIoRepository(
             arrayOf<Any>(if (archived) 1 else 0, ContactStatus.VAULT.name, ContactStatus.GROUP_PEER.name)
         )
             .use { c -> buildList { while (c.moveToNext()) add(c.toContact()) } }
+        val drafts = db.query("SELECT id, draft FROM contacts WHERE draft IS NOT NULL")
+            .use { c -> buildMap { while (c.moveToNext()) put(c.getLong(0), c.getString(1)) } }
         return contacts.map { contact ->
             val last = db.query(
                 "SELECT * FROM messages WHERE contact_id = ? AND state != ? AND hidden = 0 AND (expires_at IS NULL OR expires_at > ?) ORDER BY timestamp DESC, id DESC LIMIT 1",
@@ -2188,7 +2206,7 @@ class TuIoRepository(
                 "SELECT COUNT(*) FROM messages WHERE contact_id = ? AND state = ?",
                 arrayOf<Any>(contact.id, MessageState.PENDING_APPROVAL.name)
             ).use { if (it.moveToFirst()) it.getInt(0) else 0 }
-            ChatSummary(contact, last, pending, countUnread(contact.id), oldestQueued(contact.id))
+            ChatSummary(contact, last, pending, countUnread(contact.id), oldestQueued(contact.id), drafts[contact.id])
         }.sortedWith(
             // Pinned first (in the order they were pinned), then the others newest first.
             compareBy<ChatSummary> { it.contact.pinnedAt == null }

@@ -26,4 +26,5 @@
     <string name="home_empty_title">Nessuna chat</string>
     <string name="home_empty_text">Aggiungi il primo contatto: di persona con il QR code (il metodo più sicuro) oppure invitandolo a distanza.</string>
     <string name="home_add_contact">Aggiungi contatto</string>
+    <string name="home_draft">Bozza:</string>
 </resources>

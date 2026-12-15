@@ -26,4 +26,5 @@
     <string name="home_empty_title">No hay chats</string>
     <string name="home_empty_text">Añade tu primer contacto: en persona con el código QR (la forma más segura) o invitándolo a distancia.</string>
     <string name="home_add_contact">Añadir contacto</string>
+    <string name="home_draft">Borrador:</string>
 </resources>

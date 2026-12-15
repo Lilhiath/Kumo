@@ -162,6 +162,12 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
         addColumn(db, "messages", "timed_group", "TEXT")
         // Only rows with a group (few): the shared timer doesn't scan the whole table.
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_messages_timed_group ON messages(contact_id, timed_group) WHERE timed_group IS NOT NULL")
+            // Version 26: text left in the input field of a chat (draft), chats hidden behind a PIN,
+            // messages scheduled for later (sent by this phone at that time; null = normal message).
+            addColumn(db, "contacts", "draft", "TEXT")
+            addColumn(db, "contacts", "hidden_chat", "INTEGER NOT NULL DEFAULT 0")
+            addColumn(db, "messages", "scheduled_at", "INTEGER")
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_messages_scheduled ON messages(scheduled_at) WHERE scheduled_at IS NOT NULL")
             // "Delete for everyone" received before the message (groups): applies only if the message,
             // when it arrives, really belongs to whoever asked to delete it.
             db.execSQL(
@@ -477,7 +483,7 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
 
     companion object {
         /** Schema version (backups are tied to this version too). */
-        const val SCHEMA_VERSION = 25
+        const val SCHEMA_VERSION = 26
 
         /** Oldest restorable backups: columns added later take their default value. */
         const val MIN_RESTORABLE_SCHEMA = 5

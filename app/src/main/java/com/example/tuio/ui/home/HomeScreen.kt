@@ -406,11 +406,24 @@ fun ChatRow(
             }
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (last != null && last.outgoing && chat.unreadCount == 0) {
+                // Text written and not sent: "Draft: …" instead of the last message (as in other apps).
+                val draft = chat.draft?.takeIf { chat.unreadCount == 0 && !c.blocked && problem == null }
+                if (draft == null && last != null && last.outgoing && chat.unreadCount == 0) {
                     StatusTicks(last.state, group = c.isGroup)
                     Spacer(Modifier.width(4.dp))
                 }
-                Text(
+                val draftLabel = stringResource(R.string.home_draft)
+                if (draft != null) Text(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        pushStyle(androidx.compose.ui.text.SpanStyle(color = Accent)); append(draftLabel); append(' '); pop()
+                        append(draft.replace('\n', ' '))
+                    },
+                    color = TextSecondary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                ) else Text(
                     when {
                         c.blocked -> stringResource(R.string.home_blocked_preview)
                         problem == DeliveryProblem.REFUSED -> stringResource(R.string.home_refused)

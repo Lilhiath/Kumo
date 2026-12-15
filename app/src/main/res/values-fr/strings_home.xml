@@ -26,4 +26,5 @@
     <string name="home_empty_title">Aucune discussion</string>
     <string name="home_empty_text">Ajoute ton premier contact : en personne avec le QR code (le moyen le plus sûr) ou en l\'invitant à distance.</string>
     <string name="home_add_contact">Ajouter un contact</string>
+    <string name="home_draft">Brouillon :</string>
 </resources>

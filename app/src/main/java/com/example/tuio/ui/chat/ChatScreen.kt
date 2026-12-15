@@ -1,6 +1,7 @@
 package com.example.tuio.ui.chat
 
 import android.Manifest
+import androidx.compose.foundation.text.input.placeCursorAtEnd
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -177,6 +178,9 @@ import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 
+/** Pause in typing after which the draft is saved. */
+private const val DRAFT_SAVE_DELAY_MS = 1_000L
+
 class ChatViewModel(
     private val repository: TuIoRepository,
     private val store: AttachmentStore,
@@ -256,6 +260,10 @@ class ChatViewModel(
     }
 
     override fun onCleared() = onHidden()
+
+    suspend fun loadDraft(): String? = repository.draft(contactId)
+
+    suspend fun saveDraft(text: String) = runCatching { repository.saveDraft(contactId, text) }
 
     /** [replyTo] = id of the message replied to; [expireMs] = timed message (from reading). */
     fun send(text: String, replyTo: String? = null, expireMs: Long? = null) = viewModelScope.launch {
@@ -763,12 +771,30 @@ fun ChatScreen(
     val c = contact ?: return
 
     // "Reply privately" from a group: the quoted message is already in the input field.
+    // Otherwise the text left here last time (draft, kept in the encrypted database).
     val draftHolder = appContainer().pendingDraft
+    val draftScope = appContainer().appScope
+    var draftLoaded by remember(c.id) { mutableStateOf(false) }
     LaunchedEffect(c.id) {
-        draftHolder.value?.takeIf { it.first == c.id }?.let { (_, text) ->
-            draft.edit { replace(0, length, text) }
+        val forwarded = draftHolder.value?.takeIf { it.first == c.id }?.second
+        if (forwarded != null) {
+            draft.edit { replace(0, length, forwarded) }
             draftHolder.value = null
+        } else if (draft.text.isEmpty()) {
+            viewModel.loadDraft()?.let { saved -> draft.edit { replace(0, length, saved); placeCursorAtEnd() } }
         }
+        draftLoaded = true
+    }
+    // Saved shortly after typing stops, and when leaving the chat (also if Android closes Kumo).
+    LaunchedEffect(draftLoaded) {
+        if (!draftLoaded) return@LaunchedEffect
+        androidx.compose.runtime.snapshotFlow { draft.text.toString() }.collectLatest { text ->
+            kotlinx.coroutines.delay(DRAFT_SAVE_DELAY_MS)
+            viewModel.saveDraft(text)
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(c.id) {
+        onDispose { if (draftLoaded) { val text = draft.text.toString(); draftScope.launch { viewModel.saveDraft(text) } } }
     }
 
     // ------------------------------------------------ Wallpaper: the chat's own or, if none, the common one
