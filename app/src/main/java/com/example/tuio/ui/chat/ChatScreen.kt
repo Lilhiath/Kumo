@@ -266,6 +266,10 @@ class ChatViewModel(
 
     suspend fun saveDraft(text: String) = runCatching { repository.saveDraft(contactId, text) }
 
+    fun saveTranscript(messageId: Long, text: String) {
+        viewModelScope.launch { runCatching { repository.saveTranscript(messageId, text) } }
+    }
+
     /** [replyTo] = id of the message replied to; [expireMs] = timed message (from reading). */
     fun send(text: String, replyTo: String? = null, expireMs: Long? = null) = viewModelScope.launch {
         runCatching { repository.sendText(contactId, text, replyTo, expireMs) }
@@ -528,6 +532,8 @@ fun ChatScreen(
     val listState = rememberLazyListState()
     val video = rememberChatVideoController(viewModel.attachments)
     val audio = rememberChatAudioController(viewModel.attachments)
+    // Voice note transcribed on this phone: kept with the message (blank = removed).
+    audio.onTranscript = viewModel::saveTranscript
     // Voice notes in a row: when one ends the next starts, only if adjacent (no other message in
     // between) and already on the phone; otherwise stop.
     audio.nextAfter = { key ->
@@ -2703,7 +2709,7 @@ private fun FileContent(
         InlineVideo(video, m.storageKey, size, onLongPress = onLongPress)
     } else if (m.isAudio && available) {
         // Voice note played in the chat, decrypted on the fly, at 1x / 1.5x / 2x speed.
-        VoiceMessage(audio, m.storageKey, m.waveform)
+        VoiceMessage(audio, m.storageKey, m.waveform, m.id, m.transcript, transcribable = !m.isViewOnce)
     } else {
         Surface(
             color = Color.Black.copy(alpha = 0.15f),

@@ -26,6 +26,15 @@
     <string name="chat_voice_review">Stoppen und vor dem Senden anhören</string>
     <string name="chat_voice_play_preview">Sprachnachricht anhören</string>
     <string name="chat_voice_pause_preview">Pause</string>
+    <string name="transcript_action">Transkribieren</string>
+    <string name="transcript_running">Wird auf diesem Telefon transkribiert…</string>
+    <string name="transcript_hide">Text ausblenden</string>
+    <string name="transcript_unavailable">Spracherkennung auf dem Gerät ist auf diesem Telefon nicht verfügbar</string>
+    <string name="transcript_failed">Sprachnachricht konnte nicht transkribiert werden</string>
+    <string name="transcript_no_speech">Keine Wörter erkannt</string>
+    <string name="transcript_language_downloading">Das Telefon lädt die Sprache für die Erkennung herunter: versuche es in ein paar Minuten erneut</string>
+    <string name="transcript_language_unsupported">Die Sprache des Telefons wird von der Erkennung auf dem Gerät nicht unterstützt</string>
+    <string name="transcript_mic_permission">Die Spracherkennung benötigt die Mikrofonberechtigung</string>
     <string name="chat_recording">Aufnahme…</string>
     <string name="chat_input_hint">Nachricht</string>
     <string name="chat_attach_photo">📷  Foto aufnehmen</string>

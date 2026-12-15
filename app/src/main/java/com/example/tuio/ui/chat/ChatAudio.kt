@@ -187,6 +187,39 @@ class ChatAudioController(private val context: Context, internal val store: Atta
     var atEar by mutableStateOf(false); private set
     private var player: ExoPlayer? = null
 
+    // ------------------------------------------------ Transcription (on this phone only)
+    /** On-device speech recognition present: otherwise the "Transcribe" button is not shown. */
+    val canTranscribe: Boolean by lazy { VoiceTranscriber.isAvailable(context) }
+    /** Voice notes (message id) being transcribed right now. */
+    val transcribing = androidx.compose.runtime.mutableStateMapOf<Long, Boolean>()
+    /** Last transcription error: message id → string resource. */
+    var transcriptError by mutableStateOf<Pair<Long, Int>?>(null); private set
+    /** Transcribed text to save with the message (set by the chat). */
+    var onTranscript: ((Long, String) -> Unit)? = null
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
+
+    fun transcribe(messageId: Long, key: String, durationMs: Long) {
+        if (transcribing[messageId] == true) return
+        transcribing[messageId] = true
+        transcriptError = null
+        scope.launch {
+            try {
+                when (val r = VoiceTranscriber.transcribe(context, store, key, durationMs)) {
+                    is VoiceTranscriber.Result.Text -> onTranscript?.invoke(messageId, r.text)
+                    is VoiceTranscriber.Result.Failed -> transcriptError = messageId to r.message
+                }
+            } finally {
+                transcribing.remove(messageId)
+            }
+        }
+    }
+
+    /** Chat closed: transcriptions in progress are dropped. */
+    fun release() {
+        stop()
+        scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+    }
+
     /** New speed chosen by the user: to be saved (it stays for all voice notes, later too). */
     var onSpeedChanged: ((Float) -> Unit)? = null
 
@@ -434,7 +467,7 @@ fun rememberChatAudioController(store: AttachmentStore): ChatAudioController {
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
-            controller.stop()
+            controller.release()
         }
     }
     LaunchedEffect(controller.playingKey) {
@@ -476,13 +509,17 @@ private suspend fun voiceDuration(store: AttachmentStore, key: String): Long? = 
 
 /** Voice note bubble: ▶/❚❚, draggable progress bar, duration and speed. */
 @Composable
-fun VoiceMessage(controller: ChatAudioController, key: String, waveform: String? = null) {
+fun VoiceMessage(
+    controller: ChatAudioController, key: String, waveform: String? = null,
+    messageId: Long = 0, transcript: String? = null, transcribable: Boolean = false,
+) {
     val bars = remember(waveform) { Waveform.decode(waveform) }
     val active = controller.playingKey == key
     val knownDuration by produceState<Long?>(null, key) { value = voiceDuration(controller.store, key) }
     val total = if (active && controller.duration > 0) controller.duration else knownDuration ?: 0L
     val fraction = if (active && total > 0) (controller.position.toFloat() / total).coerceIn(0f, 1f) else 0f
 
+    Column(Modifier.width(VOICE_WIDTH)) {
     // Compact: ▶ | thin bar + duration | speed, all on one row.
     Row(Modifier.width(VOICE_WIDTH), verticalAlignment = Alignment.CenterVertically) {
         Box(
@@ -527,6 +564,50 @@ fun VoiceMessage(controller: ChatAudioController, key: String, waveform: String?
                 .padding(horizontal = 7.dp, vertical = 3.dp),
         ) {
             Text(speedLabel(controller.speed), color = TextPrimary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        }
+    }
+    VoiceTranscript(controller, key, messageId, total, transcript, transcribable)
+    }
+}
+
+/** Text of the voice note (transcribed on this phone), or the button to get it. */
+@Composable
+private fun VoiceTranscript(
+    controller: ChatAudioController, key: String, messageId: Long, durationMs: Long,
+    transcript: String?, transcribable: Boolean,
+) {
+    val link = MaterialTheme.typography.labelMedium
+    when {
+        transcript != null -> Column(Modifier.padding(top = 6.dp)) {
+            Text(transcript, color = TextPrimary, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                androidx.compose.ui.res.stringResource(com.example.tuio.R.string.transcript_hide),
+                color = TextSecondary, style = link,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable { controller.onTranscript?.invoke(messageId, "") }
+                    .padding(vertical = 4.dp),
+            )
+        }
+        !transcribable || messageId == 0L || !controller.canTranscribe -> Unit
+        controller.transcribing[messageId] == true -> Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.CircularProgressIndicator(color = TextPrimary, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(androidx.compose.ui.res.stringResource(com.example.tuio.R.string.transcript_running), color = TextSecondary, style = link)
+        }
+        else -> Column(Modifier.padding(top = 2.dp)) {
+            controller.transcriptError?.takeIf { it.first == messageId }?.let { (_, msg) ->
+                Text(androidx.compose.ui.res.stringResource(msg), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+            }
+            Text(
+                androidx.compose.ui.res.stringResource(com.example.tuio.R.string.transcript_action),
+                color = TextPrimary, style = link, fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable { controller.transcribe(messageId, key, durationMs) }
+                    .padding(vertical = 4.dp),
+            )
         }
     }
 }

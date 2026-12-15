@@ -410,6 +410,20 @@ class TuIoRepository(
         notifyChanged()
     }
 
+    /**
+     * Text of a voice note transcribed on this phone (never sent to anyone). Blank = removed.
+     * Only for voice notes that are still there and not "view once".
+     */
+    suspend fun saveTranscript(messageId: Long, text: String) = io {
+        val value = text.trim().takeIf { it.isNotEmpty() }?.take(MAX_TEXT_CHARS)
+        val n = db.update(
+            "messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("transcript", value) },
+            "id = ? AND kind = ? AND file_mime LIKE 'audio/%' AND COALESCE(view_once, 0) = 0",
+            arrayOf<Any>(messageId, MessageKind.FILE.name),
+        )
+        if (n > 0) notifyChanged()
+    }
+
     /** Disables/re-enables calls with this contact (on this phone only). */
     suspend fun setCallsDisabled(contactId: Long, disabled: Boolean) = updateContact(contactId) {
         put("calls_disabled", if (disabled) 1 else 0)
@@ -2288,6 +2302,7 @@ class TuIoRepository(
         caption = strOrNull("caption")?.takeIf { it.isNotBlank() },
         timedGroup = getColumnIndex("timed_group").let { if (it < 0 || isNull(it)) null else getString(it) },
         waveform = getColumnIndex("waveform").let { if (it < 0 || isNull(it)) null else getString(it) },
+        transcript = getColumnIndex("transcript").let { if (it < 0 || isNull(it)) null else getString(it) },
         scheduledAt = getColumnIndex("scheduled_at").let { if (it < 0 || isNull(it)) null else getLong(it) },
     )
 

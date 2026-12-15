@@ -279,6 +279,8 @@ data class Message(
     val timedGroup: String? = null,
     /** Voice notes: waveform from the recording (see Waveform), null = none (older versions). */
     val waveform: String? = null,
+    /** Voice note transcribed on this phone (local only, never sent). */
+    val transcript: String? = null,
     /** Scheduled message: sent by this phone at this time (null = normal message). */
     val scheduledAt: Long? = null,
 ) {

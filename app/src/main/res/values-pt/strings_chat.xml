@@ -27,6 +27,15 @@
     <string name="chat_voice_review">Parar e ouvir antes de enviar</string>
     <string name="chat_voice_play_preview">Ouvir a mensagem de voz</string>
     <string name="chat_voice_pause_preview">Pausa</string>
+    <string name="transcript_action">Transcrever</string>
+    <string name="transcript_running">Transcrevendo neste telefone…</string>
+    <string name="transcript_hide">Ocultar texto</string>
+    <string name="transcript_unavailable">O reconhecimento de voz no dispositivo não está disponível neste telefone</string>
+    <string name="transcript_failed">Não foi possível transcrever a mensagem de voz</string>
+    <string name="transcript_no_speech">Nenhuma palavra reconhecida</string>
+    <string name="transcript_language_downloading">O telefone está baixando o idioma para o reconhecimento: tente novamente em alguns minutos</string>
+    <string name="transcript_language_unsupported">O idioma do telefone não é suportado pelo reconhecimento no dispositivo</string>
+    <string name="transcript_mic_permission">O reconhecimento de voz precisa da permissão do microfone</string>
     <string name="chat_recording">Gravando…</string>
     <string name="chat_input_hint">Mensagem</string>
     <string name="chat_attach_photo">📷  Tirar foto</string>
