@@ -271,8 +271,16 @@ class ChatViewModel(
     }
 
     /** [replyTo] = id of the message replied to; [expireMs] = timed message (from reading). */
-    fun send(text: String, replyTo: String? = null, expireMs: Long? = null) = viewModelScope.launch {
-        runCatching { repository.sendText(contactId, text, replyTo, expireMs) }
+    fun send(text: String, replyTo: String? = null, expireMs: Long? = null, scheduledAt: Long? = null) = viewModelScope.launch {
+        runCatching { repository.sendText(contactId, text, replyTo, expireMs, scheduledAt) }
+    }
+
+    fun sendScheduledNow(messageId: Long) {
+        viewModelScope.launch { runCatching { repository.sendScheduledNow(messageId) } }
+    }
+
+    fun reschedule(messageId: Long, at: Long) {
+        viewModelScope.launch { runCatching { repository.reschedule(messageId, at) } }
     }
 
     /**
@@ -730,6 +738,9 @@ fun ChatScreen(
     var locationDialog by rememberSaveable { mutableStateOf(false) }
     var viewPlace by remember { mutableStateOf<com.example.tuio.data.Locations.Place?>(null) }
     var infoFor by remember { mutableStateOf<Message?>(null) }
+    // Scheduled messages: picker for the text being written, or for an existing scheduled message.
+    var scheduleDialog by remember { mutableStateOf(false) }
+    var rescheduleFor by remember { mutableStateOf<Message?>(null) }
     var onceImage by remember { mutableStateOf<Message?>(null) }
     // "View once" video: separate player, full screen only and without "open with".
     val onceVideo = rememberChatVideoController(viewModel.attachments, fullscreenOnly = true)
@@ -1085,8 +1096,13 @@ fun ChatScreen(
                 }
                 // Info (when sent, delivered, read; in groups by whom): any of my messages,
                 // of any type. Not in the Vault (there is no recipient).
-                if (target != null && target.outgoing && !c.isVault) {
+                if (target != null && target.outgoing && !c.isVault && !target.isScheduled) {
                     add(stringResource(R.string.action_message_info) to { infoFor = target; exitSelection() })
+                }
+                // Scheduled message: send it right away, or pick another time.
+                if (target != null && target.isScheduled && canWrite) {
+                    add(stringResource(R.string.schedule_send_now) to { viewModel.sendScheduledNow(target.id); exitSelection() })
+                    add(stringResource(R.string.schedule_change_time) to { rescheduleFor = target; exitSelection() })
                 }
                 // Copy the text (mentions with names, readable polls). Not for timed messages:
                 // once copied they would stay forever (as with forwarding).
@@ -1520,7 +1536,11 @@ fun ChatScreen(
                     .size(50.dp)
                     .clip(CircleShape)
                     .background(KumoIcons.ActionGradient)
-                    .clickable {
+                    .combinedClickable(
+                        // Hold on send with some text: schedule it for later (not in the Vault).
+                        onLongClickLabel = if (hasText && !c.isVault) stringResource(R.string.schedule_title) else null,
+                        onLongClick = if (hasText && !c.isVault && voiceDraft == null && !recorder.recording) ({ scheduleDialog = true }) else null,
+                    ) {
                         when {
                             voiceDraft != null -> sendVoiceDraft()
                             recorder.recording -> finishRecording()
@@ -1628,6 +1648,30 @@ fun ChatScreen(
     }
     if (wallPicker) {
         WallpaperPicker(com.example.tuio.data.WallSlot.Chat(c.id), current = chatWall, onDismiss = { wallPicker = false })
+    }
+    if (scheduleDialog) {
+        val doneText = stringResource(R.string.schedule_done, "%s")
+        val locale = scheduleLocale()
+        ScheduleDialog(
+            current = null,
+            onPick = { at ->
+                val text = draft.text.toString().trim()
+                if (text.isNotEmpty()) {
+                    viewModel.send(withMentions(text), takeReply(), scheduledAt = at)
+                    draft.edit { replace(0, length, "") }
+                    Toast.makeText(context, doneText.replace("%s", formatSchedule(at, locale)), Toast.LENGTH_SHORT).show()
+                }
+                scheduleDialog = false
+            },
+            onDismiss = { scheduleDialog = false },
+        )
+    }
+    rescheduleFor?.let { m ->
+        ScheduleDialog(
+            current = m.scheduledAt,
+            onPick = { at -> viewModel.reschedule(m.id, at); rescheduleFor = null },
+            onDismiss = { rescheduleFor = null },
+        )
     }
     if (muteDialog) {
         MuteDialog(onPick = { viewModel.setMuted(it); muteDialog = false }, onDismiss = { muteDialog = false })
@@ -2346,7 +2390,9 @@ private fun Bubble(
                             if (m.outgoing && m.groupTotal > 0 && m.groupDelivered < m.groupTotal) {
                                 Text("${m.groupDelivered}/${m.groupTotal}", style = MaterialTheme.typography.labelSmall, color = TextPrimary.copy(alpha = 0.6f))
                             }
-                            Text(time, style = MaterialTheme.typography.labelSmall, color = TextPrimary.copy(alpha = 0.6f))
+                            // Scheduled: when it will be sent instead of the time.
+                            val timeLabel = m.scheduledAt?.takeIf { m.isScheduled }?.let { stringResource(R.string.schedule_for, scheduleLabel(it)) } ?: time
+                            Text(timeLabel, style = MaterialTheme.typography.labelSmall, color = TextPrimary.copy(alpha = 0.6f))
                             if (m.outgoing && showTicks) StatusTicks(m.state, group = m.groupTotal > 0)
                         }
                     }
@@ -2520,8 +2566,8 @@ private fun MentionSuggestions(members: List<com.example.tuio.data.GroupMember>,
 private val SWIPE_MAX = 90.dp
 private val SWIPE_TRIGGER = 60.dp
 
-/** Messages that cannot be replied to: still to accept, incoming or rejected. */
-private val NOT_REPLYABLE = setOf(MessageState.PENDING_APPROVAL, MessageState.RECEIVING, MessageState.REJECTED)
+/** Messages that cannot be replied to (nor pinned): still to accept, incoming, rejected or scheduled. */
+private val NOT_REPLYABLE = setOf(MessageState.PENDING_APPROVAL, MessageState.RECEIVING, MessageState.REJECTED, MessageState.SCHEDULED)
 
 /** Color of the quote bar: my green, or the author's color. */
 private fun quoteColor(q: Message): Color = when {
@@ -2612,8 +2658,8 @@ private fun senderColor(id: Long) = SenderColors[((id % SenderColors.size) + Sen
 /** Link color in messages: readable on both sent and received bubbles. */
 private val LinkBlue = Color(0xFF8AC7FF)
 
-/** Messages that cannot be reacted to: still to accept, incoming or rejected. */
-private val NOT_REACTABLE = setOf(MessageState.PENDING_APPROVAL, MessageState.RECEIVING, MessageState.REJECTED)
+/** Messages that cannot be reacted to: still to accept, incoming, rejected or scheduled (not sent yet). */
+private val NOT_REACTABLE = setOf(MessageState.PENDING_APPROVAL, MessageState.RECEIVING, MessageState.REJECTED, MessageState.SCHEDULED)
 
 @Composable
 private fun FileContent(

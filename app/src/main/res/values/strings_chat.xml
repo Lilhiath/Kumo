@@ -87,4 +87,17 @@
         <item quantity="one">last seen %1$d day ago</item>
         <item quantity="other">last seen %1$d days ago</item>
     </plurals>
+    <string name="schedule_title">Schedule message</string>
+    <string name="schedule_text">Kumo sends it at the chosen time, as long as the phone is on (Kumo does not need to be open). Until then it stays only on this phone.</string>
+    <string name="schedule_current">Now: %1$s</string>
+    <string name="schedule_in_1h">In 1 hour</string>
+    <string name="schedule_tonight">This evening</string>
+    <string name="schedule_tomorrow_morning">Tomorrow morning</string>
+    <string name="schedule_custom">Pick date and time…</string>
+    <string name="schedule_past">Choose a time in the future</string>
+    <string name="schedule_confirm">Schedule</string>
+    <string name="schedule_send_now">Send now</string>
+    <string name="schedule_change_time">Change time</string>
+    <string name="schedule_for">Scheduled · %1$s</string>
+    <string name="schedule_done">Message scheduled for %1$s</string>
 </resources>

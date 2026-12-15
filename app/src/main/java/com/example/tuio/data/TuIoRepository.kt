@@ -52,6 +52,80 @@ class TuIoRepository(
     /** Urgent contacts (and clears the list). */
     fun takeUrgent(): List<Long> = urgent.toList().also { urgent.removeAll(it.toSet()) }
 
+    /** Scheduled messages added, moved or removed: the connection manager recomputes its wake-up. */
+    private val _scheduleSignal = Channel<Unit>(Channel.CONFLATED)
+    val scheduleSignal: ReceiveChannel<Unit> get() = _scheduleSignal
+
+    private fun scheduleChanged() {
+        _scheduleSignal.trySend(Unit)
+    }
+
+    // ================================================================ Scheduled messages
+
+    /** Time of the next scheduled message (null = none). */
+    suspend fun nextScheduledAt(): Long? = io {
+        db.query("SELECT MIN(scheduled_at) FROM messages WHERE state = ? AND scheduled_at IS NOT NULL", arrayOf<Any>(MessageState.SCHEDULED.name))
+            .use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null }
+    }
+
+    /**
+     * Scheduled messages whose time has come become normal queued messages: dated now (so they
+     * appear in the chat at the moment they are really sent), fanned out in groups, then sent.
+     * Returns how many were released.
+     */
+    suspend fun releaseDueScheduled(now: Long = System.currentTimeMillis()): Int = io {
+        val due = db.query(
+            "SELECT id FROM messages WHERE state = ? AND scheduled_at IS NOT NULL AND scheduled_at <= ? ORDER BY scheduled_at, id",
+            arrayOf<Any>(MessageState.SCHEDULED.name, now)
+        ).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+        due.count { releaseScheduled(it, now) }.also { if (it > 0) { notifyChanged(); requestWork(); scheduleChanged() } }
+    }
+
+    /** "Send now" on a scheduled message. */
+    suspend fun sendScheduledNow(messageId: Long) = io {
+        if (releaseScheduled(messageId, System.currentTimeMillis())) {
+            notifyChanged()
+            requestWork()
+            scheduleChanged()
+        }
+    }
+
+    /** Moves a scheduled message to another time (in the future). */
+    suspend fun reschedule(messageId: Long, at: Long) = io {
+        val now = System.currentTimeMillis()
+        require(at > now && at <= now + MAX_SCHEDULE_AHEAD_MS) { "Orario non valido" }
+        val n = db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
+            put("scheduled_at", at)
+            put("timestamp", at)
+        }, "id = ? AND state = ?", arrayOf<Any>(messageId, MessageState.SCHEDULED.name))
+        if (n > 0) { notifyChanged(); scheduleChanged() }
+    }
+
+    private fun releaseScheduled(messageId: Long, now: Long): Boolean {
+        val m = loadMessage(messageId)?.takeIf { it.state == MessageState.SCHEDULED } ?: return false
+        val group = groups.isGroup(m.contactId)
+        db.beginTransaction()
+        try {
+            val n = db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
+                put("state", MessageState.QUEUED.name)
+                putNull("scheduled_at")
+                put("timestamp", now)
+            }, "id = ? AND state = ?", arrayOf<Any>(messageId, MessageState.SCHEDULED.name))
+            if (n == 0) return false
+            // Group left meanwhile: it can no longer go out, marked as sent like the other queued ones.
+            if (group) {
+                if (groups.isActiveGroup(m.contactId)) groups.fanOut(m.contactId, messageId)
+                else db.update("messages", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("state", MessageState.SENT.name) },
+                    "id = ?", arrayOf(messageId))
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        if (!group) urgent.add(m.contactId)
+        return true
+    }
+
     // ================================================================ Observation (UI)
 
     /** Chats of the main list ([archived] = false) or of the archive ([archived] = true). */
@@ -497,9 +571,14 @@ class TuIoRepository(
      * [replyTo] = id of the message being replied to (quoted above the reply).
      * [expireMs] = timed message: disappears from all phones this long after it is read.
      */
-    suspend fun sendText(contactId: Long, text: String, replyTo: String? = null, expireMs: Long? = null) = io {
+    suspend fun sendText(
+        contactId: Long, text: String, replyTo: String? = null, expireMs: Long? = null, scheduledAt: Long? = null,
+    ) = io {
         require(text.length <= MAX_TEXT_CHARS) { "Messaggio troppo lungo" }
-        insertOutgoing(contactId, UUID.randomUUID().toString(), MessageKind.TEXT, text, null, 0, null, replyTo, expireMs = expireMs)
+        insertOutgoing(
+            contactId, UUID.randomUUID().toString(), MessageKind.TEXT, text, null, 0, null, replyTo, expireMs = expireMs,
+            scheduledAt = scheduledAt,
+        )
     }
 
     /**
@@ -597,7 +676,8 @@ class TuIoRepository(
         val c = loadContact(contactId) ?: return@io
         if (!canDeleteForEveryone(contactId, ids)) return@io
         ids.mapNotNull(::loadMessage).forEach { m ->
-            val reached = m.state != MessageState.QUEUED || c.isGroup
+            // Queued (1:1) or scheduled: never left this phone, simply deleted.
+            val reached = m.state != MessageState.SCHEDULED && (m.state != MessageState.QUEUED || c.isGroup)
             attachments.delete(m.storageKey)
             tombstone("id = ?", arrayOf(m.id))
             db.delete("messages", "id = ?", arrayOf(m.id))
@@ -1429,6 +1509,13 @@ class TuIoRepository(
         require(!text.isNullOrEmpty() && text.length <= MAX_TEXT_CHARS) { "Testo non valido" }
         if (old == text) return@io
         val field = if (isCaption) "caption" else "body"
+        // Scheduled (1:1 or group): nobody has it yet, simply replaced (if it was not released meanwhile).
+        if (m.state == MessageState.SCHEDULED && db.update("messages", SQLiteDatabase.CONFLICT_ABORT,
+                ContentValues().apply { put(field, text) }, "id = ? AND state = ?",
+                arrayOf<Any>(messageId, MessageState.SCHEDULED.name)) > 0) {
+            notifyChanged()
+            return@io
+        }
         if (groups.isGroup(m.contactId)) {
             if (!groups.isActiveGroup(m.contactId)) return@io
             var resigned = false
@@ -1464,8 +1551,8 @@ class TuIoRepository(
         val replaced = when {
             isVault(m.contactId) -> db.update("messages", SQLiteDatabase.CONFLICT_ABORT,
                 ContentValues().apply { put(field, text) }, "id = ?", arrayOf<Any>(messageId)) > 0
-            m.state == MessageState.QUEUED -> db.update("messages", SQLiteDatabase.CONFLICT_ABORT,
-                ContentValues().apply { put(field, text) }, "id = ? AND state = ?", arrayOf<Any>(messageId, MessageState.QUEUED.name)) > 0
+            m.state == MessageState.QUEUED || m.state == MessageState.SCHEDULED -> db.update("messages", SQLiteDatabase.CONFLICT_ABORT,
+                ContentValues().apply { put(field, text) }, "id = ? AND state = ?", arrayOf<Any>(messageId, m.state.name)) > 0
             else -> false
         }
         if (!replaced) {
@@ -2072,11 +2159,14 @@ class TuIoRepository(
     private fun insertOutgoing(
         contactId: Long, uuid: String, kind: MessageKind, body: String, mime: String?, size: Long, sha: ByteArray?,
         replyTo: String? = null, viewOnce: Boolean = false, expireMs: Long? = null, caption: String? = null,
-        timedGroup: String? = null, waveform: String? = null,
+        timedGroup: String? = null, waveform: String? = null, scheduledAt: Long? = null,
     ) {
         // Nothing is sent in the Vault: the note is "saved" immediately, no queue.
         val vault = isVault(contactId)
         val group = groups.isGroup(contactId)
+        // Scheduled: stays on this phone only (no queue, no group fan-out) until [releaseDueScheduled].
+        val schedule = if (vault) null else scheduledAt?.takeIf { it > System.currentTimeMillis() }
+        require(schedule == null || schedule <= System.currentTimeMillis() + MAX_SCHEDULE_AHEAD_MS) { "Troppo avanti" }
         // Group left (or I was removed from it): no more writing.
         check(!group || groups.isActiveGroup(contactId)) { "Gruppo non attivo" }
         // Timed message (chosen for THIS message): it will disappear from all phones. The countdown
@@ -2096,10 +2186,17 @@ class TuIoRepository(
             put("file_mime", mime)
             put("file_size", size)
             put("file_sha256", sha)
-            put("timestamp", System.currentTimeMillis())
-            put("state", (if (vault) MessageState.SENT else MessageState.QUEUED).name)
+            // A scheduled message sits at its time in the chat (after everything else until then).
+            put("timestamp", schedule ?: System.currentTimeMillis())
+            schedule?.let { put("scheduled_at", it) }
+            put("state", (when { vault -> MessageState.SENT; schedule != null -> MessageState.SCHEDULED; else -> MessageState.QUEUED }).name)
             put("reply_to", replyTo?.takeIf(Sanitize::isValidId))
         })
+        if (schedule != null) {
+            notifyChanged()
+            scheduleChanged()
+            return
+        }
         if (group) groups.fanOut(contactId, messageId)
         notifyChanged()
         if (!vault) requestWork(if (group) null else contactId)
@@ -2213,8 +2310,9 @@ class TuIoRepository(
             .use { c -> buildMap { while (c.moveToNext()) put(c.getLong(0), c.getString(1)) } }
         return contacts.map { contact ->
             val last = db.query(
-                "SELECT * FROM messages WHERE contact_id = ? AND state != ? AND hidden = 0 AND (expires_at IS NULL OR expires_at > ?) ORDER BY timestamp DESC, id DESC LIMIT 1",
-                arrayOf<Any>(contact.id, MessageState.REJECTED.name, System.currentTimeMillis())
+                // Scheduled messages (dated in the future) are not the last message yet.
+                "SELECT * FROM messages WHERE contact_id = ? AND state NOT IN (?, ?) AND hidden = 0 AND (expires_at IS NULL OR expires_at > ?) ORDER BY timestamp DESC, id DESC LIMIT 1",
+                arrayOf<Any>(contact.id, MessageState.REJECTED.name, MessageState.SCHEDULED.name, System.currentTimeMillis())
             ).use { if (it.moveToFirst()) it.toMessage() else null }
                 // Groups: mentions in the preview with the names I chose.
                 ?.let { m -> if (contact.isGroup && m.kind == MessageKind.TEXT) m.copy(body = groups.plainMentions(contact.id, m.body)) else m }
@@ -2333,6 +2431,9 @@ class TuIoRepository(
          * was retried forever.
          */
         const val MAX_TEXT_CHARS = 10_000
+
+        /** Scheduled messages: at most a year ahead. */
+        const val MAX_SCHEDULE_AHEAD_MS = 366L * 24 * 60 * 60 * 1000
         /** Incoming texts up to 16,000 characters are still accepted (older versions). */
         const val MAX_INCOMING_TEXT_CHARS = 16_000
         /** SQL: the editable text of a message (body for texts, caption for files). */

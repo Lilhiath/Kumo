@@ -91,4 +91,17 @@
         <item quantity="many">visto há %1$d dias</item>
         <item quantity="other">visto há %1$d dias</item>
     </plurals>
+    <string name="schedule_title">Agendar mensagem</string>
+    <string name="schedule_text">O Kumo envia-a à hora escolhida, desde que o telefone esteja ligado (o Kumo não precisa de estar aberto). Até lá, fica apenas neste telefone.</string>
+    <string name="schedule_current">Agora: %1$s</string>
+    <string name="schedule_in_1h">Daqui a 1 hora</string>
+    <string name="schedule_tonight">Esta noite</string>
+    <string name="schedule_tomorrow_morning">Amanhã de manhã</string>
+    <string name="schedule_custom">Escolher data e hora…</string>
+    <string name="schedule_past">Escolha uma hora no futuro</string>
+    <string name="schedule_confirm">Agendar</string>
+    <string name="schedule_send_now">Enviar agora</string>
+    <string name="schedule_change_time">Alterar hora</string>
+    <string name="schedule_for">Agendada · %1$s</string>
+    <string name="schedule_done">Mensagem agendada para %1$s</string>
 </resources>

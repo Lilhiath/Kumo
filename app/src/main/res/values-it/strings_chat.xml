@@ -91,4 +91,17 @@
         <item quantity="many">ultimo collegamento %1$d giorni fa</item>
         <item quantity="other">ultimo collegamento %1$d giorni fa</item>
     </plurals>
+    <string name="schedule_title">Programma messaggio</string>
+    <string name="schedule_text">Kumo lo invia all\'ora scelta, purché il telefono sia acceso (Kumo non deve essere aperto). Fino ad allora resta solo su questo telefono.</string>
+    <string name="schedule_current">Ora: %1$s</string>
+    <string name="schedule_in_1h">Tra 1 ora</string>
+    <string name="schedule_tonight">Stasera</string>
+    <string name="schedule_tomorrow_morning">Domani mattina</string>
+    <string name="schedule_custom">Scegli data e ora…</string>
+    <string name="schedule_past">Scegli un orario nel futuro</string>
+    <string name="schedule_confirm">Programma</string>
+    <string name="schedule_send_now">Invia ora</string>
+    <string name="schedule_change_time">Cambia orario</string>
+    <string name="schedule_for">Programmato · %1$s</string>
+    <string name="schedule_done">Messaggio programmato per %1$s</string>
 </resources>

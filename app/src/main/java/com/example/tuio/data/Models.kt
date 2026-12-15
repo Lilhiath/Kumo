@@ -219,6 +219,12 @@ enum class MessageState {
     PENDING_APPROVAL,
     RECEIVED,
     REJECTED,
+
+    /**
+     * Outgoing: scheduled for later ([Message.scheduledAt]). Only on this phone: no send path picks
+     * it up until it becomes [QUEUED] at the chosen time.
+     */
+    SCHEDULED,
 }
 
 data class Message(
@@ -285,7 +291,7 @@ data class Message(
     val scheduledAt: Long? = null,
 ) {
     val isReply get() = replyTo != null
-    val isScheduled get() = scheduledAt != null
+    val isScheduled get() = state == MessageState.SCHEDULED
     val isViewOnce get() = viewOnce != 0
 
     val isEdited get() = editedAt != null

@@ -87,4 +87,17 @@
         <item quantity="one">zuletzt online vor %1$d Tag</item>
         <item quantity="other">zuletzt online vor %1$d Tagen</item>
     </plurals>
+    <string name="schedule_title">Nachricht planen</string>
+    <string name="schedule_text">Kumo sendet sie zur gewählten Zeit, solange das Telefon eingeschaltet ist (Kumo muss nicht geöffnet sein). Bis dahin bleibt sie nur auf diesem Telefon.</string>
+    <string name="schedule_current">Aktuell: %1$s</string>
+    <string name="schedule_in_1h">In 1 Stunde</string>
+    <string name="schedule_tonight">Heute Abend</string>
+    <string name="schedule_tomorrow_morning">Morgen früh</string>
+    <string name="schedule_custom">Datum und Uhrzeit wählen…</string>
+    <string name="schedule_past">Wähle eine Zeit in der Zukunft</string>
+    <string name="schedule_confirm">Planen</string>
+    <string name="schedule_send_now">Jetzt senden</string>
+    <string name="schedule_change_time">Zeit ändern</string>
+    <string name="schedule_for">Geplant · %1$s</string>
+    <string name="schedule_done">Nachricht geplant für %1$s</string>
 </resources>

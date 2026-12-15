@@ -207,6 +207,19 @@ class ConnectionManager(
                 }
             }
 
+            // Scheduled messages: released at their time (woken earlier when one is added or moved;
+            // at most a minute between checks, so a changed phone clock is noticed too).
+            launch {
+                while (true) {
+                    runCatching { repo.releaseDueScheduled() }.onFailure { Log.e(TAG, "releaseDueScheduled", it) }
+                    val next = runCatching { repo.nextScheduledAt() }.getOrNull()
+                    // In Doze the loop may sleep for long: the system alarm wakes Kumo near the time.
+                    ScheduleAlarm.arm(context, next)
+                    val wait = next?.let { (it - System.currentTimeMillis()).coerceIn(500, 60_000) } ?: 60_000
+                    withTimeoutOrNull(wait) { repo.scheduleSignal.receive() }
+                }
+            }
+
             // Main loop: on request (new message, network changed) or every 30 s.
             while (isActive) {
                 runCatching { processPending() }.onFailure { Log.e(TAG, "processPending", it) }

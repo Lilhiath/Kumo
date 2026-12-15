@@ -491,6 +491,21 @@ object KumoIcons {
             line(TickGray, 1.8f) { moveTo(12f, 8f); lineTo(12f, 12.4f); lineTo(14.8f, 14f) }
         }
     }
+    /** Scheduled message (calendar with clock hands): small grey in the bubble, normal in menus. */
+    val TickScheduled: ImageVector by lazy { calendar("TickScheduled", TickGray, 1.8f) }
+    val Scheduled: ImageVector by lazy { calendar("Scheduled", Mono, W) }
+
+    private fun calendar(name: String, brush: Brush, width: Float) = icon(name) {
+        fun stroke(path: PathBuilder.() -> Unit) = line(brush, width, path)
+        stroke { moveTo(6f, 5.5f); lineTo(18f, 5.5f); arcTo(1.5f, 1.5f, 0f, false, true, 19.5f, 7f); lineTo(19.5f, 18.5f)
+            arcTo(1.5f, 1.5f, 0f, false, true, 18f, 20f); lineTo(6f, 20f); arcTo(1.5f, 1.5f, 0f, false, true, 4.5f, 18.5f)
+            lineTo(4.5f, 7f); arcTo(1.5f, 1.5f, 0f, false, true, 6f, 5.5f); close() }
+        stroke { moveTo(4.5f, 9.5f); lineTo(19.5f, 9.5f) }
+        stroke { moveTo(8.5f, 3.5f); lineTo(8.5f, 7f) }
+        stroke { moveTo(15.5f, 3.5f); lineTo(15.5f, 7f) }
+        stroke { moveTo(12f, 12f); lineTo(12f, 15f); lineTo(14.5f, 16.5f) }
+    }
+
     val TickSent: ImageVector by lazy { icon("TickSent") { line(TickGray, 2.4f) { moveTo(5f, 12.6f); lineTo(9.6f, 17f); lineTo(19f, 7.4f) } } }
     val TickDelivered: ImageVector by lazy { doubleTick("TickDelivered", TickGray) }
     val TickRead: ImageVector by lazy { doubleTick("TickRead", TickBlue) }

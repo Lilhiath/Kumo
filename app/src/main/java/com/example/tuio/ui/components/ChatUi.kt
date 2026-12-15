@@ -60,6 +60,7 @@ fun Avatar(name: String, size: Dp = 48.dp, modifier: Modifier = Modifier) {
 fun StatusTicks(state: MessageState, group: Boolean = false) {
     val icon = when (state) {
         MessageState.QUEUED -> KumoIcons.TickQueued
+        MessageState.SCHEDULED -> KumoIcons.TickScheduled
         MessageState.DELIVERED -> if (group) KumoIcons.TickDelivered else KumoIcons.TickSent
         MessageState.SENT -> KumoIcons.TickSent
         MessageState.READ -> KumoIcons.TickRead

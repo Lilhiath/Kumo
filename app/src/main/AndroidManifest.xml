@@ -166,6 +166,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Wakes Kumo for scheduled messages (own explicit alarm only) -->
+        <receiver
+            android:name=".net.ScheduleAlarmReceiver"
+            android:exported="false" />
+
         <!-- Temporary sharing of decrypted files when the user opens them with another app -->
         <provider
             android:name="androidx.core.content.FileProvider"

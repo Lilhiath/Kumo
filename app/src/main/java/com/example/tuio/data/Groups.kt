@@ -1914,7 +1914,8 @@ class GroupManager internal constructor(
     /** Latest group messages in chain order (newest first). */
     private fun lastUuids(groupId: Long, limit: Int, excluding: String? = null, relayableOnly: Boolean = false): List<String> =
         db.query(
-            "SELECT uuid FROM messages WHERE contact_id = ? AND uuid != ? AND kind != 'EVENT' ${if (relayableOnly) "AND g_meta IS NOT NULL" else ""} " +
+            // Scheduled messages do not exist for the others yet: never referenced as previous links.
+            "SELECT uuid FROM messages WHERE contact_id = ? AND uuid != ? AND kind != 'EVENT' AND state != 'SCHEDULED' ${if (relayableOnly) "AND g_meta IS NOT NULL" else ""} " +
                 "ORDER BY COALESCE(lamport, 0) DESC, timestamp DESC LIMIT $limit",
             arrayOf<Any>(groupId, excluding.orEmpty())
         ).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
