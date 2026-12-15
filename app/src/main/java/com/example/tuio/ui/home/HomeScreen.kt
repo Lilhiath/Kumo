@@ -158,9 +158,25 @@ fun HomeScreen(
     var searching by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var found by remember { mutableStateOf<List<TuIoRepository.FoundMessage>>(emptyList()) }
+    // Hidden chats: shown after typing the Kumo PIN in the search, until Kumo goes to the background.
+    val appLock = appContainer().appLock
+    val hiddenShown by appLock.hiddenShown.collectAsStateWithLifecycle()
+    val repo = appContainer().repository
+    val hiddenNotifier = appContainer().notifier
+    val hiddenChats by remember(hiddenShown) {
+        if (hiddenShown) repo.observeHiddenChats() else kotlinx.coroutines.flow.flowOf(emptyList())
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
     LaunchedEffect(query, searching) {
         if (!searching) return@LaunchedEffect
         kotlinx.coroutines.delay(250) // search when typing stops
+        val typed = query.trim()
+        if (com.example.tuio.security.KumoPin.isValid(typed) && appLock.revealHidden(typed)) {
+            // The PIN does not stay in the field: search closes and the hidden chats appear.
+            searching = false
+            query = ""
+            hiddenNotifier.clearHidden()
+            return@LaunchedEffect
+        }
         found = viewModel.search(query)
     }
     androidx.activity.compose.BackHandler(enabled = searching) { searching = false; query = "" }
@@ -300,7 +316,19 @@ fun HomeScreen(
             items(peerRequests, key = { "peer_${it.contactId}" }) { req ->
                 PeerRequestCard(req, onAccept = { viewModel.acceptPeer(req.contactId) }, onDecline = { viewModel.declinePeer(req.contactId) })
             }
-            if (list.isEmpty() && invites.isEmpty() && peerRequests.isEmpty()) {
+            if (hiddenShown) {
+                item(key = "hidden_header") { HiddenChatsHeader(onHide = appLock::hideHidden) }
+                items(hiddenChats, key = { "hidden_${it.contact.id}" }) { chat ->
+                    ChatRow(
+                        chat,
+                        online = chat.contact.id in connected,
+                        onClick = { onOpenChat(chat.contact.id) },
+                        onAction = { onAction(it, chat.contact) },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+            }
+            if (list.isEmpty() && invites.isEmpty() && peerRequests.isEmpty() && !hiddenShown) {
                 item(key = "empty") { EmptyState(onAddContact) }
             }
             items(list, key = { it.contact.id }) { chat ->
@@ -629,6 +657,95 @@ private fun NotificationsOffCard(onFix: () -> Unit) {
             Text(stringResource(R.string.home_notif_off_title), fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.home_notif_off_text), style = MaterialTheme.typography.bodySmall)
             Button(onClick = onFix) { Text(stringResource(R.string.home_notif_off_button)) }
+        }
+    }
+}
+
+/** Title of the hidden chats (revealed with the Kumo PIN), with the button to hide them again. */
+@Composable
+private fun HiddenChatsHeader(onHide: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(KumoIcons.Lock, contentDescription = null, tint = Accent, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            stringResource(R.string.hidden_chats_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = Accent,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        androidx.compose.material3.TextButton(onClick = onHide) { Text(stringResource(R.string.hidden_chats_hide)) }
+    }
+}
+
+/**
+ * The empty Kumo opened with the anti-coercion PIN: it looks like Kumo with no chats yet. Nothing
+ * real is read or shown; actions that would touch real data only say they are not available.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DecoyHome(onOpenGuide: () -> Unit, onOpenSettings: () -> Unit) {
+    val context = LocalContext.current
+    val tor by appContainer().connections.torState.collectAsStateWithLifecycle()
+    val unavailable = { android.widget.Toast.makeText(context, R.string.decoy_unavailable, android.widget.Toast.LENGTH_SHORT).show() }
+    var menuOpen by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    androidx.activity.compose.BackHandler(enabled = searching) { searching = false; query = "" }
+    Scaffold(
+        topBar = {
+            if (searching) {
+                SearchTopBar(query, { query = it }) { searching = false; query = "" }
+            } else TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                title = {
+                    Column {
+                        Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold, color = Accent)
+                        Text(statusText(tor), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { searching = true }) { KumoIcon(KumoIcons.Search, null, 26.dp) }
+                    IconButton(onClick = unavailable) { KumoIcon(KumoIcons.Lock, null, 26.dp) }
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.home_menu))
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            KumoMenuItem(stringResource(R.string.home_new_contact), { menuOpen = false; unavailable() }, KumoIcons.PersonAdd)
+                            KumoMenuItem(stringResource(R.string.home_new_group), { menuOpen = false; unavailable() }, KumoIcons.GroupAdd)
+                            KumoMenuItem(stringResource(R.string.vault_menu), { menuOpen = false; unavailable() })
+                            KumoMenuItem(stringResource(R.string.home_starred), { menuOpen = false; unavailable() })
+                            KumoMenuItem(stringResource(R.string.home_guide), { menuOpen = false; onOpenGuide() }, KumoIcons.Book)
+                            KumoMenuItem(stringResource(R.string.home_settings), { menuOpen = false; onOpenSettings() }, KumoIcons.Settings)
+                        }
+                    }
+                },
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = unavailable,
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                contentColor = androidx.compose.ui.graphics.Color.White,
+                shape = RoundedCornerShape(18.dp),
+                elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                modifier = Modifier
+                    .shadow(6.dp, RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(KumoIcons.ActionGradient),
+            ) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.home_new_contact), modifier = Modifier.size(28.dp)) }
+        },
+    ) { padding ->
+        if (searching) {
+            SearchResults(query, emptyList(), emptyList(), {}, { _, _ -> }, Modifier.padding(padding))
+            return@Scaffold
+        }
+        LazyColumn(contentPadding = PaddingValues(bottom = 96.dp), modifier = Modifier.fillMaxSize().padding(padding)) {
+            item(key = "empty") { EmptyState(unavailable) }
         }
     }
 }

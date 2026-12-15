@@ -98,6 +98,8 @@ class Contact(
     val twinId: Long? = null,
     /** The Fast contact offers me the secure chat (invite waiting for my yes). */
     val twinOffer: String? = null,
+    /** Hidden chat: not in the list, search or notifications; shown only with the Kumo PIN. */
+    val hiddenChat: Boolean = false,
 ) {
     /** Can be called: real contact, active, not blocked and with calls not disabled. */
     val canCall get() = status == ContactStatus.ACTIVE && !blocked && !isGroup && !isVault && !isGroupPeer && !callsDisabled
@@ -136,7 +138,8 @@ class Contact(
         other.mutedUntil == mutedUntil && other.pinnedMessage == pinnedMessage &&
         // Every field shown in the UI must be listed here: if one is missing, the StateFlow treats
         // the contact as "equal" and the screen doesn't update (that was the calls-switch bug).
-        other.callsDisabled == callsDisabled && other.twinId == twinId && other.twinOffer == twinOffer
+        other.callsDisabled == callsDisabled && other.twinId == twinId && other.twinOffer == twinOffer &&
+        other.hiddenChat == hiddenChat
 
     override fun hashCode() = id.hashCode()
 }

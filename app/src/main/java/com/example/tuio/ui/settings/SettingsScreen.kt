@@ -62,6 +62,8 @@ fun SettingsScreen(
     onOpenStorage: () -> Unit,
     onOpenBlocked: () -> Unit,
     onOpenArchived: () -> Unit,
+    /** Empty Kumo (anti-coercion PIN): only harmless sections, nothing about locks, keys or data. */
+    restricted: Boolean = false,
 ) {
     val context = LocalContext.current
     val res = androidx.compose.ui.platform.LocalResources.current
@@ -101,8 +103,10 @@ fun SettingsScreen(
         }
     }
     androidx.activity.compose.BackHandler(enabled = section != null, onBack = goBack)
+    // Restricted: whatever section was requested, only the harmless ones open.
+    if (restricted && section !in RESTRICTED_SECTIONS) section = null
     if (section == null) {
-        SettingsHome(name = name, onOpen = { s -> if (s == SEC_GUIDE) onOpenGuide() else section = s }, onBack = onBack)
+        SettingsHome(name = name, restricted = restricted, onOpen = { s -> if (s == SEC_GUIDE) onOpenGuide() else section = s }, onBack = onBack)
         return
     }
     val sectionTitle = when (section) {
@@ -201,6 +205,8 @@ fun SettingsScreen(
                         }
                     }
                 }
+                // Kumo's own PIN, the anti-coercion PIN and hidden chats.
+                KumoPinSettings()
                 SettingSwitchRow(
                     SettingsIcons.Ticks, stringResource(R.string.settings_receipts_title).noEmoji(),
                     stringResource(R.string.settings_receipts_body), checked = readReceipts,
@@ -363,6 +369,7 @@ private const val SEC_GUIDE = "guide"
 private const val SEC_LEGAL = "legal"
 private const val SEC_REPORT = "report"
 private const val SEC_LICENSES = "licenses"
+private val RESTRICTED_SECTIONS = setOf(SEC_LANGUAGE, SEC_LEGAL, SEC_LICENSES)
 
 /** Strips the leading emoji from texts (e.g. "🔒 App lock" → "App lock"): the icon is already here. */
 internal fun String.noEmoji(): String {
@@ -375,8 +382,14 @@ internal fun String.noEmoji(): String {
  * what it contains), as in Android's settings lists.
  */
 @Composable
-private fun SettingsHome(name: String, onOpen: (String) -> Unit, onBack: () -> Unit) {
+private fun SettingsHome(name: String, restricted: Boolean, onOpen: (String) -> Unit, onBack: () -> Unit) {
     ScrollScreen(stringResource(R.string.settings_title), onBack) {
+        if (restricted) {
+            SettingsRow(SettingsIcons.Language, R.string.settings_sec_language, R.string.settings_sec_language_sub) { onOpen(SEC_LANGUAGE) }
+            SettingsRow(SettingsIcons.Guide, R.string.settings_sec_guide, R.string.settings_sec_guide_sub) { onOpen(SEC_GUIDE) }
+            SettingsRow(SettingsIcons.Legal, R.string.settings_sec_legal, R.string.settings_sec_legal_sub) { onOpen(SEC_LEGAL) }
+            return@ScrollScreen
+        }
         // Profile: name and identity.
         Row(
             Modifier
@@ -612,31 +625,4 @@ private fun SettingsGroupLabel(title: String, body: String? = null) {
 @Composable
 private fun SettingsDivider() {
     HorizontalDivider(Modifier.padding(vertical = 4.dp), color = TextSecondary.copy(alpha = 0.15f))
-}
-
-/** Screen shown when the app is locked. */
-@Composable
-fun LockScreen(onUnlock: () -> Unit) {
-    LaunchedEffect(Unit) { onUnlock() }
-    Surface(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxSize().padding(32.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            androidx.compose.material3.Icon(
-                com.example.tuio.ui.components.KumoIcons.Lock, contentDescription = null,
-                tint = com.example.tuio.ui.theme.Accent, modifier = Modifier.size(72.dp),
-            )
-            Spacer(Modifier.size(16.dp))
-            Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.size(8.dp))
-            Text(
-                stringResource(R.string.lock_text),
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.size(24.dp))
-            Button(onClick = onUnlock) { Text(stringResource(R.string.lock_unlock)) }
-        }
-    }
 }

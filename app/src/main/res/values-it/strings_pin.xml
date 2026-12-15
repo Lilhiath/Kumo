@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lock screen -->
+    <string name="lock_use_pin">Usa il PIN di Kumo</string>
+    <string name="lock_use_biometric">Usa impronta o volto</string>
+    <string name="pin_enter">Inserisci il PIN di Kumo</string>
+    <string name="pin_wrong">PIN errato</string>
+    <string name="pin_wait">Troppi tentativi. Riprova tra %1$d s</string>
+    <string name="pin_next">Avanti</string>
+
+    <!-- Settings: Kumo PIN -->
+    <string name="pin_title">PIN di Kumo</string>
+    <string name="pin_off_sub">Disattivato · un PIN solo per Kumo, insieme o al posto di impronta e volto</string>
+    <string name="pin_on_sub">Attivo · tocca per cambiarlo o rimuoverlo</string>
+    <string name="pin_manage_text">Puoi cambiare il PIN di Kumo o rimuoverlo.</string>
+    <string name="pin_change">Cambia</string>
+    <string name="pin_remove">Rimuovi PIN</string>
+    <string name="pin_remove_text">Le chat nascoste torneranno nell\'elenco e il PIN anti-coercizione verrà disattivato.</string>
+    <string name="pin_current">PIN di Kumo attuale</string>
+    <string name="pin_new">Nuovo PIN (4–12 cifre)</string>
+    <string name="pin_repeat">Inseriscilo di nuovo</string>
+    <string name="pin_mismatch">I due PIN non coincidono. Ricomincia.</string>
+    <string name="pin_invalid">Usa da 4 a 12 cifre</string>
+    <string name="pin_same_as_duress">Deve essere diverso dal PIN anti-coercizione</string>
+    <string name="pin_set_done">PIN di Kumo impostato</string>
+    <string name="pin_changed">PIN di Kumo cambiato</string>
+    <string name="pin_removed">PIN di Kumo rimosso</string>
+
+    <!-- Settings: anti-coercion PIN -->
+    <string name="duress_title">PIN anti-coercizione</string>
+    <string name="duress_sub_off">Disattivato · un secondo PIN per quando qualcuno ti obbliga a sbloccare Kumo</string>
+    <string name="duress_sub_empty">Attivo · apre un Kumo vuoto</string>
+    <string name="duress_sub_wipe">Attivo · cancella tutto</string>
+    <string name="duress_choose">Se qualcuno ti obbliga a sbloccare Kumo, digita questo PIN al posto di quello vero. Cosa vuoi che succeda?</string>
+    <string name="duress_empty">Apri un Kumo vuoto (consigliato)</string>
+    <string name="duress_empty_desc">Kumo si apre senza chat, notifiche e chiamate restano silenziose e le impostazioni non si possono modificare. Chiudilo e sbloccalo con il PIN vero o l\'impronta per ritrovare tutto.</string>
+    <string name="duress_wipe">Cancella tutto</string>
+    <string name="duress_wipe_warning">Attenzione: se scegli di cancellare tutto, TUTTE le chat, i contatti, i file e le chiavi saranno persi PER SEMPRE, senza alcun modo di recuperarli. Ti consigliamo il Kumo vuoto.</string>
+    <string name="duress_new">PIN anti-coercizione (4–12 cifre)</string>
+    <string name="duress_same_as_main">Deve essere diverso dal PIN di Kumo</string>
+    <string name="duress_on_done">PIN anti-coercizione attivato</string>
+    <string name="duress_off_done">PIN anti-coercizione disattivato</string>
+
+    <!-- Hidden chats -->
+    <string name="hidden_info">Chat nascoste: tieni premuta una chat nell\'elenco e scegli «Nascondi chat». Per vederle, digita il PIN di Kumo nella ricerca delle chat.</string>
+    <string name="hidden_chats_title">Chat nascoste</string>
+    <string name="hidden_chats_hide">Nascondi</string>
+    <string name="chat_action_hide">Nascondi chat</string>
+    <string name="chat_action_unhide">Mostra nell\'elenco</string>
+    <string name="chat_hide_needs_pin">Per nascondere le chat, imposta prima un PIN di Kumo in Impostazioni → Privacy e sicurezza</string>
+    <string name="chat_hidden_toast">Chat nascosta. Per vederla, digita il PIN di Kumo nella ricerca.</string>
+    <string name="chat_unhidden_toast">Chat di nuovo nell\'elenco</string>
+
+    <!-- Empty Kumo -->
+    <string name="decoy_unavailable">Non disponibile al momento. Riprova più tardi.</string>
+</resources>

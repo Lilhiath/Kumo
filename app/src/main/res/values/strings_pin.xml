@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lock screen -->
+    <string name="lock_use_pin">Use Kumo PIN</string>
+    <string name="lock_use_biometric">Use fingerprint or face</string>
+    <string name="pin_enter">Enter your Kumo PIN</string>
+    <string name="pin_wrong">Wrong PIN</string>
+    <string name="pin_wait">Too many attempts. Try again in %1$d s</string>
+    <string name="pin_next">Next</string>
+
+    <!-- Settings: Kumo PIN -->
+    <string name="pin_title">Kumo PIN</string>
+    <string name="pin_off_sub">Off · a PIN just for Kumo, with or instead of fingerprint and face</string>
+    <string name="pin_on_sub">On · tap to change or remove it</string>
+    <string name="pin_manage_text">You can change your Kumo PIN or remove it.</string>
+    <string name="pin_change">Change</string>
+    <string name="pin_remove">Remove PIN</string>
+    <string name="pin_remove_text">Hidden chats will be back in the list and the anti-coercion PIN will be turned off.</string>
+    <string name="pin_current">Current Kumo PIN</string>
+    <string name="pin_new">New PIN (4–12 digits)</string>
+    <string name="pin_repeat">Enter it again</string>
+    <string name="pin_mismatch">The two PINs don\'t match. Start again.</string>
+    <string name="pin_invalid">Use 4 to 12 digits</string>
+    <string name="pin_same_as_duress">It must be different from the anti-coercion PIN</string>
+    <string name="pin_set_done">Kumo PIN set</string>
+    <string name="pin_changed">Kumo PIN changed</string>
+    <string name="pin_removed">Kumo PIN removed</string>
+
+    <!-- Settings: anti-coercion PIN -->
+    <string name="duress_title">Anti-coercion PIN</string>
+    <string name="duress_sub_off">Off · a second PIN for when someone forces you to unlock Kumo</string>
+    <string name="duress_sub_empty">On · opens an empty Kumo</string>
+    <string name="duress_sub_wipe">On · erases everything</string>
+    <string name="duress_choose">If someone forces you to unlock Kumo, type this PIN instead of your real one. What should it do?</string>
+    <string name="duress_empty">Open an empty Kumo (recommended)</string>
+    <string name="duress_empty_desc">Kumo opens with no chats, notifications and calls stay silent and settings cannot be changed. Close it and unlock with your real PIN or fingerprint to get everything back.</string>
+    <string name="duress_wipe">Erase everything</string>
+    <string name="duress_wipe_warning">Warning: if you choose to erase everything, ALL chats, contacts, files and keys will be lost FOREVER, with no way to recover them. We recommend the empty Kumo.</string>
+    <string name="duress_new">Anti-coercion PIN (4–12 digits)</string>
+    <string name="duress_same_as_main">It must be different from your Kumo PIN</string>
+    <string name="duress_on_done">Anti-coercion PIN on</string>
+    <string name="duress_off_done">Anti-coercion PIN off</string>
+
+    <!-- Hidden chats -->
+    <string name="hidden_info">Hidden chats: hold a chat in the list and choose «Hide chat». To see them, type your Kumo PIN in the chat search.</string>
+    <string name="hidden_chats_title">Hidden chats</string>
+    <string name="hidden_chats_hide">Hide</string>
+    <string name="chat_action_hide">Hide chat</string>
+    <string name="chat_action_unhide">Unhide chat</string>
+    <string name="chat_hide_needs_pin">To hide chats, first set a Kumo PIN in Settings → Privacy and security</string>
+    <string name="chat_hidden_toast">Chat hidden. To see it, type your Kumo PIN in the search.</string>
+    <string name="chat_unhidden_toast">Chat back in the list</string>
+
+    <!-- Empty Kumo -->
+    <string name="decoy_unavailable">Not available right now. Try again later.</string>
+</resources>

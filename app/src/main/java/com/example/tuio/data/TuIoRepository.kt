@@ -468,6 +468,23 @@ class TuIoRepository(
         put("archived", if (archived) 1 else 0)
     }
 
+    /** Hidden chat (needs the Kumo PIN): out of the list, search and notification names. Unpinned. */
+    suspend fun setHidden(contactId: Long, hidden: Boolean) = updateContact(contactId) {
+        put("hidden_chat", if (hidden) 1 else 0)
+        if (hidden) putNull("pinned_at")
+    }
+
+    /** All hidden chats back in the list (Kumo PIN removed, or missing after a restore). */
+    suspend fun unhideAllChats() = io {
+        val n = db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("hidden_chat", 0) },
+            "hidden_chat = 1", emptyArray<Any>())
+        if (n > 0) notifyChanged()
+    }
+
+    /** Hidden chats (shown only after the Kumo PIN). */
+    fun observeHiddenChats(): Flow<List<ChatSummary>> =
+        changes.map { loadChats(archived = null, hidden = true) }.flowOn(Dispatchers.IO)
+
     /** Text left in the chat's input field (encrypted database only, never sent). */
     suspend fun draft(contactId: Long): String? = io {
         db.query("SELECT draft FROM contacts WHERE id = ?", arrayOf<Any>(contactId))
@@ -907,7 +924,7 @@ class TuIoRepository(
         db.query(
             """
             SELECT m.*, c.name AS chat_name, c.status AS chat_status FROM messages m JOIN contacts c ON c.id = m.contact_id
-            WHERE $where AND m.state NOT IN (?, ?) AND m.hidden = 0 AND m.kind != 'EVENT' AND c.status != ? AND c.blocked = 0
+            WHERE $where AND m.state NOT IN (?, ?) AND m.hidden = 0 AND m.kind != 'EVENT' AND c.status != ? AND c.blocked = 0 AND c.hidden_chat = 0
               AND (m.expires_at IS NULL OR m.expires_at > ?)
             ORDER BY m.timestamp DESC LIMIT $limit
             """.trimIndent(),
@@ -2312,12 +2329,13 @@ class TuIoRepository(
         }
     }
 
-    private fun loadChats(archived: Boolean): List<ChatSummary> {
+    private fun loadChats(archived: Boolean?, hidden: Boolean = false): List<ChatSummary> {
         // The Vault is not a chat: it opens from its button, never from the list. Group members
-        // who are not my contacts have no chat.
+        // who are not my contacts have no chat. Hidden chats only in their own list (any archive state).
+        val archivedClause = if (archived == null) "" else "archived = ${if (archived) 1 else 0} AND "
         val contacts = db.query(
-            "SELECT * FROM contacts WHERE archived = ? AND status NOT IN (?, ?) ORDER BY name COLLATE NOCASE",
-            arrayOf<Any>(if (archived) 1 else 0, ContactStatus.VAULT.name, ContactStatus.GROUP_PEER.name)
+            "SELECT * FROM contacts WHERE $archivedClause hidden_chat = ? AND status NOT IN (?, ?) ORDER BY name COLLATE NOCASE",
+            arrayOf<Any>(if (hidden) 1 else 0, ContactStatus.VAULT.name, ContactStatus.GROUP_PEER.name)
         )
             .use { c -> buildList { while (c.moveToNext()) add(c.toContact()) } }
         val drafts = db.query("SELECT id, draft FROM contacts WHERE draft IS NOT NULL")
@@ -2384,6 +2402,7 @@ class TuIoRepository(
         peerPhotoTs = longOrNull("peer_photo_ts") ?: 0L,
         twinId = longOrNull("twin_id"),
         twinOffer = strOrNull("twin_offer"),
+        hiddenChat = getColumnIndex("hidden_chat").let { it >= 0 && getInt(it) == 1 },
     )
 
     internal fun Cursor.toMessage() = Message(

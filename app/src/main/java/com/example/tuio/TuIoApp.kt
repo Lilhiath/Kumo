@@ -14,6 +14,7 @@ import com.example.tuio.security.AppLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -49,7 +50,15 @@ class AppContainer(app: Application) {
     val vault by lazy { KeyVault(app) }
     val identity by lazy { IdentityManager(vault) }
     val settings = SettingsStore(app)
-    val appLock = AppLock(settings, appScope)
+    val appLock = AppLock(settings, com.example.tuio.security.KumoPin(vault), appScope).also { lock ->
+        // Anti-coercion PIN set to "erase everything": keys and files first (instant, unrecoverable),
+        // then all of the app's data; Android closes Kumo, which reopens as newly installed.
+        lock.onWipe = {
+            runCatching { vault.wipe() }
+            runCatching { attachments.wipeAll() }
+            app.getSystemService(android.app.ActivityManager::class.java)?.clearApplicationUserData()
+        }
+    }
     val readReceipts: StateFlow<Boolean> = settings.readReceipts.stateIn(appScope, SharingStarted.Eagerly, true)
     /** Message text in notifications (off by default). */
     val notificationPreview: StateFlow<Boolean> = settings.notificationPreview.stateIn(appScope, SharingStarted.Eagerly, false)
@@ -68,7 +77,13 @@ class AppContainer(app: Application) {
         else -> true
     }
     val attachments = AttachmentStore(app)
-    val notifier by lazy { Notifier(app).also { n -> n.showPreview = { notificationPreview.value } } }
+    val notifier by lazy {
+        Notifier(app).also { n ->
+            n.showPreview = { notificationPreview.value }
+            // Empty Kumo (anti-coercion PIN) on screen: no notifications, no ringing calls.
+            n.silenced = { appLock.decoy.value }
+        }
+    }
     val database by lazy { SecureDatabase(app, vault) }
     val repository by lazy { TuIoRepository(database, identity, attachments) }
     val backup by lazy { com.example.tuio.data.BackupManager(app, database, vault, attachments) }
@@ -92,6 +107,16 @@ class AppContainer(app: Application) {
     val chatActions by lazy { com.example.tuio.ui.components.ChatActions(repository, connections, appScope).also { it.wallpapers = wallpapers } }
     /** "Reply privately": text to put in the input field of the chat being opened (in memory only). */
     val pendingDraft = kotlinx.coroutines.flow.MutableStateFlow<Pair<Long, String>?>(null)
+    init {
+        // Hidden chats need the Kumo PIN to be seen: without a PIN (e.g. after restoring a backup,
+        // which never contains it) they go back to the list instead of staying unreachable.
+        appScope.launch(Dispatchers.IO) {
+            if (!appLock.pin.isSet.value && runCatching { identity.hasIdentity }.getOrDefault(false)) {
+                runCatching { repository.unhideAllChats() }
+            }
+        }
+    }
+
     /** Chat wallpapers (on this phone only). */
     val wallpapers by lazy { com.example.tuio.data.WallpaperStore(settings, attachments, repository) }
 }

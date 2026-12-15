@@ -33,7 +33,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** Actions available on a chat. */
-enum class ChatAction { INFO, PIN, UNPIN, ARCHIVE, UNARCHIVE, BLOCK, UNBLOCK, SELECT_MESSAGES, CLEAR, DELETE }
+enum class ChatAction { INFO, PIN, UNPIN, ARCHIVE, UNARCHIVE, HIDE, UNHIDE, BLOCK, UNBLOCK, SELECT_MESSAGES, CLEAR, DELETE }
 
 /** What to do with the chat when a contact is blocked. */
 enum class AfterBlock { KEEP, ARCHIVE, DELETE_CHAT }
@@ -48,6 +48,8 @@ class ChatActions(
     private val scope: CoroutineScope,
 ) {
     fun setArchived(contactId: Long, archived: Boolean) = scope.launch { repo.setArchived(contactId, archived) }
+
+    fun setHidden(contactId: Long, hidden: Boolean) = scope.launch { repo.setHidden(contactId, hidden) }
 
     /** Pin/unpin at the top of the list. [onLimit] if 4 chats are already pinned. */
     fun setPinned(contactId: Long, pinned: Boolean, onLimit: () -> Unit) = scope.launch {
@@ -91,13 +93,18 @@ fun ChatActionMenuItems(contact: Contact, withInfo: Boolean, onPick: (ChatAction
     }
     if (contact.isPinned) {
         KumoMenuItem(stringResource(R.string.chat_action_unpin), { onPick(ChatAction.UNPIN) })
-    } else if (!contact.archived) {
+    } else if (!contact.archived && !contact.hiddenChat) {
         KumoMenuItem(stringResource(R.string.chat_action_pin), { onPick(ChatAction.PIN) })
     }
     if (contact.archived) {
         KumoMenuItem(stringResource(R.string.chat_action_unarchive), { onPick(ChatAction.UNARCHIVE) })
     } else {
         KumoMenuItem(stringResource(R.string.chat_action_archive), { onPick(ChatAction.ARCHIVE) })
+    }
+    if (contact.hiddenChat) {
+        KumoMenuItem(stringResource(R.string.chat_action_unhide), { onPick(ChatAction.UNHIDE) }, KumoIcons.Lock)
+    } else {
+        KumoMenuItem(stringResource(R.string.chat_action_hide), { onPick(ChatAction.HIDE) }, KumoIcons.Lock)
     }
     // A group is not blocked: you leave it (single members are blocked from the group sheet).
     if (contact.isGroup) {
@@ -128,7 +135,8 @@ fun rememberChatActionHandler(
     onSelectMessages: (Long) -> Unit = {},
 ): (ChatAction, Contact) -> Unit {
     val context = LocalContext.current
-    val actions = appContainer().chatActions
+    val container = appContainer()
+    val actions = container.chatActions
     var pending by remember { mutableStateOf<Pair<ChatAction, Contact>?>(null) }
 
     pending?.let { (action, contact) ->
@@ -189,6 +197,19 @@ fun rememberChatActionHandler(
             ChatAction.UNARCHIVE -> {
                 actions.setArchived(contact.id, false)
                 Toast.makeText(context, R.string.chat_unarchived_toast, Toast.LENGTH_SHORT).show()
+            }
+            // Hidden chats are shown again only with the Kumo PIN: without one, nothing to hide behind.
+            ChatAction.HIDE -> if (!container.appLock.pin.isSet.value) {
+                Toast.makeText(context, R.string.chat_hide_needs_pin, Toast.LENGTH_LONG).show()
+            } else {
+                actions.setHidden(contact.id, true)
+                // Its named notification must not stay in the shade.
+                container.notifier.clearForContact(contact.id)
+                Toast.makeText(context, R.string.chat_hidden_toast, Toast.LENGTH_LONG).show()
+            }
+            ChatAction.UNHIDE -> {
+                actions.setHidden(contact.id, false)
+                Toast.makeText(context, R.string.chat_unhidden_toast, Toast.LENGTH_SHORT).show()
             }
             else -> pending = action to contact
         }

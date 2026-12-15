@@ -3,6 +3,7 @@ package com.example.tuio.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -92,8 +93,11 @@ fun TuIoRoot(
             .map { done -> done && withContext(Dispatchers.Default) { container.identity.hasIdentity } }
             .collect { value = it }
     }
-    val lockEnabled by container.appLock.enabled.collectAsStateWithLifecycle()
+    // Any lock: the phone's (fingerprint / face) and/or Kumo's PIN.
+    val lockEnabled by container.appLock.active.collectAsStateWithLifecycle()
+    val systemLock by container.appLock.enabled.collectAsStateWithLifecycle()
     val locked by container.appLock.locked.collectAsStateWithLifecycle()
+    val decoy by container.appLock.decoy.collectAsStateWithLifecycle()
 
     when (ready) {
         null -> Unit // caricamento (pochi millisecondi)
@@ -131,8 +135,17 @@ fun TuIoRoot(
                 // it unlocks when the call ends.
                 lockEnabled == true && locked && callState !is com.example.tuio.net.CallState.Idle ->
                     androidx.compose.material3.Surface(androidx.compose.ui.Modifier.fillMaxSize()) { }
-                lockEnabled == true && locked -> LockScreen {
+                lockEnabled == true && locked -> LockScreen(systemLock = systemLock == true) {
                     container.appLock.authenticate(context as FragmentActivity)
+                }
+                // Anti-coercion PIN: an empty Kumo. Links, notifications and shares from other
+                // apps are ignored (they would lead to real chats).
+                decoy -> {
+                    LaunchedEffect(pendingInviteLink, pendingChatId) {
+                        if (pendingInviteLink != null) onInviteLinkConsumed()
+                        if (pendingChatId != null) onChatConsumed()
+                    }
+                    DecoyNavHost()
                 }
                 else -> {
                     val nav = rememberNavController()
@@ -159,8 +172,28 @@ fun TuIoRoot(
             }
             }
             // Ongoing / incoming call: screen on top of everything, even above Kumo's lock.
-            com.example.tuio.ui.call.CallOverlay()
+            // (Never in the empty Kumo: there calls don't ring and no real name may appear.)
+            if (!decoy) com.example.tuio.ui.call.CallOverlay()
         }
+    }
+}
+
+/** Navigation of the empty Kumo: home, guide and the restricted settings only. */
+@Composable
+private fun DecoyNavHost() {
+    var screen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("home") }
+    androidx.activity.compose.BackHandler(enabled = screen != "home") { screen = "home" }
+    when (screen) {
+        "guide" -> GuideScreen(onboarding = false) { screen = "home" }
+        "settings" -> SettingsScreen(
+            onBack = { screen = "home" },
+            onOpenGuide = { screen = "guide" },
+            onOpenStorage = {},
+            onOpenBlocked = {},
+            onOpenArchived = {},
+            restricted = true,
+        )
+        else -> com.example.tuio.ui.home.DecoyHome(onOpenGuide = { screen = "guide" }, onOpenSettings = { screen = "settings" })
     }
 }
 

@@ -43,6 +43,13 @@ class Notifier(private val context: Context) {
     /** Chat currently visible on screen (null = none). */
     @Volatile var activeChatId: Long? = null
 
+    /** true = no notifications at all (the empty Kumo opened with the anti-coercion PIN is on screen). */
+    @Volatile var silenced: () -> Boolean = { false }
+
+    /** Name shown in notifications: hidden chats never show theirs (nor which chat it is). */
+    private fun shownName(contact: Contact?) =
+        contact?.takeUnless { it.hiddenChat }?.name ?: res.getString(R.string.app_name)
+
     private val nm = context.getSystemService(NotificationManager::class.java)
 
     /** Texts in the language chosen in the app (even if different from the phone's). */
@@ -102,19 +109,19 @@ class Notifier(private val context: Context) {
      */
     fun incomingCall(contact: Contact) {
         // Kumo already open: the call screen is in front, the banner would only cover it.
-        if (AppVisibility.foreground) return
+        if (AppVisibility.foreground || silenced()) return
         val r = res
         val public = NotificationCompat.Builder(context, CH_CALLS)
             .setSmallIcon(R.drawable.ic_stat_kumo)
             .setContentTitle(r.getString(R.string.app_name))
             .setContentText(r.getString(R.string.notif_call_incoming))
             .build()
-        val person = androidx.core.app.Person.Builder().setName(contact.name).setImportant(true).build()
+        val person = androidx.core.app.Person.Builder().setName(shownName(contact)).setImportant(true).build()
         val show = callIntent(answer = false)
         val n = NotificationCompat.Builder(context, CH_CALLS)
             .setSmallIcon(R.drawable.ic_stat_kumo)
             .setColor(0xFF00A884.toInt())
-            .setContentTitle(contact.name)
+            .setContentTitle(shownName(contact))
             .setContentText(r.getString(R.string.notif_call_incoming))
             .setStyle(
                 NotificationCompat.CallStyle.forIncomingCall(
@@ -150,11 +157,11 @@ class Notifier(private val context: Context) {
             .setContentText(r.getString(R.string.notif_call_ongoing))
             .build()
         val person = androidx.core.app.Person.Builder()
-            .setName(contact?.name ?: r.getString(R.string.app_name)).setImportant(true).build()
+            .setName(shownName(contact)).setImportant(true).build()
         return NotificationCompat.Builder(context, CH_CALL_ONGOING)
             .setSmallIcon(R.drawable.ic_stat_kumo)
             .setColor(0xFF00A884.toInt())
-            .setContentTitle(contact?.name ?: r.getString(R.string.app_name))
+            .setContentTitle(shownName(contact))
             .setContentText(text)
             // "Call" style: at the top of notifications, with the red Hang up button always visible.
             .setStyle(NotificationCompat.CallStyle.forOngoingCall(person, actionIntent(CallActionReceiver.ACTION_HANG_UP)))
@@ -207,6 +214,7 @@ class Notifier(private val context: Context) {
 
     /** Missed call (nobody answered, or it had already ended before I answered). */
     fun missedCall(contact: Contact) {
+        if (silenced()) return
         val r = res
         val public = NotificationCompat.Builder(context, CH_MESSAGES)
             .setSmallIcon(R.drawable.ic_stat_kumo)
@@ -216,15 +224,15 @@ class Notifier(private val context: Context) {
         val n = NotificationCompat.Builder(context, CH_MESSAGES)
             .setSmallIcon(R.drawable.ic_stat_kumo)
             .setColor(0xFF00A884.toInt())
-            .setContentTitle(contact.name)
+            .setContentTitle(shownName(contact))
             .setContentText(r.getString(R.string.notif_call_missed))
             .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(public)
             .setAutoCancel(true)
-            .setContentIntent(openIntent(contact.id))
+            .setContentIntent(openIntent(contact.id.takeUnless { contact.hiddenChat }))
             .build()
-        notify(MESSAGE_BASE_ID + contact.id.toInt(), n)
+        notify(if (contact.hiddenChat) HIDDEN_ID else MESSAGE_BASE_ID + contact.id.toInt(), n)
     }
 
     /**
@@ -278,14 +286,17 @@ class Notifier(private val context: Context) {
         contact: Contact, message: Message, unreadCount: Int, mentionedBy: String? = null, readableText: String? = null,
     ) {
         // Chat already open: the message is visible right away, no notification.
-        if (activeChatId == contact.id) return
+        if (activeChatId == contact.id || silenced()) return
+        // Hidden chat: a generic notification, without name, text or a link to the chat.
+        val hidden = contact.hiddenChat
         // Muted chat: no notification, except when I am mentioned in a group.
         if (contact.isMuted() && mentionedBy == null) return
         val count = unreadCount.coerceAtLeast(1)
         val r = res
         val countText = r.resources.getQuantityString(R.plurals.notif_new_messages, count, count)
-        val preview = if (showPreview()) previewLine(message, readableText) else null
+        val preview = if (showPreview() && !hidden) previewLine(message, readableText) else null
         val text = when {
+            hidden -> r.resources.getQuantityString(R.plurals.notif_new_messages, 1, 1)
             message.state == MessageState.PENDING_APPROVAL -> r.getString(R.string.notif_message_pending)
             preview != null -> preview
             // Groups: who mentioned me ("@me"), without the message text.
@@ -300,7 +311,7 @@ class Notifier(private val context: Context) {
         val n = NotificationCompat.Builder(context, CH_MESSAGES)
             .setSmallIcon(R.drawable.ic_stat_kumo)
             .setColor(0xFF00A884.toInt())
-            .setContentTitle(contact.name)
+            .setContentTitle(shownName(contact))
             .setContentText(text)
             .apply {
                 if (preview != null) {
@@ -319,9 +330,9 @@ class Notifier(private val context: Context) {
             .setShowWhen(true)
             .setOnlyAlertOnce(false) // sounds for every new message, not only the first
             .setAutoCancel(true)
-            .setContentIntent(openIntent(contact.id))
+            .setContentIntent(openIntent(contact.id.takeUnless { hidden }))
             .build()
-        notify(MESSAGE_BASE_ID + contact.id.toInt(), n)
+        notify(if (hidden) HIDDEN_ID else MESSAGE_BASE_ID + contact.id.toInt(), n)
     }
 
     /**
@@ -353,6 +364,7 @@ class Notifier(private val context: Context) {
      * declined from the chat list.
      */
     fun groupInvite(fromName: String, groupName: String) {
+        if (silenced()) return
         val r = res
         val text = r.getString(R.string.notif_group_invited, fromName, groupName)
         val public = NotificationCompat.Builder(context, CH_MESSAGES)
@@ -376,6 +388,7 @@ class Notifier(private val context: Context) {
 
     /** A member of one of my groups asks to add each other as contacts (answered from the chat list). */
     fun peerRequest(name: String, groupName: String?) {
+        if (silenced()) return
         val r = res
         val text = r.getString(R.string.notif_peer_request, name, groupName.orEmpty())
         val public = NotificationCompat.Builder(context, CH_MESSAGES)
@@ -402,6 +415,11 @@ class Notifier(private val context: Context) {
     /** Messages read: the contact's notification disappears. */
     fun clearForContact(contactId: Long) {
         NotificationManagerCompat.from(context).cancel(MESSAGE_BASE_ID + contactId.toInt())
+    }
+
+    /** The generic notification of hidden chats (they were opened with the Kumo PIN). */
+    fun clearHidden() {
+        NotificationManagerCompat.from(context).cancel(HIDDEN_ID)
     }
 
     private fun notify(id: Int, n: Notification) {
@@ -433,6 +451,7 @@ class Notifier(private val context: Context) {
         private const val GROUP_INVITE_ID = 999
         private const val PEER_REQUEST_ID = 998
         private const val CALL_ID = 997
+        private const val HIDDEN_ID = 995
         private const val MAX_PREVIEW_CHARS = 300
         const val CALL_ONGOING_ID = 996
         private const val REQ_CALL_SHOW = 900_001

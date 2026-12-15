@@ -13,23 +13,54 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
- * App lock with the phone's fingerprint / face / PIN.
+ * App lock: the phone's fingerprint / face / PIN ([enabled]) and/or Kumo's own PIN ([pin]).
  * Triggers on launch and after [RELOCK_AFTER_MS] in the background.
+ *
+ * Anti-coercion: typing the anti-coercion PIN opens an EMPTY Kumo ([decoy], in memory only: it is
+ * never written anywhere) or erases everything ([onWipe]). The empty Kumo locks again as soon as it
+ * goes to the background; the next unlock with the real PIN or fingerprint opens the normal one.
  */
-class AppLock(settings: SettingsStore, scope: CoroutineScope) {
+class AppLock(settings: SettingsStore, val pin: KumoPin, scope: CoroutineScope) {
 
+    /** Lock with the phone's methods (fingerprint, face, phone PIN). */
     val enabled: StateFlow<Boolean?> = settings.appLockEnabled.stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** Some lock is active: the phone's, Kumo's PIN or both. null = still loading. */
+    val active: StateFlow<Boolean?> = combine(enabled, pin.isSet) { system, kumo -> system?.let { it || kumo } }
+        .stateIn(scope, SharingStarted.Eagerly, null)
 
     private val _locked = MutableStateFlow(true)
     val locked: StateFlow<Boolean> = _locked.asStateFlow()
 
+    private val _decoy = MutableStateFlow(false)
+    /** Opened with the anti-coercion PIN: an empty Kumo is shown, nothing real is reachable. */
+    val decoy: StateFlow<Boolean> = _decoy.asStateFlow()
+
+    private val _hiddenShown = MutableStateFlow(false)
+    /** Hidden chats revealed with the Kumo PIN: until the app locks or goes to the background. */
+    val hiddenShown: StateFlow<Boolean> = _hiddenShown.asStateFlow()
+
+    /** Set by the container: erases all of Kumo's data (anti-coercion PIN set to "erase everything"). */
+    var onWipe: () -> Unit = {}
+
     private var backgroundSince: Long? = null
+
+    init {
+        // No lock at all = unlocked: turning one on while using Kumo must not lock it right away
+        // (it locks at the next launch or after the time in the background).
+        scope.launch { active.collect { if (it == false) _locked.value = false } }
+    }
 
     fun onAppBackground() {
         backgroundSince = System.currentTimeMillis()
+        _hiddenShown.value = false
+        // The empty Kumo never stays open behind the user's back.
+        if (_decoy.value) _locked.value = true
     }
 
     fun onAppForeground() {
@@ -44,6 +75,8 @@ class AppLock(settings: SettingsStore, scope: CoroutineScope) {
             ContextCompat.getMainExecutor(activity),
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    // Only an unlock of the lock screen changes the session (not a confirmation in Settings).
+                    if (_locked.value) _decoy.value = false
                     _locked.value = false
                     onSuccess()
                 }
@@ -56,6 +89,34 @@ class AppLock(settings: SettingsStore, scope: CoroutineScope) {
                 .setAllowedAuthenticators(AUTHENTICATORS)
                 .build()
         )
+    }
+
+    /** PIN typed on the lock screen. */
+    suspend fun unlockWithPin(typed: String): KumoPin.Result {
+        val r = pin.check(typed)
+        when (r) {
+            KumoPin.Result.MAIN -> { _decoy.value = false; _locked.value = false }
+            KumoPin.Result.DURESS -> when (pin.duressAction) {
+                KumoPin.DuressAction.EMPTY -> { _decoy.value = true; _locked.value = false }
+                KumoPin.DuressAction.WIPE -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { onWipe() }
+            }
+            else -> Unit
+        }
+        return r
+    }
+
+    /** Kumo PIN typed in the chat search: shows the hidden chats (never in the empty Kumo). */
+    suspend fun revealHidden(typed: String): Boolean {
+        if (_decoy.value || !pin.isSet.value || !KumoPin.isValid(typed)) return false
+        // Not counted as a failed login: any number typed in the search would trigger the waits.
+        // The slow hash and typing by hand already make guessing impractical.
+        if (!pin.isMain(typed)) return false
+        _hiddenShown.value = true
+        return true
+    }
+
+    fun hideHidden() {
+        _hiddenShown.value = false
     }
 
     companion object {

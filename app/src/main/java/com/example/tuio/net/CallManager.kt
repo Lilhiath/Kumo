@@ -343,6 +343,13 @@ class CallManager(
             t.sendCallFrame(contact.id, frame(PeerProtocol.CALL_END, callId, "declined"))
             return
         }
+        // Empty Kumo on screen (anti-coercion PIN): nothing rings, the caller gets "busy" and the
+        // missed call is found in the real Kumo later.
+        if (notifier.silenced()) {
+            t.sendCallFrame(contact.id, frame(PeerProtocol.CALL_END, callId, "busy"))
+            runCatching { repo.addCallEvent(contact.id, GroupEvent.CALL_MISSED, null) }
+            return
+        }
         val busy = synchronized(lock) {
             if (_state.value !is CallState.Idle && _state.value !is CallState.Ended) {
                 true

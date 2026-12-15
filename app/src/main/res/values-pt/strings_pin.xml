@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lock screen -->
+    <string name="lock_use_pin">Usar o PIN do Kumo</string>
+    <string name="lock_use_biometric">Usar impressão digital ou rosto</string>
+    <string name="pin_enter">Introduz o PIN do Kumo</string>
+    <string name="pin_wrong">PIN errado</string>
+    <string name="pin_wait">Demasiadas tentativas. Tenta de novo dentro de %1$d s</string>
+    <string name="pin_next">Seguinte</string>
+
+    <!-- Settings: Kumo PIN -->
+    <string name="pin_title">PIN do Kumo</string>
+    <string name="pin_off_sub">Desativado · um PIN só para o Kumo, junto com a impressão digital e o rosto ou em vez deles</string>
+    <string name="pin_on_sub">Ativado · toca para o alterar ou remover</string>
+    <string name="pin_manage_text">Podes alterar o PIN do Kumo ou removê-lo.</string>
+    <string name="pin_change">Alterar</string>
+    <string name="pin_remove">Remover PIN</string>
+    <string name="pin_remove_text">As conversas ocultas voltam à lista e o PIN anticoação é desativado.</string>
+    <string name="pin_current">PIN do Kumo atual</string>
+    <string name="pin_new">Novo PIN (4–12 algarismos)</string>
+    <string name="pin_repeat">Introduz de novo</string>
+    <string name="pin_mismatch">Os dois PIN não coincidem. Recomeça.</string>
+    <string name="pin_invalid">Usa de 4 a 12 algarismos</string>
+    <string name="pin_same_as_duress">Tem de ser diferente do PIN anticoação</string>
+    <string name="pin_set_done">PIN do Kumo definido</string>
+    <string name="pin_changed">PIN do Kumo alterado</string>
+    <string name="pin_removed">PIN do Kumo removido</string>
+
+    <!-- Settings: anti-coercion PIN -->
+    <string name="duress_title">PIN anticoação</string>
+    <string name="duress_sub_off">Desativado · um segundo PIN para quando alguém te obriga a desbloquear o Kumo</string>
+    <string name="duress_sub_empty">Ativado · abre um Kumo vazio</string>
+    <string name="duress_sub_wipe">Ativado · apaga tudo</string>
+    <string name="duress_choose">Se alguém te obrigar a desbloquear o Kumo, escreve este PIN em vez do verdadeiro. O que queres que aconteça?</string>
+    <string name="duress_empty">Abrir um Kumo vazio (recomendado)</string>
+    <string name="duress_empty_desc">O Kumo abre sem conversas, as notificações e chamadas ficam em silêncio e as definições não podem ser alteradas. Fecha-o e desbloqueia com o PIN verdadeiro ou a impressão digital para recuperar tudo.</string>
+    <string name="duress_wipe">Apagar tudo</string>
+    <string name="duress_wipe_warning">Atenção: se escolheres apagar tudo, TODAS as conversas, contactos, ficheiros e chaves serão perdidos PARA SEMPRE, sem qualquer forma de os recuperar. Recomendamos o Kumo vazio.</string>
+    <string name="duress_new">PIN anticoação (4–12 algarismos)</string>
+    <string name="duress_same_as_main">Tem de ser diferente do teu PIN do Kumo</string>
+    <string name="duress_on_done">PIN anticoação ativado</string>
+    <string name="duress_off_done">PIN anticoação desativado</string>
+
+    <!-- Hidden chats -->
+    <string name="hidden_info">Conversas ocultas: mantém premida uma conversa na lista e escolhe «Ocultar conversa». Para as ver, escreve o teu PIN do Kumo na pesquisa de conversas.</string>
+    <string name="hidden_chats_title">Conversas ocultas</string>
+    <string name="hidden_chats_hide">Ocultar</string>
+    <string name="chat_action_hide">Ocultar conversa</string>
+    <string name="chat_action_unhide">Mostrar na lista</string>
+    <string name="chat_hide_needs_pin">Para ocultar conversas, define primeiro um PIN do Kumo em Definições → Privacidade e segurança</string>
+    <string name="chat_hidden_toast">Conversa oculta. Para a ver, escreve o teu PIN do Kumo na pesquisa.</string>
+    <string name="chat_unhidden_toast">A conversa voltou à lista</string>
+
+    <!-- Empty Kumo -->
+    <string name="decoy_unavailable">Indisponível de momento. Tenta mais tarde.</string>
+</resources>
