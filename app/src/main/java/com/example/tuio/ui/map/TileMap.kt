@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -327,12 +328,20 @@ fun TileMap(
             }
             overlay()
         }
-        // Attribution required by OpenStreetMap (short form on small previews).
+        // Attribution required by OpenStreetMap (short form on small previews); on full maps it
+        // links to their copyright page, as their attribution guidelines ask.
+        val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
         Text(
             if (interactive) "© OpenStreetMap contributors" else "© OpenStreetMap",
             style = MaterialTheme.typography.labelSmall,
             color = Color(0xFF333333),
-            modifier = Modifier.align(Alignment.BottomEnd).background(Color(0xB3FFFFFF)).padding(horizontal = 4.dp, vertical = 1.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).background(Color(0xB3FFFFFF))
+                .then(
+                    if (interactive) Modifier.clickable {
+                        runCatching { uriHandler.openUri("https://www.openstreetmap.org/copyright") }
+                    } else Modifier,
+                )
+                .padding(horizontal = 4.dp, vertical = 1.dp),
         )
         if (!torReady) {
             Text(

@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * An open-source component included in Kumo. [asset] = full license text in assets/licenses/
- * (null = public domain, no text to show).
+ * (null = no text to show: public domain, or a license only referenced by its [url]).
  *
  * The versions of the native components (inside libtor.so, libsqlcipher.so, libgojni.so) are the
  * ones verified in the 1.15.x APK: update them when tor-android, SQLCipher or IPtProxy change.
@@ -68,6 +68,8 @@ val OSS_COMPONENTS = listOf(
     OssComponent("zxing-embedded", "ZXing Android Embedded", "JourneyApps", "Apache 2.0", "apache-2.0.txt", "https://github.com/journeyapps/zxing-android-embedded"),
     OssComponent("androidx", "AndroidX, Jetpack Compose, Media3", "The Android Open Source Project", "Apache 2.0", "apache-2.0.txt", "https://developer.android.com/jetpack"),
     OssComponent("kotlin", "Kotlin, kotlinx", "JetBrains s.r.o. and Kotlin contributors", "Apache 2.0", "apache-2.0.txt", "https://kotlinlang.org"),
+    // Not code: map data, tiles and place search used by location sharing (attribution required).
+    OssComponent("osm", "OpenStreetMap (map, Nominatim search)", "© OpenStreetMap contributors", "Data: ODbL 1.0 · Map tiles: CC BY-SA 2.0", null, "https://www.openstreetmap.org/copyright"),
 )
 
 fun ossComponent(id: String?): OssComponent? =
