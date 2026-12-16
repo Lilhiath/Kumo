@@ -82,7 +82,8 @@ android {
  * mapping.txt: without this the GitHub APKs' mapping was lost.
  */
 tasks.matching { it.name == "minifyReleaseWithR8" }.configureEach {
-    val mapping = project.layout.buildDirectory.file("outputs/mapping/release/mapping.txt")
+    // R8's own output: outputs/mapping/release/mapping.txt is only copied from it later.
+    val mapping = project.layout.buildDirectory.file("intermediates/mapping/release/minifyReleaseWithR8/mapping.txt")
     val archive = project.layout.buildDirectory.dir("outputs/mapping-archive")
     val version = project.extensions.getByType<com.android.build.api.dsl.ApplicationExtension>().defaultConfig.versionName ?: "unknown"
     doLast {
