@@ -825,22 +825,15 @@ fun ChatScreen(
             // No new messages: straight to the last one, no animation. For a couple of seconds it stays
             // pinned to the bottom while photos and previews load (they change height and would push
             // it off screen), unless the user scrolls.
-            var userScrolled = false
-            val watch = launch {
-                listState.interactionSource.interactions.collect {
-                    if (it is androidx.compose.foundation.interaction.DragInteraction.Start) userScrolled = true
-                }
-            }
-            val start = System.currentTimeMillis()
-            while (!userScrolled && System.currentTimeMillis() - start < 2_000) {
-                listState.scrollToItem(listState.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
-                listState.scrollBy(1_000_000f) // to the bottom of the last message
-                kotlinx.coroutines.delay(120)
-            }
-            watch.cancel()
+            pinToBottom(listState, 2_000)
             return@LaunchedEffect
         }
         listState.animateScrollToItem(messages.size)
+        // animateScrollToItem stops at the TOP of the new message: a tall bubble (voice note with
+        // its bottom row, photo, caption) stayed partly below the screen, also because it grows
+        // after its first layout (duration, thumbnail). Down to its bottom edge, and kept there a
+        // moment while it settles.
+        pinToBottom(listState, 1_000)
     }
 
     val c = contact ?: return
@@ -2850,6 +2843,11 @@ private fun FileContent(
                 26.dp,
                 Modifier.clip(CircleShape).clickable(onClick = onSave).padding(2.dp),
             )
+            // Voice note: "Transcribe" / "Hide text" right after ⬇, on the same row.
+            if (m.isAudio) {
+                if (canSave(m)) Spacer(Modifier.width(8.dp))
+                VoiceTranscriptAction(audio, m.storageKey, m.id, m.transcript, transcribable = true)
+            }
             if (!m.isImage && !isVideo && !m.isAudio) {
                 Text(
                     stringResource(R.string.action_open),
@@ -2877,6 +2875,27 @@ private fun FileContent(
         }
     }
 }
+
+/**
+ * Keeps the list at the bottom edge of the last message for [ms] (bubbles that grow after their
+ * first layout would otherwise push it below the screen), unless the user drags the list.
+ */
+private suspend fun pinToBottom(listState: androidx.compose.foundation.lazy.LazyListState, ms: Long) =
+    kotlinx.coroutines.coroutineScope {
+        var userScrolled = false
+        val watch = launch {
+            listState.interactionSource.interactions.collect {
+                if (it is androidx.compose.foundation.interaction.DragInteraction.Start) userScrolled = true
+            }
+        }
+        val start = System.currentTimeMillis()
+        while (!userScrolled && System.currentTimeMillis() - start < ms) {
+            listState.scrollToItem(listState.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
+            listState.scrollBy(1_000_000f) // to the bottom of the last message
+            kotlinx.coroutines.delay(120)
+        }
+        watch.cancel()
+    }
 
 /** Marks next to the time: ⭐ starred, ⏱ timed message. */
 @Composable

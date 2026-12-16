@@ -201,12 +201,13 @@ class ChatAudioController(private val context: Context, internal val store: Atta
     var onTranscript: ((Long, String) -> Unit)? = null
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
 
-    fun transcribe(messageId: Long, key: String, durationMs: Long) {
+    fun transcribe(messageId: Long, key: String) {
         if (messageId in transcribing) return
         transcribing[messageId] = false
         transcriptErrors.remove(messageId)
         scope.launch {
             try {
+                val durationMs = voiceDuration(store, key) ?: 0L
                 val r = VoiceTranscriber.transcribe(context, store, key, durationMs) { transcribing[messageId] = true }
                 when (r) {
                     is VoiceTranscriber.Result.Text -> onTranscript?.invoke(messageId, r.text)
@@ -589,60 +590,71 @@ fun VoiceMessage(
             Text(speedLabel(controller.speed), color = TextPrimary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
         }
     }
-    VoiceTranscript(controller, key, messageId, total, transcript, transcribable)
+    VoiceTranscriptText(controller, messageId, transcript, transcribable)
     }
 }
 
-/** Text of the voice note (transcribed on this phone), or the button to get it. */
+/**
+ * Above the bubble's bottom row: the transcribed text, the queued / running status or the last
+ * error. The "Transcribe" / "Hide text" pill is in the bottom row (see [VoiceTranscriptAction]).
+ */
 @Composable
-private fun VoiceTranscript(
-    controller: ChatAudioController, key: String, messageId: Long, durationMs: Long,
-    transcript: String?, transcribable: Boolean,
+private fun VoiceTranscriptText(
+    controller: ChatAudioController, messageId: Long, transcript: String?, transcribable: Boolean,
 ) {
-    val link = MaterialTheme.typography.labelMedium
-    // The links sit on the RIGHT, as small pills: the ⬇ save icon is in the bottom-left corner
-    // of the bubble, right below, and the two were easy to hit by mistake.
+    val status = controller.transcribing[messageId]
     when {
-        transcript != null -> Column(Modifier.width(VOICE_WIDTH).padding(top = 6.dp)) {
-            Text(transcript, color = TextPrimary, style = MaterialTheme.typography.bodyMedium)
-            VoiceLinkPill(
-                androidx.compose.ui.res.stringResource(com.example.tuio.R.string.transcript_hide),
-                icon = null, bold = false,
-                modifier = Modifier.align(Alignment.End).padding(top = 4.dp, bottom = 6.dp),
-            ) { controller.onTranscript?.invoke(messageId, "") }
-        }
+        transcript != null -> Text(
+            transcript, color = TextPrimary, style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.width(VOICE_WIDTH).padding(top = 6.dp),
+        )
         !transcribable || messageId == 0L || !controller.canTranscribe -> Unit
-        messageId in controller.transcribing -> Row(
-            Modifier.width(VOICE_WIDTH).padding(top = 6.dp, bottom = 6.dp),
+        status != null -> Row(
+            Modifier.width(VOICE_WIDTH).padding(top = 6.dp),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val running = controller.transcribing[messageId] == true
-            if (running) {
+            // true = being transcribed now, false = waiting behind another voice note.
+            if (status) {
                 androidx.compose.material3.CircularProgressIndicator(color = TextPrimary, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(8.dp))
             }
             Text(
                 androidx.compose.ui.res.stringResource(
-                    if (running) com.example.tuio.R.string.transcript_running else com.example.tuio.R.string.transcript_queued,
+                    if (status) com.example.tuio.R.string.transcript_running else com.example.tuio.R.string.transcript_queued,
                 ),
-                color = TextSecondary, style = link,
+                color = TextSecondary, style = MaterialTheme.typography.labelMedium,
             )
         }
-        else -> Column(Modifier.width(VOICE_WIDTH).padding(top = 4.dp, bottom = 6.dp)) {
-            controller.transcriptErrors[messageId]?.let { msg ->
-                Text(
-                    androidx.compose.ui.res.stringResource(msg),
-                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.align(Alignment.End).padding(bottom = 2.dp),
-                )
-            }
-            VoiceLinkPill(
-                androidx.compose.ui.res.stringResource(com.example.tuio.R.string.transcript_action),
-                icon = com.example.tuio.ui.components.KumoIcons.Transcript, bold = true,
-                modifier = Modifier.align(Alignment.End),
-            ) { controller.transcribe(messageId, key, durationMs) }
+        else -> controller.transcriptErrors[messageId]?.let { msg ->
+            Text(
+                androidx.compose.ui.res.stringResource(msg),
+                color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                modifier = Modifier.width(VOICE_WIDTH).padding(top = 4.dp),
+            )
         }
+    }
+}
+
+/**
+ * "Transcribe" / "Hide text" pill, in the bubble's bottom row right after the ⬇ save icon: one
+ * row instead of two (nothing while the voice note is queued or being transcribed).
+ */
+@Composable
+fun VoiceTranscriptAction(
+    controller: ChatAudioController, key: String, messageId: Long, transcript: String?, transcribable: Boolean,
+) {
+    when {
+        transcript != null -> VoiceLinkPill(
+            androidx.compose.ui.res.stringResource(com.example.tuio.R.string.transcript_hide),
+            icon = null, bold = false,
+        ) { controller.onTranscript?.invoke(messageId, "") }
+        !transcribable || messageId == 0L || !controller.canTranscribe || messageId in controller.transcribing -> Unit
+        else -> VoiceLinkPill(
+            androidx.compose.ui.res.stringResource(com.example.tuio.R.string.transcript_action),
+            icon = com.example.tuio.ui.components.KumoIcons.Transcript, bold = true,
+        ) { controller.transcribe(messageId, key) }
     }
 }
 
