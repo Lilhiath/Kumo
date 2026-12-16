@@ -29,6 +29,7 @@
     <string name="chat_voice_pause_preview">Pausa</string>
     <string name="transcript_action">Transcrever</string>
     <string name="transcript_running">Transcrevendo neste telefone…</string>
+    <string name="transcript_queued">Na fila para transcrever…</string>
     <string name="transcript_hide">Ocultar texto</string>
     <string name="transcript_unavailable">O reconhecimento de voz no dispositivo não está disponível neste telefone</string>
     <string name="transcript_failed">Não foi possível transcrever a mensagem de voz</string>

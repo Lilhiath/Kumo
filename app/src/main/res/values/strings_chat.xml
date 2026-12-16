@@ -28,6 +28,7 @@
     <string name="chat_voice_pause_preview">Pause</string>
     <string name="transcript_action">Transcribe</string>
     <string name="transcript_running">Transcribing on this phone…</string>
+    <string name="transcript_queued">Waiting to transcribe…</string>
     <string name="transcript_hide">Hide text</string>
     <string name="transcript_unavailable">On-device speech recognition is not available on this phone</string>
     <string name="transcript_failed">Could not transcribe the voice message</string>

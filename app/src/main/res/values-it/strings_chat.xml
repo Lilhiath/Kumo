@@ -29,6 +29,7 @@
     <string name="chat_voice_pause_preview">Pausa</string>
     <string name="transcript_action">Trascrivi</string>
     <string name="transcript_running">Trascrizione sul telefono…</string>
+    <string name="transcript_queued">In coda per la trascrizione…</string>
     <string name="transcript_hide">Nascondi testo</string>
     <string name="transcript_unavailable">Il riconoscimento vocale sul dispositivo non è disponibile su questo telefono</string>
     <string name="transcript_failed">Impossibile trascrivere il vocale</string>

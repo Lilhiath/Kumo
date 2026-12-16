@@ -23,6 +23,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.OutputStream
@@ -47,10 +48,24 @@ object VoiceTranscriber {
     fun isAvailable(context: Context): Boolean =
         Build.VERSION.SDK_INT >= 33 && runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
 
-    suspend fun transcribe(context: Context, store: AttachmentStore, key: String, durationMs: Long): Result {
+    /**
+     * One transcription at a time: the on-device recognizer refuses a second session while one is
+     * running (it used to fail with "could not transcribe"). Mutex is fair, so requests wait in
+     * the order they were made.
+     */
+    private val queue = kotlinx.coroutines.sync.Mutex()
+
+    /** [onStart] is called when this voice note's turn comes (after the ones queued before it). */
+    suspend fun transcribe(
+        context: Context, store: AttachmentStore, key: String, durationMs: Long, onStart: () -> Unit = {},
+    ): Result {
         if (Build.VERSION.SDK_INT < 33 || !isAvailable(context)) return Result.Failed(R.string.transcript_unavailable)
-        val timeout = durationMs / PACE + durationMs + 60_000
-        return withTimeoutOrNull(timeout) { run(context.applicationContext, store, key) } ?: Result.Failed(R.string.transcript_failed)
+        return queue.withLock {
+            onStart()
+            // The timeout starts with this voice note's own turn, not while it waits.
+            val timeout = durationMs / PACE + durationMs + 60_000
+            withTimeoutOrNull(timeout) { run(context.applicationContext, store, key) } ?: Result.Failed(R.string.transcript_failed)
+        }
     }
 
     @RequiresApi(33)

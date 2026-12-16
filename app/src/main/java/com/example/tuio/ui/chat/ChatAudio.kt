@@ -190,23 +190,27 @@ class ChatAudioController(private val context: Context, internal val store: Atta
     // ------------------------------------------------ Transcription (on this phone only)
     /** On-device speech recognition present: otherwise the "Transcribe" button is not shown. */
     val canTranscribe: Boolean by lazy { VoiceTranscriber.isAvailable(context) }
-    /** Voice notes (message id) being transcribed right now. */
+    /**
+     * Voice notes (message id) asked to be transcribed: true = being transcribed now, false =
+     * queued behind another one (only one runs at a time).
+     */
     val transcribing = androidx.compose.runtime.mutableStateMapOf<Long, Boolean>()
-    /** Last transcription error: message id → string resource. */
-    var transcriptError by mutableStateOf<Pair<Long, Int>?>(null); private set
+    /** Transcription errors: message id → string resource (each voice note keeps its own). */
+    val transcriptErrors = androidx.compose.runtime.mutableStateMapOf<Long, Int>()
     /** Transcribed text to save with the message (set by the chat). */
     var onTranscript: ((Long, String) -> Unit)? = null
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
 
     fun transcribe(messageId: Long, key: String, durationMs: Long) {
-        if (transcribing[messageId] == true) return
-        transcribing[messageId] = true
-        transcriptError = null
+        if (messageId in transcribing) return
+        transcribing[messageId] = false
+        transcriptErrors.remove(messageId)
         scope.launch {
             try {
-                when (val r = VoiceTranscriber.transcribe(context, store, key, durationMs)) {
+                val r = VoiceTranscriber.transcribe(context, store, key, durationMs) { transcribing[messageId] = true }
+                when (r) {
                     is VoiceTranscriber.Result.Text -> onTranscript?.invoke(messageId, r.text)
-                    is VoiceTranscriber.Result.Failed -> transcriptError = messageId to r.message
+                    is VoiceTranscriber.Result.Failed -> transcriptErrors[messageId] = r.message
                 }
             } finally {
                 transcribing.remove(messageId)
@@ -608,17 +612,25 @@ private fun VoiceTranscript(
             ) { controller.onTranscript?.invoke(messageId, "") }
         }
         !transcribable || messageId == 0L || !controller.canTranscribe -> Unit
-        controller.transcribing[messageId] == true -> Row(
+        messageId in controller.transcribing -> Row(
             Modifier.width(VOICE_WIDTH).padding(top = 6.dp, bottom = 6.dp),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            androidx.compose.material3.CircularProgressIndicator(color = TextPrimary, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(androidx.compose.ui.res.stringResource(com.example.tuio.R.string.transcript_running), color = TextSecondary, style = link)
+            val running = controller.transcribing[messageId] == true
+            if (running) {
+                androidx.compose.material3.CircularProgressIndicator(color = TextPrimary, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                androidx.compose.ui.res.stringResource(
+                    if (running) com.example.tuio.R.string.transcript_running else com.example.tuio.R.string.transcript_queued,
+                ),
+                color = TextSecondary, style = link,
+            )
         }
         else -> Column(Modifier.width(VOICE_WIDTH).padding(top = 4.dp, bottom = 6.dp)) {
-            controller.transcriptError?.takeIf { it.first == messageId }?.let { (_, msg) ->
+            controller.transcriptErrors[messageId]?.let { msg ->
                 Text(
                     androidx.compose.ui.res.stringResource(msg),
                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall,
