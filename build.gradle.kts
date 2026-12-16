@@ -18,6 +18,8 @@ kotlin { jvmToolchain(25) }
 val sharedFromAndroid = listOf(
     "com/example/tuio/crypto/Noise.kt",
     "com/example/tuio/crypto/MlKem.kt",
+    "com/example/tuio/crypto/Onion.kt",
+    "com/example/tuio/crypto/Sha3.kt",
 )
 val syncShared = tasks.register<Sync>("syncShared") {
     from("../app/src/main/java") { sharedFromAndroid.forEach { include(it) } }
@@ -32,6 +34,10 @@ dependencies {
     // Same crypto libraries as the phone app.
     implementation("com.google.crypto.tink:tink:1.24.0")
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+    // Tor for Windows / Linux / Mac, compiled and packaged by the kmp-tor project, driven by the
+    // same control library as the phone app (jtorctl).
+    implementation("io.matthewnelson.kmp-tor:resource-exec-tor:409.5.0")
+    implementation("info.guardianproject:jtorctl:0.4.5.7")
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
 }

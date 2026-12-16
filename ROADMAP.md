@@ -39,7 +39,12 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
 ## Steps
 
 - [x] 0. Project setup: Compose Desktop window, shared Noise + ML-KEM, test, local git.
-- [ ] 1. Tor on desktop: start a bundled tor, SOCKS + onion service, status in the window.
+- [x] 1. Tor on desktop: start a bundled tor, SOCKS + onion service, status in the window.
+  tor from kmp-tor `resource-exec-tor` (Win/Linux/Mac binaries) run as a child process, driven
+  with jtorctl like the phone; data in AppDirs.data (`%APPDATA%\Kumo`, `~/Library/Application
+  Support/Kumo`, `~/.local/share/kumo`). TAKEOWNERSHIP: tor exits with the app, even if killed.
+  OnionSelfCheck publishes a throwaway onion and reaches it via SOCKS at startup.
+  Shared with the phone: Onion.kt, Sha3.kt. Still to port later: bridges, NEWNYM/republish.
 - [ ] 2. Pairing protocol (mode A): QR on PC, scanner + "Linked devices" + access log on the phone.
 - [ ] 3. Mode A chats: chat list, read, send text, then photos / files, notifications.
 - [ ] 4. Mode B: identity, encrypted storage, invites, 1:1 chats.

@@ -20,6 +20,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import app.kumo.desktop.tor.TorRuntime
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,24 +39,32 @@ import androidx.compose.ui.window.rememberWindowState
 /** How this computer is used: chosen once, at the first start. */
 enum class SetupChoice { NEW_ACCOUNT, LINK_PHONE }
 
-fun main() = application {
-    Window(
-        onCloseRequest = ::exitApplication,
-        title = "Kumo",
-        state = rememberWindowState(size = DpSize(1000.dp, 700.dp)),
-    ) {
-        KumoTheme { App() }
+fun main() {
+    val tor = TorRuntime(AppDirs.data)
+    Runtime.getRuntime().addShutdownHook(Thread { tor.stop() })
+    application {
+        LaunchedEffect(Unit) { tor.start() }
+        Window(
+            onCloseRequest = { tor.stop(); exitApplication() },
+            title = "Kumo",
+            state = rememberWindowState(size = DpSize(1000.dp, 700.dp)),
+        ) {
+            KumoTheme { App(tor) }
+        }
     }
 }
 
 @Composable
-fun App() {
+fun App(tor: TorRuntime) {
     var choice by remember { mutableStateOf<SetupChoice?>(null) }
-    Box(Modifier.fillMaxSize().background(SurfaceColor), contentAlignment = Alignment.Center) {
-        when (choice) {
-            null -> Welcome(onChoose = { choice = it })
-            else -> ComingNext(choice!!, onBack = { choice = null })
+    Column(Modifier.fillMaxSize().background(SurfaceColor)) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            when (choice) {
+                null -> Welcome(onChoose = { choice = it })
+                else -> ComingNext(choice!!, onBack = { choice = null })
+            }
         }
+        TorStatusBar(tor)
     }
 }
 
