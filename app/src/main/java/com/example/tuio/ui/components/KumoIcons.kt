@@ -426,6 +426,19 @@ object KumoIcons {
         }
     }
 
+    /** Speech bubble with lines of text: voice note → text. */
+    val Transcript: ImageVector by lazy {
+        icon("Transcript") {
+            line {
+                moveTo(6f, 4f); lineTo(18f, 4f); arcTo(3f, 3f, 0f, false, true, 21f, 7f); lineTo(21f, 14f)
+                arcTo(3f, 3f, 0f, false, true, 18f, 17f); lineTo(11.5f, 17f); lineTo(7f, 20.5f); lineTo(7f, 17f); lineTo(6f, 17f)
+                arcTo(3f, 3f, 0f, false, true, 3f, 14f); lineTo(3f, 7f); arcTo(3f, 3f, 0f, false, true, 6f, 4f); close()
+            }
+            line { moveTo(7.5f, 9f); lineTo(16.5f, 9f) }
+            line { moveTo(7.5f, 12.5f); lineTo(13.5f, 12.5f) }
+        }
+    }
+
     val Phone: ImageVector by lazy {
         icon("Phone") {
             line {

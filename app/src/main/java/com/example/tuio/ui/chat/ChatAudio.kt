@@ -596,38 +596,64 @@ private fun VoiceTranscript(
     transcript: String?, transcribable: Boolean,
 ) {
     val link = MaterialTheme.typography.labelMedium
+    // The links sit on the RIGHT, as small pills: the ⬇ save icon is in the bottom-left corner
+    // of the bubble, right below, and the two were easy to hit by mistake.
     when {
-        transcript != null -> Column(Modifier.padding(top = 6.dp)) {
+        transcript != null -> Column(Modifier.width(VOICE_WIDTH).padding(top = 6.dp)) {
             Text(transcript, color = TextPrimary, style = MaterialTheme.typography.bodyMedium)
-            Text(
+            VoiceLinkPill(
                 androidx.compose.ui.res.stringResource(com.example.tuio.R.string.transcript_hide),
-                color = TextSecondary, style = link,
-                modifier = Modifier
-                    .padding(top = 2.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable { controller.onTranscript?.invoke(messageId, "") }
-                    .padding(vertical = 4.dp),
-            )
+                icon = null, bold = false,
+                modifier = Modifier.align(Alignment.End).padding(top = 4.dp, bottom = 6.dp),
+            ) { controller.onTranscript?.invoke(messageId, "") }
         }
         !transcribable || messageId == 0L || !controller.canTranscribe -> Unit
-        controller.transcribing[messageId] == true -> Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        controller.transcribing[messageId] == true -> Row(
+            Modifier.width(VOICE_WIDTH).padding(top = 6.dp, bottom = 6.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             androidx.compose.material3.CircularProgressIndicator(color = TextPrimary, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(8.dp))
             Text(androidx.compose.ui.res.stringResource(com.example.tuio.R.string.transcript_running), color = TextSecondary, style = link)
         }
-        else -> Column(Modifier.padding(top = 2.dp)) {
+        else -> Column(Modifier.width(VOICE_WIDTH).padding(top = 4.dp, bottom = 6.dp)) {
             controller.transcriptError?.takeIf { it.first == messageId }?.let { (_, msg) ->
-                Text(androidx.compose.ui.res.stringResource(msg), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                Text(
+                    androidx.compose.ui.res.stringResource(msg),
+                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.align(Alignment.End).padding(bottom = 2.dp),
+                )
             }
-            Text(
+            VoiceLinkPill(
                 androidx.compose.ui.res.stringResource(com.example.tuio.R.string.transcript_action),
-                color = TextPrimary, style = link, fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable { controller.transcribe(messageId, key, durationMs) }
-                    .padding(vertical = 4.dp),
-            )
+                icon = com.example.tuio.ui.components.KumoIcons.Transcript, bold = true,
+                modifier = Modifier.align(Alignment.End),
+            ) { controller.transcribe(messageId, key, durationMs) }
         }
+    }
+}
+
+/** Small tappable pill (optional line icon + text) under the voice note. */
+@Composable
+private fun VoiceLinkPill(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, bold: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.Black.copy(alpha = 0.18f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            com.example.tuio.ui.components.KumoIcon(icon, null, 16.dp)
+            Spacer(Modifier.width(5.dp))
+        }
+        Text(
+            text, style = MaterialTheme.typography.labelMedium,
+            color = if (bold) TextPrimary else TextSecondary,
+            fontWeight = if (bold) FontWeight.Bold else null,
+        )
     }
 }
 

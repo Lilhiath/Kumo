@@ -61,27 +61,55 @@ object VoiceTranscriber {
         try {
             suspendCancellableCoroutine { cont ->
                 val parts = mutableListOf<String>()
+                /** All the audio (and the closing silence) has been written to the pipe. */
+                val fed = java.util.concurrent.atomic.AtomicBoolean(false)
+                var restarts = 0
                 fun finish(r: Result) { if (cont.isActive) cont.resume(r) }
                 fun textOrNull() = parts.joinToString(" ").trim().takeIf { it.isNotEmpty() }
                 fun Bundle?.best() = this?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                fun listen() = recognizer.startListening(intent().apply {
+                    putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, readEnd)
+                    putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
+                    putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+                    putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, SAMPLE_RATE)
+                    // The whole voice note, pauses included: the session ends when the audio ends.
+                    putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE)
+                    // Recognizers that ignore segmented sessions: don't stop at the first short pause.
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 10_000L)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 10_000L)
+                })
+                /**
+                 * A session ended. Many recognizers stop at the first pause (or end a segmented
+                 * session early) even though the voice note goes on: while there is still audio to
+                 * read, a new session continues from where the pipe is. Once everything is written
+                 * only silence is left unread (the tail is longer than the pipe buffer): done.
+                 */
+                fun sessionEnded() {
+                    if (!fed.get() && restarts < MAX_RESTARTS && cont.isActive) {
+                        restarts++
+                        runCatching { listen() }.onSuccess { return }
+                    }
+                    finish(textOrNull()?.let(Result::Text) ?: Result.Failed(R.string.transcript_no_speech))
+                }
 
                 recognizer.setRecognitionListener(object : RecognitionListener {
                     override fun onSegmentResults(segmentResults: Bundle) {
                         segmentResults.best()?.takeIf { it.isNotEmpty() }?.let(parts::add)
                     }
-                    override fun onEndOfSegmentedSession() {
-                        finish(textOrNull()?.let(Result::Text) ?: Result.Failed(R.string.transcript_no_speech))
-                    }
+                    override fun onEndOfSegmentedSession() = sessionEnded()
                     override fun onResults(results: Bundle) {
                         results.best()?.takeIf { it.isNotEmpty() }?.let(parts::add)
-                        finish(textOrNull()?.let(Result::Text) ?: Result.Failed(R.string.transcript_no_speech))
+                        sessionEnded()
                     }
                     override fun onError(error: Int) {
                         Log.w(TAG, "Recognition error $error")
+                        // A pause with no words in the middle of the voice note: go on with the rest.
+                        if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                            sessionEnded(); return
+                        }
                         // Some text already recognized: keep it (e.g. silence at the end).
                         textOrNull()?.let { finish(Result.Text(it)); return }
                         finish(Result.Failed(when (error) {
-                            SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> R.string.transcript_no_speech
                             SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> {
                                 // The language model is missing: ask the system to download it.
                                 runCatching { recognizer.triggerModelDownload(intent()) }
@@ -100,14 +128,7 @@ object VoiceTranscriber {
                     override fun onPartialResults(partialResults: Bundle?) = Unit
                     override fun onEvent(eventType: Int, params: Bundle?) = Unit
                 })
-                recognizer.startListening(intent().apply {
-                    putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, readEnd)
-                    putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
-                    putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
-                    putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, SAMPLE_RATE)
-                    // The whole voice note, pauses included: the session ends when the audio ends.
-                    putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE)
-                })
+                listen()
                 feeder = CoroutineScope(Dispatchers.IO).launch {
                     try {
                         ParcelFileDescriptor.AutoCloseOutputStream(writeEnd).use { raw ->
@@ -115,6 +136,7 @@ object VoiceTranscriber {
                             decodeTo(store, key, paced) { isActive }
                             // A little silence: the last words are recognized before the end.
                             paced.write(ByteArray(SAMPLE_RATE * 2 * TAIL_SILENCE_MS / 1000))
+                            fed.set(true)
                         }
                     } catch (e: Exception) {
                         // Broken pipe = the recognizer stopped reading (error or cancelled): not an issue.
@@ -268,13 +290,53 @@ object VoiceTranscriber {
         private companion object { const val CHUNK = 3_200 } // 100 ms of audio
     }
 
-    /** Linear resampling, chunk by chunk (good enough for speech). */
+    /** Biquad filter (RBJ audio EQ cookbook), state kept across chunks. */
+    internal class Biquad private constructor(
+        private val b0: Double, private val b1: Double, private val b2: Double,
+        private val a1: Double, private val a2: Double,
+    ) {
+        private var x1 = 0.0; private var x2 = 0.0
+        private var y1 = 0.0; private var y2 = 0.0
+
+        fun next(x: Double): Double {
+            val y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+            x2 = x1; x1 = x
+            y2 = y1; y1 = y
+            return y
+        }
+
+        companion object {
+            fun lowPass(rate: Int, cutoff: Double, q: Double): Biquad {
+                val w0 = 2 * Math.PI * cutoff / rate
+                val cos = kotlin.math.cos(w0)
+                val alpha = kotlin.math.sin(w0) / (2 * q)
+                val a0 = 1 + alpha
+                return Biquad((1 - cos) / 2 / a0, (1 - cos) / a0, (1 - cos) / 2 / a0, -2 * cos / a0, (1 - alpha) / a0)
+            }
+        }
+    }
+
+    /**
+     * Linear resampling, chunk by chunk. When going down (44.1 kHz voice note → 16 kHz) a low-pass
+     * filter comes first: without it the hiss above 8 kHz folds back onto the voice and the
+     * recognizer hears the wrong words.
+     */
     internal class Resampler(inRate: Int, outRate: Int) {
         private val step = inRate.toDouble() / outRate
         private var pos = 0.0
         private var prev: Short = 0
+        // 4th-order Butterworth (two biquads) at ~45% of the output rate.
+        private val filters = if (inRate > outRate) {
+            val cutoff = outRate * 0.45
+            listOf(Biquad.lowPass(inRate, cutoff, 0.5412), Biquad.lowPass(inRate, cutoff, 1.3066))
+        } else emptyList()
 
-        fun process(input: ShortArray, out: OutputStream) {
+        fun process(raw: ShortArray, out: OutputStream) {
+            val input = if (filters.isEmpty()) raw else ShortArray(raw.size) { i ->
+                var v = raw[i].toDouble()
+                for (f in filters) v = f.next(v)
+                v.toInt().coerceIn(-32768, 32767).toShort()
+            }
             val n = input.size
             if (n == 0) return
             val bytes = java.io.ByteArrayOutputStream((n / step).toInt() * 2 + 8)
@@ -296,8 +358,15 @@ object VoiceTranscriber {
     }
 
     private const val SAMPLE_RATE = 16_000
-    private const val PACE = 4
-    private const val TAIL_SILENCE_MS = 1_500
+    /**
+     * At most 2x real time: fed much faster, on-device recognizers skip or garble stretches of
+     * audio (wrong words, or stopping after the first sentence).
+     */
+    private const val PACE = 2
+    /** Longer than the pipe buffer (64 KB = 2 s): once it is written, only silence is unread. */
+    private const val TAIL_SILENCE_MS = 2_500
+    /** New sessions after a pause, at most (a 15-minute voice note with many pauses). */
+    private const val MAX_RESTARTS = 200
     private const val TIMEOUT_US = 10_000L
     private const val TAG = "TuIoTranscript"
 }
