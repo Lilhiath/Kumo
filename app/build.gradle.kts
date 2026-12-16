@@ -76,6 +76,27 @@ android {
 }
 
 /**
+ * Every R8 run keeps its own copy of mapping.txt in build/outputs/mapping-archive, named after the
+ * version and the start of its pg_map_id (the same id is stamped in the dex). The signed APKs and
+ * the signed .aab are two separate R8 runs that can differ, and the second one overwrites
+ * mapping.txt: without this the GitHub APKs' mapping was lost.
+ */
+tasks.matching { it.name == "minifyReleaseWithR8" }.configureEach {
+    val mapping = project.layout.buildDirectory.file("outputs/mapping/release/mapping.txt")
+    val archive = project.layout.buildDirectory.dir("outputs/mapping-archive")
+    val version = project.extensions.getByType<com.android.build.api.dsl.ApplicationExtension>().defaultConfig.versionName ?: "unknown"
+    doLast {
+        val m = mapping.get().asFile
+        if (!m.exists()) return@doLast
+        val id = m.useLines { lines ->
+            lines.take(50).firstOrNull { it.startsWith("# pg_map_id: ") }?.removePrefix("# pg_map_id: ")?.take(12)
+        } ?: "noid"
+        val dir = archive.get().asFile.apply { mkdirs() }
+        m.copyTo(File(dir, "mapping-$version-$id.txt"), overwrite = true)
+    }
+}
+
+/**
  * Kumo's license (GPLv3) shown in the app (Settings → Legal notes → Open source licenses) is the
  * LICENSE at the repository root, copied into the assets on every build: a single text, always
  * identical to the one published on GitHub. The libraries' licenses live in
