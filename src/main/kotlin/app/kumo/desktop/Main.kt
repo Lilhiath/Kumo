@@ -22,6 +22,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import app.kumo.desktop.tor.TorRuntime
+import app.kumo.desktop.link.LinkStore
+import app.kumo.desktop.link.PhoneSession
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,11 +60,24 @@ fun main() {
 
 @Composable
 fun App(tor: TorRuntime) {
+    val store = remember { LinkStore(AppDirs.data) }
+    var phone by remember { mutableStateOf(store.phone()) }
     var choice by remember { mutableStateOf<SetupChoice?>(null) }
+    val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().background(SurfaceColor)) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            when (choice) {
-                null -> Welcome(onChoose = { choice = it })
+            val linked = phone
+            when {
+                linked != null -> {
+                    val session = remember(linked) { PhoneSession(tor, store, linked) }
+                    DisposableEffect(session) {
+                        session.start(scope)
+                        onDispose { session.stop() }
+                    }
+                    LinkedScreen(session, linked, onUnlink = { store.unlink(); phone = null; choice = null })
+                }
+                choice == SetupChoice.LINK_PHONE -> PairScreen(tor, store, onLinked = { phone = it }, onBack = { choice = null })
+                choice == null -> Welcome(onChoose = { choice = it })
                 else -> ComingNext(choice!!, onBack = { choice = null })
             }
         }

@@ -45,7 +45,16 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
   Support/Kumo`, `~/.local/share/kumo`). TAKEOWNERSHIP: tor exits with the app, even if killed.
   OnionSelfCheck publishes a throwaway onion and reaches it via SOCKS at startup.
   Shared with the phone: Onion.kt, Sha3.kt. Still to port later: bridges, NEWNYM/republish.
-- [ ] 2. Pairing protocol (mode A): QR on PC, scanner + "Linked devices" + access log on the phone.
+- [x] 2. Pairing protocol (mode A): QR on PC, scanner + "Linked devices" + access log on the phone.
+  Protocol in app/.../link/LinkProtocol.kt (shared). QR = device X25519 key + temporary onion +
+  one-time secret; the phone dials it (Noise IK, hybrid PQ) and stores the computer; then the PC
+  dials the phone's HIDDEN onion with its device key (ping every 60 s, reconnect with backoff;
+  two refusals in a row = removed by the phone). Phone: Settings → Linked computers (debug builds
+  only for now: LINKED_DEVICES_ENABLED), Home banner while connected, log of
+  linked/connected/disconnected/removed (schema 30, not in backups).
+  Dev pairing with an emulator: run with KUMO_DEBUG=1, copy the KUMO_QR line into the debug field.
+  TODO before release: encrypt desktop state at rest (DPAPI / Keychain / libsecret);
+  decide what a linked computer sees while the anti-coercion PIN's empty Kumo is open.
 - [ ] 3. Mode A chats: chat list, read, send text, then photos / files, notifications.
 - [ ] 4. Mode B: identity, encrypted storage, invites, 1:1 chats.
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.

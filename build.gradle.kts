@@ -20,6 +20,7 @@ val sharedFromAndroid = listOf(
     "com/example/tuio/crypto/MlKem.kt",
     "com/example/tuio/crypto/Onion.kt",
     "com/example/tuio/crypto/Sha3.kt",
+    "com/example/tuio/link/LinkProtocol.kt",
 )
 val syncShared = tasks.register<Sync>("syncShared") {
     from("../app/src/main/java") { sharedFromAndroid.forEach { include(it) } }
@@ -38,6 +39,8 @@ dependencies {
     // same control library as the phone app (jtorctl).
     implementation("io.matthewnelson.kmp-tor:resource-exec-tor:409.5.0")
     implementation("info.guardianproject:jtorctl:0.4.5.7")
+    // QR shown to the phone when linking (same encoder as the phone app).
+    implementation("com.google.zxing:core:3.5.4")
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
 }
