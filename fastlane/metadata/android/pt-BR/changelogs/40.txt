@@ -1,0 +1,3 @@
+• Transcrição de mensagens de voz melhorada: não para mais depois das primeiras palavras e entende melhor a voz.
+• "Transcrever" foi para a direita, longe do botão de salvar: chega de toques por engano.
+• Guia atualizado: novas páginas sobre o PIN do Kumo e o PIN anticoação, e sobre chamadas e videochamadas.

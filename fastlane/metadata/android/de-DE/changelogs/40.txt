@@ -1,0 +1,3 @@
+• Bessere Transkription von Sprachnachrichten: Sie stoppt nicht mehr nach den ersten Wörtern und versteht die Stimme besser.
+• „Transkribieren“ ist nach rechts gewandert, weg vom Speichern-Knopf: keine versehentlichen Tipper mehr.
+• Anleitung aktualisiert: neue Seiten zu Kumo-PIN und Notfall-PIN (unter Zwang) sowie zu Anrufen und Videoanrufen.

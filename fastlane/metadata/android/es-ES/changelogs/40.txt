@@ -1,0 +1,3 @@
+• Transcripción de notas de voz mejorada: ya no se detiene tras las primeras palabras y entiende mejor la voz.
+• «Transcribir» se mueve a la derecha, lejos del botón de guardar: se acabaron los toques por error.
+• Guía actualizada: nuevas páginas sobre el PIN de Kumo y el PIN anticoacción, y sobre llamadas y videollamadas.

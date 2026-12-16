@@ -1,0 +1,3 @@
+• Trascrizione dei vocali migliorata: non si ferma più alle prime parole e capisce meglio la voce.
+• «Trascrivi» spostato a destra, lontano dal tasto per salvare: niente più tocchi sbagliati.
+• Guida aggiornata: nuove pagine su PIN di Kumo e anti-coercizione e su chiamate e videochiamate.

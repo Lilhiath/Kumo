@@ -1,0 +1,3 @@
+• Better voice note transcription: it no longer stops after the first words and understands speech better.
+• "Transcribe" moved to the right, away from the save button: no more accidental taps.
+• Updated guide: new pages on the Kumo PIN and anti-coercion PIN, and on voice and video calls.

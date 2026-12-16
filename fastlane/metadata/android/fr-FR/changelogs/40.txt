@@ -1,0 +1,3 @@
+• Transcription des messages vocaux améliorée : elle ne s'arrête plus après les premiers mots et comprend mieux la voix.
+• « Transcrire » passe à droite, loin du bouton d'enregistrement : fini les appuis par erreur.
+• Guide mis à jour : nouvelles pages sur le code Kumo et le code anti-contrainte, et sur les appels et appels vidéo.
