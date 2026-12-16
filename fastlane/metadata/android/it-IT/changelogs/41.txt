@@ -1,0 +1,4 @@
+• Con il PIN anti-coercizione attivo, impronta e volto vengono sospesi: Kumo si sblocca solo con il PIN. Tornano se lo rimuovi.
+• Più vocali da trascrivere? Ora vanno in coda invece di dare errore.
+• «Trascrivi» accanto al tasto per salvare, e il nuovo vocale si vede per intero.
+• Una chat con un nuovo messaggio sale in cima alla lista restando visibile.

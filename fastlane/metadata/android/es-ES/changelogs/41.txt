@@ -1,0 +1,4 @@
+• Con el PIN anticoacción activo, la huella y el rostro se suspenden: Kumo solo se desbloquea con el PIN. Vuelven si lo quitas.
+• ¿Varias notas de voz que transcribir? Ahora esperan en cola en lugar de fallar.
+• «Transcribir» junto al botón de guardar, y la nota de voz nueva se ve entera.
+• Un chat con un mensaje nuevo sube al principio de la lista y queda visible.

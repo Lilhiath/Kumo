@@ -1,0 +1,4 @@
+• Avec le code anti-contrainte actif, l'empreinte et le visage sont suspendus : Kumo ne se déverrouille qu'avec le code. Ils reviennent si vous le retirez.
+• Plusieurs messages vocaux à transcrire ? Ils attendent leur tour au lieu d'échouer.
+• « Transcrire » à côté du bouton d'enregistrement, et le nouveau vocal s'affiche en entier.
+• Une discussion avec un nouveau message remonte en haut de la liste et reste visible.

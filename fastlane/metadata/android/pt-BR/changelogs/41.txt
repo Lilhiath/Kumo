@@ -1,0 +1,4 @@
+• Com o PIN anticoação ativo, a digital e o rosto ficam suspensos: o Kumo só desbloqueia com o PIN. Eles voltam se você o remover.
+• Várias mensagens de voz para transcrever? Agora elas esperam na fila em vez de falhar.
+• "Transcrever" ao lado do botão de salvar, e a nova mensagem de voz aparece inteira.
+• Uma conversa com mensagem nova sobe para o topo da lista e continua visível.

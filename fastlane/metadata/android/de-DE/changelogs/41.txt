@@ -1,0 +1,4 @@
+• Mit aktiver Notfall-PIN (unter Zwang) sind Fingerabdruck und Gesicht ausgesetzt: Kumo entsperrt nur mit der PIN. Sie kommen zurück, wenn du sie entfernst.
+• Mehrere Sprachnachrichten transkribieren? Sie warten jetzt in einer Schlange, statt fehlzuschlagen.
+• „Transkribieren“ neben dem Speichern-Knopf, und eine neue Sprachnachricht ist ganz zu sehen.
+• Ein Chat mit neuer Nachricht rückt oben in die Liste und bleibt sichtbar.

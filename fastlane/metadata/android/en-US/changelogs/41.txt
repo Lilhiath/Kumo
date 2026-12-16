@@ -1,0 +1,4 @@
+• With the anti-coercion PIN on, fingerprint and face unlock are suspended: Kumo unlocks only with the PIN. They come back if you remove it.
+• Several voice notes to transcribe? They now wait in line instead of failing.
+• "Transcribe" next to the save button, and a new voice note is shown in full.
+• A chat with a new message moves to the top of the list and stays visible.
