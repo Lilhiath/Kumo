@@ -1,0 +1,2 @@
+• Security fix: Kumo now locks right away when you close it or turn off the screen (before, reopening it within 30 seconds could skip the PIN or fingerprint).
+• Icons for "Send now" and "Change time" on scheduled messages.

@@ -1,0 +1,2 @@
+• Sicherheitskorrektur: Kumo sperrt sich jetzt sofort, wenn du es schließt oder den Bildschirm ausschaltest (vorher konnte beim erneuten Öffnen innerhalb von 30 Sekunden PIN oder Fingerabdruck übersprungen werden).
+• Symbole für „Jetzt senden“ und „Zeit ändern“ bei geplanten Nachrichten.

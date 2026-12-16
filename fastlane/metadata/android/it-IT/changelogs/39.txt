@@ -1,0 +1,2 @@
+• Correzione di sicurezza: Kumo ora si blocca subito quando la chiudi o spegni lo schermo (prima, riaprendola entro 30 secondi poteva non chiedere PIN o impronta).
+• Icone per «Invia ora» e «Cambia orario» nei messaggi programmati.

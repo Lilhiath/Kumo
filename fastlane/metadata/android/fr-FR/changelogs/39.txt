@@ -1,0 +1,2 @@
+• Correctif de sécurité : Kumo se verrouille désormais dès que vous la fermez ou éteignez l'écran (avant, la rouvrir dans les 30 secondes pouvait ne pas demander le PIN ou l'empreinte).
+• Icônes pour « Envoyer maintenant » et « Changer l'heure » sur les messages programmés.

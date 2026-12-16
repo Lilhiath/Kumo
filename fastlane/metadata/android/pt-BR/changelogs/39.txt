@@ -1,0 +1,2 @@
+• Correção de segurança: o Kumo agora bloqueia na hora quando você o fecha ou desliga a tela (antes, reabrir em até 30 segundos podia não pedir o PIN ou a digital).
+• Ícones para "Enviar agora" e "Alterar hora" nas mensagens programadas.
