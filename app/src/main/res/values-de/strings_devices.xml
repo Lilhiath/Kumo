@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Linked computers (Kumo desktop) -->
+    <string name="devices_title">Verknüpfte Computer</string>
+    <string name="devices_row_sub">Kumo auf dem Computer nutzen, verknüpft mit diesem Handy</string>
+    <string name="devices_intro">Ein verknüpfter Computer zeigt und sendet deine Chats über dieses Handy, über Tor. Das Handy muss eingeschaltet und verbunden bleiben. Jeder Zugriff wird unten im Protokoll festgehalten, und du kannst einen Computer jederzeit entfernen.</string>
+    <string name="devices_link_new">Computer verknüpfen</string>
+    <string name="devices_scan_prompt">Scanne den QR-Code, den Kumo auf dem Computer zeigt</string>
+    <string name="devices_scan_invalid">Das ist kein Kumo-QR-Code für Computer</string>
+    <string name="devices_none">Keine verknüpften Computer.</string>
+    <string name="devices_online">Jetzt verbunden</string>
+    <string name="devices_last_seen">Zuletzt verbunden: %1$s</string>
+    <string name="devices_linked_on">Verknüpft am %1$s</string>
+    <string name="devices_code">Code %1$s</string>
+    <string name="devices_remove">Entfernen</string>
+    <string name="devices_remove_title">%1$s entfernen?</string>
+    <string name="devices_remove_text">Er wird sofort getrennt und kann nicht mehr auf deine Chats zugreifen. Um ihn wieder zu nutzen, musst du ihn erneut verknüpfen.</string>
+    <string name="devices_log_title">Zugriffsprotokoll</string>
+    <string name="devices_log_clear">Leeren</string>
+    <string name="devices_log_empty">Noch keine Zugriffe.</string>
+    <string name="devices_ev_paired">verknüpft</string>
+    <string name="devices_ev_connected">verbunden</string>
+    <string name="devices_ev_disconnected">getrennt</string>
+    <string name="devices_ev_removed">entfernt</string>
+    <string name="devices_confirm_title">Diesen Computer verknüpfen?</string>
+    <string name="devices_confirm_text">Prüfe, ob der Computer den Code %1$s zeigt. Einmal verknüpft, kann er deine Chats lesen und senden, solange dieses Handy verbunden ist.</string>
+    <string name="devices_confirm_ok">Verknüpfen</string>
+    <string name="devices_working">Wird verknüpft…</string>
+    <string name="devices_paired">%1$s ist verknüpft</string>
+    <string name="devices_failed_title">Verknüpfen fehlgeschlagen</string>
+    <string name="devices_failed_text">Der Computer ist nicht erreichbar. Prüfe, ob Kumo dort mit sichtbarem QR-Code geöffnet ist und beide online sind, und versuche es dann mit einem neuen QR-Code erneut.</string>
+    <string name="devices_banner">Verknüpfter Computer verbunden: %1$s</string>
+</resources>

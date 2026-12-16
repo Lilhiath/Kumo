@@ -173,6 +173,17 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
         addColumn(db, "messages", "transcript", "TEXT")
             // Version 29: the contact's Kumo supports the hybrid post-quantum handshake (sticky).
             addColumn(db, "contacts", "pq", "INTEGER NOT NULL DEFAULT 0")
+            // Version 30: computers linked to this phone (Kumo desktop) and the log of their accesses.
+            // The log has no foreign key: it outlives the removed device.
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS linked_devices (id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "public_key BLOB NOT NULL UNIQUE, name TEXT NOT NULL, platform TEXT, " +
+                    "paired_at INTEGER NOT NULL, last_seen INTEGER)"
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS device_log (id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "device_id INTEGER, device_name TEXT NOT NULL, event TEXT NOT NULL, at INTEGER NOT NULL)"
+            )
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_messages_scheduled ON messages(scheduled_at) WHERE scheduled_at IS NOT NULL")
             // "Delete for everyone" received before the message (groups): applies only if the message,
             // when it arrives, really belongs to whoever asked to delete it.
@@ -489,7 +500,7 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
 
     companion object {
         /** Schema version (backups are tied to this version too). */
-        const val SCHEMA_VERSION = 29
+        const val SCHEMA_VERSION = 30
 
         /** Oldest restorable backups: columns added later take their default value. */
         const val MIN_RESTORABLE_SCHEMA = 5

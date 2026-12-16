@@ -98,8 +98,11 @@ class AppContainer(app: Application) {
             // Calls travel over the connection manager's links.
             cm.calls = com.example.tuio.net.CallManager(app, repository, notifier, appScope)
                 .also { it.transport = cm.callTransport }
+            cm.devices = deviceLinks
         }
     }
+    /** Computers linked to this phone (Kumo desktop). */
+    val deviceLinks by lazy { com.example.tuio.net.DeviceLinks(com.example.tuio.data.LinkedDeviceStore(database), identity, tor) }
     /** Voice calls (experimental). */
     val calls: com.example.tuio.net.CallManager get() = connections.calls!!
     /** Content shared from another app, waiting for the user to pick the chat (in memory only). */

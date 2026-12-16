@@ -80,6 +80,9 @@ class ConnectionManager(
     /** Voice calls (set by the AppContainer). */
     @Volatile var calls: CallManager? = null
 
+    /** Computers linked to this phone (set by the AppContainer): they connect to the HIDDEN onion. */
+    @Volatile var devices: DeviceLinks? = null
+
     /** Calls use the connection already open with the contact (same encrypted channel). */
     val callTransport = object : CallTransport {
         override fun sendCallFrame(contactId: Long, frame: ByteArray): Boolean =
@@ -568,12 +571,26 @@ class ConnectionManager(
         socket.soTimeout = if (direct) DIRECT_HANDSHAKE_TIMEOUT else HANDSHAKE_TIMEOUT
         var contactId: Long? = null
         var remote: HandshakePayload? = null
+        var device: com.example.tuio.data.LinkedDevice? = null
         val result = Noise.respond(socket, identity.identity(mode)) { remoteStatic, payloadBytes ->
+            // A computer linked to this phone (only through the HIDDEN onion, never directly).
+            val linked = if (mode == ConnectionMode.HIDDEN && !direct) devices?.takeIf { it.isLinked(remoteStatic) } else null
+            if (linked != null) {
+                val (d, reply) = linked.authorize(remoteStatic, payloadBytes) ?: return@respond null
+                device = d
+                return@respond reply
+            }
             val p = HandshakePayload.decode(payloadBytes)
             remote = p
             contactId = repo.authorizePeer(mode, remoteStatic, p.name, p.onionKey, p.token)
             if (contactId == null) null
             else HandshakePayload(identity.displayName, null, null, ownEndpoints(mode)).encode()
+        }
+        device?.let { d ->
+            if (result == null) { socket.close(); return }
+            lastTorInbound[mode] = System.currentTimeMillis()
+            devices?.serve(d, socket, result.channel)
+            return
         }
         val id = contactId
         if (result == null || id == null) {

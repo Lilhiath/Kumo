@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Linked computers (Kumo desktop) -->
+    <string name="devices_title">Ordenadores vinculados</string>
+    <string name="devices_row_sub">Usa Kumo en tu ordenador, vinculado a este teléfono</string>
+    <string name="devices_intro">Un ordenador vinculado muestra y envía tus chats a través de este teléfono, mediante Tor. El teléfono debe seguir encendido y conectado. Cada acceso queda anotado en el registro de abajo y puedes quitar un ordenador en cualquier momento.</string>
+    <string name="devices_link_new">Vincular un ordenador</string>
+    <string name="devices_scan_prompt">Escanea el QR que muestra Kumo en el ordenador</string>
+    <string name="devices_scan_invalid">Este no es un QR de Kumo para ordenador</string>
+    <string name="devices_none">Ningún ordenador vinculado.</string>
+    <string name="devices_online">Conectado ahora</string>
+    <string name="devices_last_seen">Última conexión: %1$s</string>
+    <string name="devices_linked_on">Vinculado el %1$s</string>
+    <string name="devices_code">Código %1$s</string>
+    <string name="devices_remove">Quitar</string>
+    <string name="devices_remove_title">¿Quitar %1$s?</string>
+    <string name="devices_remove_text">Se desconecta en el acto y ya no puede acceder a tus chats. Para volver a usarlo tendrás que vincularlo de nuevo.</string>
+    <string name="devices_log_title">Registro de accesos</string>
+    <string name="devices_log_clear">Vaciar</string>
+    <string name="devices_log_empty">Aún no hay accesos.</string>
+    <string name="devices_ev_paired">vinculado</string>
+    <string name="devices_ev_connected">conectado</string>
+    <string name="devices_ev_disconnected">desconectado</string>
+    <string name="devices_ev_removed">quitado</string>
+    <string name="devices_confirm_title">¿Vincular este ordenador?</string>
+    <string name="devices_confirm_text">Comprueba que el ordenador muestra el código %1$s. Una vez vinculado podrá leer y enviar tus chats mientras este teléfono esté conectado.</string>
+    <string name="devices_confirm_ok">Vincular</string>
+    <string name="devices_working">Vinculando…</string>
+    <string name="devices_paired">%1$s está vinculado</string>
+    <string name="devices_failed_title">No se pudo vincular</string>
+    <string name="devices_failed_text">No se puede contactar con el ordenador. Comprueba que Kumo está abierto en él mostrando el QR y que ambos tienen conexión, y vuelve a intentarlo con un QR nuevo.</string>
+    <string name="devices_banner">Ordenador vinculado conectado: %1$s</string>
+</resources>

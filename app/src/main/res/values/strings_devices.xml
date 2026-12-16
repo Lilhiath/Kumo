@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Linked computers (Kumo desktop) -->
+    <string name="devices_title">Linked computers</string>
+    <string name="devices_row_sub">Use Kumo on your computer, linked to this phone</string>
+    <string name="devices_intro">A linked computer shows and sends your chats through this phone, over Tor. The phone must stay on and connected. Every access is recorded in the log below, and you can remove a computer at any time.</string>
+    <string name="devices_link_new">Link a computer</string>
+    <string name="devices_scan_prompt">Scan the QR shown by Kumo on the computer</string>
+    <string name="devices_scan_invalid">This is not a Kumo computer QR</string>
+    <string name="devices_none">No linked computers.</string>
+    <string name="devices_online">Connected now</string>
+    <string name="devices_last_seen">Last connected: %1$s</string>
+    <string name="devices_linked_on">Linked on %1$s</string>
+    <string name="devices_code">Code %1$s</string>
+    <string name="devices_remove">Remove</string>
+    <string name="devices_remove_title">Remove %1$s?</string>
+    <string name="devices_remove_text">It is disconnected right away and can no longer access your chats. To use it again you will have to link it again.</string>
+    <string name="devices_log_title">Access log</string>
+    <string name="devices_log_clear">Clear</string>
+    <string name="devices_log_empty">No accesses yet.</string>
+    <string name="devices_ev_paired">linked</string>
+    <string name="devices_ev_connected">connected</string>
+    <string name="devices_ev_disconnected">disconnected</string>
+    <string name="devices_ev_removed">removed</string>
+    <string name="devices_confirm_title">Link this computer?</string>
+    <string name="devices_confirm_text">Check that the computer shows the code %1$s. Once linked it can read and send your chats while this phone is connected.</string>
+    <string name="devices_confirm_ok">Link</string>
+    <string name="devices_working">Linking…</string>
+    <string name="devices_paired">%1$s is linked</string>
+    <string name="devices_failed_title">Linking failed</string>
+    <string name="devices_failed_text">The computer could not be reached. Check that Kumo is open on it showing the QR and that both are online, then try again with a new QR.</string>
+    <string name="devices_banner">Linked computer connected: %1$s</string>
+</resources>

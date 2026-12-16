@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Linked computers (Kumo desktop) -->
+    <string name="devices_title">Ordinateurs associés</string>
+    <string name="devices_row_sub">Utilisez Kumo sur votre ordinateur, associé à ce téléphone</string>
+    <string name="devices_intro">Un ordinateur associé affiche et envoie vos discussions en passant par ce téléphone, via Tor. Le téléphone doit rester allumé et connecté. Chaque accès est noté dans le journal ci-dessous et vous pouvez retirer un ordinateur à tout moment.</string>
+    <string name="devices_link_new">Associer un ordinateur</string>
+    <string name="devices_scan_prompt">Scannez le QR affiché par Kumo sur l\'ordinateur</string>
+    <string name="devices_scan_invalid">Ce n\'est pas un QR Kumo pour ordinateur</string>
+    <string name="devices_none">Aucun ordinateur associé.</string>
+    <string name="devices_online">Connecté maintenant</string>
+    <string name="devices_last_seen">Dernière connexion : %1$s</string>
+    <string name="devices_linked_on">Associé le %1$s</string>
+    <string name="devices_code">Code %1$s</string>
+    <string name="devices_remove">Retirer</string>
+    <string name="devices_remove_title">Retirer %1$s ?</string>
+    <string name="devices_remove_text">Il est déconnecté immédiatement et ne peut plus accéder à vos discussions. Pour l\'utiliser à nouveau, il faudra l\'associer de nouveau.</string>
+    <string name="devices_log_title">Journal des accès</string>
+    <string name="devices_log_clear">Vider</string>
+    <string name="devices_log_empty">Aucun accès pour l\'instant.</string>
+    <string name="devices_ev_paired">associé</string>
+    <string name="devices_ev_connected">connecté</string>
+    <string name="devices_ev_disconnected">déconnecté</string>
+    <string name="devices_ev_removed">retiré</string>
+    <string name="devices_confirm_title">Associer cet ordinateur ?</string>
+    <string name="devices_confirm_text">Vérifiez que l\'ordinateur affiche le code %1$s. Une fois associé, il pourra lire et envoyer vos discussions tant que ce téléphone est connecté.</string>
+    <string name="devices_confirm_ok">Associer</string>
+    <string name="devices_working">Association…</string>
+    <string name="devices_paired">%1$s est associé</string>
+    <string name="devices_failed_title">Échec de l\'association</string>
+    <string name="devices_failed_text">L\'ordinateur est injoignable. Vérifiez que Kumo y est ouvert avec le QR affiché et que les deux sont en ligne, puis réessayez avec un nouveau QR.</string>
+    <string name="devices_banner">Ordinateur associé connecté : %1$s</string>
+</resources>

@@ -1,0 +1,103 @@
+package com.example.tuio.link
+
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
+import java.util.Base64
+
+/**
+ * Computers linked to this phone (Kumo desktop, "linked" mode). Pure JVM: the desktop app builds
+ * this same file.
+ *
+ * Pairing (the computer has no camera, so it shows the QR and the phone scans it):
+ * 1. The computer creates its device key (X25519) and publishes a temporary onion service; the QR
+ *    holds the device key, the temporary onion's key and a one-time secret.
+ * 2. The phone dials that onion and runs Noise IK with its HIDDEN identity towards the device key
+ *    from the QR (so it is talking to the computer that showed the QR, nobody else). The first
+ *    message carries the secret, the phone's name and its HIDDEN onion key; the computer answers
+ *    with its name and platform. The phone stores the device and confirms with [T_PAIR_OK].
+ * 3. From then on the computer dials the phone's HIDDEN onion with Noise IK (device key, phone's
+ *    identity): the phone recognizes the device key, logs the access and serves the session.
+ *
+ * Messages are small field maps ([encode]/[decode]); unknown fields are ignored, so either side
+ * can add some later.
+ */
+object LinkProtocol {
+    const val QR_PREFIX = "kumo-link:"
+    private const val QR_VERSION: Byte = 1
+    const val KEY_LEN = 32
+    const val SECRET_LEN = 16
+
+    // Field "t" (message type).
+    const val T_PAIR = "pair"
+    const val T_PAIRED = "paired"
+    const val T_PAIR_OK = "pair-ok"
+    const val T_DEVICE = "device"
+    const val T_DEVICE_OK = "device-ok"
+    const val T_PING = "ping"
+    const val T_PONG = "pong"
+
+    /** Content of the QR shown by the computer. */
+    class Qr(val deviceKey: ByteArray, val onionKey: ByteArray, val secret: ByteArray) {
+        fun encode(): String = QR_PREFIX + b64(byteArrayOf(QR_VERSION) + deviceKey + onionKey + secret)
+
+        companion object {
+            fun parse(text: String): Qr? {
+                if (!text.startsWith(QR_PREFIX)) return null
+                val b = runCatching { Base64.getUrlDecoder().decode(text.removePrefix(QR_PREFIX).trim()) }.getOrNull() ?: return null
+                if (b.size != 1 + KEY_LEN + KEY_LEN + SECRET_LEN || b[0] != QR_VERSION) return null
+                return Qr(
+                    b.copyOfRange(1, 1 + KEY_LEN),
+                    b.copyOfRange(1 + KEY_LEN, 1 + 2 * KEY_LEN),
+                    b.copyOfRange(1 + 2 * KEY_LEN, b.size),
+                )
+            }
+        }
+    }
+
+    /** Fields → bytes: per field, key and value as UTF-8, each preceded by its 2-byte length. */
+    fun encode(fields: Map<String, String>): ByteArray {
+        val out = ByteArrayOutputStream()
+        for ((k, v) in fields) {
+            for (part in listOf(k, v)) {
+                val b = part.toByteArray(Charsets.UTF_8)
+                require(b.size <= 0xFFFF)
+                out.write(b.size shr 8); out.write(b.size and 0xFF); out.write(b)
+            }
+        }
+        return out.toByteArray()
+    }
+
+    /** Bytes → fields; empty map if malformed. */
+    fun decode(bytes: ByteArray): Map<String, String> {
+        val map = LinkedHashMap<String, String>()
+        var i = 0
+        fun next(): String? {
+            if (i + 2 > bytes.size) return null
+            val len = ((bytes[i].toInt() and 0xFF) shl 8) or (bytes[i + 1].toInt() and 0xFF)
+            i += 2
+            if (i + len > bytes.size) return null
+            return String(bytes, i, len, Charsets.UTF_8).also { i += len }
+        }
+        while (i < bytes.size) {
+            val k = next() ?: return emptyMap()
+            val v = next() ?: return emptyMap()
+            map[k] = v
+        }
+        return map
+    }
+
+    fun secretMatches(expected: ByteArray, given: String?): Boolean {
+        val g = given?.let { runCatching { unb64(it) }.getOrNull() } ?: return false
+        return MessageDigest.isEqual(expected, g)
+    }
+
+    fun b64(b: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(b)
+    fun unb64(s: String): ByteArray = Base64.getUrlDecoder().decode(s)
+
+    /** Shown on both sides at pairing, so the user can match the right computer. */
+    fun shortCode(deviceKey: ByteArray): String {
+        val h = MessageDigest.getInstance("SHA-256").digest(deviceKey)
+        val n = ((h[0].toInt() and 0xFF) shl 16) or ((h[1].toInt() and 0xFF) shl 8) or (h[2].toInt() and 0xFF)
+        return "%03d %03d".format(n / 1000 % 1000, n % 1000)
+    }
+}

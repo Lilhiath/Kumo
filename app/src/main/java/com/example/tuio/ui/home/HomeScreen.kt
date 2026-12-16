@@ -152,8 +152,13 @@ fun HomeScreen(
     onOpenStarred: () -> Unit = {},
     /** Opens the chat at a specific message (chat id, message id). */
     onOpenMessage: (Long, Long) -> Unit = { id, _ -> onOpenChat(id) },
+    onOpenLinkedDevices: () -> Unit = {},
 ) {
     val chats by viewModel.chats.collectAsStateWithLifecycle()
+    // Computers linked to this phone that are connected right now: always shown at the top.
+    val deviceLinks = appContainer().deviceLinks
+    val linkedOnline by deviceLinks.connected.collectAsStateWithLifecycle()
+    val linkedDevices by deviceLinks.devices.collectAsStateWithLifecycle()
     // Search: chats by name and messages of all chats.
     var searching by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
@@ -304,6 +309,10 @@ fun HomeScreen(
             contentPadding = PaddingValues(bottom = 96.dp),
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
+            val onlineNames = linkedDevices.filter { it.id in linkedOnline }.map { it.name }
+            if (onlineNames.isNotEmpty()) {
+                item(key = "linked_device") { LinkedDeviceBanner(onlineNames.joinToString(", "), onOpenLinkedDevices) }
+            }
             if (!alertsEnabled && notificationsAsked == true) {
                 item(key = "alerts") {
                     NotificationsOffCard(onFix = {
@@ -360,6 +369,24 @@ fun HomeScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun LinkedDeviceBanner(names: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Accent.copy(alpha = 0.14f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(com.example.tuio.ui.settings.SettingsIcons.Laptop, null, tint = Accent, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(stringResource(R.string.devices_banner, names), style = MaterialTheme.typography.bodyMedium)
     }
 }
 

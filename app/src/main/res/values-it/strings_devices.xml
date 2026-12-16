@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Linked computers (Kumo desktop) -->
+    <string name="devices_title">Computer collegati</string>
+    <string name="devices_row_sub">Usa Kumo sul computer, collegato a questo telefono</string>
+    <string name="devices_intro">Un computer collegato mostra e invia le tue chat passando da questo telefono, attraverso Tor. Il telefono deve restare acceso e connesso. Ogni accesso viene registrato nel registro qui sotto e puoi rimuovere un computer in qualsiasi momento.</string>
+    <string name="devices_link_new">Collega un computer</string>
+    <string name="devices_scan_prompt">Scansiona il QR mostrato da Kumo sul computer</string>
+    <string name="devices_scan_invalid">Questo non è un QR di Kumo per computer</string>
+    <string name="devices_none">Nessun computer collegato.</string>
+    <string name="devices_online">Connesso ora</string>
+    <string name="devices_last_seen">Ultima connessione: %1$s</string>
+    <string name="devices_linked_on">Collegato il %1$s</string>
+    <string name="devices_code">Codice %1$s</string>
+    <string name="devices_remove">Rimuovi</string>
+    <string name="devices_remove_title">Rimuovere %1$s?</string>
+    <string name="devices_remove_text">Viene disconnesso subito e non può più accedere alle tue chat. Per usarlo di nuovo dovrai collegarlo di nuovo.</string>
+    <string name="devices_log_title">Registro accessi</string>
+    <string name="devices_log_clear">Svuota</string>
+    <string name="devices_log_empty">Nessun accesso finora.</string>
+    <string name="devices_ev_paired">collegato</string>
+    <string name="devices_ev_connected">connesso</string>
+    <string name="devices_ev_disconnected">disconnesso</string>
+    <string name="devices_ev_removed">rimosso</string>
+    <string name="devices_confirm_title">Collegare questo computer?</string>
+    <string name="devices_confirm_text">Controlla che il computer mostri il codice %1$s. Una volta collegato potrà leggere e inviare le tue chat finché questo telefono è connesso.</string>
+    <string name="devices_confirm_ok">Collega</string>
+    <string name="devices_working">Collegamento…</string>
+    <string name="devices_paired">%1$s è collegato</string>
+    <string name="devices_failed_title">Collegamento non riuscito</string>
+    <string name="devices_failed_text">Il computer non è raggiungibile. Controlla che Kumo sia aperto sul computer con il QR visibile e che entrambi siano online, poi riprova con un nuovo QR.</string>
+    <string name="devices_banner">Computer collegato connesso: %1$s</string>
+</resources>

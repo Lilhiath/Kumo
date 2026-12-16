@@ -62,6 +62,7 @@ fun SettingsScreen(
     onOpenStorage: () -> Unit,
     onOpenBlocked: () -> Unit,
     onOpenArchived: () -> Unit,
+    onOpenLinkedDevices: () -> Unit = {},
     /** Empty Kumo (anti-coercion PIN): only harmless sections, nothing about locks, keys or data. */
     restricted: Boolean = false,
 ) {
@@ -107,7 +108,17 @@ fun SettingsScreen(
     // Restricted: whatever section was requested, only the harmless ones open.
     if (restricted && section !in RESTRICTED_SECTIONS) section = null
     if (section == null) {
-        SettingsHome(name = name, restricted = restricted, onOpen = { s -> if (s == SEC_GUIDE) onOpenGuide() else section = s }, onBack = onBack)
+        SettingsHome(
+            name = name, restricted = restricted,
+            onOpen = { s ->
+                when (s) {
+                    SEC_GUIDE -> onOpenGuide()
+                    SEC_DEVICES -> onOpenLinkedDevices()
+                    else -> section = s
+                }
+            },
+            onBack = onBack,
+        )
         return
     }
     val sectionTitle = when (section) {
@@ -374,6 +385,7 @@ private const val SEC_GUIDE = "guide"
 private const val SEC_LEGAL = "legal"
 private const val SEC_REPORT = "report"
 private const val SEC_LICENSES = "licenses"
+private const val SEC_DEVICES = "devices"
 private val RESTRICTED_SECTIONS = setOf(SEC_LANGUAGE, SEC_LEGAL, SEC_LICENSES)
 
 /** Strips the leading emoji from texts (e.g. "🔒 App lock" → "App lock"): the icon is already here. */
@@ -418,6 +430,9 @@ private fun SettingsHome(name: String, restricted: Boolean, onOpen: (String) -> 
         SettingsRow(SettingsIcons.Groups, R.string.settings_sec_groups, R.string.settings_sec_groups_sub) { onOpen(SEC_GROUPS) }
         SettingsRow(SettingsIcons.Battery, R.string.settings_sec_battery, R.string.settings_sec_battery_sub) { onOpen(SEC_BATTERY) }
         SettingsRow(SettingsIcons.Backup, R.string.settings_sec_backup, R.string.settings_sec_backup_sub) { onOpen(SEC_BACKUP) }
+        if (com.example.tuio.ui.settings.LINKED_DEVICES_ENABLED) {
+            SettingsRow(SettingsIcons.Laptop, R.string.devices_title, R.string.devices_row_sub) { onOpen(SEC_DEVICES) }
+        }
         SettingsRow(SettingsIcons.Language, R.string.settings_sec_language, R.string.settings_sec_language_sub) { onOpen(SEC_LANGUAGE) }
         SettingsRow(SettingsIcons.Guide, R.string.settings_sec_guide, R.string.settings_sec_guide_sub) { onOpen(SEC_GUIDE) }
         SettingsRow(SettingsIcons.Report, R.string.settings_sec_report, R.string.settings_sec_report_sub) { onOpen(SEC_REPORT) }

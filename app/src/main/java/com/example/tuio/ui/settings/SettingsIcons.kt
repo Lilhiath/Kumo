@@ -46,6 +46,15 @@ object SettingsIcons {
         }
     }
 
+    /** Laptop: linked computers. */
+    val Laptop: ImageVector by lazy {
+        icon("Laptop") {
+            roundRect(5f, 5f, 14f, 10f, 1.5f)
+            moveTo(2.5f, 18.5f); lineTo(21.5f, 18.5f)
+            moveTo(10f, 16.8f); lineTo(14f, 16.8f)
+        }
+    }
+
     /** Due fumetti: chat. */
     val Chats: ImageVector by lazy {
         icon("Chats") {

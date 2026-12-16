@@ -56,6 +56,7 @@ private object Routes {
     const val SETTINGS = "settings"
     const val STORAGE = "storage"
     const val BLOCKED = "blocked"
+    const val LINKED_DEVICES = "linked_devices"
     const val ARCHIVED = "archived"
     const val ADD = "add"
     const val MY_QR = "myqr/{mode}"
@@ -225,6 +226,7 @@ private fun MainNavHost(nav: NavHostController, container: AppContainer) {
                 onNewGroup = { nav.navigate(Routes.NEW_GROUP) },
                 onOpenStarred = { nav.navigate(Routes.STARRED) },
                 onOpenMessage = { chatId, messageId -> nav.navigate("chat/$chatId?focus=$messageId") },
+                onOpenLinkedDevices = { nav.navigate(Routes.LINKED_DEVICES) },
                 // The Vault is created on first use and opens like a chat.
                 onOpenVault = {
                     scope.launch {
@@ -246,7 +248,11 @@ private fun MainNavHost(nav: NavHostController, container: AppContainer) {
                 onOpenStorage = { nav.navigate(Routes.STORAGE) },
                 onOpenBlocked = { nav.navigate(Routes.BLOCKED) },
                 onOpenArchived = { nav.navigate(Routes.ARCHIVED) },
+                onOpenLinkedDevices = { nav.navigate(Routes.LINKED_DEVICES) },
             )
+        }
+        composable(Routes.LINKED_DEVICES) {
+            com.example.tuio.ui.settings.LinkedDevicesScreen(onBack = back)
         }
         composable(Routes.BLOCKED) {
             BlockedUsersScreen(onBack = back)
