@@ -45,6 +45,9 @@ google-services.json
 # Sito web (pubblicato a parte su Netlify): resta solo in locale, non nel repository.
 /web/
 
+# Kumo desktop (Windows/Linux/Mac): separate project with its own LOCAL git history, never pushed.
+/desktop/
+
 # Materiale pesante per il Play Store: video e archivi (GitHub rifiuta file oltre 100 MB).
 /store/**/*.mp4
 /store/**/*.mov
