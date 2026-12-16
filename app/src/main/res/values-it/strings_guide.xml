@@ -19,7 +19,7 @@
     <string name="guide_encrypted_title">Cifrato ovunque</string>
     <string name="guide_encrypted_intro">Messaggi, foto, video e file sono cifrati sul tuo telefono e possono essere decifrati solo dal destinatario.</string>
     <string-array name="guide_encrypted_points">
-        <item>In viaggio: ogni connessione usa il protocollo Noise con chiavi nuove ogni volta (forward secrecy): anche rubando le chiavi in futuro, le conversazioni passate restano illeggibili.</item>
+        <item>In viaggio: ogni connessione usa il protocollo Noise con chiavi nuove ogni volta (forward secrecy): anche rubando le chiavi in futuro, le conversazioni passate restano illeggibili. Se entrambi i telefoni hanno Kumo aggiornato, lo scambio di chiavi è anche post-quantum (X25519 + ML-KEM-768): il traffico registrato oggi resta illeggibile anche per i computer quantistici del futuro.</item>
         <item>Sul telefono: database e allegati cifrati con AES-256, chiavi protette dal chip di sicurezza del telefono (Android Keystore).</item>
         <item>Blocco app: in Impostazioni → Privacy e sicurezza puoi proteggere Kumo con impronta, volto o PIN del telefono e/o con un PIN di Kumo tutto suo (vedi la pagina «PIN di Kumo e anti-coercizione»). Kumo si blocca appena la chiudi o si spegne lo schermo, e dopo 30 secondi in un\'altra app. Anche bloccata, Kumo continua a ricevere e a inviare i messaggi: il blocco protegge solo lo schermo.</item>
         <item>Nessun backup automatico nel cloud: le tue chiavi lasciano il telefono solo se crei tu un backup cifrato (Impostazioni → Backup cifrato), protetto da una password che conosci solo tu.</item>

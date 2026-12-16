@@ -171,6 +171,8 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
             addColumn(db, "messages", "waveform", "TEXT")
         // Voice note transcribed on this phone (local only).
         addColumn(db, "messages", "transcript", "TEXT")
+            // Version 29: the contact's Kumo supports the hybrid post-quantum handshake (sticky).
+            addColumn(db, "contacts", "pq", "INTEGER NOT NULL DEFAULT 0")
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_messages_scheduled ON messages(scheduled_at) WHERE scheduled_at IS NOT NULL")
             // "Delete for everyone" received before the message (groups): applies only if the message,
             // when it arrives, really belongs to whoever asked to delete it.
@@ -487,7 +489,7 @@ class SecureDatabase(private val context: Context, vault: KeyVault) {
 
     companion object {
         /** Schema version (backups are tied to this version too). */
-        const val SCHEMA_VERSION = 28
+        const val SCHEMA_VERSION = 29
 
         /** Oldest restorable backups: columns added later take their default value. */
         const val MIN_RESTORABLE_SCHEMA = 5

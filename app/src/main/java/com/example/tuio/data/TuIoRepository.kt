@@ -279,6 +279,8 @@ class TuIoRepository(
                 // Presented at the next connection: if the other side has a "pending" chat created
                 // with this invite, it is merged into ours (no duplicates).
                 put("invite_token", invite.token)
+                // Their Kumo supports the post-quantum handshake: used from the first connection.
+                if (invite.postQuantum) put("pq", 1)
             }, "id = ?", arrayOf(existing))
             existing
         } else {
@@ -293,6 +295,7 @@ class TuIoRepository(
                 put("status", ContactStatus.PENDING_HANDSHAKE.name)
                 put("created_at", System.currentTimeMillis())
                 put("invite_token", invite.token)
+                if (invite.postQuantum) put("pq", 1)
             })
         }
         if (mergeWith != null && mergeWith != id) {
@@ -1112,8 +1115,12 @@ class TuIoRepository(
         db.query("SELECT id FROM contacts WHERE status = ? AND invite_token = ?", arrayOf(ContactStatus.INVITED.name, token))
             .use { if (it.moveToFirst()) it.getLong(0) else null }
 
-    /** Encrypted connection succeeded: contact active, token consumed, direct addresses updated. */
-    suspend fun onHandshake(contactId: Long, directEndpoints: List<String>?) = io {
+    /**
+     * Encrypted connection succeeded: contact active, token consumed, direct addresses updated.
+     * [postQuantum]: their Kumo supports the hybrid post-quantum handshake. Remembered for good
+     * (never reset by a later classic connection: that would let someone force a downgrade).
+     */
+    suspend fun onHandshake(contactId: Long, directEndpoints: List<String>?, postQuantum: Boolean = false) = io {
         // A group member stays one: connecting for the group does not make them a contact.
         val groupPeer = loadContact(contactId)?.isGroupPeer == true
         db.update("contacts", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply {
@@ -1122,6 +1129,7 @@ class TuIoRepository(
             putNull("refused_at")
             put("last_seen", System.currentTimeMillis())
             if (directEndpoints != null) put("direct_endpoints", directEndpoints.joinToString(","))
+            if (postQuantum) put("pq", 1)
         }, "id = ?", arrayOf(contactId))
         notifyChanged()
     }
@@ -2403,6 +2411,7 @@ class TuIoRepository(
         twinId = longOrNull("twin_id"),
         twinOffer = strOrNull("twin_offer"),
         hiddenChat = getColumnIndex("hidden_chat").let { it >= 0 && getInt(it) == 1 },
+        postQuantum = getColumnIndex("pq").let { it >= 0 && getInt(it) == 1 },
     )
 
     internal fun Cursor.toMessage() = Message(

@@ -145,6 +145,9 @@ dependencies {
 
     // Security: cryptography (Tink + Android Keystore) and encrypted database (SQLCipher)
     implementation(libs.tink.android)
+    // ML-KEM-768 (post-quantum key exchange in the Noise handshake): pure Java, the same on every
+    // Android version; R8 keeps only the ML-KEM classes.
+    implementation(libs.bouncycastle.bcprov)
     implementation(libs.sqlcipher.android)
     implementation(libs.androidx.sqlite)
 

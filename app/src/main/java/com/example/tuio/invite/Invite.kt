@@ -11,7 +11,8 @@ import com.example.tuio.data.ConnectionMode
  * Binary format (74 bytes → 99 characters, fits in a single SMS):
  * ```
  * [0]      version
- * [1]      flags (bit0 = Invisible mode)
+ * [1]      flags (bit0 = Invisible mode, bit1 = supports the post-quantum handshake;
+ *          older versions only read bit0)
  * [2..33]  X25519 public key of the identity used for this mode
  * [34..41] one-time token (64 bits)
  * [42..73] Ed25519 key of this identity's .onion address
@@ -23,6 +24,8 @@ data class Invite(
     val publicKey: ByteArray,
     val token: ByteArray,
     val onionKey: ByteArray,
+    /** The inviter's Kumo supports the hybrid post-quantum handshake: used from the first connection. */
+    val postQuantum: Boolean = true,
 ) {
     init {
         require(publicKey.size == KEY_LEN) { "Chiave non valida" }
@@ -31,7 +34,7 @@ data class Invite(
     }
 
     fun encode(): String {
-        val flags: Byte = if (mode == ConnectionMode.HIDDEN) 1 else 0
+        val flags = ((if (mode == ConnectionMode.HIDDEN) 1 else 0) or (if (postQuantum) 2 else 0)).toByte()
         val bytes = byteArrayOf(VERSION, flags) + publicKey + token + onionKey
         return Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
     }
@@ -86,6 +89,7 @@ data class Invite(
                 publicKey = b.copyOfRange(2, 2 + KEY_LEN),
                 token = b.copyOfRange(2 + KEY_LEN, 2 + KEY_LEN + TOKEN_LEN),
                 onionKey = b.copyOfRange(2 + KEY_LEN + TOKEN_LEN, SIZE),
+                postQuantum = (b[1].toInt() and 2) == 2,
             )
         }.getOrNull()
     }

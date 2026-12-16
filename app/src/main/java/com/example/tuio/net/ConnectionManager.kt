@@ -488,7 +488,10 @@ class ConnectionManager(
             directEndpoints = ownEndpoints(contact.mode),
         )
         return try {
-            Noise.initiate(socket, identity.identity(contact.mode), contact.publicKey, payload.encode())
+            // Hybrid post-quantum handshake with every contact whose Kumo is known to support it
+            // (it said so in an earlier handshake or in its invite); the others: classic, until
+            // they update.
+            Noise.initiate(socket, identity.identity(contact.mode), contact.publicKey, payload.encode(), postQuantum = contact.postQuantum)
         } catch (e: java.io.EOFException) {
             // Via Tor we reach exactly their onion: if it closes right away without answering, it no
             // longer recognizes us (they deleted us). After 2 refusals in a row we tell the user.
@@ -504,7 +507,7 @@ class ConnectionManager(
             refusals.remove(contact.id)
             torFailures.set(0)
             val remote = HandshakePayload.decode(result.remotePayload)
-            repo.onHandshake(contact.id, remote.directEndpoints.takeIf { contact.mode == ConnectionMode.FAST })
+            repo.onHandshake(contact.id, remote.directEndpoints.takeIf { contact.mode == ConnectionMode.FAST }, postQuantum = result.postQuantum || remote.postQuantum)
             failures.remove(contact.id)
             nextAttempt.remove(contact.id)
             runLink(contact.id, socket, result.channel)
@@ -578,7 +581,7 @@ class ConnectionManager(
             socket.close()
             return
         }
-        repo.onHandshake(id, remote?.directEndpoints.takeIf { mode == ConnectionMode.FAST })
+        repo.onHandshake(id, remote?.directEndpoints.takeIf { mode == ConnectionMode.FAST }, postQuantum = result.postQuantum || remote?.postQuantum == true)
         failures.remove(id)
         nextAttempt.remove(id)
         if (!direct) lastTorInbound[mode] = System.currentTimeMillis()

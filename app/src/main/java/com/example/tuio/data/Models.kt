@@ -100,6 +100,8 @@ class Contact(
     val twinOffer: String? = null,
     /** Hidden chat: not in the list, search or notifications; shown only with the Kumo PIN. */
     val hiddenChat: Boolean = false,
+    /** Their Kumo supports the hybrid post-quantum handshake (X25519 + ML-KEM-768): we use it with them. */
+    val postQuantum: Boolean = false,
 ) {
     /** Can be called: real contact, active, not blocked and with calls not disabled. */
     val canCall get() = status == ContactStatus.ACTIVE && !blocked && !isGroup && !isVault && !isGroupPeer && !callsDisabled

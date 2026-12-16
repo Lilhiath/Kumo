@@ -8,7 +8,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.io.IOException
@@ -90,6 +92,87 @@ class NoiseTest {
             assertNull(bobSide.await())
             server.close()
             assert(aliceSide.await().isFailure)
+        }
+    }
+
+    @Test
+    fun `hybrid post-quantum handshake - both sides agree and traffic flows`() = withSockets { client, server ->
+        val alice = keyPair()
+        val bob = keyPair()
+        coroutineScopeTest {
+            val bobSide = async(Dispatchers.IO) {
+                Noise.respond(server, bob) { remoteStatic, payload ->
+                    assertArrayEquals(alice.publicKey, remoteStatic)
+                    assertEquals("pq hello", String(payload))
+                    "pq reply".toByteArray()
+                }
+            }
+            val a = Noise.initiate(client, alice, bob.publicKey, "pq hello".toByteArray(), postQuantum = true)
+            val b = bobSide.await()!!
+            assertTrue(a.postQuantum)
+            assertTrue(b.postQuantum)
+            assertEquals("pq reply", String(a.remotePayload))
+            a.channel.send(ByteArray(60_000) { (it * 7).toByte() })
+            assertArrayEquals(ByteArray(60_000) { (it * 7).toByte() }, b.channel.receive())
+            b.channel.send("back".toByteArray())
+            assertEquals("back", String(a.channel.receive()))
+        }
+    }
+
+    @Test
+    fun `classic initiator (older Kumo) still accepted by the new responder`() = withSockets { client, server ->
+        val alice = keyPair()
+        val bob = keyPair()
+        coroutineScopeTest {
+            val bobSide = async(Dispatchers.IO) { Noise.respond(server, bob) { _, _ -> "ok".toByteArray() } }
+            val a = Noise.initiate(client, alice, bob.publicKey, "classic".toByteArray(), postQuantum = false)
+            val b = bobSide.await()!!
+            assertFalse(a.postQuantum)
+            assertFalse(b.postQuantum)
+            a.channel.send("x".toByteArray())
+            assertEquals("x", String(b.channel.receive()))
+        }
+    }
+
+    @Test
+    fun `post-quantum - a flipped bit in the ML-KEM ciphertext breaks the handshake`() {
+        // Alice <-> relay <-> Bob; the relay flips one bit of Bob's ML-KEM ciphertext. The two sides
+        // derive different secrets, so Bob cannot decrypt Alice's first Noise message.
+        val alice = keyPair()
+        val bob = keyPair()
+        withSockets { aliceSock, relayA ->
+            withSockets { relayB, bobSock ->
+                coroutineScopeTest {
+                    val bobSide = async(Dispatchers.IO) {
+                        bobSock.soTimeout = 3_000
+                        runCatching { Noise.respond(bobSock, bob) { _, _ -> ByteArray(0) } }
+                    }
+                    val relay = async(Dispatchers.IO) {
+                        runCatching {
+                            val fromA = java.io.DataInputStream(relayA.getInputStream())
+                            val toA = java.io.DataOutputStream(relayA.getOutputStream())
+                            val fromB = java.io.DataInputStream(relayB.getInputStream())
+                            val toB = java.io.DataOutputStream(relayB.getOutputStream())
+                            fun copy(i: java.io.DataInputStream, o: java.io.DataOutputStream, tamper: Boolean) {
+                                val f = ByteArray(i.readUnsignedShort()).also { i.readFully(it) }
+                                if (tamper) f[10] = (f[10].toInt() xor 1).toByte()
+                                o.writeShort(f.size); o.write(f); o.flush()
+                            }
+                            copy(fromA, toB, tamper = false) // KPQ1 || ek
+                            copy(fromB, toA, tamper = true)  // ct, tampered
+                            copy(fromA, toB, tamper = false) // Noise msg1
+                        }
+                    }
+                    val a = runCatching {
+                        aliceSock.soTimeout = 3_000
+                        Noise.initiate(aliceSock, alice, bob.publicKey, ByteArray(0), postQuantum = true)
+                    }
+                    val b = bobSide.await()
+                    relay.await()
+                    assertTrue("Bob must reject", b.exceptionOrNull() is IOException)
+                    assertTrue("Alice must not complete", a.isFailure)
+                }
+            }
         }
     }
 

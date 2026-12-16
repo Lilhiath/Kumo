@@ -114,6 +114,11 @@ class HandshakePayload(
     val onionKey: ByteArray?,
     val token: ByteArray?,
     val directEndpoints: List<String>?,
+    /**
+     * This Kumo supports the hybrid post-quantum handshake (see Noise): from the next connection
+     * on, the other side uses it with us. Older versions ignore the field.
+     */
+    val postQuantum: Boolean = true,
 ) {
     fun encode(): ByteArray = JSONObject().apply {
         put("v", 1)
@@ -121,6 +126,7 @@ class HandshakePayload(
         onionKey?.let { put("o", b64(it)) }
         token?.let { put("t", b64(it)) }
         directEndpoints?.let { put("d", JSONArray(it)) }
+        if (postQuantum) put("pq", 1)
     }.toString().toByteArray()
 
     companion object {
@@ -134,8 +140,9 @@ class HandshakePayload(
                 directEndpoints = j.optJSONArray("d")?.let { arr ->
                     (0 until minOf(arr.length(), 6)).mapNotNull { Sanitize.directEndpoint(arr.getString(it)) }
                 },
+                postQuantum = j.optInt("pq") == 1,
             )
-        }.getOrDefault(HandshakePayload("", null, null, null))
+        }.getOrDefault(HandshakePayload("", null, null, null, postQuantum = false))
 
         private fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.NO_WRAP)
         private fun unb64(s: String) = Base64.decode(s, Base64.NO_WRAP)

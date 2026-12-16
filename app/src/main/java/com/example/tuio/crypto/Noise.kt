@@ -13,8 +13,11 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Noise_IK_25519_ChaChaPoly_SHA256 (https://noiseprotocol.org/noise.html).
+ * Noise_IK_25519_ChaChaPoly_SHA256 (https://noiseprotocol.org/noise.html), optionally HYBRID
+ * post-quantum: before it, an ephemeral ML-KEM-768 exchange (FIPS 203).
  *
+ *   [-> KPQ1 || ek]          post-quantum only: initiator's ephemeral ML-KEM key
+ *   [<- ct]                  responder encapsulates a secret to it
  *   <- s
  *   ...
  *   -> e, es, s, ss
@@ -25,21 +28,53 @@ import javax.crypto.spec.SecretKeySpec
  *   contact.
  * - Ephemeral keys provide forward secrecy: stealing the keys in the future does not allow
  *   decrypting past connections.
+ * - Post-quantum: the ML-KEM secret is mixed into the chaining key BEFORE anything is encrypted,
+ *   like a Noise psk0, and ek / ct are bound into the transcript hash. Everything (identities,
+ *   handshake payloads, all the traffic) then depends on BOTH X25519 and ML-KEM: someone who
+ *   records the traffic today and gets a quantum computer tomorrow still has to break ML-KEM.
+ *   Authentication stays X25519 (an attacker would need a quantum computer DURING the
+ *   connection, not afterwards).
+ * - Compatibility: the responder recognizes the post-quantum opening by its first frame
+ *   (magic + exact length; a classic first message starts with a random X25519 key). The
+ *   initiator uses it only with contacts whose Kumo is known to support it (see
+ *   HandshakePayload.postQuantum), so phones not yet updated keep working.
  */
 object Noise {
 
     private const val PROTOCOL = "Noise_IK_25519_ChaChaPoly_SHA256" // exactly 32 bytes
     private val PROLOGUE = "TuIo/1".toByteArray()
+    /** Different prologue: a post-quantum handshake can never be mistaken for a classic one. */
+    private val PROLOGUE_PQ = "Kumo/2 ML-KEM-768+X25519".toByteArray()
+    private val PQ_MAGIC = "KPQ1".toByteArray()
     private const val DH_LEN = 32
     private const val TAG_LEN = 16
     const val MAX_MESSAGE = 65535
 
-    class Result(val channel: SecureChannel, val remoteStatic: ByteArray, val remotePayload: ByteArray)
+    class Result(
+        val channel: SecureChannel,
+        val remoteStatic: ByteArray,
+        val remotePayload: ByteArray,
+        /** The hybrid X25519 + ML-KEM-768 handshake was used. */
+        val postQuantum: Boolean,
+    )
 
-    /** Side that opens the connection. */
-    fun initiate(socket: Socket, local: KeyPair, remoteStatic: ByteArray, payload: ByteArray): Result {
+    /** Side that opens the connection. [postQuantum]: hybrid handshake (the other side must support it). */
+    fun initiate(socket: Socket, local: KeyPair, remoteStatic: ByteArray, payload: ByteArray, postQuantum: Boolean = false): Result {
         val io = FrameIO(socket)
-        val ss = SymmetricState().apply { mixHash(PROLOGUE); mixHash(remoteStatic) }
+        val ss = SymmetricState()
+        if (postQuantum) {
+            val kem = MlKem.generate()
+            io.write(PQ_MAGIC + kem.encapsulationKey)
+            val ct = io.read()
+            if (ct.size != MlKem.CT_LEN) throw IOException("Risposta post-quantum non valida")
+            ss.mixHash(PROLOGUE_PQ)
+            ss.mixHash(kem.encapsulationKey)
+            ss.mixHash(ct)
+            ss.mixKey(kem.decapsulate(ct))
+        } else {
+            ss.mixHash(PROLOGUE)
+        }
+        ss.mixHash(remoteStatic)
 
         // -> e, es, s, ss
         val ePriv = X25519.generatePrivateKey()
@@ -62,7 +97,7 @@ object Noise {
         ePriv.fill(0)
 
         val (c1, c2) = ss.split()
-        return Result(SecureChannel(socket, io, send = c1, recv = c2), remoteStatic, respPayload)
+        return Result(SecureChannel(socket, io, send = c1, recv = c2), remoteStatic, respPayload, postQuantum)
     }
 
     /**
@@ -76,10 +111,26 @@ object Noise {
         authorize: suspend (remoteStatic: ByteArray, payload: ByteArray) -> ByteArray?,
     ): Result? {
         val io = FrameIO(socket)
-        val ss = SymmetricState().apply { mixHash(PROLOGUE); mixHash(local.publicKey) }
+        val ss = SymmetricState()
+        var msg1 = io.read()
+        // Post-quantum opening (magic + exact length) or directly the classic first message.
+        val postQuantum = msg1.size == PQ_MAGIC.size + MlKem.EK_LEN &&
+            msg1.copyOfRange(0, PQ_MAGIC.size).contentEquals(PQ_MAGIC)
+        if (postQuantum) {
+            val ek = msg1.copyOfRange(PQ_MAGIC.size, msg1.size)
+            val (ct, secret) = MlKem.encapsulate(ek)
+            io.write(ct)
+            ss.mixHash(PROLOGUE_PQ)
+            ss.mixHash(ek)
+            ss.mixHash(ct)
+            ss.mixKey(secret)
+            msg1 = io.read()
+        } else {
+            ss.mixHash(PROLOGUE)
+        }
+        ss.mixHash(local.publicKey)
 
         // -> e, es, s, ss
-        val msg1 = io.read()
         if (msg1.size < DH_LEN + DH_LEN + TAG_LEN + TAG_LEN) throw IOException("Handshake troppo corto")
         val re = msg1.copyOfRange(0, DH_LEN)
         ss.mixHash(re)
@@ -101,7 +152,7 @@ object Noise {
         ePriv.fill(0)
 
         val (c1, c2) = ss.split()
-        return Result(SecureChannel(socket, io, send = c2, recv = c1), rs, payload)
+        return Result(SecureChannel(socket, io, send = c2, recv = c1), rs, payload, postQuantum)
     }
 
     // ------------------------------------------------------------------ Noise primitives

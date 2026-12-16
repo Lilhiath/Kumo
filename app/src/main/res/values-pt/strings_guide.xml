@@ -19,7 +19,7 @@
     <string name="guide_encrypted_title">Criptografado em todo lugar</string>
     <string name="guide_encrypted_intro">Mensagens, fotos, vídeos e arquivos são criptografados no seu telefone e só o destinatário pode descriptografá-los.</string>
     <string-array name="guide_encrypted_points">
-        <item>Em trânsito: cada conexão usa o protocolo Noise com chaves novas a cada vez (forward secrecy): mesmo que chaves fossem roubadas no futuro, as conversas passadas continuariam ilegíveis.</item>
+        <item>Em trânsito: cada conexão usa o protocolo Noise com chaves novas a cada vez (forward secrecy): mesmo que chaves fossem roubadas no futuro, as conversas passadas continuariam ilegíveis. Se os dois telefones tiverem o Kumo atualizado, a troca de chaves também é pós-quântica (X25519 + ML-KEM-768): o tráfego gravado hoje continua ilegível até para os computadores quânticos do futuro.</item>
         <item>No telefone: banco de dados e anexos criptografados com AES-256, chaves protegidas pelo chip de segurança do telefone (Android Keystore).</item>
         <item>Bloqueio do app: em Configurações → Privacidade e segurança você pode proteger o Kumo com impressão digital, rosto ou PIN do telefone e/ou com um PIN próprio do Kumo (veja a página \"PIN do Kumo e anticoação\"). O Kumo bloqueia assim que você o fecha ou a tela se apaga, e após 30 segundos em outro app. Mesmo bloqueado, o Kumo continua recebendo e enviando mensagens: o bloqueio protege só a tela.</item>
         <item>Sem backup automático na nuvem: suas chaves só saem do telefone se você mesmo criar um backup criptografado (Configurações → Backup criptografado), protegido por uma senha que só você conhece.</item>
