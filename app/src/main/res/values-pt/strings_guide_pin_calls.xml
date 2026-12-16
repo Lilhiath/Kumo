@@ -4,7 +4,7 @@
     <string name="guide_pin_intro">Proteção extra para quando outra pessoa está com o seu telefone na mão, ou obriga você a abrir o Kumo.</string>
     <string-array name="guide_pin_points">
         <item>PIN do Kumo: em Configurações → Privacidade e segurança você pode definir um PIN de 4–12 dígitos só para o Kumo, diferente do PIN do telefone. Ele funciona junto com a digital e o rosto ou no lugar deles. Depois de 5 tentativas erradas, é preciso esperar cada vez mais antes de tentar de novo.</item>
-        <item>PIN anticoação: um segundo PIN para digitar quando alguém obriga você a desbloquear o Kumo. Você escolhe o que ele faz: abrir um Kumo vazio (recomendado) ou apagar tudo.</item>
+        <item>PIN anticoação: um segundo PIN para digitar quando alguém obriga você a desbloquear o Kumo. Você escolhe o que ele faz: abrir um Kumo vazio (recomendado) ou apagar tudo. Enquanto estiver ativado, o desbloqueio por impressão digital e rosto fica desativado: o Kumo só abre com o PIN.</item>
         <item>O Kumo vazio parece um app recém-instalado: nenhuma conversa, notificações e chamadas em silêncio, configurações que não podem ser alteradas. Ele bloqueia de novo assim que vai para segundo plano: desbloqueie com o seu PIN verdadeiro ou a digital para encontrar tudo de volta.</item>
         <item>Conversas ocultas: mantenha pressionada uma conversa da lista → Ocultar conversa (é preciso o PIN do Kumo). Ela some da lista e as notificações dela mostram só \"Kumo\" no lugar do nome. Para vê-las, digite o seu PIN do Kumo na busca de conversas; elas se ocultam de novo quando o Kumo bloqueia ou vai para segundo plano.</item>
         <item>Se você remover o PIN do Kumo, o PIN anticoação é desativado e as conversas ocultas voltam para a lista.</item>

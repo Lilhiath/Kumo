@@ -434,6 +434,8 @@ private fun DuressChoiceDialog(onDismiss: () -> Unit, onPick: (KumoPin.DuressAct
                         }
                     }
                 }
+                // Fingerprint / face are suspended while the anti-coercion PIN exists (AppLock.enabled).
+                Text(stringResource(R.string.duress_biometric_note), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 // Always visible, in red: erasing is final.
                 Text(
                     stringResource(R.string.duress_wipe_warning),

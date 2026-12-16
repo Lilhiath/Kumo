@@ -4,7 +4,7 @@
     <string name="guide_pin_intro">Protección extra para cuando otra persona tiene tu teléfono en la mano, o te obliga a abrir Kumo.</string>
     <string-array name="guide_pin_points">
         <item>PIN de Kumo: en Ajustes → Privacidad y seguridad puedes poner un PIN de 4–12 cifras solo para Kumo, distinto del PIN del teléfono. Funciona junto con la huella y el rostro o en su lugar. Tras 5 intentos fallidos hay que esperar cada vez más antes de volver a intentarlo.</item>
-        <item>PIN anticoacción: un segundo PIN para escribir cuando alguien te obliga a desbloquear Kumo. Tú eliges qué hace: abrir un Kumo vacío (recomendado) o borrar todo.</item>
+        <item>PIN anticoacción: un segundo PIN para escribir cuando alguien te obliga a desbloquear Kumo. Tú eliges qué hace: abrir un Kumo vacío (recomendado) o borrar todo. Mientras esté activado, el desbloqueo con huella y rostro se desactiva: Kumo solo se abre con el PIN.</item>
         <item>El Kumo vacío parece una app recién instalada: sin chats, con notificaciones y llamadas en silencio y ajustes que no se pueden cambiar. Se vuelve a bloquear en cuanto pasa a segundo plano: desbloquéalo con tu PIN real o la huella para recuperarlo todo.</item>
         <item>Chats ocultos: mantén pulsado un chat de la lista → Ocultar chat (hace falta el PIN de Kumo). Desaparece de la lista y sus notificaciones muestran solo «Kumo» en lugar del nombre. Para verlos, escribe tu PIN de Kumo en la búsqueda de chats; se vuelven a ocultar cuando Kumo se bloquea o pasa a segundo plano.</item>
         <item>Si quitas el PIN de Kumo, el PIN anticoacción se desactiva y los chats ocultos vuelven a la lista.</item>

@@ -39,6 +39,8 @@
     <string name="duress_new">PIN anti-coercizione (4–12 cifre)</string>
     <string name="duress_same_as_main">Deve essere diverso dal PIN di Kumo</string>
     <string name="duress_on_done">PIN anti-coercizione attivato</string>
+    <string name="duress_biometric_note">Per sicurezza, finché il PIN anti-coercizione è attivo Kumo si sblocca solo con il PIN: impronta e volto vengono disattivati (chi ti costringe ti chiederebbe semplicemente il dito).</string>
+    <string name="settings_lock_duress_body">Disattivato finché il PIN anti-coercizione è attivo: Kumo si sblocca solo con il PIN. Torna attivo se rimuovi il PIN anti-coercizione.</string>
     <string name="duress_off_done">PIN anti-coercizione disattivato</string>
 
     <!-- Hidden chats -->

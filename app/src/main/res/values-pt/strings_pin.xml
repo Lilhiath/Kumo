@@ -39,6 +39,8 @@
     <string name="duress_new">PIN anticoação (4–12 algarismos)</string>
     <string name="duress_same_as_main">Tem de ser diferente do teu PIN do Kumo</string>
     <string name="duress_on_done">PIN anticoação ativado</string>
+    <string name="duress_biometric_note">Por segurança, enquanto o PIN anticoação estiver ativado, o Kumo só desbloqueia com o PIN: a impressão digital e o rosto são desativados (quem obrigar você simplesmente pediria o seu dedo).</string>
+    <string name="settings_lock_duress_body">Desativado enquanto o PIN anticoação estiver ativado: o Kumo só desbloqueia com o PIN. Volta se você remover o PIN anticoação.</string>
     <string name="duress_off_done">PIN anticoação desativado</string>
 
     <!-- Hidden chats -->

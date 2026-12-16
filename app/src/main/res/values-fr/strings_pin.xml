@@ -39,6 +39,8 @@
     <string name="duress_new">Code anti-contrainte (4 à 12 chiffres)</string>
     <string name="duress_same_as_main">Il doit être différent de ton code Kumo</string>
     <string name="duress_on_done">Code anti-contrainte activé</string>
+    <string name="duress_biometric_note">Par sécurité, tant que le code anti-contrainte est activé, Kumo ne se déverrouille qu\'avec le code : l\'empreinte et le visage sont désactivés (celui qui te force te demanderait simplement ton doigt).</string>
+    <string name="settings_lock_duress_body">Désactivé tant que le code anti-contrainte est activé : Kumo ne se déverrouille qu\'avec le code. Il revient si tu supprimes le code anti-contrainte.</string>
     <string name="duress_off_done">Code anti-contrainte désactivé</string>
 
     <!-- Hidden chats -->

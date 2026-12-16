@@ -39,6 +39,8 @@
     <string name="duress_new">Notfall-PIN (4–12 Ziffern)</string>
     <string name="duress_same_as_main">Sie muss sich von deiner Kumo-PIN unterscheiden</string>
     <string name="duress_on_done">Notfall-PIN eingeschaltet</string>
+    <string name="duress_biometric_note">Zu deiner Sicherheit lässt sich Kumo, solange die Notfall-PIN eingeschaltet ist, nur mit der PIN entsperren: Fingerabdruck und Gesicht werden ausgeschaltet (wer dich zwingt, würde einfach deinen Finger verlangen).</string>
+    <string name="settings_lock_duress_body">Aus, solange die Notfall-PIN eingeschaltet ist: Kumo lässt sich nur mit der PIN entsperren. Kommt zurück, wenn du die Notfall-PIN entfernst.</string>
     <string name="duress_off_done">Notfall-PIN ausgeschaltet</string>
 
     <!-- Hidden chats -->

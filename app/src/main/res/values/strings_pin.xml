@@ -39,6 +39,8 @@
     <string name="duress_new">Anti-coercion PIN (4–12 digits)</string>
     <string name="duress_same_as_main">It must be different from your Kumo PIN</string>
     <string name="duress_on_done">Anti-coercion PIN on</string>
+    <string name="duress_biometric_note">For your safety, while the anti-coercion PIN is on Kumo only unlocks with the PIN: fingerprint and face are turned off (whoever forces you would just ask for your finger).</string>
+    <string name="settings_lock_duress_body">Off while the anti-coercion PIN is on: Kumo only unlocks with the PIN. It comes back if you remove the anti-coercion PIN.</string>
     <string name="duress_off_done">Anti-coercion PIN off</string>
 
     <!-- Hidden chats -->

@@ -4,7 +4,7 @@
     <string name="guide_pin_intro">Protezioni in più per quando qualcun altro ha in mano il tuo telefono, o ti obbliga ad aprire Kumo.</string>
     <string-array name="guide_pin_points">
         <item>PIN di Kumo: in Impostazioni → Privacy e sicurezza puoi impostare un PIN di 4–12 cifre solo per Kumo, diverso da quello del telefono. Funziona insieme a impronta e volto o al loro posto. Dopo 5 tentativi sbagliati bisogna aspettare sempre di più prima di riprovare.</item>
-        <item>PIN anti-coercizione: un secondo PIN da digitare quando qualcuno ti obbliga a sbloccare Kumo. Scegli tu cosa fa: aprire un Kumo vuoto (consigliato) o cancellare tutto.</item>
+        <item>PIN anti-coercizione: un secondo PIN da digitare quando qualcuno ti obbliga a sbloccare Kumo. Scegli tu cosa fa: aprire un Kumo vuoto (consigliato) o cancellare tutto. Finché è attivo, lo sblocco con impronta e volto è disattivato: Kumo si apre solo con il PIN.</item>
         <item>Il Kumo vuoto sembra un\'app appena installata: nessuna chat, notifiche e chiamate silenziose, impostazioni non modificabili. Si riblocca appena va in background: sbloccalo con il PIN vero o l\'impronta per ritrovare tutto.</item>
         <item>Chat nascoste: tieni premuta una chat nell\'elenco → Nascondi chat (serve il PIN di Kumo). Sparisce dall\'elenco e le sue notifiche mostrano solo «Kumo» al posto del nome. Per vederle digita il PIN di Kumo nella ricerca delle chat; si nascondono di nuovo quando Kumo si blocca o va in background.</item>
         <item>Se rimuovi il PIN di Kumo, il PIN anti-coercizione si disattiva e le chat nascoste tornano nell\'elenco.</item>

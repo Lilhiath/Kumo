@@ -4,7 +4,7 @@
     <string name="guide_pin_intro">Extra protection for when someone else gets hold of your phone, or forces you to open Kumo.</string>
     <string-array name="guide_pin_points">
         <item>Kumo PIN: in Settings → Privacy and security you can set a PIN of 4–12 digits just for Kumo, different from the phone\'s. It works together with fingerprint and face or instead of them. After 5 wrong attempts you have to wait longer and longer before trying again.</item>
-        <item>Anti-coercion PIN: a second PIN to type when someone forces you to unlock Kumo. You choose what it does: open an empty Kumo (recommended) or erase everything.</item>
+        <item>Anti-coercion PIN: a second PIN to type when someone forces you to unlock Kumo. You choose what it does: open an empty Kumo (recommended) or erase everything. While it is on, fingerprint and face unlock are turned off: Kumo opens only with the PIN.</item>
         <item>The empty Kumo looks like a freshly installed app: no chats, silent notifications and calls, settings that can\'t be changed. It locks again as soon as it goes to the background: unlock it with your real PIN or fingerprint to find everything again.</item>
         <item>Hidden chats: long-press a chat in the list → Hide chat (the Kumo PIN is needed). It disappears from the list and its notifications show only \"Kumo\" instead of the name. To see hidden chats, type your Kumo PIN in the chat search; they hide again when Kumo locks or goes to the background.</item>
         <item>If you remove the Kumo PIN, the anti-coercion PIN is turned off and hidden chats go back to the list.</item>

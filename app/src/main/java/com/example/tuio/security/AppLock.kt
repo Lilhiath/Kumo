@@ -28,8 +28,15 @@ import kotlinx.coroutines.launch
  */
 class AppLock(settings: SettingsStore, val pin: KumoPin, scope: CoroutineScope) {
 
-    /** Lock with the phone's methods (fingerprint, face, phone PIN). */
-    val enabled: StateFlow<Boolean?> = settings.appLockEnabled.stateIn(scope, SharingStarted.Eagerly, null)
+    /**
+     * Lock with the phone's methods (fingerprint, face, phone PIN) actually in use. Suspended while
+     * an anti-coercion PIN exists: whoever forces the user to unlock would simply demand the
+     * finger or the face, and Android never tells an app WHICH finger was used, so there is no
+     * "duress finger". Only the PIN keypad is left, where the anti-coercion PIN works. The saved
+     * setting is kept: removing the anti-coercion PIN brings the fingerprint back.
+     */
+    val enabled: StateFlow<Boolean?> = combine(settings.appLockEnabled, pin.duressSet) { system, duress -> system && !duress }
+        .stateIn(scope, SharingStarted.Eagerly, null)
 
     /** Some lock is active: the phone's, Kumo's PIN or both. null = still loading. */
     val active: StateFlow<Boolean?> = combine(enabled, pin.isSet) { system, kumo -> system?.let { it || kumo } }

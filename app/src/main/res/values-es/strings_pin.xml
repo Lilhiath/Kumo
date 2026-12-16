@@ -39,6 +39,8 @@
     <string name="duress_new">PIN anticoacción (4–12 cifras)</string>
     <string name="duress_same_as_main">Debe ser distinto de tu PIN de Kumo</string>
     <string name="duress_on_done">PIN anticoacción activado</string>
+    <string name="duress_biometric_note">Por seguridad, mientras el PIN anticoacción esté activado Kumo solo se desbloquea con el PIN: la huella y el rostro se desactivan (quien te obligue simplemente te pediría el dedo).</string>
+    <string name="settings_lock_duress_body">Desactivado mientras el PIN anticoacción esté activado: Kumo solo se desbloquea con el PIN. Vuelve si quitas el PIN anticoacción.</string>
     <string name="duress_off_done">PIN anticoacción desactivado</string>
 
     <!-- Hidden chats -->

@@ -71,6 +71,7 @@ fun SettingsScreen(
     val container = appContainer()
     val scope = rememberCoroutineScope()
     val lockEnabled by container.appLock.enabled.collectAsStateWithLifecycle()
+    val duressSet by container.appLock.pin.duressSet.collectAsStateWithLifecycle()
     val readReceipts by container.readReceipts.collectAsStateWithLifecycle()
     val autoImages by container.autoDownloadImages.collectAsStateWithLifecycle()
     val autoVideos by container.autoDownloadVideos.collectAsStateWithLifecycle()
@@ -193,9 +194,13 @@ fun SettingsScreen(
             SEC_PRIVACY -> {
                 SettingSwitchRow(
                     SettingsIcons.Lock, stringResource(R.string.settings_lock_title).noEmoji(),
-                    stringResource(R.string.settings_lock_body), checked = lockEnabled == true,
+                    stringResource(if (duressSet) R.string.settings_lock_duress_body else R.string.settings_lock_body),
+                    checked = lockEnabled == true,
                 ) { enable ->
-                    if (!AppLock.isAvailable(activity)) {
+                    if (duressSet) {
+                        // Fingerprint / face stay off while the anti-coercion PIN exists (see AppLock.enabled).
+                        Toast.makeText(context, R.string.settings_lock_duress_body, Toast.LENGTH_LONG).show()
+                    } else if (!AppLock.isAvailable(activity)) {
                         Toast.makeText(context, R.string.settings_lock_unavailable, Toast.LENGTH_LONG).show()
                     } else {
                         // Changing the setting also requires authentication.
