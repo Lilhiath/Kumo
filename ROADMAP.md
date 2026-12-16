@@ -1,0 +1,46 @@
+# Kumo desktop (Windows / Linux / Mac)
+
+Separate project, kept OUT of the Kumo GitHub repository (`/desktop/` in the parent `.gitignore`).
+It has its own git history, local only (no remote): never `git remote add` here.
+
+Build / run (from this folder, with Android Studio's JDK):
+
+    $env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
+    .\gradlew.bat run        # opens the window
+    .\gradlew.bat test       # shared crypto test
+    .\gradlew.bat packageMsi # installer (packageDmg on a Mac, packageDeb on Linux)
+
+## Shared code
+
+`build.gradle.kts` copies pure-JVM files from `../app/src/main/java` at build time (`syncShared`):
+today `crypto/Noise.kt` and `crypto/MlKem.kt`. One implementation of the protocol: a change in the
+phone app reaches the desktop at the next build. Files that use Android APIs can't be shared as is
+(`KeyPair` has its own copy in `src/main/kotlin/com/example/tuio/crypto/KeyPair.kt`).
+
+## Two modes, chosen at the first start
+
+### A. "Link my phone" (like WhatsApp Web)
+The phone stays the only real device; the PC is a remote screen of it.
+1. PC: generates a device key, shows a QR (device key + its own temporary onion address).
+2. Phone: Settings -> Linked devices -> scan. Hybrid Noise handshake (X25519 + ML-KEM-768) over Tor.
+3. Phone keeps a list of linked devices with an access log (name, first link, every connection,
+   from which device) and a "Disconnect" button; a notification says "Kumo is open on a PC".
+4. Traffic: the phone streams chat list / messages / attachments on request; sends from the PC
+   go through the phone. Nothing is stored in plaintext on the PC (encrypted local cache only).
+Needs work in the ANDROID app too (linked-devices screen, pairing, a "desktop" session type in
+ConnectionManager) -> that part goes in the Kumo repository as usual.
+
+### B. "New account"
+The PC is a full Kumo node with its own identity; contacts add it with an invite like a phone.
+Needs on the desktop: Tor (bundled tor binary per OS, controlled like on Android), identity +
+keys storage (OS keychain / password-derived key), encrypted database (SQLite + SQLCipher or an
+encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic), chat UI.
+
+## Steps
+
+- [x] 0. Project setup: Compose Desktop window, shared Noise + ML-KEM, test, local git.
+- [ ] 1. Tor on desktop: start a bundled tor, SOCKS + onion service, status in the window.
+- [ ] 2. Pairing protocol (mode A): QR on PC, scanner + "Linked devices" + access log on the phone.
+- [ ] 3. Mode A chats: chat list, read, send text, then photos / files, notifications.
+- [ ] 4. Mode B: identity, encrypted storage, invites, 1:1 chats.
+- [ ] 5. Installers (MSI / DMG / DEB) and signing.
