@@ -19,7 +19,8 @@ import kotlinx.coroutines.launch
 
 /**
  * App lock: the phone's fingerprint / face / PIN ([enabled]) and/or Kumo's own PIN ([pin]).
- * Triggers on launch and after [RELOCK_AFTER_MS] in the background.
+ * Triggers on launch, when Kumo is closed or the screen turns off, and after [RELOCK_AFTER_MS] in
+ * the background (switching to another app for a moment, e.g. to pick a photo).
  *
  * Anti-coercion: typing the anti-coercion PIN opens an EMPTY Kumo ([decoy], in memory only: it is
  * never written anywhere) or erases everything ([onWipe]). The empty Kumo locks again as soon as it
@@ -61,6 +62,16 @@ class AppLock(settings: SettingsStore, val pin: KumoPin, scope: CoroutineScope) 
         _hiddenShown.value = false
         // The empty Kumo never stays open behind the user's back.
         if (_decoy.value) _locked.value = true
+    }
+
+    /**
+     * Locks right away (if a lock is on), without the grace time: Kumo closed (swiped away from
+     * recents, back out of it) or the screen turned off. The process can stay alive for the
+     * foreground service, so "closed" must not mean "still unlocked for 30 seconds".
+     */
+    fun lockNow() {
+        _hiddenShown.value = false
+        if (active.value == true) _locked.value = true
     }
 
     fun onAppForeground() {

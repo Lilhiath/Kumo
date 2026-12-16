@@ -82,9 +82,18 @@ class MainActivity : AppCompatActivity() {
         if (!isChangingConfigurations) {
             com.example.tuio.net.AppVisibility.set(false)
             appLock.onAppBackground()
+            // Closed (back / swiped from recents) or screen off: lock now, no grace time.
+            val screenOff = !(getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive
+            if (isFinishing || screenOff) appLock.lockNow()
             // Decrypted thumbnails don't stay in memory while the app is in the background.
             runCatching { (application as TuIoApp).container.attachments.clearThumbnails() }
         }
+    }
+
+    override fun onDestroy() {
+        // Swiped away from recents: the activity was already stopped, so onStop didn't see it finishing.
+        if (isFinishing && !isChangingConfigurations) appLock.lockNow()
+        super.onDestroy()
     }
 
     private fun handleIntent(intent: Intent) {
