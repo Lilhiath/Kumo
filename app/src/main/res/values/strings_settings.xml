@@ -11,7 +11,7 @@
     <string name="profile_photo_share_on">Your contacts see your photo, encrypted and with no servers. Turning this off removes it from their phones.</string>
     <string name="profile_photo_share_off">Only you see your photo.</string>
     <string name="settings_lock_title">App lock</string>
-    <string name="settings_lock_body">Asks for fingerprint, face or PIN when opening and after 30 seconds in the background.</string>
+    <string name="settings_lock_body">Asks for fingerprint, face or PIN when opening, as soon as you close Kumo or the screen turns off, and after 30 seconds in another app.</string>
     <string name="settings_lock_unavailable">First set a screen lock on the phone</string>
     <string name="settings_lock_enable">Turn on the lock</string>
     <string name="settings_lock_disable">Turn off the lock</string>

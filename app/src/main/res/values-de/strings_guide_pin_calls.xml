@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_pin_title">Kumo-PIN und Notfall-PIN</string>
+    <string name="guide_pin_intro">Zusätzlicher Schutz für den Fall, dass jemand anderes dein Handy in der Hand hat oder dich zwingt, Kumo zu öffnen.</string>
+    <string-array name="guide_pin_points">
+        <item>Kumo-PIN: Unter Einstellungen → Datenschutz und Sicherheit kannst du eine PIN mit 4–12 Ziffern nur für Kumo festlegen, anders als die des Handys. Sie funktioniert zusammen mit Fingerabdruck und Gesicht oder an ihrer Stelle. Nach 5 falschen Versuchen musst du immer länger warten, bevor du es erneut versuchen kannst.</item>
+        <item>Notfall-PIN (unter Zwang): eine zweite PIN, die du eingibst, wenn dich jemand zwingt, Kumo zu entsperren. Du wählst, was sie tut: ein leeres Kumo öffnen (empfohlen) oder alles löschen.</item>
+        <item>Das leere Kumo sieht aus wie eine frisch installierte App: keine Chats, stumme Benachrichtigungen und Anrufe, Einstellungen, die sich nicht ändern lassen. Es sperrt sich wieder, sobald es in den Hintergrund geht: Entsperre es mit deiner echten PIN oder dem Fingerabdruck, um alles wiederzufinden.</item>
+        <item>Ausgeblendete Chats: Halte einen Chat in der Liste gedrückt → Chat ausblenden (dafür ist die Kumo-PIN nötig). Er verschwindet aus der Liste, und seine Benachrichtigungen zeigen statt des Namens nur „Kumo“. Um ausgeblendete Chats zu sehen, gib deine Kumo-PIN in der Chatsuche ein; sie werden wieder ausgeblendet, wenn Kumo sich sperrt oder in den Hintergrund geht.</item>
+        <item>Wenn du die Kumo-PIN entfernst, wird die Notfall-PIN ausgeschaltet und die ausgeblendeten Chats kommen in die Liste zurück.</item>
+    </string-array>
+    <string name="guide_pin_warning">Wenn du „Alles löschen“ wählst, löscht die Eingabe der Notfall-PIN ALLE Chats, Kontakte, Dateien und Schlüssel FÜR IMMER, ohne jede Möglichkeit, sie wiederherzustellen. Wähle das leere Kumo, wenn du es nicht wirklich brauchst, und verwechsle niemals die beiden PINs.</string>
+
+    <string name="guide_calls_title">Sprach- und Videoanrufe</string>
+    <string name="guide_calls_intro">Anrufe sind Ende-zu-Ende-verschlüsselt und ohne Server, auch über Tor. Tippe oben in einem Chat auf das Telefon oder die Videokamera.</string>
+    <string-array name="guide_calls_points">
+        <item>Sprachanrufe (BETA): Gerade wegen der Verschlüsselung und des Wegs durch das Tor-Netz ist die Qualität geringer als bei herkömmlichen Apps: Eine leichte Verzögerung und gelegentliche Aussetzer sind normal. Mit dem Modus Schnell klappt es viel besser.</item>
+        <item>Videoanrufe (BETA): Über Tor ist das Bild klein und kann ruckeln; mit dem Modus Schnell, wenn sich die Handys direkt verbinden, ist es schärfer und flüssiger. Wird die Verbindung langsamer, senkt Kumo die Qualität, statt den Anruf abzubrechen.</item>
+        <item>Bei einem eingehenden Videoanruf kannst du mit Video annehmen oder „Nur Sprache“ wählen. Während des Anrufs kannst du deine Kamera ein- und ausschalten und zwischen Front- und Rückkamera wechseln. Deine Kamera funktioniert nur, solange Kumo auf dem Bildschirm ist: Wechselst du in eine andere App, sieht die andere Person dein Profilbild statt des Videos.</item>
+        <item>Kontakte mit einer älteren Kumo-Version können nur Sprachanrufe empfangen.</item>
+        <item>In der Info eines Kontakts kannst du Anrufe für diese Person ausschalten.</item>
+    </string-array>
+</resources>

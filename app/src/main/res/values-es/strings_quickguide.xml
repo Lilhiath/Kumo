@@ -17,7 +17,7 @@
         <item>Fotos (sin ubicación GPS ni datos ocultos), vídeos, audios y archivos, respuestas, reacciones, mensajes temporales y fotos "ver una vez".</item>
         <item>Grupos de hasta 20 personas, siempre sin servidores, con menciones @.</item>
         <item>El escudo verde junto a un nombre indica un chat seguro: mensajes, archivos y llamadas pasan solo por Tor, así nadie ve tu IP ni sabe con quién hablas.</item>
-        <item>Llamadas de voz cifradas (BETA): por el cifrado y Tor, la calidad es inferior a la de las apps tradicionales (un ligero retraso o pequeños cortes son normales).</item>
+        <item>Llamadas y videollamadas cifradas (BETA): por el cifrado y Tor, la calidad es inferior a la de las apps tradicionales (un ligero retraso o pequeños cortes son normales; con la conexión Rápida el vídeo se ve más nítido).</item>
         <item>La Caja fuerte: tu bloc de notas privado, que nunca se envía a nadie.</item>
     </string-array>
 
@@ -25,7 +25,7 @@
     <string name="quick_rules_intro">Kumo te protege, pero algunas cosas dependen de ti.</string>
     <string-array name="quick_rules_points">
         <item>Compara el código de seguridad (6 símbolos) con tus contactos: si coincide, nadie puede interponerse.</item>
-        <item>Activa el bloqueo de la app con huella, cara o PIN (Ajustes).</item>
+        <item>Activa el bloqueo de la app con huella, cara o PIN de Kumo (Ajustes). Con el PIN anticoacción, si alguien te obliga a abrir Kumo, puedes mostrarle un Kumo vacío.</item>
         <item>Lo que guardas en el teléfono o abres con otras apps sale de Kumo y ya no está cifrado: hazlo solo si hace falta.</item>
         <item>Sin copias automáticas: sin una copia cifrada, si pierdes el teléfono no se pueden recuperar los chats ni la identidad. Créala cuando cambies de teléfono.</item>
         <item>Para recibir mensajes con la pantalla apagada, Kumo debe seguir activo en segundo plano: exclúyelo del ahorro de batería. Si tu teléfono lo bloquea, Kumo te avisa y te lleva al ajuste correcto.</item>

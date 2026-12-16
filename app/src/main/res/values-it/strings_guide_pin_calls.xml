@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_pin_title">PIN di Kumo e anti-coercizione</string>
+    <string name="guide_pin_intro">Protezioni in più per quando qualcun altro ha in mano il tuo telefono, o ti obbliga ad aprire Kumo.</string>
+    <string-array name="guide_pin_points">
+        <item>PIN di Kumo: in Impostazioni → Privacy e sicurezza puoi impostare un PIN di 4–12 cifre solo per Kumo, diverso da quello del telefono. Funziona insieme a impronta e volto o al loro posto. Dopo 5 tentativi sbagliati bisogna aspettare sempre di più prima di riprovare.</item>
+        <item>PIN anti-coercizione: un secondo PIN da digitare quando qualcuno ti obbliga a sbloccare Kumo. Scegli tu cosa fa: aprire un Kumo vuoto (consigliato) o cancellare tutto.</item>
+        <item>Il Kumo vuoto sembra un\'app appena installata: nessuna chat, notifiche e chiamate silenziose, impostazioni non modificabili. Si riblocca appena va in background: sbloccalo con il PIN vero o l\'impronta per ritrovare tutto.</item>
+        <item>Chat nascoste: tieni premuta una chat nell\'elenco → Nascondi chat (serve il PIN di Kumo). Sparisce dall\'elenco e le sue notifiche mostrano solo «Kumo» al posto del nome. Per vederle digita il PIN di Kumo nella ricerca delle chat; si nascondono di nuovo quando Kumo si blocca o va in background.</item>
+        <item>Se rimuovi il PIN di Kumo, il PIN anti-coercizione si disattiva e le chat nascoste tornano nell\'elenco.</item>
+    </string-array>
+    <string name="guide_pin_warning">Se scegli «Cancella tutto», digitando il PIN anti-coercizione TUTTE le chat, i contatti, i file e le chiavi vengono cancellati PER SEMPRE, senza alcun modo di recuperarli. Scegli il Kumo vuoto se non ti serve davvero, e non confondere mai i due PIN.</string>
+
+    <string name="guide_calls_title">Chiamate e videochiamate</string>
+    <string name="guide_calls_intro">Le chiamate sono cifrate end-to-end e senza server, anche via Tor. Tocca il telefono o la videocamera in alto in una chat.</string>
+    <string-array name="guide_calls_points">
+        <item>Chiamate vocali (BETA): proprio per la cifratura e il passaggio nella rete Tor, la qualità è inferiore a quella delle app tradizionali: un leggero ritardo e qualche piccola interruzione sono normali. Con la connessione Veloce va molto meglio.</item>
+        <item>Videochiamate (BETA): via Tor l\'immagine è piccola e può andare a scatti; con la connessione Veloce, quando i telefoni si collegano direttamente, è più nitida e fluida. Se la connessione rallenta, Kumo abbassa la qualità invece di far cadere la chiamata.</item>
+        <item>Quando arriva una videochiamata puoi rispondere con il video o scegliere «Solo voce». Durante la chiamata puoi accendere e spegnere la fotocamera e passare da quella frontale a quella posteriore. La tua fotocamera funziona solo mentre Kumo è sullo schermo: se passi a un\'altra app, l\'altra persona vede la tua immagine del profilo al posto del video.</item>
+        <item>I contatti con una versione di Kumo più vecchia possono ricevere solo chiamate vocali.</item>
+        <item>Puoi disattivare le chiamate per un singolo contatto dalla sua scheda.</item>
+    </string-array>
+</resources>

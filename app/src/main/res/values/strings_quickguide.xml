@@ -17,7 +17,7 @@
         <item>Photos (with no GPS location or hidden data), videos, voice messages and files, replies, reactions, disappearing messages and "view once" photos.</item>
         <item>Groups of up to 20 people, still with no servers, with @mentions.</item>
         <item>The green shield next to a name marks a secure chat: messages, files and calls travel only through Tor, so nobody can see your IP or who you talk to.</item>
-        <item>Encrypted voice calls (BETA): because of the encryption and Tor, quality is lower than in traditional apps (a slight delay or small dropouts are normal).</item>
+        <item>Encrypted voice and video calls (BETA): because of the encryption and Tor, quality is lower than in traditional apps (a slight delay or small dropouts are normal; video is sharper with the Fast connection).</item>
         <item>The Vault: your private notepad, never sent to anyone.</item>
     </string-array>
 
@@ -25,7 +25,7 @@
     <string name="quick_rules_intro">Kumo protects you, but some things are up to you.</string>
     <string-array name="quick_rules_points">
         <item>Compare the security code (6 symbols) with your contacts: if it matches, nobody can get in between.</item>
-        <item>Turn on the app lock with fingerprint, face or PIN (Settings).</item>
+        <item>Turn on the app lock with fingerprint, face or a Kumo PIN (Settings). With the anti-coercion PIN, if someone forces you to open Kumo, you can show an empty Kumo instead.</item>
         <item>What you save to the phone or open with other apps leaves Kumo and is no longer encrypted: only do it when needed.</item>
         <item>No automatic backups: without an encrypted backup, if you lose your phone your chats and identity can\'t be recovered. Create one when you change phone.</item>
         <item>To receive messages with the screen off, Kumo must keep running in the background: exclude it from battery saving. If your phone blocks it, Kumo tells you and takes you to the right setting.</item>

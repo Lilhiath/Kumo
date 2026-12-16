@@ -10,7 +10,7 @@
     <string name="profile_photo_share_on">I tuoi contatti vedono la tua foto, cifrata e senza server. Se disattivi la condivisione, viene tolta dai loro telefoni.</string>
     <string name="profile_photo_share_off">La tua foto la vedi solo tu.</string>
     <string name="settings_lock_title">Blocco app</string>
-    <string name="settings_lock_body">Chiede impronta, volto o PIN all\'apertura e dopo 30 secondi in background.</string>
+    <string name="settings_lock_body">Chiede impronta, volto o PIN all\'apertura, appena chiudi Kumo o si spegne lo schermo, e dopo 30 secondi in un\'altra app.</string>
     <string name="settings_lock_unavailable">Imposta prima un blocco schermo sul telefono</string>
     <string name="settings_lock_enable">Attiva il blocco</string>
     <string name="settings_lock_disable">Disattiva il blocco</string>

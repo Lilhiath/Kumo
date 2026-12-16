@@ -10,7 +10,7 @@
     <string name="profile_photo_share_on">Tes contacts voient ta photo, chiffrée et sans serveur. Si tu le désactives, elle est retirée de leurs téléphones.</string>
     <string name="profile_photo_share_off">Toi seul vois ta photo.</string>
     <string name="settings_lock_title">Verrouillage de l\'app</string>
-    <string name="settings_lock_body">Demande l\'empreinte, le visage ou le code PIN à l\'ouverture et après 30 secondes en arrière-plan.</string>
+    <string name="settings_lock_body">Demande l\'empreinte, le visage ou le code PIN à l\'ouverture, dès que tu fermes Kumo ou que l\'écran s\'éteint, et après 30 secondes dans une autre app.</string>
     <string name="settings_lock_unavailable">Configure d\'abord un verrouillage d\'écran sur le téléphone</string>
     <string name="settings_lock_enable">Activer le verrouillage</string>
     <string name="settings_lock_disable">Désactiver le verrouillage</string>

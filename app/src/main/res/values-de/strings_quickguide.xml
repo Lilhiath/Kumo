@@ -17,7 +17,7 @@
         <item>Fotos (ohne GPS-Standort und versteckte Daten), Videos, Sprachnachrichten und Dateien, Antworten, Reaktionen, selbstlöschende Nachrichten und Fotos zum einmaligen Ansehen.</item>
         <item>Gruppen mit bis zu 20 Personen, weiterhin ohne Server, mit @-Erwähnungen.</item>
         <item>Das grüne Schild neben einem Namen kennzeichnet einen sicheren Chat: Nachrichten, Dateien und Anrufe laufen nur über Tor, niemand sieht deine IP oder weiß, mit wem du schreibst.</item>
-        <item>Verschlüsselte Sprachanrufe (BETA): Wegen der Verschlüsselung und Tor ist die Qualität geringer als bei herkömmlichen Apps (eine leichte Verzögerung oder kurze Aussetzer sind normal).</item>
+        <item>Verschlüsselte Sprach- und Videoanrufe (BETA): Wegen der Verschlüsselung und Tor ist die Qualität geringer als bei herkömmlichen Apps (eine leichte Verzögerung oder kurze Aussetzer sind normal; mit dem Modus Schnell ist das Video schärfer).</item>
         <item>Der Tresor: dein privater Notizblock, der nie an jemanden gesendet wird.</item>
     </string-array>
 
@@ -25,7 +25,7 @@
     <string name="quick_rules_intro">Kumo schützt dich, aber manches liegt bei dir.</string>
     <string-array name="quick_rules_points">
         <item>Vergleiche den Sicherheitscode (6 Symbole) mit deinen Kontakten: Stimmt er überein, kann sich niemand dazwischenschalten.</item>
-        <item>Aktiviere die App-Sperre mit Fingerabdruck, Gesicht oder PIN (Einstellungen).</item>
+        <item>Aktiviere die App-Sperre mit Fingerabdruck, Gesicht oder Kumo-PIN (Einstellungen). Mit der Notfall-PIN kannst du ein leeres Kumo zeigen, wenn dich jemand zwingt, Kumo zu öffnen.</item>
         <item>Was du auf dem Handy speicherst oder mit anderen Apps öffnest, verlässt Kumo und ist nicht mehr verschlüsselt: Tu das nur, wenn nötig.</item>
         <item>Keine automatischen Backups: Ohne verschlüsseltes Backup sind Chats und Identität bei Verlust des Handys weg. Erstelle eines, wenn du das Handy wechselst.</item>
         <item>Um Nachrichten auch bei ausgeschaltetem Bildschirm zu erhalten, muss Kumo im Hintergrund weiterlaufen: Nimm es vom Energiesparen aus. Wenn dein Handy es blockiert, sagt Kumo dir Bescheid und führt dich zur richtigen Einstellung.</item>

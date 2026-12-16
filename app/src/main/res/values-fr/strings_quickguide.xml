@@ -17,7 +17,7 @@
         <item>Photos (sans position GPS ni données cachées), vidéos, messages vocaux et fichiers, réponses, réactions, messages éphémères et photos à vue unique.</item>
         <item>Des groupes jusqu\'à 20 personnes, toujours sans serveur, avec les mentions @.</item>
         <item>Le bouclier vert à côté d\'un nom indique une discussion sécurisée : messages, fichiers et appels passent uniquement par Tor, personne ne voit ton IP ni ne sait avec qui tu parles.</item>
-        <item>Appels vocaux chiffrés (BÊTA) : à cause du chiffrement et de Tor, la qualité est inférieure à celle des applis classiques (un léger décalage ou de petites coupures sont normaux).</item>
+        <item>Appels vocaux et vidéo chiffrés (BÊTA) : à cause du chiffrement et de Tor, la qualité est inférieure à celle des applis classiques (un léger décalage ou de petites coupures sont normaux ; avec la connexion Rapide, la vidéo est plus nette).</item>
         <item>Le Coffre-fort : ton bloc-notes privé, jamais envoyé à personne.</item>
     </string-array>
 
@@ -25,7 +25,7 @@
     <string name="quick_rules_intro">Kumo te protège, mais certaines choses dépendent de toi.</string>
     <string-array name="quick_rules_points">
         <item>Compare le code de sécurité (6 symboles) avec tes contacts : s\'il est identique, personne ne peut s\'interposer.</item>
-        <item>Active le verrouillage de l\'app avec empreinte, visage ou code (Paramètres).</item>
+        <item>Active le verrouillage de l\'app avec empreinte, visage ou code Kumo (Paramètres). Avec le code anti-contrainte, si quelqu\'un te force à ouvrir Kumo, tu peux lui montrer un Kumo vide.</item>
         <item>Ce que tu enregistres sur le téléphone ou ouvres avec d\'autres apps sort de Kumo et n\'est plus chiffré : ne le fais que si nécessaire.</item>
         <item>Pas de sauvegarde automatique : sans sauvegarde chiffrée, si tu perds ton téléphone, discussions et identité sont perdues. Crée-en une quand tu changes de téléphone.</item>
         <item>Pour recevoir les messages écran éteint, Kumo doit rester actif en arrière-plan : exclus-le de l\'économie de batterie. Si ton téléphone le bloque, Kumo te prévient et t\'emmène au bon réglage.</item>

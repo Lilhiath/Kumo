@@ -17,7 +17,7 @@
         <item>Fotos (sem localização GPS nem dados ocultos), vídeos, áudios e arquivos, respostas, reações, mensagens temporárias e fotos de visualização única.</item>
         <item>Grupos de até 20 pessoas, sempre sem servidores, com menções @.</item>
         <item>O escudo verde ao lado de um nome indica uma conversa segura: mensagens, arquivos e chamadas passam só pelo Tor, assim ninguém vê seu IP nem sabe com quem você fala.</item>
-        <item>Chamadas de voz criptografadas (BETA): por causa da criptografia e do Tor, a qualidade é inferior à dos apps tradicionais (um leve atraso ou pequenas interrupções são normais).</item>
+        <item>Chamadas de voz e vídeo criptografadas (BETA): por causa da criptografia e do Tor, a qualidade é inferior à dos apps tradicionais (um leve atraso ou pequenas interrupções são normais; com a conexão Rápida o vídeo fica mais nítido).</item>
         <item>O Cofre: seu bloco de notas privado, que nunca é enviado a ninguém.</item>
     </string-array>
 
@@ -25,7 +25,7 @@
     <string name="quick_rules_intro">O Kumo protege você, mas algumas coisas dependem de você.</string>
     <string-array name="quick_rules_points">
         <item>Compare o código de segurança (6 símbolos) com seus contatos: se for igual, ninguém pode se intrometer.</item>
-        <item>Ative o bloqueio do app com digital, rosto ou PIN (Configurações).</item>
+        <item>Ative o bloqueio do app com digital, rosto ou PIN do Kumo (Configurações). Com o PIN anticoação, se alguém obrigar você a abrir o Kumo, você pode mostrar um Kumo vazio.</item>
         <item>O que você salva no telefone ou abre com outros apps sai do Kumo e deixa de estar criptografado: faça isso só quando precisar.</item>
         <item>Sem backups automáticos: sem um backup criptografado, se você perder o telefone não dá para recuperar conversas e identidade. Crie um quando trocar de telefone.</item>
         <item>Para receber mensagens com a tela apagada, o Kumo precisa continuar ativo em segundo plano: tire-o da economia de bateria. Se o telefone bloqueá-lo, o Kumo avisa você e leva à configuração certa.</item>

@@ -44,6 +44,10 @@ val GUIDE_PAGES: List<GuidePage> by lazy {
             SettingsIcons.Lock, R.string.guide_encrypted_title, R.string.guide_encrypted_intro, R.array.guide_encrypted_points,
             R.string.guide_encrypted_warning,
         ),
+        GuidePage(
+            SettingsIcons.Key, R.string.guide_pin_title, R.string.guide_pin_intro, R.array.guide_pin_points,
+            R.string.guide_pin_warning,
+        ),
         GuidePage(SettingsIcons.Link, R.string.guide_connect_title, R.string.guide_connect_intro, R.array.guide_connect_points),
         GuidePage(SettingsIcons.Key, R.string.guide_code_title, R.string.guide_code_intro, R.array.guide_code_points),
         GuidePage(SettingsIcons.Language, R.string.guide_modes_title, R.string.guide_modes_intro, R.array.guide_modes_points),
@@ -59,6 +63,7 @@ val GUIDE_PAGES: List<GuidePage> by lazy {
         ),
         GuidePage(SettingsIcons.Groups, R.string.guide_groups_title, R.string.guide_groups_intro, R.array.guide_groups_points),
         GuidePage(SettingsIcons.Chats, R.string.guide_chatfeat_title, R.string.guide_chatfeat_intro, R.array.guide_chatfeat_points),
+        GuidePage(SettingsIcons.Phone, R.string.guide_calls_title, R.string.guide_calls_intro, R.array.guide_calls_points),
         GuidePage(
             SettingsIcons.Backup, R.string.guide_backup_title, R.string.guide_backup_intro, R.array.guide_backup_points,
             R.string.guide_backup_warning,

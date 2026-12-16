@@ -10,7 +10,7 @@
     <string name="profile_photo_share_on">Tus contactos ven tu foto, cifrada y sin servidores. Si lo desactivas, se quita de sus teléfonos.</string>
     <string name="profile_photo_share_off">Solo tú ves tu foto.</string>
     <string name="settings_lock_title">Bloqueo de la app</string>
-    <string name="settings_lock_body">Pide huella, rostro o PIN al abrir y tras 30 segundos en segundo plano.</string>
+    <string name="settings_lock_body">Pide huella, rostro o PIN al abrir, en cuanto cierras Kumo o se apaga la pantalla, y tras 30 segundos en otra app.</string>
     <string name="settings_lock_unavailable">Primero configura un bloqueo de pantalla en el teléfono</string>
     <string name="settings_lock_enable">Activar el bloqueo</string>
     <string name="settings_lock_disable">Desactivar el bloqueo</string>

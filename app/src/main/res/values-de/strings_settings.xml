@@ -10,7 +10,7 @@
     <string name="profile_photo_share_on">Deine Kontakte sehen dein Foto, verschlüsselt und ohne Server. Wenn du es ausschaltest, wird es von ihren Handys entfernt.</string>
     <string name="profile_photo_share_off">Nur du siehst dein Foto.</string>
     <string name="settings_lock_title">App-Sperre</string>
-    <string name="settings_lock_body">Fragt beim Öffnen und nach 30 Sekunden im Hintergrund nach Fingerabdruck, Gesicht oder PIN.</string>
+    <string name="settings_lock_body">Fragt beim Öffnen, sobald du Kumo schließt oder der Bildschirm ausgeht, und nach 30 Sekunden in einer anderen App nach Fingerabdruck, Gesicht oder PIN.</string>
     <string name="settings_lock_unavailable">Richte zuerst eine Displaysperre auf dem Telefon ein</string>
     <string name="settings_lock_enable">Sperre einschalten</string>
     <string name="settings_lock_disable">Sperre ausschalten</string>

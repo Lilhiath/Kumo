@@ -10,7 +10,7 @@
     <string name="profile_photo_share_on">Seus contatos veem sua foto, criptografada e sem servidores. Se você desligar, ela é removida dos telefones deles.</string>
     <string name="profile_photo_share_off">Só você vê sua foto.</string>
     <string name="settings_lock_title">Bloqueio do app</string>
-    <string name="settings_lock_body">Pede impressão digital, rosto ou PIN ao abrir e após 30 segundos em segundo plano.</string>
+    <string name="settings_lock_body">Pede impressão digital, rosto ou PIN ao abrir, assim que você fecha o Kumo ou a tela se apaga, e após 30 segundos em outro app.</string>
     <string name="settings_lock_unavailable">Primeiro configure um bloqueio de tela no telefone</string>
     <string name="settings_lock_enable">Ativar o bloqueio</string>
     <string name="settings_lock_disable">Desativar o bloqueio</string>

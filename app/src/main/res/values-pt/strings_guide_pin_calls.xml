@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_pin_title">PIN do Kumo e anticoação</string>
+    <string name="guide_pin_intro">Proteção extra para quando outra pessoa está com o seu telefone na mão, ou obriga você a abrir o Kumo.</string>
+    <string-array name="guide_pin_points">
+        <item>PIN do Kumo: em Configurações → Privacidade e segurança você pode definir um PIN de 4–12 dígitos só para o Kumo, diferente do PIN do telefone. Ele funciona junto com a digital e o rosto ou no lugar deles. Depois de 5 tentativas erradas, é preciso esperar cada vez mais antes de tentar de novo.</item>
+        <item>PIN anticoação: um segundo PIN para digitar quando alguém obriga você a desbloquear o Kumo. Você escolhe o que ele faz: abrir um Kumo vazio (recomendado) ou apagar tudo.</item>
+        <item>O Kumo vazio parece um app recém-instalado: nenhuma conversa, notificações e chamadas em silêncio, configurações que não podem ser alteradas. Ele bloqueia de novo assim que vai para segundo plano: desbloqueie com o seu PIN verdadeiro ou a digital para encontrar tudo de volta.</item>
+        <item>Conversas ocultas: mantenha pressionada uma conversa da lista → Ocultar conversa (é preciso o PIN do Kumo). Ela some da lista e as notificações dela mostram só \"Kumo\" no lugar do nome. Para vê-las, digite o seu PIN do Kumo na busca de conversas; elas se ocultam de novo quando o Kumo bloqueia ou vai para segundo plano.</item>
+        <item>Se você remover o PIN do Kumo, o PIN anticoação é desativado e as conversas ocultas voltam para a lista.</item>
+    </string-array>
+    <string name="guide_pin_warning">Se você escolher \"Apagar tudo\", digitar o PIN anticoação apaga PARA SEMPRE TODAS as conversas, contatos, arquivos e chaves, sem nenhuma forma de recuperá-los. Escolha o Kumo vazio se não precisar mesmo, e nunca confunda os dois PINs.</string>
+
+    <string name="guide_calls_title">Chamadas de voz e vídeo</string>
+    <string name="guide_calls_intro">As chamadas são criptografadas de ponta a ponta e sem servidores, também via Tor. Toque no telefone ou na câmera de vídeo no topo de uma conversa.</string>
+    <string-array name="guide_calls_points">
+        <item>Chamadas de voz (BETA): justamente por causa da criptografia e da passagem pela rede Tor, a qualidade é inferior à dos apps tradicionais: um leve atraso e pequenas interrupções ocasionais são normais. Com a conexão Rápida fica muito melhor.</item>
+        <item>Chamadas de vídeo (BETA): via Tor a imagem é pequena e pode travar um pouco; com a conexão Rápida, quando os telefones se conectam diretamente, ela fica mais nítida e fluida. Se a conexão ficar lenta, o Kumo reduz a qualidade em vez de derrubar a chamada.</item>
+        <item>Quando chega uma chamada de vídeo, você pode atender com vídeo ou escolher \"Só voz\". Durante a chamada você pode ligar e desligar a câmera e trocar entre a frontal e a traseira. A sua câmera só funciona enquanto o Kumo está na tela: se você mudar para outro app, a outra pessoa vê a sua foto de perfil no lugar do vídeo.</item>
+        <item>Contatos com uma versão antiga do Kumo só podem receber chamadas de voz.</item>
+        <item>Você pode desativar as chamadas de um contato específico nas informações dele.</item>
+    </string-array>
+</resources>
