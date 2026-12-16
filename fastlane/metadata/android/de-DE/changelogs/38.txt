@@ -1,0 +1,6 @@
+• Verschlüsselte Videoanrufe, auch über Tor: Kamera an/aus, Kamera wechseln, nur mit Sprache annehmen.
+• Kumo-PIN und Notfall-PIN: öffnet ein leeres Kumo oder löscht alles.
+• Versteckte Chats, sichtbar nur durch Eingabe der PIN in der Suche.
+• Geplante Nachrichten: Senden gedrückt halten.
+• Sprachnachrichten mit Wellenform, Anhören vor dem Senden und Transkription nur auf dem Handy.
+• Entwürfe für jeden Chat gespeichert.

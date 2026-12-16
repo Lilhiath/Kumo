@@ -1,0 +1,6 @@
+• Videochiamate cifrate, anche via Tor: fotocamera on/off, cambio fotocamera, risposta solo voce.
+• PIN di Kumo e PIN anti-coercizione: apre un Kumo vuoto o cancella tutto.
+• Chat nascoste, visibili solo digitando il PIN nella ricerca.
+• Messaggi programmati: tieni premuto Invia.
+• Note vocali con forma d'onda, ascolto prima dell'invio e trascrizione fatta solo sul telefono.
+• Bozze salvate per ogni chat.

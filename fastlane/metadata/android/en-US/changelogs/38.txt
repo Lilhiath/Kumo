@@ -1,0 +1,6 @@
+• Encrypted video calls, even over Tor: camera on/off, switch camera, answer with voice only.
+• Kumo PIN and anti-coercion PIN: opens an empty Kumo or erases everything.
+• Hidden chats, shown only by typing your PIN in the search.
+• Scheduled messages: hold Send.
+• Voice notes with waveform, listen before sending, and transcription done only on your phone.
+• Drafts saved for each chat.

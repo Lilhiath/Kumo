@@ -1,0 +1,6 @@
+• Appels vidéo chiffrés, même via Tor : caméra on/off, changer de caméra, répondre en voix seule.
+• PIN Kumo et code anti-contrainte : ouvre un Kumo vide ou efface tout.
+• Discussions masquées, visibles seulement en tapant le PIN dans la recherche.
+• Messages programmés : appui long sur Envoyer.
+• Notes vocales avec forme d'onde, écoute avant l'envoi et transcription uniquement sur le téléphone.
+• Brouillons enregistrés pour chaque discussion.

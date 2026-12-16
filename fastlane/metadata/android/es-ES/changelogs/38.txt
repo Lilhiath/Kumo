@@ -1,0 +1,6 @@
+• Videollamadas cifradas, incluso por Tor: cámara on/off, cambiar cámara, responder solo con voz.
+• PIN de Kumo y PIN anticoacción: abre un Kumo vacío o lo borra todo.
+• Chats ocultos, visibles solo escribiendo el PIN en la búsqueda.
+• Mensajes programados: mantén pulsado Enviar.
+• Notas de voz con forma de onda, escucha antes de enviar y transcripción solo en el teléfono.
+• Borradores guardados en cada chat.

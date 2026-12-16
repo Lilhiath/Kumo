@@ -1,0 +1,6 @@
+• Videochamadas criptografadas, até pelo Tor: câmera liga/desliga, trocar câmera, atender só com voz.
+• PIN do Kumo e PIN anticoação: abre um Kumo vazio ou apaga tudo.
+• Conversas ocultas, visíveis só digitando o PIN na busca.
+• Mensagens agendadas: segure Enviar.
+• Notas de voz com forma de onda, ouvir antes de enviar e transcrição feita só no celular.
+• Rascunhos salvos em cada conversa.
