@@ -1059,8 +1059,10 @@ class ConnectionManager(
                         // in the audio. The CallManager accepts it only from the contact it is
                         // already in a call with.
                         PeerProtocol.CALL_AUDIO -> calls?.onAudio(contactId, frame)
+                        // Video pieces: same fast path as the voice.
+                        PeerProtocol.CALL_VIDEO -> calls?.onVideo(contactId, frame)
                         PeerProtocol.CALL_OFFER, PeerProtocol.CALL_RINGING, PeerProtocol.CALL_ACCEPT,
-                        PeerProtocol.CALL_END -> calls?.onFrame(contact(), frame)
+                        PeerProtocol.CALL_END, PeerProtocol.CALL_VIDEO_CTRL -> calls?.onFrame(contact(), frame)
                         PeerProtocol.BYE -> return
                     } } catch (e: Exception) {
                         // Protocol violations (IOException) close the session. An unexpected error

@@ -126,6 +126,25 @@ object KumoIcons {
         }
     }
 
+    /** Crossed-out video camera (video call: my camera is off). */
+    val VideoOff: ImageVector by lazy {
+        icon("VideoOff") {
+            line { roundRect(2.5f, 6.5f, 13f, 11f, 2.5f) }
+            line { moveTo(15.5f, 10.5f); lineTo(21f, 7.5f); lineTo(21f, 16.5f); lineTo(15.5f, 13.5f) }
+            line { moveTo(3f, 3.5f); lineTo(20f, 20.5f) }
+        }
+    }
+
+    /** Two turning arrows (video call: switch between front and back camera). */
+    val CameraSwitch: ImageVector by lazy {
+        icon("CameraSwitch") {
+            line { moveTo(19f, 10f); arcTo(7.2f, 7.2f, 0f, false, false, 5.6f, 8.4f) }
+            line { moveTo(19.4f, 5.6f); lineTo(19f, 10f); lineTo(14.8f, 9.2f) }
+            line { moveTo(5f, 14f); arcTo(7.2f, 7.2f, 0f, false, false, 18.4f, 15.6f) }
+            line { moveTo(4.6f, 18.4f); lineTo(5f, 14f); lineTo(9.2f, 14.8f) }
+        }
+    }
+
     val Document: ImageVector by lazy {
         icon("Document") {
             line {

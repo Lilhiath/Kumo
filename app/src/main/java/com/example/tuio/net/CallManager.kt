@@ -31,12 +31,14 @@ import java.util.UUID
 /** Call state (only one at a time). */
 sealed interface CallState {
     data object Idle : CallState
-    /** Outgoing: [ringing] = the other phone is ringing. */
-    data class Outgoing(val contactId: Long, val callId: String, val ringing: Boolean) : CallState
-    data class Incoming(val contactId: Long, val callId: String) : CallState
+    /** Outgoing: [ringing] = the other phone is ringing; [video] = video call requested. */
+    data class Outgoing(val contactId: Long, val callId: String, val ringing: Boolean, val video: Boolean = false) : CallState
+    /** [video] = the caller wants a video call. */
+    data class Incoming(val contactId: Long, val callId: String, val video: Boolean = false) : CallState
     /**
      * Ongoing since [since]; [direct] = direct connection (otherwise Tor);
-     * [reconnecting] = the connection dropped and is reconnecting (the call stays open).
+     * [reconnecting] = the connection dropped and is reconnecting (the call stays open);
+     * [video] = both phones can send video (cameras can be turned on and off during the call).
      */
     data class Active(
         val contactId: Long,
@@ -44,6 +46,7 @@ sealed interface CallState {
         val since: Long,
         val direct: Boolean,
         val reconnecting: Boolean = false,
+        val video: Boolean = false,
     ) : CallState
     /** Just ended (stays on screen for a couple of seconds). */
     data class Ended(val contactId: Long, val reason: EndReason) : CallState
@@ -93,12 +96,28 @@ class CallManager(
     /** "Answer" tapped in the notification: the call screen answers as soon as it opens. */
     val answerRequested = MutableStateFlow(false)
 
+    /** My camera is wanted on (it really runs only with Kumo on screen: see [cameraSending]). */
+    private val _cameraOn = MutableStateFlow(false)
+    val cameraOn: StateFlow<Boolean> = _cameraOn.asStateFlow()
+    private val _frontCamera = MutableStateFlow(true)
+    val frontCamera: StateFlow<Boolean> = _frontCamera.asStateFlow()
+    /** My camera is actually sending. */
+    private val _cameraSending = MutableStateFlow(false)
+    val cameraSending: StateFlow<Boolean> = _cameraSending.asStateFlow()
+    /** The contact's camera is on. */
+    private val _remoteCamera = MutableStateFlow(false)
+    val remoteCamera: StateFlow<Boolean> = _remoteCamera.asStateFlow()
+    /** Video arriving from the contact (size and rotation), null = none to show. */
+    private val _remoteVideo = MutableStateFlow<VideoFormat?>(null)
+    val remoteVideo: StateFlow<VideoFormat?> = _remoteVideo.asStateFlow()
+
     /** Contact of the current call (for the persistent notification). */
     @Volatile var peer: Contact? = null
         private set
 
     private val route = CallRoute(context)
     private var audio: CallAudio? = null
+    @Volatile private var video: CallVideo? = null
     private var timer: Job? = null
     private var reconnectJob: Job? = null
     @Volatile private var ringtone: Ringtone? = null
@@ -108,6 +127,8 @@ class CallManager(
     private val lock = Any()
     /** The last received offer proposed Opus (applies to the current incoming call). */
     @Volatile private var peerOffersOpus = false
+    /** The last received offer can do video. */
+    @Volatile private var peerOffersVideo = false
 
     /** Call signals from the network, handled one at a time and in arrival order. */
     private val inbox = Channel<Pair<Contact, ByteArray>>(Channel.UNLIMITED)
@@ -134,20 +155,27 @@ class CallManager(
 
     // ================================================================ User actions
 
-    /** I call a contact (from the chat). The microphone permission has already been granted. */
-    fun start(contactId: Long) = scope.launch(Dispatchers.IO) {
+    /**
+     * I call a contact (from the chat). The microphone permission has already been granted (and the
+     * camera one for a [video] call; without it the call starts with the camera off).
+     */
+    fun start(contactId: Long, video: Boolean = false) = scope.launch(Dispatchers.IO) {
         // Calls disabled for this contact (or contact blocked, deleted...): nothing.
         val target = repo.getContact(contactId)?.takeIf { it.canCall } ?: return@launch
         val callId = UUID.randomUUID().toString()
         synchronized(lock) {
             if (_state.value !is CallState.Idle && _state.value !is CallState.Ended) return@launch
-            _state.value = CallState.Outgoing(contactId, callId, ringing = false)
+            _state.value = CallState.Outgoing(contactId, callId, ringing = false, video = video && CallVideo.supported)
         }
         peer = target
         _muted.value = false
-        _speaker.value = false
+        // Video call: speakerphone, as the phone is held in front of you.
+        _speaker.value = video
+        _cameraOn.value = video
+        _frontCamera.value = true
         // Phone mode right away: the ringback is heard from the earpiece (or the headset).
         route.enter()
+        if (video) route.setSpeaker(true)
         // From here the call continues even if you leave Kumo or turn off the screen.
         CallService.start(context)
         val t = transport ?: return@launch end(EndReason.UNREACHABLE, notify = false)
@@ -165,7 +193,13 @@ class CallManager(
         // ignore the field and the call stays on μ-law).
         val offer = PeerProtocol.frame(
             PeerProtocol.CALL_OFFER,
-            JSONObject().put("id", callId).apply { if (OpusCodec.supported) put("c", org.json.JSONArray().put(OpusCodec.NAME)) },
+            JSONObject().put("id", callId).apply {
+                if (OpusCodec.supported) put("c", org.json.JSONArray().put(OpusCodec.NAME))
+                if (CallVideo.supported) {
+                    put("v", 1)
+                    if (video) put("vc", 1)
+                }
+            },
         )
         if (!linked || !t.sendCallFrame(contactId, offer)) {
             end(EndReason.UNREACHABLE, notify = false)
@@ -177,22 +211,33 @@ class CallManager(
         }
     }
 
-    /** I answer the incoming call. The microphone permission has already been granted. */
-    fun accept() = scope.launch(Dispatchers.IO) {
+    /**
+     * I answer the incoming call. The microphone permission has already been granted.
+     * [withCamera] = answer a video call with my camera on (otherwise voice only, camera can be
+     * turned on later).
+     */
+    fun accept(withCamera: Boolean = false) = scope.launch(Dispatchers.IO) {
         val s = _state.value as? CallState.Incoming ?: return@launch
         stopRinging()
         notifier.cancelCall()
         // Opus only if the caller proposed it and this phone supports it too.
         val opus = peerOffersOpus && OpusCodec.supported
+        val canVideo = peerOffersVideo && CallVideo.supported
         val accept = PeerProtocol.frame(
             PeerProtocol.CALL_ACCEPT,
-            JSONObject().put("id", s.callId).apply { if (opus) put("c", OpusCodec.NAME) },
+            JSONObject().put("id", s.callId).apply {
+                if (opus) put("c", OpusCodec.NAME)
+                if (canVideo) put("v", 1)
+            },
         )
+        _cameraOn.value = canVideo && withCamera
+        _frontCamera.value = true
+        if (_cameraOn.value) _speaker.value = true
         if (transport?.sendCallFrame(s.contactId, accept) != true) {
             end(EndReason.LOST, notify = false)
             return@launch
         }
-        if (goActive(s.contactId, s.callId, opus)) CallService.start(context)
+        if (goActive(s.contactId, s.callId, opus, canVideo)) CallService.start(context)
     }
 
     /** I decline the incoming call. */
@@ -229,6 +274,35 @@ class CallManager(
         if (on) releaseProximity() else if (_state.value is CallState.Active) acquireProximity()
     }
 
+    /** My camera on/off during a video call (the camera permission has already been granted). */
+    fun setCamera(on: Boolean) {
+        val s = _state.value as? CallState.Active ?: return
+        if (!s.video) return
+        _cameraOn.value = on
+        video?.setCamera(on, _frontCamera.value)
+        if (on) {
+            // Phone held in front of you: speakerphone (unless a headset is in use), screen on.
+            if (!_speaker.value && !headset.value) setSpeaker(true)
+            releaseProximity()
+        }
+    }
+
+    /** Front (selfie) / back camera. */
+    fun switchCamera() {
+        _frontCamera.value = !_frontCamera.value
+        if (_cameraOn.value) video?.setCamera(true, _frontCamera.value)
+    }
+
+    /** Where to show my camera (null = call screen not on display). */
+    fun setLocalPreview(provider: androidx.camera.core.Preview.SurfaceProvider?) {
+        video?.setLocalPreview(provider)
+    }
+
+    /** Where to draw the contact's video (null = surface gone; waits until it is no longer used). */
+    fun setRemoteSurface(surface: android.view.Surface?) {
+        video?.setRemoteSurface(surface)
+    }
+
     // ================================================================ From the network
 
     /**
@@ -242,9 +316,15 @@ class CallManager(
         }
     }
 
+    /** Piece of video from contact [contactId] (fast path, like the voice). */
+    fun onVideo(contactId: Long, frame: ByteArray) {
+        val s = _state.value
+        if (s is CallState.Active && s.video && s.contactId == contactId) video?.onPacket(frame)
+    }
+
     /** Call signal (offer, ringing, answer, end) from a contact, handled in order. */
     fun onFrame(contact: Contact, frame: ByteArray) {
-        if (frame.isEmpty() || frame[0] == PeerProtocol.CALL_AUDIO) return
+        if (frame.isEmpty() || frame[0] == PeerProtocol.CALL_AUDIO || frame[0] == PeerProtocol.CALL_VIDEO) return
         inbox.trySend(contact to frame)
     }
 
@@ -256,7 +336,8 @@ class CallManager(
             when (type) {
                 PeerProtocol.CALL_OFFER -> {
                     peerOffersOpus = j.optJSONArray("c")?.let { a -> (0 until a.length()).any { a.optString(it) == OpusCodec.NAME } } == true
-                    onOffer(contact, callId)
+                    peerOffersVideo = j.optInt("v") == 1
+                    onOffer(contact, callId, video = peerOffersVideo && j.optInt("vc") == 1 && CallVideo.supported)
                 }
                 PeerProtocol.CALL_RINGING -> {
                     synchronized(lock) {
@@ -270,7 +351,10 @@ class CallManager(
                 PeerProtocol.CALL_ACCEPT -> {
                     val s = _state.value
                     val opus = j.optString("c") == OpusCodec.NAME && OpusCodec.supported
-                    if (s is CallState.Outgoing && s.callId == callId && goActive(s.contactId, callId, opus)) {
+                    val canVideo = j.optInt("v") == 1 && CallVideo.supported
+                    if (s is CallState.Outgoing && s.callId == callId && s.contactId == contact.id &&
+                        goActive(s.contactId, callId, opus, canVideo)
+                    ) {
                         route.connectedBeep()
                     }
                 }
@@ -284,6 +368,17 @@ class CallManager(
                     }
                     // The caller hung up before I answered: missed call.
                     end(reason, notify = wasIncoming)
+                }
+                PeerProtocol.CALL_VIDEO_CTRL -> {
+                    val s = _state.value
+                    if (s is CallState.Active && s.callId == callId && s.contactId == contact.id && s.video) {
+                        if (j.has("on")) {
+                            val on = j.optBoolean("on")
+                            _remoteCamera.value = on
+                            if (!on) video?.onRemoteCameraOff()
+                        }
+                        if (j.optInt("kf") == 1) video?.requestKeyFrame()
+                    }
                 }
             }
         }
@@ -330,13 +425,17 @@ class CallManager(
                         _state.value = cur.copy(reconnecting = false, direct = t.isDirect(s.contactId))
                     }
                 }
+                // Pieces in flight were lost with the old connection: both pictures restart from
+                // a full frame, and the other side learns again whether my camera is on.
+                video?.requestKeyFrame()
+                if (cur(s.callId)?.video == true) sendVideoCtrl(s.contactId, s.callId, on = _cameraSending.value, keyFrame = true)
             } else {
                 end(EndReason.LOST, notify = false)
             }
         }
     }
 
-    private suspend fun onOffer(contact: Contact, callId: String) {
+    private suspend fun onOffer(contact: Contact, callId: String, video: Boolean) {
         val t = transport ?: return
         // Only real, active, non-blocked contacts with calls not disabled for this chat.
         if (!contact.canCall) {
@@ -354,7 +453,7 @@ class CallManager(
             if (_state.value !is CallState.Idle && _state.value !is CallState.Ended) {
                 true
             } else {
-                _state.value = CallState.Incoming(contact.id, callId)
+                _state.value = CallState.Incoming(contact.id, callId, video)
                 false
             }
         }
@@ -376,7 +475,7 @@ class CallManager(
         startTimer(callId, RING_TIMEOUT) { end(EndReason.NO_ANSWER, notify = true) }
         t.sendCallFrame(contact.id, frame(PeerProtocol.CALL_RINGING, callId))
         startRinging(callId)
-        notifier.incomingCall(contact)
+        notifier.incomingCall(contact, video)
         // The call may have ended in the meantime (timeout, connection dropped).
         if (!isCurrent(callId)) {
             stopRinging()
@@ -386,8 +485,11 @@ class CallManager(
 
     // ================================================================ Internals
 
-    /** The call becomes "ongoing". false = it ended in the meantime (nothing to do). */
-    private fun goActive(contactId: Long, callId: String, opus: Boolean): Boolean {
+    /**
+     * The call becomes "ongoing". [canVideo] = both phones can do video. false = it ended in the
+     * meantime (nothing to do).
+     */
+    private fun goActive(contactId: Long, callId: String, opus: Boolean, canVideo: Boolean): Boolean {
         synchronized(lock) {
             if (!isCurrent(callId)) return false
             timer?.cancel()
@@ -411,10 +513,40 @@ class CallManager(
             audio = a
             a.start()
             route.ensureCallMode()
-            _state.value = CallState.Active(contactId, callId, System.currentTimeMillis(), transport?.isDirect(contactId) == true)
+            val direct = transport?.isDirect(contactId) == true
+            if (canVideo) {
+                video = CallVideo(
+                    context, scope,
+                    send = { f -> transport?.sendCallFrame(contactId, f) == true },
+                    direct = direct,
+                    askKeyFrame = { sendVideoCtrl(contactId, callId, keyFrame = true) },
+                    onSending = { on ->
+                        _cameraSending.value = on
+                        sendVideoCtrl(contactId, callId, on = on)
+                    },
+                    remoteFormat = _remoteVideo,
+                ).also { v -> if (_cameraOn.value) v.setCamera(true, _frontCamera.value) }
+            } else {
+                _cameraOn.value = false
+            }
+            _state.value = CallState.Active(contactId, callId, System.currentTimeMillis(), direct, video = canVideo)
         }
-        if (!_speaker.value) acquireProximity()
+        // Speakerphone chosen for a video call: applied now that the call audio is set up.
+        if (_speaker.value) route.setSpeaker(true)
+        if (!_speaker.value && !_cameraOn.value) acquireProximity()
         return true
+    }
+
+    private fun cur(callId: String) = (_state.value as? CallState.Active)?.takeIf { it.callId == callId }
+
+    /** Video signal ({on} camera state, {kf} full frame request), sent off the calling thread. */
+    private fun sendVideoCtrl(contactId: Long, callId: String, on: Boolean? = null, keyFrame: Boolean = false) {
+        scope.launch(Dispatchers.IO) {
+            val j = JSONObject().put("id", callId)
+            on?.let { j.put("on", it) }
+            if (keyFrame) j.put("kf", 1)
+            transport?.sendCallFrame(contactId, PeerProtocol.frame(PeerProtocol.CALL_VIDEO_CTRL, j))
+        }
     }
 
     /**
@@ -433,6 +565,12 @@ class CallManager(
             reconnectJob?.cancel()
             audio?.stop()
             audio = null
+            video?.stop()
+            video = null
+            _cameraOn.value = false
+            _cameraSending.value = false
+            _remoteCamera.value = false
+            _remoteVideo.value = null
             stopRinging()
             releaseProximity()
             notifier.cancelCall()
@@ -538,7 +676,7 @@ class CallManager(
 
     /** At the ear the screen turns off (no accidental touches), as in phone calls. */
     private fun acquireProximity() {
-        if (proximity?.isHeld == true || _speaker.value) return
+        if (proximity?.isHeld == true || _speaker.value || _cameraOn.value) return
         runCatching {
             val pm = context.getSystemService(PowerManager::class.java)
             if (pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {

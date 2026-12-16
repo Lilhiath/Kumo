@@ -40,7 +40,9 @@
         android:name="android.hardware.location.gps"
         android:required="false" />
 
-    <!-- The camera is only needed to scan QR codes in person (requested at runtime). -->
+    <!-- Camera: to scan QR codes in person and for video calls (requested at runtime, used only
+         while Kumo is on screen). -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />

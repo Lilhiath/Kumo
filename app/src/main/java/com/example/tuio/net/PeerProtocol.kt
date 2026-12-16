@@ -88,6 +88,14 @@ object PeerProtocol {
     // sent only inside the already encrypted and authenticated Fast channel. Older versions ignore it.
     const val SECURE_INVITE: Byte = 37 // JSON {i}
 
+    // Video calls (1.19): the offer adds "v":1 (this phone can send and show H.264 video) and
+    // "vc":1 (the caller wants video from the start); the answer adds "v":1. Older versions
+    // ignore both types and the call stays voice only.
+    /** Binary: frame id (2 bytes), piece index (1), piece count (1), then a piece of a video frame. */
+    const val CALL_VIDEO: Byte = 38
+    /** JSON {id, on?, kf?}: my camera is on/off; kf = please send a full (key) frame. */
+    const val CALL_VIDEO_CTRL: Byte = 39
+
     /** Maximum length of a reaction (one emoji, even composite: families, flags, skin tones). */
     const val MAX_REACTION_CHARS = 16
 

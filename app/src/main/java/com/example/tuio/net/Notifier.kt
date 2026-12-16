@@ -107,7 +107,7 @@ class Notifier(private val context: Context) {
      * Incoming call, while ringing: Answer / Decline buttons; on a locked phone or with the screen
      * off it opens full screen (if Android allows it, see [canUseFullScreenCalls]).
      */
-    fun incomingCall(contact: Contact) {
+    fun incomingCall(contact: Contact, video: Boolean = false) {
         // Kumo already open: the call screen is in front, the banner would only cover it.
         if (AppVisibility.foreground || silenced()) return
         val r = res
@@ -122,7 +122,7 @@ class Notifier(private val context: Context) {
             .setSmallIcon(R.drawable.ic_stat_kumo)
             .setColor(0xFF00A884.toInt())
             .setContentTitle(shownName(contact))
-            .setContentText(r.getString(R.string.notif_call_incoming))
+            .setContentText(r.getString(if (video) R.string.call_incoming_video else R.string.notif_call_incoming))
             .setStyle(
                 NotificationCompat.CallStyle.forIncomingCall(
                     person, actionIntent(CallActionReceiver.ACTION_DECLINE), callIntent(answer = true),

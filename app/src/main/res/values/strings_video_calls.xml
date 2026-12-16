@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_video_action">Video call</string>
+    <string name="call_incoming_video">Incoming video call</string>
+    <string name="call_camera">Camera</string>
+    <string name="call_switch_camera">Switch</string>
+    <string name="call_voice_only">Voice only</string>
+    <string name="call_camera_needed">Without the camera permission the call is voice only</string>
+</resources>

@@ -66,7 +66,7 @@ val OSS_COMPONENTS = listOf(
     OssComponent("tink", "Google Tink", "Google LLC", "Apache 2.0", "apache-2.0.txt", "https://developers.google.com/tink"),
     OssComponent("zxing", "ZXing", "ZXing authors", "Apache 2.0", "apache-2.0.txt", "https://github.com/zxing/zxing"),
     OssComponent("zxing-embedded", "ZXing Android Embedded", "JourneyApps", "Apache 2.0", "apache-2.0.txt", "https://github.com/journeyapps/zxing-android-embedded"),
-    OssComponent("androidx", "AndroidX, Jetpack Compose, Media3", "The Android Open Source Project", "Apache 2.0", "apache-2.0.txt", "https://developer.android.com/jetpack"),
+    OssComponent("androidx", "AndroidX, Jetpack Compose, Media3, CameraX", "The Android Open Source Project", "Apache 2.0", "apache-2.0.txt", "https://developer.android.com/jetpack"),
     OssComponent("kotlin", "Kotlin, kotlinx", "JetBrains s.r.o. and Kotlin contributors", "Apache 2.0", "apache-2.0.txt", "https://kotlinlang.org"),
     // Not code: map data, tiles and place search used by location sharing (attribution required).
     OssComponent("osm", "OpenStreetMap (map, Nominatim search)", "© OpenStreetMap contributors", "Data: ODbL 1.0 · Map tiles: CC BY-SA 2.0", null, "https://www.openstreetmap.org/copyright"),

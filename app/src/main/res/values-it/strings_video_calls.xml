@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_video_action">Videochiamata</string>
+    <string name="call_incoming_video">Videochiamata in arrivo</string>
+    <string name="call_camera">Fotocamera</string>
+    <string name="call_switch_camera">Cambia</string>
+    <string name="call_voice_only">Solo voce</string>
+    <string name="call_camera_needed">Senza il permesso della fotocamera la chiamata è solo vocale</string>
+</resources>

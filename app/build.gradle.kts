@@ -152,6 +152,10 @@ dependencies {
     // Videos downscaled to 720p before sending ("normal" quality): they arrive much sooner over Tor
     implementation(libs.androidx.media3.transformer)
     implementation(libs.androidx.media3.effect)
+    // Video calls: camera frames for the H.264 encoder and the small preview of my camera
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

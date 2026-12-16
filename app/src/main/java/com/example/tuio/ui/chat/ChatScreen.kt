@@ -643,6 +643,22 @@ fun ChatScreen(
             callMicPermission.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
+    // Video call: microphone required; without the camera it starts voice only (camera off).
+    val videoCallPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
+        val mic = res[Manifest.permission.RECORD_AUDIO] ?: (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+        val cam = res[Manifest.permission.CAMERA] ?: (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+        if (!mic) toast(R.string.call_mic_needed)
+        else {
+            if (!cam) toast(R.string.call_camera_needed)
+            contact?.let { callManager.start(it.id, video = cam) }
+        }
+    }
+    val startVideoCall: () -> Unit = {
+        val missing = listOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
+            .filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) contact?.let { callManager.start(it.id, video = true) }
+        else videoCallPermissions.launch(missing.toTypedArray())
+    }
     var pendingMedia by rememberSaveable(stateSaver = PendingMediaSaver) { mutableStateOf<PendingMedia?>(null) }
     val isVideo: (Uri) -> Boolean = { context.contentResolver.getType(it)?.startsWith("video/") == true }
     // Always the send dialog (preview, caption, HD), even in the Vault (where HD is already on).
@@ -1170,6 +1186,7 @@ fun ChatScreen(
                 onMute = { if (c.isMuted()) viewModel.setMuted(null) else muteDialog = true },
                 onWallpaper = { wallPicker = true },
                 onCall = if (c.canCall) startCall else null,
+            onVideoCall = if (c.canCall && com.example.tuio.net.CallVideo.supported) startVideoCall else null,
                 // Fast chat: the secure chat with the same person (created without SMS) or, if it exists, open it.
                 onSecureTwin = if (c.mode == com.example.tuio.data.ConnectionMode.FAST && c.status == ContactStatus.ACTIVE && !c.blocked && !c.isVault && !c.isGroup) ({
                     val twin = c.twinId
@@ -1981,6 +1998,8 @@ private fun ChatTopBar(
     onWallpaper: () -> Unit = {},
     /** Voice call (null = unavailable: groups, Vault, calls not enabled). */
     onCall: (() -> Unit)? = null,
+    /** Video call (null = unavailable). */
+    onVideoCall: (() -> Unit)? = null,
     /** Secure chat with the same person (only from Fast chats). */
     onSecureTwin: (() -> Unit)? = null,
     onAction: (ChatAction) -> Unit,
@@ -2077,6 +2096,12 @@ private fun ChatTopBar(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+            }
+            if (onVideoCall != null) {
+                val videoLabel = stringResource(R.string.call_video_action)
+                IconButton(onClick = onVideoCall, modifier = Modifier.semantics { contentDescription = videoLabel }) {
+                    KumoIcon(KumoIcons.Video, null, 24.dp)
                 }
             }
             if (onCall != null) {
