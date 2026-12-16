@@ -283,7 +283,24 @@ fun HomeScreen(
             SearchResults(query, list, found, onOpenChat, onOpenMessage, Modifier.padding(padding))
             return@Scaffold
         }
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        // A chat that jumps to the top (new message) is inserted ABOVE the row the list is anchored
+        // to, so it ended up just off screen until the user pulled the list down. If the user was
+        // at the top of the chats, follow it up there.
+        val topChat = list.firstOrNull()?.contact?.id
+        var shownTop by remember { mutableStateOf(topChat) }
+        LaunchedEffect(topChat) {
+            val old = shownTop
+            shownTop = topChat
+            if (topChat == null || old == null || old == topChat) return@LaunchedEffect
+            androidx.compose.runtime.withFrameNanos { } // the new order has been laid out
+            val first = listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key
+            // First row on screen: the old top chat (now second), the new one, or a card/banner
+            // above the chats (String keys) = the user was looking at the top.
+            if (first == old || first == topChat || first is String) listState.animateScrollToItem(0)
+        }
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(bottom = 96.dp),
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
