@@ -1109,8 +1109,10 @@ fun ChatScreen(
             val chosen = messages.filter { it.id in selected }
             val forwardable = chosen.any { it.state !in NOT_FORWARDABLE && !it.isViewOnce && it.expireMs == null }
             val allStarred = chosen.isNotEmpty() && chosen.all { it.starred }
-            // Selection ⋮ menu: pin to top, message info (groups).
-            val more = buildList<Pair<String, () -> Unit>> {
+            // Selection ⋮ menu: pin to top, message info (groups). Icon null = taken from the
+            // label's leading emoji.
+            val more = buildList<Triple<String, ImageVector?, () -> Unit>> {
+                fun add(item: Pair<String, () -> Unit>) = add(Triple(item.first, null, item.second))
                 if (target != null && target.state !in NOT_REPLYABLE && (canWrite || c.isVault)) {
                     val isPinned = c.pinnedMessage == target.uuid
                     add(stringResource(if (isPinned) R.string.action_unpin_message else R.string.action_pin_message) to {
@@ -1125,8 +1127,9 @@ fun ChatScreen(
                 }
                 // Scheduled message: send it right away, or pick another time.
                 if (target != null && target.isScheduled && canWrite) {
-                    add(stringResource(R.string.schedule_send_now) to { viewModel.sendScheduledNow(target.id); exitSelection() })
-                    add(stringResource(R.string.schedule_change_time) to { rescheduleFor = target; exitSelection() })
+                    // No emoji in these labels (also used as dialog titles): explicit icons.
+                    add(Triple(stringResource(R.string.schedule_send_now), KumoIcons.Send, { viewModel.sendScheduledNow(target.id); exitSelection() }))
+                    add(Triple(stringResource(R.string.schedule_change_time), KumoIcons.Scheduled, { rescheduleFor = target; exitSelection() }))
                 }
                 // Copy the text (mentions with names, readable polls). Not for timed messages:
                 // once copied they would stay forever (as with forwarding).
@@ -1808,8 +1811,8 @@ private fun SelectionTopBar(
     /** ⭐ starred: [starred] = all selected ones already are (a tap unstars them). */
     starred: Boolean = false,
     onStar: (() -> Unit)? = null,
-    /** ⋮ menu items (pin to top, message info). */
-    more: List<Pair<String, () -> Unit>> = emptyList(),
+    /** ⋮ menu items (pin to top, message info): text, explicit icon or null (from the leading emoji), action. */
+    more: List<Triple<String, ImageVector?, () -> Unit>> = emptyList(),
     /** Secure chat (Tor only): same dark red bar as the header. */
     secure: Boolean = false,
 ) {
@@ -1821,7 +1824,7 @@ private fun SelectionTopBar(
     // (testo, icona esplicita o null = ricavata dall'emoji iniziale, azione)
     val menu = buildList<Triple<String, ImageVector?, () -> Unit>> {
         if (onEdit != null) add(Triple(editLabel, KumoIcons.Edit, onEdit))
-        more.forEach { (label, action) -> add(Triple(label, null, action)) }
+        addAll(more)
         add(Triple(selectAllLabel, KumoIcons.Select, onSelectAll))
     }
     val iconSize = 26.dp

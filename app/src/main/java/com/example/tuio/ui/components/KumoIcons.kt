@@ -71,6 +71,14 @@ object KumoIcons {
         }
     }
 
+    /** Paper plane outline, same line style as the menu icons (scheduled message: send now). */
+    val Send: ImageVector by lazy {
+        icon("SendLine") {
+            line { moveTo(3.5f, 11.2f); lineTo(20.5f, 3.5f); lineTo(15.2f, 20.5f); lineTo(11.6f, 12.6f); close() }
+            line { moveTo(11.6f, 12.6f); lineTo(20.5f, 3.5f) }
+        }
+    }
+
     /** White microphone (on the gradient round button, empty text field). */
     val MicWhite: ImageVector by lazy {
         icon("MicWhite") {
