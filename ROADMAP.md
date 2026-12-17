@@ -109,8 +109,10 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
         ML-KEM, same wire format); 1:1 text chats with delivery/read ticks, edits, delete for
         everyone, disappearing texts; safety code; name-only notifications. Verified end to end
         with the phone app on the emulator over real Tor (PhoneInteropTest, opt-in).
-  - [ ] 4d. Files and photos, reactions, read receipts (opt-in), blocking/deleting contacts,
-        groups later.
+  - [x] 4d. Files and photos both ways (encrypted at rest with per-file keys, hash-verified,
+        memory-safe image decoding, Save with Mark of the Web, warning for executables), delete
+        contact. Verified with the phone app on the emulator over Tor (photo each way).
+  - [ ] 4e. Reactions, read receipts (opt-in), replies, voice notes playback, groups later.
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.
   - [x] Per-user MSI (built, not yet installed for a test) and portable ZIP (tried: unlock screen,
     data and Tor inside KumoData). ~165 MB: whole JRE included (includeAllModules), trim later.

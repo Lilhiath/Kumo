@@ -12,15 +12,23 @@ import java.util.Base64
 object PeerWire {
     const val TEXT: Byte = 1        // {id, body, r?, x?, v?}
     const val ACK: Byte = 2         // {id, p?}
+    const val FILE_HEADER: Byte = 3 // {id, name, mime, size, sha}
+    const val FILE_CHUNK: Byte = 4  // raw bytes
+    const val FILE_END: Byte = 5
     const val BYE: Byte = 6
     const val READ: Byte = 7        // {ids: [...]}
-    const val FILE_OFFER: Byte = 8  // {id, name, mime, size, sha, ...}
+    const val FILE_OFFER: Byte = 8  // {id, name, mime, size, sha, x?, v?, cap?}
+    const val FILE_REQUEST: Byte = 9 // {id}
     const val EDIT: Byte = 11       // {id, body}
     const val DELETE: Byte = 36     // {id}
 
     /** Same limits as the phone (TuIoRepository.MAX_INCOMING_TEXT_CHARS, READ_BATCH). */
     const val MAX_TEXT_CHARS = 16_000
     const val READ_BATCH = 200
+    /** Files: same limits and chunk size as the phone. */
+    const val MAX_FILE_SIZE = 100L * 1024 * 1024
+    const val CHUNK_SIZE = 48 * 1024
+    const val MAX_CAPTION_CHARS = 1024
     /** Disappearing messages: same bounds as the phone (Models.kt). */
     const val MIN_DISAPPEAR_MS = 60_000L
     const val MAX_DISAPPEAR_MS = 366L * 24 * 60 * 60 * 1000
@@ -36,8 +44,31 @@ object PeerWire {
             .filterNot { Character.getType(it).let { t -> t == Character.CONTROL.toInt() || t == Character.FORMAT.toInt() } }
             .trim().take(max)
 
+    /** Safe file name (as the phone's Sanitize.fileName): no path separators, no leading dot. */
+    fun fileName(name: String): String =
+        displayText(name, 120).replace(Regex("""[\\/:*?"<>|]"""), "_").trimStart('.').ifBlank { "file" }
+
+    /** MIME type inferred locally from the extension: the one declared by the sender is never trusted. */
+    fun mimeFor(fileName: String): String = MIME[fileName.substringAfterLast('.', "").lowercase()] ?: "application/octet-stream"
+
+    private val MIME = mapOf(
+        "jpg" to "image/jpeg", "jpeg" to "image/jpeg", "png" to "image/png", "gif" to "image/gif", "webp" to "image/webp",
+        "heic" to "image/heic", "bmp" to "image/bmp", "mp4" to "video/mp4", "3gp" to "video/3gpp", "webm" to "video/webm",
+        "m4a" to "audio/mp4", "mp3" to "audio/mpeg", "ogg" to "audio/ogg", "opus" to "audio/ogg", "wav" to "audio/wav",
+        "pdf" to "application/pdf", "txt" to "text/plain", "zip" to "application/zip",
+        "doc" to "application/msword", "docx" to "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "xls" to "application/vnd.ms-excel", "xlsx" to "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "ppt" to "application/vnd.ms-powerpoint", "pptx" to "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    )
+
+    /** Captions: no control characters except newlines, bounded (as the phone's cleanCaption). */
+    fun caption(raw: String?): String? =
+        raw?.filter { !it.isISOControl() || it == '\n' }?.trim()?.take(MAX_CAPTION_CHARS)?.takeIf { it.isNotBlank() }
+
     fun frame(type: Byte, json: JSONObject) = byteArrayOf(type) + json.toString().toByteArray()
     fun frame(type: Byte) = byteArrayOf(type)
+    fun frame(type: Byte, data: ByteArray) = byteArrayOf(type) + data
+    fun body(frame: ByteArray): ByteArray = frame.copyOfRange(1, frame.size)
     fun json(frame: ByteArray) = JSONObject(String(frame, 1, frame.size - 1))
     fun ids(j: JSONObject): List<String> {
         val a: JSONArray = j.getJSONArray("ids")

@@ -46,7 +46,7 @@ class PhoneInteropTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
             val vault = SecretVault(dir, MemoryGuard())
-            val service = AccountService(tor, DesktopIdentity.create(vault, "Computer"), MessageDb.open(dir, vault))
+            val service = AccountService(tor, DesktopIdentity.create(vault, "Computer"), MessageDb.open(dir, vault), app.kumo.desktop.account.AttachmentStore(dir))
             service.start(scope)
             tor.start()
             withTimeout(300_000) { service.state.first { it == AccountState.Reachable } }
@@ -60,20 +60,44 @@ class PhoneInteropTest {
                 @Suppress("UNREACHABLE_CODE") error("")
             }
             step("contact connected: name='${contact.name}' pq=${contact.pq}")
-            withTimeout(600_000) {
-                while (store.messages(contact.id).none { !it.outgoing && it.body == "ciao dal telefono" }) delay(1_000)
+            if (System.getenv("KUMO_INTEROP_FILES") == "1") {
+                // Files both ways: a photo from the computer, then one shared from the phone.
+                val img = java.awt.image.BufferedImage(800, 600, java.awt.image.BufferedImage.TYPE_INT_RGB)
+                img.createGraphics().apply { color = java.awt.Color(0, 168, 132); fillRect(0, 0, 400, 600); dispose() }
+                val src = File(dir, "dal_computer.jpg").also { javax.imageio.ImageIO.write(img, "jpg", it) }
+                app.kumo.desktop.account.AccountFiles.send(store, contact.id, src)
+                service.node.wake(contact.id)
+                step("photo offered to the phone")
+                withTimeout(900_000) {
+                    while (store.messages(contact.id).none { it.outgoing && it.file != null && it.state in setOf("DELIVERED", "READ") }) delay(1_000)
+                }
+                step("photo delivered to the phone")
+                val got = withTimeout(900_000) {
+                    while (true) {
+                        store.messages(contact.id).firstOrNull { !it.outgoing && it.file?.state == "DONE" }?.let { return@withTimeout it }
+                        store.messages(contact.id).firstOrNull { !it.outgoing && it.file?.state == "FAILED" }?.let { error("phone file FAILED") }
+                        delay(1_000)
+                    }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                val decoded = app.kumo.desktop.account.AccountFiles.decodePhoto(store, got.file!!, 480)
+                step("photo from the phone received: mime=${got.file!!.mime} size=${got.file!!.size} decoded=${decoded?.let { "${it.width}x${it.height}" }}")
+            } else {
+                withTimeout(600_000) {
+                    while (store.messages(contact.id).none { !it.outgoing && it.body == "ciao dal telefono" }) delay(1_000)
+                }
+                step("received text from phone")
+                store.sendText(contact.id, "ciao dal computer")
+                service.node.wake(contact.id)
+                withTimeout(600_000) {
+                    while (store.messages(contact.id).none { it.outgoing && it.state in setOf("DELIVERED", "READ") }) delay(1_000)
+                }
+                step("reply delivered (phone acked)")
+                withTimeout(300_000) {
+                    while (store.messages(contact.id).none { it.outgoing && it.state == "READ" }) delay(1_000)
+                }
+                step("reply read on phone")
             }
-            step("received text from phone")
-            store.sendText(contact.id, "ciao dal computer")
-            service.node.wake(contact.id)
-            withTimeout(600_000) {
-                while (store.messages(contact.id).none { it.outgoing && it.state in setOf("DELIVERED", "READ") }) delay(1_000)
-            }
-            step("reply delivered (phone acked)")
-            withTimeout(300_000) {
-                while (store.messages(contact.id).none { it.outgoing && it.state == "READ" }) delay(1_000)
-            }
-            step("reply read on phone")
             service.stop()
             step("DONE")
         } catch (e: Throwable) {

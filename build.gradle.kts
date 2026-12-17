@@ -51,6 +51,9 @@ dependencies {
     implementation("io.github.willena:sqlite-jdbc:3.53.4.0")
     // JSON of the peer protocol frames (the phone uses Android's org.json: same library).
     implementation("org.json:json:20250517")
+    // Images received by the desktop account are decoded ONLY with this pure-Java (memory-safe)
+    // decoder, never with the native ones (Skia, libjpeg): a crafted image can't corrupt memory.
+    implementation("org.apache.commons:commons-imaging:1.0.0-alpha6")
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
 }

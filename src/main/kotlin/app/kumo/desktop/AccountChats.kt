@@ -45,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -193,8 +195,8 @@ private fun AccountChatRow(c: ChatSummary, selected: Boolean, online: Boolean, o
                 val preview = when {
                     !c.contact.active -> "In attesa del primo collegamento…"
                     c.last == null -> ""
-                    c.last.outgoing -> (ticks(c.last.state)?.let { "$it " } ?: "") + c.last.body
-                    else -> c.last.body
+                    c.last.outgoing -> (ticks(c.last.state)?.let { "$it " } ?: "") + preview(c.last)
+                    else -> preview(c.last)
                 }
                 Text(preview, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 if (c.unread > 0) {
@@ -215,6 +217,10 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
     val focused = LocalWindowInfo.current.isWindowFocused
     var draft by remember(id) { mutableStateOf("") }
     var safety by remember(id) { mutableStateOf(false) }
+    var deleting by remember(id) { mutableStateOf(false) }
+    var sendError by remember(id) { mutableStateOf<String?>(null) }
+    var viewing by remember(id) { mutableStateOf<ChatMessage?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     // Seen while in front of the user: disappearing messages start their countdown now.
     LaunchedEffect(id, focused, chat.unread) { if (focused && chat.unread > 0) withContext(Dispatchers.IO) { store.markSeen(id) } }
     Column(Modifier.fillMaxSize()) {
@@ -231,6 +237,7 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                 )
             }
             TextButton({ safety = true }) { Text("Codice di sicurezza", color = Accent) }
+            TextButton({ deleting = true }) { Text("Elimina", color = TextSecondary) }
         }
         val list = messages
         val listState = rememberLazyListState()
@@ -240,15 +247,28 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
             else SelectionContainer {
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     item(key = "top") { Spacer(Modifier.height(8.dp)) }
-                    items(list, key = { it.id }) { m -> AccountBubble(m) }
+                    items(list, key = { it.id }) { m -> AccountBubble(m, service, onView = { viewing = it }) }
                     item(key = "bottom") { Spacer(Modifier.height(8.dp)) }
                 }
             }
         }
+        sendError?.let { Text(it, color = Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 20.dp, top = 4.dp)) }
         Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             val send = {
                 if (draft.isNotBlank() && store.sendText(id, draft)) { draft = ""; service.node.wake(id) }
             }
+            TextButton({
+                val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Invia un file", java.awt.FileDialog.LOAD)
+                dialog.isVisible = true
+                val picked = dialog.files.firstOrNull()
+                if (picked != null) scope.launch {
+                    sendError = withContext(Dispatchers.IO) {
+                        runCatching { app.kumo.desktop.account.AccountFiles.send(store, id, picked) }
+                            .fold({ null }, { "Il file non è stato inviato (massimo 100 MB)." })
+                    }
+                    service.node.wake(id)
+                }
+            }) { Text("📎", fontSize = 20.sp) }
             OutlinedTextField(
                 value = draft, onValueChange = { draft = it.take(10_000) },
                 placeholder = { Text("Scrivi un messaggio", color = TextSecondary) },
@@ -262,6 +282,17 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
             Button(send, enabled = draft.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Invia") }
         }
     }
+    viewing?.let { v -> PhotoViewer(service, v) { viewing = null } }
+    if (deleting) AlertDialog(
+        onDismissRequest = { deleting = false },
+        title = { Text("Eliminare ${chat.contact.name}?") },
+        text = { Text("La chat e i file spariscono da questo computer e il contatto non potrà più collegarsi (servirebbe un nuovo invito).") },
+        confirmButton = { TextButton({
+            deleting = false
+            scope.launch { withContext(Dispatchers.IO) { store.deleteContact(id) } }
+        }) { Text("Elimina", color = Danger) } },
+        dismissButton = { TextButton({ deleting = false }) { Text("Annulla") } },
+    )
     if (safety) AlertDialog(
         onDismissRequest = { safety = false },
         title = { Text("Codice di sicurezza con ${chat.contact.name}") },
@@ -281,8 +312,98 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
     )
 }
 
+private fun preview(m: ChatMessage) = m.file?.let { "📎 " + (it.caption ?: it.name) } ?: m.body
+
+/** Thumbnails decoded with the memory-safe decoder, kept in memory only (never written to disk). */
+private object Thumbs {
+    private val cache = object : LinkedHashMap<Long, androidx.compose.ui.graphics.ImageBitmap>(64, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<Long, androidx.compose.ui.graphics.ImageBitmap>) = size > 80
+    }
+    @Synchronized fun get(id: Long) = cache[id]
+    @Synchronized fun put(id: Long, b: androidx.compose.ui.graphics.ImageBitmap) { cache[id] = b }
+}
+
 @Composable
-private fun AccountBubble(m: ChatMessage) {
+private fun FileBody(m: ChatMessage, service: AccountService, onView: (ChatMessage) -> Unit) {
+    val f = m.file ?: return
+    val store = service.store
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val thumb by produceState<ImageBitmap?>(Thumbs.get(m.id), m.id, f.state) {
+        if (value == null && f.available) value = withContext(Dispatchers.IO) {
+            app.kumo.desktop.account.AccountFiles.decodePhoto(store, f, 480)?.toComposeImageBitmap()
+        }?.also { Thumbs.put(m.id, it) }
+    }
+    var riskyConfirm by remember(m.id) { mutableStateOf(false) }
+    var saveError by remember(m.id) { mutableStateOf<String?>(null) }
+    val save = {
+        val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Salva", java.awt.FileDialog.SAVE).apply { file = f.name }
+        dialog.isVisible = true
+        val target = dialog.files.firstOrNull()
+        if (target != null) scope.launch {
+            saveError = withContext(Dispatchers.IO) {
+                runCatching { app.kumo.desktop.account.AccountFiles.export(store, f, target) }.fold({ null }, { "Salvataggio non riuscito." })
+            }
+        }
+    }
+    Column {
+        val t = thumb
+        if (t != null) {
+            androidx.compose.foundation.Image(
+                t, contentDescription = f.name,
+                modifier = Modifier.widthIn(max = 320.dp).heightIn(max = 320.dp).clickable { onView(m) },
+            )
+        } else Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("📄", fontSize = 26.sp)
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Text(f.name, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val status = when {
+                    m.outgoing -> humanSize(f.size)
+                    f.state == "REQUESTED" -> humanSize(f.size) + " · in arrivo…"
+                    f.state == "FAILED" -> humanSize(f.size) + " · non riuscito"
+                    else -> humanSize(f.size)
+                }
+                Text(status, color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        f.caption?.let { Text(it, color = TextPrimary, modifier = Modifier.padding(top = 4.dp)) }
+        Row {
+            if (!m.outgoing && f.state in setOf("OFFERED", "FAILED")) TextButton({
+                scope.launch { withContext(Dispatchers.IO) { store.requestDownload(m.id) }; service.node.wake(store.contactOf(m.id)) }
+            }) { Text(if (f.state == "FAILED") "Riprova" else "Scarica", color = Accent) }
+            if (f.available) TextButton({ if (app.kumo.desktop.account.AccountFiles.isRisky(f.name)) riskyConfirm = true else save() }) {
+                Text("Salva…", color = Accent)
+            }
+        }
+        saveError?.let { Text(it, color = Danger, style = MaterialTheme.typography.labelSmall) }
+    }
+    if (riskyConfirm) AlertDialog(
+        onDismissRequest = { riskyConfirm = false },
+        title = { Text("File eseguibile") },
+        text = { Text("\"${f.name}\" è un programma o uno script: se lo apri può controllare questo computer. Salvalo solo se sai esattamente che cos'è e lo aspettavi.") },
+        confirmButton = { TextButton({ riskyConfirm = false; save() }) { Text("Salva comunque", color = Danger) } },
+        dismissButton = { TextButton({ riskyConfirm = false }) { Text("Annulla") } },
+    )
+}
+
+@Composable
+private fun PhotoViewer(service: AccountService, m: ChatMessage, onClose: () -> Unit) {
+    val big by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, m.id) {
+        value = withContext(Dispatchers.IO) {
+            m.file?.let { app.kumo.desktop.account.AccountFiles.decodePhoto(service.store, it, 1600) }?.toComposeImageBitmap()
+        }
+    }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
+        Box(Modifier.background(ChatBackground).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+            val b = big
+            if (b == null) CircularProgressIndicator(color = Accent, modifier = Modifier.padding(40.dp))
+            else androidx.compose.foundation.Image(b, contentDescription = m.file?.name, modifier = Modifier.widthIn(max = 1000.dp).heightIn(max = 700.dp))
+        }
+    }
+}
+
+@Composable
+private fun AccountBubble(m: ChatMessage, service: AccountService, onView: (ChatMessage) -> Unit) {
     if (m.kind == "NOTICE") {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(m.body, color = TextSecondary, style = MaterialTheme.typography.labelSmall,
@@ -295,7 +416,7 @@ private fun AccountBubble(m: ChatMessage) {
             Modifier.widthIn(max = 560.dp).background(if (m.outgoing) AccentDark else Bar, RoundedCornerShape(12.dp))
                 .padding(horizontal = 12.dp, vertical = 7.dp),
         ) {
-            Text(m.body, color = TextPrimary)
+            if (m.file != null) FileBody(m, service, onView) else Text(m.body, color = TextPrimary)
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (m.expiresAt != null) Text("⏱  ", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
                 if (m.edited) Text("modificato  ", color = TextSecondary, style = MaterialTheme.typography.labelSmall)

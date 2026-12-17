@@ -32,7 +32,26 @@ data class ChatMessage(
     val state: String,
     val edited: Boolean,
     val expiresAt: Long?,
+    val file: FileInfo? = null,
 )
+
+/** A file message: what was announced, and where our encrypted copy is (if any). */
+data class FileInfo(
+    val name: String,
+    val mime: String,
+    val size: Long,
+    val sha: ByteArray,
+    /** OFFERED, REQUESTED, DONE, FAILED (incoming) or READY (ours). */
+    val state: String,
+    val ref: String?,
+    val key: ByteArray?,
+    val caption: String?,
+) {
+    val available get() = ref != null && key != null && (state == "DONE" || state == "READY")
+}
+
+/** An incoming file being received: the announced size and hash it must match. */
+class FileSlot(val messageId: Long, val size: Long, val sha: ByteArray)
 
 data class ChatSummary(val contact: Contact, val last: ChatMessage?, val unread: Int)
 
@@ -42,7 +61,7 @@ data class ChatSummary(val contact: Contact, val last: ChatMessage?, val unread:
  * Everything coming from the network goes through [PeerWire] validation before reaching here,
  * and is bound to SQL only as parameters.
  */
-class PeerStore(private val db: MessageDb) {
+class PeerStore(private val db: MessageDb, val files: app.kumo.desktop.account.AttachmentStore) {
     private val random = SecureRandom()
     private val _changes = MutableStateFlow(0L)
     /** Bumped at every change, to refresh the screens. */
@@ -145,7 +164,7 @@ class PeerStore(private val db: MessageDb) {
     fun contactsToReach(): List<Contact> = db.tx { c ->
         c.createStatement().use { s ->
             s.executeQuery(
-                "SELECT * FROM contacts WHERE blocked = 0 AND (status = 'PENDING' OR id IN (SELECT contact_id FROM messages WHERE state = 'QUEUED'))"
+                "SELECT * FROM contacts WHERE blocked = 0 AND (status = 'PENDING' OR id IN (SELECT contact_id FROM messages WHERE state = 'QUEUED' OR file_state = 'REQUESTED'))"
             ).use { r -> buildList { while (r.next()) add(r.toContact()) } }
         }
     }
@@ -165,9 +184,19 @@ class PeerStore(private val db: MessageDb) {
         }.sortedByDescending { it.last?.timestamp ?: 0 }
     }
 
-    fun deleteContact(id: Long) = db.tx { c ->
-        c.prepareStatement("DELETE FROM contacts WHERE id = ?").use { it.setLong(1, id); it.executeUpdate() }
-    }.also { changed() }
+    /**
+     * Deletes the contact, its chat and files. Its key is forgotten: it can no longer connect
+     * (only a new invite would let it in again).
+     */
+    fun deleteContact(id: Long) {
+        val refs = db.tx { c ->
+            val refs = fileRefs(c, "contact_id = ?") { it.setLong(1, id) }
+            c.prepareStatement("DELETE FROM contacts WHERE id = ?").use { it.setLong(1, id); it.executeUpdate() }
+            refs
+        }
+        refs.forEach(files::delete)
+        changed()
+    }
 
     // ---------------------------------------------------------------- Messages
 
@@ -233,10 +262,6 @@ class PeerStore(private val db: MessageDb) {
         return inserted
     }
 
-    /** File announcement: files arrive in a later version; a local placeholder (no name from the sender). */
-    fun incomingFileOffer(contactId: Long, uuid: String): Boolean =
-        insert(contactId, uuid, outgoing = false, kind = "NOTICE", body = NOTICE_FILE, state = "RECEIVED").also { if (it) changed() }
-
     fun incomingEdit(contactId: Long, uuid: String, body: String) = db.tx { c ->
         c.prepareStatement("UPDATE messages SET body = ?, edited = 1 WHERE contact_id = ? AND uuid = ? AND outgoing = 0 AND kind = 'TEXT'").use {
             it.setString(1, body); it.setLong(2, contactId); it.setString(3, uuid); it.executeUpdate()
@@ -248,9 +273,15 @@ class PeerStore(private val db: MessageDb) {
      * it) and a notice left. If it has not arrived yet, a bounded tombstone keeps it out.
      */
     fun incomingDelete(contactId: Long, uuid: String) = db.tx { c ->
-        val n = c.prepareStatement("UPDATE messages SET kind = 'NOTICE', body = ?, edited = 0, expire_ms = NULL, expires_at = NULL WHERE contact_id = ? AND uuid = ? AND outgoing = 0").use {
+        val refs = fileRefs(c, "contact_id = ? AND uuid = ? AND outgoing = 0") { it.setLong(1, contactId); it.setString(2, uuid) }
+        val n = c.prepareStatement(
+            "UPDATE messages SET kind = 'NOTICE', body = ?, edited = 0, expire_ms = NULL, expires_at = NULL, " +
+                "file_name = NULL, file_mime = NULL, file_size = NULL, file_sha = NULL, file_ref = NULL, file_key = NULL, file_state = NULL, caption = NULL " +
+                "WHERE contact_id = ? AND uuid = ? AND outgoing = 0"
+        ).use {
             it.setString(1, NOTICE_DELETED); it.setLong(2, contactId); it.setString(3, uuid); it.executeUpdate()
         }
+        refs.forEach(files::delete)
         if (n == 0) {
             val now = System.currentTimeMillis()
             val recent = c.prepareStatement("SELECT COUNT(*) FROM tombstones WHERE contact_id = ? AND created_at > ?").use {
@@ -281,6 +312,7 @@ class PeerStore(private val db: MessageDb) {
         val n = db.tx { c ->
             val now = System.currentTimeMillis()
             c.prepareStatement("DELETE FROM tombstones WHERE created_at < ?").use { it.setLong(1, now - TOMBSTONE_KEEP_MS); it.executeUpdate() }
+            fileRefs(c, "expires_at IS NOT NULL AND expires_at <= ?") { it.setLong(1, now) }.forEach(files::delete)
             c.prepareStatement("DELETE FROM messages WHERE expires_at IS NOT NULL AND expires_at <= ?").use { it.setLong(1, now); it.executeUpdate() }
         }
         if (n > 0) changed()
@@ -299,6 +331,7 @@ class PeerStore(private val db: MessageDb) {
             }
             if (tomb) return@tx false
         }
+        // (files are inserted by incomingFileOffer / sendFile)
         c.prepareStatement(
             "INSERT OR IGNORE INTO messages(uuid, contact_id, outgoing, kind, body, timestamp, state, expire_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
         ).use {
@@ -319,14 +352,121 @@ class PeerStore(private val db: MessageDb) {
         id = getLong("id"), uuid = getString("uuid"), outgoing = getInt("outgoing") == 1, kind = getString("kind"),
         body = getString("body"), timestamp = getLong("timestamp"), state = getString("state"), edited = getInt("edited") == 1,
         expiresAt = getLong("expires_at").takeIf { !wasNull() },
+        file = if (getString("kind") != "FILE") null else FileInfo(
+            name = getString("file_name"), mime = getString("file_mime"), size = getLong("file_size"), sha = getBytes("file_sha"),
+            state = getString("file_state"), ref = getString("file_ref"), key = getBytes("file_key"), caption = getString("caption"),
+        ),
     )
+
+    // ---------------------------------------------------------------- Files
+
+    /**
+     * A file announced by the contact. Name and MIME are already sanitized / inferred locally.
+     * "View once" files are never downloaded or stored (a local notice instead). Returns null if
+     * it was a duplicate, else whether it is downloaded automatically.
+     */
+    fun incomingFileOffer(
+        contactId: Long, uuid: String, name: String, mime: String, size: Long, sha: ByteArray,
+        caption: String?, expireMs: Long?, viewOnce: Boolean, auto: Boolean,
+    ): Boolean? {
+        if (viewOnce) return if (insert(contactId, uuid, false, "NOTICE", NOTICE_VIEW_ONCE, "RECEIVED")) { changed(); false } else null
+        val ok = db.tx { c ->
+            if (isTombstoned(c, contactId, uuid)) return@tx false
+            c.prepareStatement(
+                "INSERT OR IGNORE INTO messages(uuid, contact_id, outgoing, kind, body, timestamp, state, expire_ms, file_name, file_mime, file_size, file_sha, file_state, caption) " +
+                    "VALUES (?, ?, 0, 'FILE', '', ?, 'RECEIVED', ?, ?, ?, ?, ?, ?, ?)"
+            ).use {
+                it.setString(1, uuid); it.setLong(2, contactId); it.setLong(3, System.currentTimeMillis())
+                val x = expireMs?.takeIf { e -> e in PeerWire.MIN_DISAPPEAR_MS..PeerWire.MAX_DISAPPEAR_MS }
+                if (x != null) it.setLong(4, x) else it.setNull(4, java.sql.Types.INTEGER)
+                it.setString(5, name); it.setString(6, mime); it.setLong(7, size); it.setBytes(8, sha)
+                it.setString(9, if (auto) "REQUESTED" else "OFFERED"); it.setString(10, caption)
+                it.executeUpdate() > 0
+            }
+        }
+        if (!ok) return null
+        changed()
+        return auto
+    }
+
+    fun contactOf(messageId: Long): Long? = db.tx { c ->
+        c.prepareStatement("SELECT contact_id FROM messages WHERE id = ?").use {
+            it.setLong(1, messageId); it.executeQuery().use { r -> if (r.next()) r.getLong(1) else null }
+        }
+    }
+
+    /** The user asked to download (or retry) an announced file. */
+    fun requestDownload(messageId: Long) = db.tx { c ->
+        c.prepareStatement("UPDATE messages SET file_state = 'REQUESTED' WHERE id = ? AND outgoing = 0 AND kind = 'FILE' AND file_state IN ('OFFERED', 'FAILED')").use {
+            it.setLong(1, messageId); it.executeUpdate()
+        }
+    }.also { changed() }
+
+    fun downloadRequests(contactId: Long): List<String> = db.tx { c ->
+        c.prepareStatement("SELECT uuid FROM messages WHERE contact_id = ? AND outgoing = 0 AND kind = 'FILE' AND file_state = 'REQUESTED'").use {
+            it.setLong(1, contactId); it.executeQuery().use { r -> buildList { while (r.next()) add(r.getString(1)) } }
+        }
+    }
+
+    /** Data is accepted only for a file we requested, with the size and hash it was announced with. */
+    fun beginIncomingFile(contactId: Long, uuid: String, size: Long, sha: ByteArray): FileSlot? = db.tx { c ->
+        c.prepareStatement("SELECT id, file_size, file_sha FROM messages WHERE contact_id = ? AND uuid = ? AND outgoing = 0 AND kind = 'FILE' AND file_state = 'REQUESTED'").use {
+            it.setLong(1, contactId); it.setString(2, uuid)
+            it.executeQuery().use { r ->
+                if (!r.next()) return@tx null
+                val slot = FileSlot(r.getLong(1), r.getLong(2), r.getBytes(3))
+                slot.takeIf { s -> s.size == size && java.security.MessageDigest.isEqual(s.sha, sha) }
+            }
+        }
+    }
+
+    fun completeIncomingFile(messageId: Long, ref: String, key: ByteArray) = db.tx { c ->
+        c.prepareStatement("UPDATE messages SET file_state = 'DONE', file_ref = ?, file_key = ? WHERE id = ? AND file_state = 'REQUESTED'").use {
+            it.setString(1, ref); it.setBytes(2, key); it.setLong(3, messageId); it.executeUpdate() > 0
+        }
+    }.also { changed() }
+
+    fun failIncomingFile(messageId: Long) = db.tx { c ->
+        c.prepareStatement("UPDATE messages SET file_state = 'FAILED' WHERE id = ? AND file_state = 'REQUESTED'").use { it.setLong(1, messageId); it.executeUpdate() }
+    }.also { changed() }
+
+    /** One of our files, already encrypted in the AttachmentStore, queued for its announcement. */
+    fun sendFile(contactId: Long, ref: String, key: ByteArray, name: String, mime: String, size: Long, sha: ByteArray) {
+        db.tx { c ->
+            c.prepareStatement(
+                "INSERT INTO messages(uuid, contact_id, outgoing, kind, body, timestamp, state, file_name, file_mime, file_size, file_sha, file_ref, file_key, file_state) " +
+                    "VALUES (?, ?, 1, 'FILE', '', ?, 'QUEUED', ?, ?, ?, ?, ?, ?, 'READY')"
+            ).use {
+                it.setString(1, UUID.randomUUID().toString()); it.setLong(2, contactId); it.setLong(3, System.currentTimeMillis())
+                it.setString(4, name); it.setString(5, mime); it.setLong(6, size); it.setBytes(7, sha); it.setString(8, ref); it.setBytes(9, key)
+                it.executeUpdate()
+            }
+        }
+        changed()
+    }
+
+    /** Our file the contact asked for (only ours, only in this chat). */
+    fun outgoingFile(contactId: Long, uuid: String): ChatMessage? = db.tx { c ->
+        c.prepareStatement("SELECT * FROM messages WHERE contact_id = ? AND uuid = ? AND outgoing = 1 AND kind = 'FILE' AND file_state = 'READY'").use {
+            it.setLong(1, contactId); it.setString(2, uuid); it.executeQuery().use { r -> if (r.next()) r.toMessage() else null }
+        }
+    }
+
+    private fun fileRefs(c: Connection, where: String, bind: (java.sql.PreparedStatement) -> Unit): List<String> =
+        c.prepareStatement("SELECT file_ref FROM messages WHERE file_ref IS NOT NULL AND $where").use {
+            bind(it); it.executeQuery().use { r -> buildList { while (r.next()) add(r.getString(1)) } }
+        }
+
+    private fun isTombstoned(c: Connection, contactId: Long, uuid: String) =
+        c.prepareStatement("SELECT 1 FROM tombstones WHERE contact_id = ? AND uuid = ?").use {
+            it.setLong(1, contactId); it.setString(2, uuid); it.executeQuery().use { r -> r.next() }
+        }
 
     companion object {
         const val INVITE_VALIDITY_MS = 48L * 60 * 60 * 1000
         private const val TOMBSTONE_KEEP_MS = 7L * 24 * 60 * 60 * 1000
         private const val MAX_TOMBSTONES = 500
         const val NOTICE_VIEW_ONCE = "Messaggio \"visualizza una volta\": non si apre sul computer, che non lo conserva."
-        const val NOTICE_FILE = "Ti ha inviato un file: la ricezione dei file sul computer arriverà in un prossimo aggiornamento."
         const val NOTICE_DELETED = "Messaggio eliminato"
     }
 }

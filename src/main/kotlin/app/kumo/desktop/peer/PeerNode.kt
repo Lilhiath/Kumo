@@ -1,5 +1,6 @@
 package app.kumo.desktop.peer
 
+import app.kumo.desktop.account.AttachmentStore
 import app.kumo.desktop.account.DesktopIdentity
 import app.kumo.desktop.tor.TorRuntime
 import com.example.tuio.crypto.Noise
@@ -220,18 +221,56 @@ class PeerNode(
             } finally {
                 close()
                 writer.interrupt()
+                abandonTransfer()
             }
         }
+
+        /** Files the contact asked us for (ids), served by the writer. */
+        private val uploads = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        /** Downloads already requested on this session. */
+        private val requestedHere = mutableSetOf<String>()
+        /** The file being received (one at a time, as the phone sends them). */
+        private var receiving: Receiving? = null
 
         private fun sendQueued(): Boolean {
             var any = false
             for (m in store.queued(contactId)) {
                 if (!isOpen) break
-                ch.send(PeerWire.frame(PeerWire.TEXT, JSONObject().put("id", m.uuid).put("body", m.body)))
+                val f = m.file
+                if (f != null) ch.send(PeerWire.frame(PeerWire.FILE_OFFER, fileMeta(m.uuid, f)))
+                else ch.send(PeerWire.frame(PeerWire.TEXT, JSONObject().put("id", m.uuid).put("body", m.body)))
                 store.setState(m.id, "SENT")
                 any = true
             }
+            for (uuid in store.downloadRequests(contactId)) {
+                if (!isOpen || !requestedHere.add(uuid)) continue
+                ch.send(PeerWire.frame(PeerWire.FILE_REQUEST, JSONObject().put("id", uuid)))
+                any = true
+            }
+            while (isOpen) {
+                val uuid = uploads.poll() ?: break
+                val m = store.outgoingFile(contactId, uuid) ?: continue // deleted meanwhile, or not ours
+                sendFile(m.uuid, m.file!!)
+                any = true
+            }
             return any
+        }
+
+        private fun fileMeta(uuid: String, f: FileInfo) = JSONObject().put("id", uuid).put("name", f.name).put("mime", f.mime)
+            .put("size", f.size).put("sha", PeerWire.b64(f.sha)).apply { f.caption?.let { put("cap", it) } }
+
+        private fun sendFile(uuid: String, f: FileInfo) {
+            ch.send(PeerWire.frame(PeerWire.FILE_HEADER, fileMeta(uuid, f)))
+            store.files.openInput(f.ref!!, f.key!!).use { input ->
+                val buf = ByteArray(PeerWire.CHUNK_SIZE)
+                while (isOpen) {
+                    val n = input.readNBytes(buf, 0, buf.size)
+                    if (n <= 0) break
+                    ch.send(PeerWire.frame(PeerWire.FILE_CHUNK, buf.copyOf(n)))
+                    lastActivity = System.currentTimeMillis()
+                }
+            }
+            ch.send(PeerWire.frame(PeerWire.FILE_END))
         }
 
         private fun readLoop() {
@@ -251,11 +290,13 @@ class PeerNode(
                         if (j.optInt("p", 0) != 1 && !j.has("g")) store.onAck(contactId, remoteId(j))
                     }
                     PeerWire.READ -> PeerWire.json(frame).takeIf { !it.has("g") }?.let { store.onRead(contactId, PeerWire.ids(it)) }
-                    PeerWire.FILE_OFFER -> PeerWire.json(frame).takeIf { !it.has("g") }?.let { j ->
-                        val uuid = remoteId(j)
-                        if (store.incomingFileOffer(contactId, uuid)) _incoming.tryEmit(contactId)
-                        ack(uuid)
+                    PeerWire.FILE_OFFER -> PeerWire.json(frame).takeIf { !it.has("g") }?.let(::onFileOffer)
+                    PeerWire.FILE_REQUEST -> PeerWire.json(frame).takeIf { !it.has("g") }?.let { j ->
+                        if (uploads.size < MAX_UPLOAD_QUEUE) { uploads += remoteId(j); wake() }
                     }
+                    PeerWire.FILE_HEADER -> onFileHeader(PeerWire.json(frame))
+                    PeerWire.FILE_CHUNK -> onFileChunk(frame)
+                    PeerWire.FILE_END -> onFileEnd()
                     PeerWire.EDIT -> PeerWire.json(frame).takeIf { !it.has("g") }?.let { j ->
                         val body = j.getString("body")
                         if (body.length > PeerWire.MAX_TEXT_CHARS) throw IOException("edit too long")
@@ -280,7 +321,94 @@ class PeerNode(
             ack(uuid)
         }
 
-        private fun ack(uuid: String) = ch.send(PeerWire.frame(PeerWire.ACK, JSONObject().put("id", uuid)))
+        /** Announced file: validated, name sanitized, MIME inferred locally (the sender's is not trusted). */
+        private inner class Meta(j: JSONObject) {
+            val uuid = remoteId(j)
+            val size = j.getLong("size").also { if (it < 0 || it > PeerWire.MAX_FILE_SIZE) throw IOException("file too large") }
+            val sha: ByteArray = runCatching { PeerWire.unb64(j.getString("sha")) }.getOrNull()?.takeIf { it.size == 32 } ?: throw IOException("bad hash")
+            val name = PeerWire.fileName(j.getString("name"))
+            val mime = PeerWire.mimeFor(name)
+        }
+
+        private fun onFileOffer(j: JSONObject) {
+            val meta = Meta(j)
+            // Photos download by themselves (shown with the memory-safe decoder), the rest on request.
+            val auto = meta.mime in AUTO_MIME && meta.size <= AUTO_MAX && store.files.hasRoomFor(meta.size)
+            val result = store.incomingFileOffer(
+                contactId, meta.uuid, meta.name, meta.mime, meta.size, meta.sha,
+                caption = PeerWire.caption(j.optString("cap").takeIf { it.isNotEmpty() }),
+                expireMs = j.optLong("x", 0).takeIf { it > 0 }, viewOnce = j.optInt("v", 0) == 1, auto = auto,
+            )
+            if (result != null) _incoming.tryEmit(contactId)
+            // Downloading automatically: "announcement received" only; the real ack when it is complete.
+            ack(meta.uuid, partial = result == true)
+            if (result == true) wake()
+        }
+
+        private inner class Receiving(
+            val uuid: String, val slot: FileSlot?, val sealed: AttachmentStore.Sealed?, var out: java.io.OutputStream?,
+        ) {
+            val digest: java.security.MessageDigest = java.security.MessageDigest.getInstance("SHA-256")
+            var received = 0L
+        }
+
+        private fun onFileHeader(j: JSONObject) {
+            if (receiving != null) throw IOException("transfer already in progress")
+            val meta = Meta(j)
+            requestedHere.remove(meta.uuid)
+            // Only a file we asked for, with the size and hash it was announced with; anything
+            // else is read and thrown away.
+            val slot = store.beginIncomingFile(contactId, meta.uuid, meta.size, meta.sha)?.takeIf { store.files.hasRoomFor(meta.size) }
+            val sealed = slot?.let { store.files.newSealed() }
+            receiving = Receiving(meta.uuid, slot, sealed, sealed?.let(store.files::openOutput))
+        }
+
+        private fun onFileChunk(frame: ByteArray) {
+            val f = receiving ?: throw IOException("chunk without header")
+            val n = frame.size - 1
+            f.received += n
+            val limit = f.slot?.size ?: PeerWire.MAX_FILE_SIZE
+            if (f.received > limit) throw IOException("file larger than announced")
+            f.digest.update(frame, 1, n)
+            try {
+                f.out?.write(frame, 1, n)
+            } catch (_: IOException) {
+                // Disk full or similar: this copy is dropped, the user can retry.
+                runCatching { f.out?.close() }
+                f.out = null
+                f.sealed?.let { store.files.discard(it.ref) }
+                f.slot?.let { store.failIncomingFile(it.messageId) }
+            }
+        }
+
+        private fun onFileEnd() {
+            val f = receiving ?: throw IOException("unexpected file end")
+            receiving = null
+            val slot = f.slot ?: return
+            val sealed = f.sealed ?: return
+            val out = f.out ?: return
+            out.close()
+            val ok = f.received == slot.size && java.security.MessageDigest.isEqual(f.digest.digest(), slot.sha)
+            if (!ok) {
+                store.files.discard(sealed.ref)
+                store.failIncomingFile(slot.messageId)
+                throw IOException("file corrupted or tampered with")
+            }
+            store.files.commit(sealed.ref)
+            if (!store.completeIncomingFile(slot.messageId, sealed.ref, sealed.key)) store.files.delete(sealed.ref)
+            ack(f.uuid)
+        }
+
+        /** Partial transfer when the session ends: dropped; still REQUESTED, so it is asked again next time. */
+        fun abandonTransfer() {
+            val f = receiving ?: return
+            receiving = null
+            runCatching { f.out?.close() }
+            f.sealed?.let { store.files.discard(it.ref) }
+        }
+
+        private fun ack(uuid: String, partial: Boolean = false) =
+            ch.send(PeerWire.frame(PeerWire.ACK, JSONObject().put("id", uuid).apply { if (partial) put("p", 1) }))
 
         /** Remote ids must be canonical UUIDs: anything else is a malicious peer, the session closes. */
         private fun remoteId(j: JSONObject): String = j.getString("id").takeIf(PeerWire::isValidId) ?: throw IOException("bad id")
@@ -293,5 +421,8 @@ class PeerNode(
         private const val CONNECT_TIMEOUT = 120_000
         private const val IDLE_TIMEOUT = 2 * 60_000L
         private const val ROUND_MS = 15_000L
+        private const val MAX_UPLOAD_QUEUE = 64
+        private val AUTO_MIME = setOf("image/jpeg", "image/png", "image/gif", "image/bmp")
+        private const val AUTO_MAX = 16L * 1024 * 1024
     }
 }

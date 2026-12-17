@@ -44,6 +44,25 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
   after their time, counted from when the chat is seen (as on the phone).
 - Delete-for-everyone removes the text (secure_delete overwrites it); an id deleted before it
   arrives is kept out by a tombstone.
-- Not yet supported and ignored (as older phones do): groups, files (a local notice, the sender's
-  file name is not shown), calls, reactions, profile photos. Read receipts are never sent.
+- Not yet supported and ignored (as older phones do): groups, calls, reactions, profile photos.
+  Read receipts are never sent.
+
+## Files of the desktop account (step 4d)
+- Stored with Tink's streaming AEAD (AES-256-GCM-HKDF, 1 MiB authenticated segments), one random
+  key per file kept only in the SQLCipher database; on-disk names are random. Deleting the row
+  (contact deleted, delete-for-everyone, timer expired) also deletes the file, and without the key
+  any leftover copy is unreadable.
+- Incoming data is accepted only for a file we requested, with exactly the announced size and
+  SHA-256; anything else is discarded, a mismatch fails the file and closes the session. Max 100 MB,
+  free-space margin 200 MB, one transfer at a time per session.
+- File names sanitized (no separators, no leading dot, no control/bidi characters); the MIME type is
+  inferred locally from the extension, never taken from the sender.
+- Images are decoded only by Apache Commons Imaging (pure Java, memory-safe), never by native
+  decoders (Skia, libjpeg); header checked first (max 50 megapixels, 16 MB). Thumbnails live in
+  memory only. Only JPEG/PNG/GIF/BMP are auto-downloaded (<= 16 MB); other files on request.
+- "View once" files are never downloaded.
+- "Save..." writes through a .part file and, on Windows, adds the Mark of the Web
+  (Zone.Identifier, ZoneId=3) so SmartScreen and Office protections apply. Programs and scripts
+  (.exe, .ps1, .lnk, macro documents...) need an explicit confirmation.
+- Requests for files that are not ours in that chat get nothing.
 - Notifications show the contact's name only, never the text.

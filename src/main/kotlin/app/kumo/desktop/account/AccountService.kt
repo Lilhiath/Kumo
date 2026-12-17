@@ -38,8 +38,9 @@ class AccountService(
     private val tor: TorRuntime,
     val identity: DesktopIdentity,
     val db: MessageDb,
+    files: AttachmentStore,
 ) {
-    val store = app.kumo.desktop.peer.PeerStore(db)
+    val store = app.kumo.desktop.peer.PeerStore(db, files.also { it.cleanPartials() })
     val node = app.kumo.desktop.peer.PeerNode(tor, identity, store)
 
     private val _state = MutableStateFlow<AccountState>(AccountState.WaitingTor)

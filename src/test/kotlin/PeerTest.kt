@@ -46,7 +46,7 @@ class PeerTest {
         val vault = SecretVault(dir, MemoryGuard())
         val identity = DesktopIdentity.create(vault, "Desk")
         val db = MessageDb.open(dir, vault)
-        val store = PeerStore(db)
+        val store = PeerStore(db, app.kumo.desktop.account.AttachmentStore(dir))
     }
 
     private fun account() = Account(Files.createTempDirectory("kumo-peer").toFile().apply { deleteOnExit() })

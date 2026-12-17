@@ -37,7 +37,7 @@ class AccountTorTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
             val vault = SecretVault(dir, MemoryGuard())
-            val service = AccountService(tor, DesktopIdentity.create(vault, "Test"), MessageDb.open(dir, vault))
+            val service = AccountService(tor, DesktopIdentity.create(vault, "Test"), MessageDb.open(dir, vault), app.kumo.desktop.account.AttachmentStore(dir))
             service.start(scope)
             tor.start()
             val end = withTimeout(300_000) {

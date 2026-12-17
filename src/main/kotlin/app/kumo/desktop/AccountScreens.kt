@@ -110,7 +110,7 @@ fun AccountScreen(tor: TorRuntime, notify: (Notice) -> Unit, notificationClicks:
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val id = checkNotNull(DesktopIdentity.load(Keys.vault)) { "identity unreadable" }
-                AccountService(tor, id, MessageDb.open(AppDirs.data, Keys.vault))
+                AccountService(tor, id, MessageDb.open(AppDirs.data, Keys.vault), app.kumo.desktop.account.AttachmentStore(AppDirs.data))
             }
         }
     }

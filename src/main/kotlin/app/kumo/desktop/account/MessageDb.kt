@@ -35,7 +35,7 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
     companion object {
         const val FILE = "kumo.db"
         private const val KEY_FILE = "db.key"
-        private const val VERSION = 2
+        private const val VERSION = 3
 
         /** Opens (or creates) the account's database in [dir], with its key from [vault]. */
         fun open(dir: File, vault: SecretVault): MessageDb {
@@ -66,6 +66,21 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
     private fun migrate() {
         if (schemaVersion < 1) createV1()
         if (schemaVersion < 2) migrateV2()
+        if (schemaVersion < 3) migrateV3()
+    }
+
+    /**
+     * Step 4d: files. Name, MIME (inferred locally), size and SHA-256 as announced; file_ref and
+     * file_key point to the encrypted copy in AttachmentStore (the key exists only here).
+     * file_state: OFFERED (to download), REQUESTED, DONE, FAILED; READY for our own files.
+     */
+    private fun migrateV3() = tx { c ->
+        c.createStatement().use { s ->
+            for (col in listOf("file_name TEXT", "file_mime TEXT", "file_size INTEGER", "file_sha BLOB", "file_ref TEXT", "file_key BLOB", "file_state TEXT", "caption TEXT")) {
+                s.execute("ALTER TABLE messages ADD COLUMN $col")
+            }
+            s.execute("PRAGMA user_version = 3")
+        }
     }
 
     /** Step 4c: invites, contacts waiting for their first connection, disappearing messages. */
