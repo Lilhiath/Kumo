@@ -6,7 +6,11 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -15,7 +19,12 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 data class ChatItem(
     val id: Long, val name: String, val group: Boolean, val unread: Int, val pinned: Boolean,
     val kind: String?, val text: String, val at: Long, val outgoing: Boolean, val state: String?, val sender: String?,
+    /** 1:1 chats: connected to the phone right now (null = not applicable: group or blocked), last seen. */
+    val online: Boolean? = null, val seen: Long? = null,
 )
+
+/** A message the phone notified. */
+class Notice(val chat: Long, val title: String, val text: String)
 
 /** A message of the open chat. */
 data class MsgItem(
@@ -56,6 +65,10 @@ class LinkedChats {
     private val _errors = MutableStateFlow(0)
     /** Incremented when the phone refuses a send. */
     val errors: StateFlow<Int> = _errors.asStateFlow()
+
+    private val _notices = MutableSharedFlow<Notice>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    /** Messages the phone notified (shown as notifications on this computer). */
+    val notices: SharedFlow<Notice> = _notices.asSharedFlow()
 
     @Volatile var sendFrame: ((Map<String, String>) -> Boolean)? = null
 
@@ -156,6 +169,10 @@ class LinkedChats {
                 _messages.value = msgBuffer.toList()
                 _more.value = f["more"] == "1"
             }
+            LinkProtocol.T_NOTIFY -> {
+                val chat = f["chat"]?.toLongOrNull() ?: return
+                _notices.tryEmit(Notice(chat, f["title"].orEmpty().take(80), f["text"].orEmpty().take(200)))
+            }
             LinkProtocol.T_DATA_BEGIN -> f["req"]?.let(transfers::get)?.begin(
                 f["size"]?.toLongOrNull() ?: -1, f["mime"].orEmpty(), f["name"].orEmpty(),
             )
@@ -184,6 +201,7 @@ class LinkedChats {
             id = id, name = f["name"].orEmpty(), group = f["group"] == "1", unread = f["unread"]?.toIntOrNull() ?: 0,
             pinned = f["pinned"] == "1", kind = f["kind"], text = f["text"].orEmpty(), at = f["at"]?.toLongOrNull() ?: 0,
             outgoing = f["out"] == "1", state = f["state"], sender = f["sender"],
+            online = f["online"]?.let { it == "1" }, seen = f["seen"]?.toLongOrNull(),
         )
     }
 

@@ -10,7 +10,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontStyle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.drop
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
+import app.kumo.desktop.link.Notice
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -77,9 +82,15 @@ private val Online = Color(0xFF4CAF50)
 private val Waiting = Color(0xFFE0A030)
 private val ReadBlue = Color(0xFF53BDEB)
 
-/** Linked mode: the phone's chats on the left, the open conversation on the right. */
+/**
+ * Linked mode: the phone's chats on the left, the open conversation on the right. [notify] shows a
+ * system notification; [notificationClicks] = the user clicked one (opens the last notified chat).
+ */
 @Composable
-fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
+fun ChatsScreen(
+    session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit,
+    notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit,
+) {
     val state by session.state.collectAsState()
     if (state == PhoneState.Removed) {
         LinkedScreen(session, phone, onUnlink)
@@ -87,6 +98,20 @@ fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
     }
     val chats by session.chats.chats.collectAsState()
     val open by session.chats.openChat.collectAsState()
+    val focused = LocalWindowInfo.current.isWindowFocused
+    val focusedNow by rememberUpdatedState(focused)
+    val openNow by rememberUpdatedState(open)
+    var lastNotified by remember { mutableStateOf<Long?>(null) }
+    // Not for the chat already in front of the user.
+    LaunchedEffect(session) {
+        session.chats.notices.collect { n ->
+            if (!(focusedNow && openNow == n.chat)) { lastNotified = n.chat; notify(n) }
+        }
+    }
+    LaunchedEffect(session) { notificationClicks.collect { lastNotified?.let(session.chats::open) } }
+    val unread = chats?.sumOf { it.unread } ?: 0
+    LaunchedEffect(unread) { onUnread(unread) }
+    DisposableEffect(Unit) { onDispose { onUnread(0) } }
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(360.dp).fillMaxHeight().background(SurfaceColor)) {
             PhoneHeader(state, phone, onUnlink)
@@ -149,8 +174,14 @@ private fun ChatRow(c: ChatItem, selected: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.dp).background(AccentDark, CircleShape), contentAlignment = Alignment.Center) {
-            Text(c.name.take(1).uppercase(), color = TextPrimary, fontWeight = FontWeight.Bold)
+        Box(Modifier.size(44.dp)) {
+            Box(Modifier.fillMaxSize().background(AccentDark, CircleShape), contentAlignment = Alignment.Center) {
+                Text(c.name.take(1).uppercase(), color = TextPrimary, fontWeight = FontWeight.Bold)
+            }
+            if (c.online == true) Box(
+                Modifier.align(Alignment.BottomEnd).size(13.dp).background(SurfaceColor, CircleShape).padding(2.dp)
+                    .background(Online, CircleShape),
+            )
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -193,8 +224,14 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
         if (focused && connected && messages != null && chat.unread > 0) session.chats.markSeen()
     }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 20.dp, vertical = 14.dp)) {
+        Column(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 20.dp, vertical = 10.dp)) {
             Text(chat.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+            val now by produceState(System.currentTimeMillis()) {
+                while (true) { delay(30_000); value = System.currentTimeMillis() }
+            }
+            presence(chat, now)?.let { (text, on) ->
+                Text(text, color = if (on) Accent else TextSecondary, style = MaterialTheme.typography.labelSmall)
+            }
         }
         val list = messages
         val more by session.chats.more.collectAsState()
@@ -437,6 +474,21 @@ private fun label(kind: String, text: String): String = when (kind) {
     // Written by the phone, in its language (calls, group notices, chat states).
     LinkProtocol.K_EVENT, LinkProtocol.K_NOTE -> text
     else -> text
+}
+
+/** Header subtitle as on the phone: "online" or when last seen (1:1 chats only). */
+private fun presence(c: ChatItem, now: Long): Pair<String, Boolean>? {
+    if (c.online == null) return null
+    if (c.online) return "online" to true
+    val seen = c.seen ?: return "mai visto online" to false
+    val minutes = ((now - seen) / 60_000).coerceAtLeast(0)
+    val text = when {
+        minutes < 1 -> "ultimo accesso ora"
+        minutes < 60 -> "ultimo accesso $minutes min fa"
+        minutes < 24 * 60 -> "ultimo accesso ${minutes / 60} h fa"
+        else -> "ultimo accesso " + DateFormat.getDateInstance(DateFormat.SHORT).format(Date(seen))
+    }
+    return text to false
 }
 
 private fun String.prefixIfAny() = if (isBlank()) "" else " · $this"

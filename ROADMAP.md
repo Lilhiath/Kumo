@@ -71,6 +71,13 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
     phone allows saving (not view-once, not timed). Images cached in memory only (LRU 120).
     "Load older messages": open with limit (+150 each, max 1500).
     Not yet tried with a real voice note (demo data has none) nor with a chat over 150 messages.
-  - [ ] 3c. Desktop notifications, unread count in the title, typing/online state.
+  - [x] 3c. Desktop notifications, unread count in the title, online state.
+    The phone decides what to notify (Notifier.linked): same rules as its own notifications
+    (muted chats, text only with previews on, nothing for hidden chats or in the empty Kumo);
+    the PC shows it as a tray notification unless that chat is open and the window focused;
+    clicking it brings the window back on that chat. Window title / tray tooltip "Kumo (n)".
+    1:1 chats carry online (contact connected to the phone) and last seen: header subtitle and a
+    green dot in the list. No "typing" indicator: Kumo has none on the phone either.
+    Verified: unread in the title. Not yet seen: a real notification (needs an incoming message).
 - [ ] 4. Mode B: identity, encrypted storage, invites, 1:1 chats.
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.

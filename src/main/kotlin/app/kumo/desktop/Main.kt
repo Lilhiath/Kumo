@@ -39,6 +39,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import androidx.compose.ui.awt.ComposeWindow
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.window.Notification
+import androidx.compose.ui.window.Tray
+import androidx.compose.ui.window.rememberTrayState
+import app.kumo.desktop.link.Notice
+import java.awt.Frame
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 
 /** How this computer is used: chosen once, at the first start. */
 enum class SetupChoice { NEW_ACCOUNT, LINK_PHONE }
@@ -48,18 +59,49 @@ fun main() {
     Runtime.getRuntime().addShutdownHook(Thread { tor.stop() })
     application {
         LaunchedEffect(Unit) { tor.start() }
+        val tray = rememberTrayState()
+        val clicks = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
+        var unread by remember { mutableStateOf(0) }
+        var frame by remember { mutableStateOf<ComposeWindow?>(null) }
+        Tray(
+            icon = KumoTrayIcon, state = tray,
+            tooltip = if (unread > 0) "Kumo · $unread non letti" else "Kumo",
+            // A click on the icon or on a notification: back to the window, on the notified chat.
+            onAction = {
+                frame?.let { w -> if (w.extendedState == Frame.ICONIFIED) w.extendedState = Frame.NORMAL; w.toFront(); w.requestFocus() }
+                clicks.tryEmit(Unit)
+            },
+        )
         Window(
             onCloseRequest = { tor.stop(); exitApplication() },
-            title = "Kumo",
+            title = if (unread > 0) "Kumo ($unread)" else "Kumo",
             state = rememberWindowState(size = DpSize(1000.dp, 700.dp)),
         ) {
-            KumoTheme { App(tor) }
+            LaunchedEffect(Unit) { frame = window }
+            KumoTheme {
+                App(
+                    tor,
+                    // Name and, only if the phone shows previews, the text: as in the phone's notification.
+                    notify = { n -> tray.sendNotification(Notification(n.title, n.text, Notification.Type.None)) },
+                    notificationClicks = clicks,
+                    onUnread = { unread = it },
+                )
+            }
         }
     }
 }
 
+/** Tray icon: the Kumo green dot. */
+private object KumoTrayIcon : Painter() {
+    override val intrinsicSize = Size(64f, 64f)
+    override fun DrawScope.onDraw() {
+        drawCircle(Accent)
+        drawCircle(SurfaceColor, radius = size.minDimension * 0.18f)
+    }
+}
+
 @Composable
-fun App(tor: TorRuntime) {
+fun App(tor: TorRuntime, notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit) {
     val store = remember { LinkStore(AppDirs.data) }
     var phone by remember { mutableStateOf(store.phone()) }
     var choice by remember { mutableStateOf<SetupChoice?>(null) }
@@ -77,7 +119,7 @@ fun App(tor: TorRuntime) {
                     ChatsScreen(session, linked, onUnlink = {
                         VoicePlayer.stop(); MediaCache.clear()
                         store.unlink(); phone = null; choice = null
-                    })
+                    }, notify = notify, notificationClicks = notificationClicks, onUnread = onUnread)
                 }
                 choice == SetupChoice.LINK_PHONE -> PairScreen(tor, store, onLinked = { phone = it }, onBack = { choice = null })
                 choice == null -> Welcome(onChoose = { choice = it })
@@ -109,7 +151,7 @@ private fun Welcome(onChoose: (SetupChoice) -> Unit) {
             ) { onChoose(SetupChoice.LINK_PHONE) }
             ChoiceCard(
                 title = "Crea un nuovo account",
-                body = "Questo computer diventa un Kumo indipendente, con la sua identitÃ : funziona " +
+                body = "Questo computer diventa un Kumo indipendente, con la sua identità: funziona " +
                     "anche a telefono spento. I contatti lo aggiungono con un invito.",
                 action = "Crea account",
                 primary = false,
