@@ -10,7 +10,10 @@ import com.example.tuio.data.DeviceEvent
 import com.example.tuio.data.LinkedDevice
 import com.example.tuio.data.LinkedDeviceStore
 import com.example.tuio.link.LinkProtocol
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,9 +28,14 @@ import java.util.concurrent.ConcurrentHashMap
  * a computer is connected the app shows it.
  */
 class DeviceLinks(
+    private val context: android.content.Context,
     private val store: LinkedDeviceStore,
     private val identity: IdentityManager,
     private val tor: TorRuntime,
+    private val repo: com.example.tuio.data.TuIoRepository,
+    /** Empty Kumo of the anti-coercion PIN on screen: computers see no chats either. */
+    private val decoy: StateFlow<Boolean>,
+    private val readReceipts: () -> Boolean,
 ) {
     private val sessions = ConcurrentHashMap<Long, SecureChannel>()
     private val _connected = MutableStateFlow<Set<Long>>(emptySet())
@@ -79,16 +87,20 @@ class DeviceLinks(
         _connected.value = sessions.keys.toSet()
         store.record(device, DeviceEvent.CONNECTED)
         Log.i(TAG, "Computer collegato connesso")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val chats = LinkedChatServer(context, repo, decoy, readReceipts, channel, scope)
         try {
             while (true) {
                 val msg = LinkProtocol.decode(channel.receive())
                 when (msg["t"]) {
                     LinkProtocol.T_PING -> channel.send(LinkProtocol.encode(mapOf("t" to LinkProtocol.T_PONG)))
+                    else -> chats.handle(msg)
                 }
             }
         } catch (_: Exception) {
             // Closed by the computer, timeout or removal: the session simply ends.
         } finally {
+            scope.cancel()
             channel.close()
             if (sessions.remove(device.id, channel)) {
                 _connected.value = sessions.keys.toSet()

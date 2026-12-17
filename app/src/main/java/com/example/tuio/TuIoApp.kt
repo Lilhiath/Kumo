@@ -102,7 +102,12 @@ class AppContainer(app: Application) {
         }
     }
     /** Computers linked to this phone (Kumo desktop). */
-    val deviceLinks by lazy { com.example.tuio.net.DeviceLinks(com.example.tuio.data.LinkedDeviceStore(database), identity, tor) }
+    val deviceLinks by lazy {
+        com.example.tuio.net.DeviceLinks(
+            app, com.example.tuio.data.LinkedDeviceStore(database), identity, tor, repository,
+            decoy = appLock.decoy, readReceipts = { readReceipts.value },
+        )
+    }
     /** Voice calls (experimental). */
     val calls: com.example.tuio.net.CallManager get() = connections.calls!!
     /** Content shared from another app, waiting for the user to pick the chat (in memory only). */

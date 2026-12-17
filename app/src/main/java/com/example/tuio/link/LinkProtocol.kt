@@ -36,6 +36,42 @@ object LinkProtocol {
     const val T_PING = "ping"
     const val T_PONG = "pong"
 
+    // Chats (linked session). The computer asks, the phone pushes the current state now and again
+    // at every change, as a list framed by begin/end (one frame per item).
+    /** Computer → phone: send the chat list, and again whenever it changes. */
+    const val T_SUB_CHATS = "sub-chats"
+    const val T_CHATS_BEGIN = "chats-begin"
+    /** Fields: id, name, group (0/1), kind, text, at, out (0/1), state, sender, unread, pinned. */
+    const val T_CHAT = "chat"
+    const val T_CHATS_END = "chats-end"
+    /** Computer → phone: the chat on screen (field chat; empty = none). Its messages are pushed. */
+    const val T_OPEN = "open"
+    const val T_MSGS_BEGIN = "msgs-begin"
+    /** Fields: chat, id, out, kind, text, at, state, sender, edited (0/1). */
+    const val T_MSG = "msg"
+    const val T_MSGS_END = "msgs-end"
+    /** Computer → phone: send a text (fields chat, text). */
+    const val T_SEND = "send"
+    /** Computer → phone: the open chat was seen on the computer (field chat). */
+    const val T_SEEN = "seen"
+    /** Phone → computer: a request was refused (field what). */
+    const val T_ERROR = "error"
+
+    // Message kinds (field kind).
+    const val K_TEXT = "text"
+    const val K_PHOTO = "photo"
+    const val K_VIDEO = "video"
+    const val K_VOICE = "voice"
+    const val K_FILE = "file"
+    const val K_EVENT = "event"
+    const val K_POLL = "poll"
+    const val K_LOCATION = "location"
+    /** Chat list only: a state written by the phone instead of the last message (to accept, invited…). */
+    const val K_NOTE = "note"
+
+    /** Messages of the open chat sent to the computer (the most recent ones). */
+    const val MSG_WINDOW = 150
+
     /** Content of the QR shown by the computer. */
     class Qr(val deviceKey: ByteArray, val onionKey: ByteArray, val secret: ByteArray) {
         fun encode(): String = QR_PREFIX + b64(byteArrayOf(QR_VERSION) + deviceKey + onionKey + secret)
