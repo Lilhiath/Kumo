@@ -30,3 +30,20 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
 6. New dependencies only when needed, from well-known projects; crypto from Tink / BouncyCastle /
    SQLCipher, never home-made primitives.
 7. Changes to the shared protocol are made in the phone app (one implementation, see syncShared).
+
+## Peer protocol of the desktop account (step 4c)
+- Incoming: Noise IK responder on the loopback listener behind the onion. A key is accepted only if
+  it is a known, non-blocked contact or presents a one-time invite token (unused, < 48 h); anything
+  else gets no answer at all. At most 16 handshakes at once, 120 s each.
+- Outgoing: only to contacts' onions through SOCKS; hybrid post-quantum whenever the contact's
+  invite or an earlier handshake said it is supported, and never downgraded afterwards.
+- The hello never carries direct addresses ("d"); direct addresses sent by phones are ignored.
+- Remote ids must be canonical UUIDs (otherwise the session closes); texts and edits <= 16000
+  chars; read receipt batches <= 200; tombstones bounded (500 per contact per week).
+- "View once" texts are never stored (a local notice instead); disappearing texts are deleted
+  after their time, counted from when the chat is seen (as on the phone).
+- Delete-for-everyone removes the text (secure_delete overwrites it); an id deleted before it
+  arrives is kept out by a tombstone.
+- Not yet supported and ignored (as older phones do): groups, files (a local notice, the sender's
+  file name is not shown), calls, reactions, profile photos. Read receipts are never sent.
+- Notifications show the contact's name only, never the text.

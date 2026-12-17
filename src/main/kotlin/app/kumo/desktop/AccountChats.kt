@@ -1,0 +1,385 @@
+package app.kumo.desktop
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.kumo.desktop.account.AccountService
+import app.kumo.desktop.account.AccountState
+import app.kumo.desktop.link.Notice
+import app.kumo.desktop.peer.ChatMessage
+import app.kumo.desktop.peer.ChatSummary
+import app.kumo.desktop.peer.PeerInvite
+import com.example.tuio.crypto.SafetyCode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
+
+/** The desktop account: its own contacts and 1:1 chats, over Tor. */
+@Composable
+fun AccountChats(
+    service: AccountService,
+    notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit,
+) {
+    val store = service.store
+    val changes by store.changes.collectAsState()
+    val chats by produceState<List<ChatSummary>?>(null, changes) { value = withContext(Dispatchers.IO) { store.chats() } }
+    val connected by service.node.connected.collectAsState()
+    val state by service.state.collectAsState()
+    var open by remember { mutableStateOf<Long?>(null) }
+    var inviting by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf(false) }
+
+    val focused = LocalWindowInfo.current.isWindowFocused
+    val focusedNow by rememberUpdatedState(focused)
+    val openNow by rememberUpdatedState(open)
+    var lastNotified by remember { mutableStateOf<Long?>(null) }
+    // Notifications: the contact's name only, never the text (desktop notifications are visible
+    // on the screen and kept by the OS notification center).
+    LaunchedEffect(service) {
+        service.node.incoming.collect { chat ->
+            if (focusedNow && openNow == chat) return@collect
+            val name = withContext(Dispatchers.IO) { store.contact(chat)?.name } ?: return@collect
+            lastNotified = chat
+            notify(Notice(chat, name, "Nuovo messaggio"))
+        }
+    }
+    LaunchedEffect(service) { notificationClicks.collect { lastNotified?.let { open = it } } }
+    val unread = chats?.sumOf { it.unread } ?: 0
+    LaunchedEffect(unread) { onUnread(unread) }
+    DisposableEffect(Unit) { onDispose { onUnread(0) } }
+
+    Row(Modifier.fillMaxSize()) {
+        Column(Modifier.width(360.dp).fillMaxHeight().background(SurfaceColor)) {
+            Column(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val (dot, text) = when (val s = state) {
+                        AccountState.Reachable -> Online to "Raggiungibile"
+                        is AccountState.Error -> Danger to s.message
+                        else -> Waiting to "Connessione a Tor…"
+                    }
+                    Box(Modifier.size(10.dp).background(dot, CircleShape))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(service.identity.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(text, color = TextSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    }
+                    TextButton({ info = true }) { Text("Info", color = TextSecondary) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button({ inviting = true }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Invita") }
+                    TextButton({ adding = true }) { Text("Ho un invito", color = Accent) }
+                }
+            }
+            HorizontalDivider(color = Bar)
+            val list = chats
+            when {
+                list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
+                list.isEmpty() -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Text("Nessun contatto. Usa \"Invita\" per mandare un invito, oppure \"Ho un invito\" per incollare quello che hai ricevuto.", color = TextSecondary)
+                }
+                else -> LazyColumn(Modifier.fillMaxSize()) {
+                    items(list, key = { it.contact.id }) { c -> AccountChatRow(c, c.contact.id == open, c.contact.id in connected) { open = c.contact.id } }
+                }
+            }
+        }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(Bar))
+        Box(Modifier.weight(1f).fillMaxHeight().background(ChatBackground)) {
+            val chat = chats?.firstOrNull { it.contact.id == open }
+            if (chat == null) {
+                Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Kumo", color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
+                    Text("Messaggi cifrati da un capo all'altro, solo attraverso Tor.", color = TextSecondary)
+                }
+            } else AccountConversation(service, chat, chat.contact.id in connected, changes)
+        }
+    }
+    if (inviting) InviteDialog(service) { inviting = false }
+    if (adding) AddInviteDialog(service, onAdded = { id -> adding = false; open = id }) { adding = false }
+    if (info) AlertDialog(
+        onDismissRequest = { info = false },
+        title = { Text("Questo account") },
+        text = {
+            Column {
+                Text("Indirizzo onion", color = TextSecondary, style = MaterialTheme.typography.labelMedium)
+                SelectionContainer { Text(service.identity.onionAddress, fontFamily = FontFamily.Monospace) }
+                Spacer(Modifier.height(12.dp))
+                Text("Chiavi e messaggi sono cifrati su disco. Il computer è raggiungibile solo attraverso Tor: il suo indirizzo IP non arriva mai ai contatti.", color = TextSecondary)
+            }
+        },
+        confirmButton = { TextButton({ info = false }) { Text("Chiudi") } },
+    )
+}
+
+@Composable
+private fun AccountChatRow(c: ChatSummary, selected: Boolean, online: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(if (selected) Bar else Color.Transparent).clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(44.dp)) {
+            Box(Modifier.fillMaxSize().background(AccentDark, CircleShape), contentAlignment = Alignment.Center) {
+                Text(c.contact.name.take(1).uppercase(), color = TextPrimary, fontWeight = FontWeight.Bold)
+            }
+            if (online) Box(
+                Modifier.align(Alignment.BottomEnd).size(13.dp).background(SurfaceColor, CircleShape).padding(2.dp).background(Online, CircleShape),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(c.contact.name, color = TextPrimary, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(shortTime(c.last?.timestamp ?: 0), color = if (c.unread > 0) Accent else TextSecondary, style = MaterialTheme.typography.labelSmall)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val preview = when {
+                    !c.contact.active -> "In attesa del primo collegamento…"
+                    c.last == null -> ""
+                    c.last.outgoing -> (ticks(c.last.state)?.let { "$it " } ?: "") + c.last.body
+                    else -> c.last.body
+                }
+                Text(preview, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                if (c.unread > 0) {
+                    Box(Modifier.padding(start = 6.dp).background(Accent, CircleShape).padding(horizontal = 7.dp, vertical = 1.dp)) {
+                        Text(c.unread.toString(), color = ChatBackground, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountConversation(service: AccountService, chat: ChatSummary, online: Boolean, changes: Long) {
+    val store = service.store
+    val id = chat.contact.id
+    val messages by produceState<List<ChatMessage>?>(null, id, changes) { value = withContext(Dispatchers.IO) { store.messages(id) } }
+    val focused = LocalWindowInfo.current.isWindowFocused
+    var draft by remember(id) { mutableStateOf("") }
+    var safety by remember(id) { mutableStateOf(false) }
+    // Seen while in front of the user: disappearing messages start their countdown now.
+    LaunchedEffect(id, focused, chat.unread) { if (focused && chat.unread > 0) withContext(Dispatchers.IO) { store.markSeen(id) } }
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(chat.contact.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    when {
+                        !chat.contact.active -> "In attesa del primo collegamento"
+                        online -> "collegato"
+                        else -> "i messaggi partono quando è raggiungibile"
+                    },
+                    color = if (online) Accent else TextSecondary, style = MaterialTheme.typography.labelSmall,
+                )
+            }
+            TextButton({ safety = true }) { Text("Codice di sicurezza", color = Accent) }
+        }
+        val list = messages
+        val listState = rememberLazyListState()
+        LaunchedEffect(list?.lastOrNull()?.id) { if (!list.isNullOrEmpty()) listState.scrollToItem(list.size) }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (list == null) CircularProgressIndicator(color = Accent, modifier = Modifier.align(Alignment.Center))
+            else SelectionContainer {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    item(key = "top") { Spacer(Modifier.height(8.dp)) }
+                    items(list, key = { it.id }) { m -> AccountBubble(m) }
+                    item(key = "bottom") { Spacer(Modifier.height(8.dp)) }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            val send = {
+                if (draft.isNotBlank() && store.sendText(id, draft)) { draft = ""; service.node.wake(id) }
+            }
+            OutlinedTextField(
+                value = draft, onValueChange = { draft = it.take(10_000) },
+                placeholder = { Text("Scrivi un messaggio", color = TextSecondary) },
+                maxLines = 6,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = SurfaceColor),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).onPreviewKeyEvent { e ->
+                    if (e.key == Key.Enter && e.type == KeyEventType.KeyDown && !e.isShiftPressed) { send(); true } else false
+                },
+            )
+            Spacer(Modifier.width(10.dp))
+            Button(send, enabled = draft.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Invia") }
+        }
+    }
+    if (safety) AlertDialog(
+        onDismissRequest = { safety = false },
+        title = { Text("Codice di sicurezza con ${chat.contact.name}") },
+        text = {
+            Column {
+                val code = remember(id) { SafetyCode.compute(service.identity.noise.publicKey, chat.contact.noiseKey) }
+                Text(code.joinToString("  ") { it.emoji }, fontSize = 34.sp)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Confrontatelo a voce (telefonata o di persona): sul telefono di ${chat.contact.name} deve comparire lo stesso " +
+                        "codice, nella scheda del contatto. Se è diverso qualcuno si è messo in mezzo: non scrivete nulla di riservato.",
+                    color = TextSecondary,
+                )
+            }
+        },
+        confirmButton = { TextButton({ safety = false }) { Text("Chiudi") } },
+    )
+}
+
+@Composable
+private fun AccountBubble(m: ChatMessage) {
+    if (m.kind == "NOTICE") {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Text(m.body, color = TextSecondary, style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.background(Bar, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp))
+        }
+        return
+    }
+    Box(Modifier.fillMaxWidth(), contentAlignment = if (m.outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
+        Column(
+            Modifier.widthIn(max = 560.dp).background(if (m.outgoing) AccentDark else Bar, RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+        ) {
+            Text(m.body, color = TextPrimary)
+            Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                if (m.expiresAt != null) Text("⏱  ", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                if (m.edited) Text("modificato  ", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                Text(time(m.timestamp), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                if (m.outgoing) ticks(m.state)?.let {
+                    Text(" $it", color = if (m.state == "READ") ReadBlue else TextSecondary, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+}
+
+/** A new one-time invite (48 h): QR to scan with the phone, or text to send. */
+@Composable
+private fun InviteDialog(service: AccountService, onClose: () -> Unit) {
+    val invite by produceState<String?>(null) {
+        value = withContext(Dispatchers.IO) {
+            val token = service.store.createInviteToken()
+            PeerInvite(true, service.identity.noise.publicKey, token, service.identity.onionPublicKey, postQuantum = true).toText()
+        }
+    }
+    var copied by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Invita un contatto") },
+        text = {
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                val text = invite
+                if (text == null) CircularProgressIndicator(color = Accent) else QrImage(text, 240.dp)
+                Column(Modifier.width(300.dp)) {
+                    Text("Dal telefono: Kumo → Aggiungi contatto → scansiona questo QR, oppure incolla il testo dell'invito.", color = TextSecondary)
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "L'invito vale una sola volta e scade tra 48 ore. Contiene solo dati pubblici: chi lo intercetta non legge " +
+                            "nulla, ma per esserne certi confrontate poi il codice di sicurezza.",
+                        color = TextSecondary, style = MaterialTheme.typography.bodySmall,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    TextButton({
+                        invite?.let { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(it), null); copied = true }
+                    }, enabled = invite != null) { Text(if (copied) "Copiato" else "Copia il testo dell'invito", color = Accent) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClose) { Text("Fatto") } },
+    )
+}
+
+/** Pastes an invite received from a phone (kumo://i/… or the https link). */
+@Composable
+private fun AddInviteDialog(service: AccountService, onAdded: (Long) -> Unit, onClose: () -> Unit) {
+    var text by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val parsed = remember(text) { PeerInvite.parse(text) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Aggiungi da un invito") },
+        text = {
+            Column(Modifier.width(420.dp)) {
+                OutlinedTextField(text, { text = it.take(2_000); error = null }, label = { Text("Incolla qui l'invito") }, maxLines = 4, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(name, { name = it.take(40) }, label = { Text("Nome del contatto") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                when {
+                    error != null -> Text(error!!, color = Danger)
+                    text.isNotBlank() && parsed == null -> Text("Non è un invito Kumo valido.", color = Danger)
+                    else -> Text("Il computer si collegherà al contatto attraverso Tor.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton({
+                val inv = parsed ?: return@TextButton
+                if (inv.publicKey.contentEquals(service.identity.noise.publicKey)) { error = "È l'invito di questo stesso account."; return@TextButton }
+                scope.launch {
+                    val id = withContext(Dispatchers.IO) { runCatching { service.store.addFromInvite(inv, name) }.getOrNull() }
+                    if (id == null) error = "Non è stato possibile aggiungere il contatto."
+                    else { service.node.wake(id); onAdded(id) }
+                }
+            }, enabled = parsed != null && name.isNotBlank()) { Text("Aggiungi", color = Accent) }
+        },
+        dismissButton = { TextButton(onClose) { Text("Annulla") } },
+    )
+}
+

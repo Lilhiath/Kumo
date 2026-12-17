@@ -35,7 +35,7 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
     companion object {
         const val FILE = "kumo.db"
         private const val KEY_FILE = "db.key"
-        private const val VERSION = 1
+        private const val VERSION = 2
 
         /** Opens (or creates) the account's database in [dir], with its key from [vault]. */
         fun open(dir: File, vault: SecretVault): MessageDb {
@@ -64,7 +64,48 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
     }
 
     private fun migrate() {
-        if (schemaVersion >= VERSION) return
+        if (schemaVersion < 1) createV1()
+        if (schemaVersion < 2) migrateV2()
+    }
+
+    /** Step 4c: invites, contacts waiting for their first connection, disappearing messages. */
+    private fun migrateV2() = tx { c ->
+        c.createStatement().use { s ->
+            // PENDING: added from their invite, not connected yet. ACTIVE: handshake done.
+            s.execute("ALTER TABLE contacts ADD COLUMN status TEXT NOT NULL DEFAULT 'ACTIVE'")
+            s.execute("ALTER TABLE contacts ADD COLUMN invite_token BLOB")
+            s.execute("ALTER TABLE contacts ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0")
+            s.execute("ALTER TABLE messages ADD COLUMN expire_ms INTEGER")
+            s.execute("ALTER TABLE messages ADD COLUMN expires_at INTEGER")
+            s.execute("ALTER TABLE messages ADD COLUMN edited INTEGER NOT NULL DEFAULT 0")
+            s.execute(
+                """
+                CREATE TABLE invites (
+                    id INTEGER PRIMARY KEY,
+                    token BLOB NOT NULL UNIQUE,
+                    created_at INTEGER NOT NULL,
+                    expires_at INTEGER NOT NULL,
+                    used INTEGER NOT NULL DEFAULT 0
+                )
+                """.trimIndent()
+            )
+            // Deleted "for everyone" before arriving: must not appear later.
+            s.execute(
+                """
+                CREATE TABLE tombstones (
+                    contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+                    uuid TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    PRIMARY KEY (contact_id, uuid)
+                )
+                """.trimIndent()
+            )
+            s.execute("CREATE INDEX messages_by_state ON messages(state)")
+            s.execute("PRAGMA user_version = 2")
+        }
+    }
+
+    private fun createV1() {
         tx { c ->
             c.createStatement().use { s ->
                 s.execute(
@@ -97,7 +138,7 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
                     """.trimIndent()
                 )
                 s.execute("CREATE INDEX messages_by_chat ON messages(contact_id, timestamp)")
-                s.execute("PRAGMA user_version = $VERSION")
+                s.execute("PRAGMA user_version = 1")
             }
         }
     }

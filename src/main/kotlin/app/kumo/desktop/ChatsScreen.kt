@@ -78,9 +78,9 @@ import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
 
-private val Online = Color(0xFF4CAF50)
-private val Waiting = Color(0xFFE0A030)
-private val ReadBlue = Color(0xFF53BDEB)
+internal val Online = Color(0xFF4CAF50)
+internal val Waiting = Color(0xFFE0A030)
+internal val ReadBlue = Color(0xFF53BDEB)
 
 /**
  * Linked mode: the phone's chats on the left, the open conversation on the right. [notify] shows a
@@ -494,7 +494,7 @@ private fun presence(c: ChatItem, now: Long): Pair<String, Boolean>? {
 private fun String.prefixIfAny() = if (isBlank()) "" else " · $this"
 
 /** Same meaning as on the phone: one tick = sent or delivered, blue = read, clock = still queued. */
-private fun ticks(state: String?): String? = when (state) {
+internal fun ticks(state: String?): String? = when (state) {
     "QUEUED", "SCHEDULED" -> "🕓"
     "SENT", "DELIVERED" -> "✓"
     "READ" -> "✓✓"
@@ -502,9 +502,9 @@ private fun ticks(state: String?): String? = when (state) {
     else -> null
 }
 
-private fun time(at: Long) = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(at))
+internal fun time(at: Long) = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(at))
 
-private fun shortTime(at: Long): String {
+internal fun shortTime(at: Long): String {
     if (at <= 0) return ""
     val then = Calendar.getInstance().apply { timeInMillis = at }
     val now = Calendar.getInstance()

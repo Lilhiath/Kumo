@@ -32,14 +32,16 @@ sealed interface AccountState {
  * The running desktop account: its onion service and (from step 4c) the peer connections.
  *
  * The listener is bound to the loopback address only, so nothing on the LAN can connect to it:
- * the only way in is through Tor's onion service. Until the peer protocol exists (4c) every
- * incoming connection is closed at once, without reading a byte.
+ * the only way in is through Tor's onion service. Connections are then handled by [PeerNode].
  */
 class AccountService(
     private val tor: TorRuntime,
     val identity: DesktopIdentity,
     val db: MessageDb,
 ) {
+    val store = app.kumo.desktop.peer.PeerStore(db)
+    val node = app.kumo.desktop.peer.PeerNode(tor, identity, store)
+
     private val _state = MutableStateFlow<AccountState>(AccountState.WaitingTor)
     val state: StateFlow<AccountState> = _state.asStateFlow()
 
@@ -50,10 +52,7 @@ class AccountService(
     fun start(scope: CoroutineScope) {
         if (job != null) return
         val socket = ServerSocket(0, 16, InetAddress.getLoopbackAddress()).also { server = it }
-        thread(isDaemon = true, name = "account-listener") {
-            // Step 4c replaces this with the Noise handshake; nothing is read or answered now.
-            runCatching { while (!socket.isClosed) socket.accept().close() }
-        }
+        node.start(scope, socket)
         job = scope.launch {
             // Tor restarted (bridges, network change): its onion services are gone, publish again.
             tor.state.collectLatest { t ->
@@ -93,6 +92,7 @@ class AccountService(
 
     suspend fun stop() {
         job?.cancel(); job = null
+        node.stop()
         address?.let { runCatching { tor.unpublish(it) } }; address = null
         runCatching { server?.close() }; server = null
         runCatching { db.close() }

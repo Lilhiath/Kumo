@@ -1,0 +1,125 @@
+package app.kumo.desktop.peer
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Base64
+
+/**
+ * The phone's peer protocol, as far as the desktop account speaks it (wire-compatible with
+ * com.example.tuio.net.PeerProtocol / HandshakePayload and com.example.tuio.invite.Invite).
+ * Frames travel only inside the Noise channel: 1 type byte + content.
+ */
+object PeerWire {
+    const val TEXT: Byte = 1        // {id, body, r?, x?, v?}
+    const val ACK: Byte = 2         // {id, p?}
+    const val BYE: Byte = 6
+    const val READ: Byte = 7        // {ids: [...]}
+    const val FILE_OFFER: Byte = 8  // {id, name, mime, size, sha, ...}
+    const val EDIT: Byte = 11       // {id, body}
+    const val DELETE: Byte = 36     // {id}
+
+    /** Same limits as the phone (TuIoRepository.MAX_INCOMING_TEXT_CHARS, READ_BATCH). */
+    const val MAX_TEXT_CHARS = 16_000
+    const val READ_BATCH = 200
+    /** Disappearing messages: same bounds as the phone (Models.kt). */
+    const val MIN_DISAPPEAR_MS = 60_000L
+    const val MAX_DISAPPEAR_MS = 366L * 24 * 60 * 60 * 1000
+
+    private val UUID_REGEX = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+    /** Message ids: canonical UUIDs only (as the phone's Sanitize.isValidId). */
+    fun isValidId(id: String) = UUID_REGEX.matches(id)
+
+    /** Names from the network: no control, format or bidi characters (as Sanitize.displayText). */
+    fun displayText(text: String, max: Int): String =
+        text.replace(Regex("\\s+"), " ")
+            .filterNot { Character.getType(it).let { t -> t == Character.CONTROL.toInt() || t == Character.FORMAT.toInt() } }
+            .trim().take(max)
+
+    fun frame(type: Byte, json: JSONObject) = byteArrayOf(type) + json.toString().toByteArray()
+    fun frame(type: Byte) = byteArrayOf(type)
+    fun json(frame: ByteArray) = JSONObject(String(frame, 1, frame.size - 1))
+    fun ids(j: JSONObject): List<String> {
+        val a: JSONArray = j.getJSONArray("ids")
+        if (a.length() > READ_BATCH) throw java.io.IOException("too many ids")
+        return (0 until a.length()).map { a.getString(it) }.filter(::isValidId)
+    }
+
+    fun b64(b: ByteArray): String = Base64.getEncoder().encodeToString(b)
+    fun unb64(s: String): ByteArray = Base64.getDecoder().decode(s)
+}
+
+/** Noise handshake payload (same JSON as the phone's HandshakePayload). */
+class Hello(
+    val name: String,
+    val onionKey: ByteArray?,
+    val token: ByteArray?,
+    val postQuantum: Boolean,
+) {
+    fun encode(): ByteArray = JSONObject().apply {
+        put("v", 1)
+        put("n", name.take(40))
+        onionKey?.let { put("o", PeerWire.b64(it)) }
+        token?.let { put("t", PeerWire.b64(it)) }
+        // Never "d" (direct addresses): the desktop account is reachable only through Tor.
+        if (postQuantum) put("pq", 1)
+    }.toString().toByteArray()
+
+    companion object {
+        fun decode(bytes: ByteArray): Hello = runCatching {
+            val j = JSONObject(String(bytes))
+            Hello(
+                name = PeerWire.displayText(j.optString("n"), 40),
+                onionKey = j.optString("o").takeIf { it.isNotEmpty() }?.let(PeerWire::unb64)?.takeIf { it.size == 32 },
+                token = j.optString("t").takeIf { it.isNotEmpty() }?.let(PeerWire::unb64)?.takeIf { it.size == PeerInvite.TOKEN_LEN },
+                postQuantum = j.optInt("pq") == 1,
+            )
+        }.getOrDefault(Hello("", null, null, false))
+    }
+}
+
+/**
+ * Invite, same binary format as the phone (version 2, 74 bytes): only public data, so it can travel
+ * over any channel; authenticity comes from the safety code.
+ */
+class PeerInvite(
+    /** The phone's Invisible (Tor only) identity; the desktop's own invites are always Invisible. */
+    val hidden: Boolean,
+    val publicKey: ByteArray,
+    val token: ByteArray,
+    val onionKey: ByteArray,
+    val postQuantum: Boolean,
+) {
+    init {
+        require(publicKey.size == 32 && token.size == TOKEN_LEN && onionKey.size == 32)
+    }
+
+    fun encode(): String {
+        val flags = ((if (hidden) 1 else 0) or (if (postQuantum) 2 else 0)).toByte()
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(byteArrayOf(VERSION, flags) + publicKey + token + onionKey)
+    }
+
+    fun toText(): String = SCHEME_PREFIX + encode()
+
+    companion object {
+        const val SCHEME_PREFIX = "kumo://i/"
+        const val TOKEN_LEN = 8
+        private const val VERSION: Byte = 2
+        private const val SIZE = 2 + 32 + TOKEN_LEN + 32
+        private val LINK_REGEX = Regex("""(?:kumo://i/|tuio://i/|https://[A-Za-z0-9.-]+/i(?:\.html)?/?#)([A-Za-z0-9_-]{90,})""")
+
+        /** Finds and decodes an invite inside any pasted text. */
+        fun parse(text: String): PeerInvite? = runCatching {
+            val payload = LINK_REGEX.find(text)?.groupValues?.get(1) ?: return null
+            val b = Base64.getUrlDecoder().decode(payload)
+            if (b.size != SIZE || b[0] != VERSION) return null
+            PeerInvite(
+                hidden = (b[1].toInt() and 1) == 1,
+                publicKey = b.copyOfRange(2, 34),
+                token = b.copyOfRange(34, 34 + TOKEN_LEN),
+                onionKey = b.copyOfRange(34 + TOKEN_LEN, SIZE),
+                postQuantum = (b[1].toInt() and 2) == 2,
+            )
+        }.getOrNull()
+    }
+}

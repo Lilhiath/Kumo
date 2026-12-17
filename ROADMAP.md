@@ -105,7 +105,12 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
       temp_store=MEMORY); onion published with ADD_ONION towards a 127.0.0.1-only listener and
       checked end-to-end through Tor; setup screen (name, sanitized) and account home. The account
       and linked mode exclude each other. Incoming connections are closed unread until 4c.
-  - [ ] 4c. Invites (QR/link) and the peer protocol shared with the phone; 1:1 chats.
+  - [x] 4c. Invites (QR/link, one-time, 48 h) both ways and the phones' peer protocol (Noise IK +
+        ML-KEM, same wire format); 1:1 text chats with delivery/read ticks, edits, delete for
+        everyone, disappearing texts; safety code; name-only notifications. Verified end to end
+        with the phone app on the emulator over real Tor (PhoneInteropTest, opt-in).
+  - [ ] 4d. Files and photos, reactions, read receipts (opt-in), blocking/deleting contacts,
+        groups later.
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.
   - [x] Per-user MSI (built, not yet installed for a test) and portable ZIP (tried: unlock screen,
     data and Tor inside KumoData). ~165 MB: whole JRE included (includeAllModules), trim later.

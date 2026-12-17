@@ -23,6 +23,7 @@ val sharedFromAndroid = listOf(
     "com/example/tuio/crypto/MlKem.kt",
     "com/example/tuio/crypto/Onion.kt",
     "com/example/tuio/crypto/Sha3.kt",
+    "com/example/tuio/crypto/SafetyCode.kt",
     "com/example/tuio/link/LinkProtocol.kt",
 )
 val syncShared = tasks.register<Sync>("syncShared") {
@@ -48,6 +49,8 @@ dependencies {
     implementation("net.java.dev.jna:jna-platform:5.19.1")
     // Message store of the desktop account: SQLite with SQLCipher encryption (as on the phone).
     implementation("io.github.willena:sqlite-jdbc:3.53.4.0")
+    // JSON of the peer protocol frames (the phone uses Android's org.json: same library).
+    implementation("org.json:json:20250517")
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
 }

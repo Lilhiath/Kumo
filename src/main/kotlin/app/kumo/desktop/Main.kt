@@ -134,7 +134,7 @@ fun App(tor: TorRuntime, notify: (Notice) -> Unit, notificationClicks: SharedFlo
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val linked = phone
             when {
-                hasAccount -> AccountScreen(tor)
+                hasAccount -> AccountScreen(tor, notify, notificationClicks, onUnread)
                 linked != null -> {
                     val session = remember(linked) { PhoneSession(tor, store, linked) }
                     DisposableEffect(session) {
