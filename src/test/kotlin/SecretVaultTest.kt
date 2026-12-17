@@ -1,0 +1,77 @@
+import app.kumo.desktop.DpapiGuard
+import app.kumo.desktop.KeyGuard
+import app.kumo.desktop.SecretVault
+import app.kumo.desktop.link.LinkStore
+import app.kumo.desktop.link.PhoneLink
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+/** Local files encrypted at rest with a master key kept by the operating system. */
+class SecretVaultTest {
+    /** In-memory stand-in for the OS key store. */
+    private class MemoryGuard : KeyGuard {
+        var key: ByteArray? = null
+        override fun load() = key
+        override fun store(key: ByteArray) { this.key = key }
+        override fun delete() { key = null }
+        override val label = "test"
+    }
+
+    private fun tempDir(): File = Files.createTempDirectory("kumo-vault").toFile().apply { deleteOnExit() }
+
+    @Test
+    fun `round trip, nothing readable on disk, files can't be swapped`() {
+        val dir = tempDir()
+        val vault = SecretVault(dir, MemoryGuard())
+        val secret = "chiave segreta del telefono".toByteArray()
+        vault.write("a", secret)
+        vault.write("b", "altro".toByteArray())
+        assertArrayEquals(secret, vault.read("a"))
+        val onDisk = File(dir, "a").readBytes()
+        assertFalse(String(onDisk, Charsets.ISO_8859_1).contains("segreta"))
+        // Renaming a sealed file doesn't make it valid under another name.
+        File(dir, "a").copyTo(File(dir, "b"), overwrite = true)
+        assertNull(vault.read("b"))
+    }
+
+    @Test
+    fun `another key (other machine or user) can't read`() {
+        val dir = tempDir()
+        SecretVault(dir, MemoryGuard()).write("a", "x".toByteArray())
+        assertNull(SecretVault(dir, MemoryGuard()).read("a"))
+    }
+
+    @Test
+    fun `plaintext link files from older builds are sealed on first read`() {
+        val dir = tempDir()
+        val guard = MemoryGuard()
+        val oldKey = ByteArray(32) { it.toByte() }
+        File(dir, "device.key").writeBytes(oldKey)
+        val store = LinkStore(SecretVault(dir, guard))
+        assertArrayEquals(oldKey, store.deviceKey.privateKey)
+        assertFalse(File(dir, "device.key").readBytes().contentEquals(oldKey))
+        store.save(PhoneLink(ByteArray(32) { 1 }, ByteArray(32) { 2 }, "Telefono"))
+        val again = LinkStore(SecretVault(dir, guard))
+        assertArrayEquals(oldKey, again.deviceKey.privateKey)
+        assertEquals("Telefono", again.phone()?.name)
+    }
+
+    @Test
+    fun `DPAPI protects the master key on Windows`() {
+        assumeTrue(System.getProperty("os.name").lowercase().startsWith("windows"))
+        val dir = tempDir()
+        val guard = DpapiGuard(File(dir, "master.dpapi"))
+        val key = ByteArray(32) { (it * 7).toByte() }
+        guard.store(key)
+        assertFalse(File(dir, "master.dpapi").readBytes().contentEquals(key))
+        assertArrayEquals(key, guard.load())
+        SecretVault(dir, guard).write("f", "ok".toByteArray())
+        assertArrayEquals("ok".toByteArray(), SecretVault(dir, DpapiGuard(File(dir, "master.dpapi"))).read("f"))
+    }
+}

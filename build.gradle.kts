@@ -41,6 +41,8 @@ dependencies {
     implementation("info.guardianproject:jtorctl:0.4.5.7")
     // QR shown to the phone when linking (same encoder as the phone app).
     implementation("com.google.zxing:core:3.5.4")
+    // Windows DPAPI for the master key of the local files (see SecretVault).
+    implementation("net.java.dev.jna:jna-platform:5.19.1")
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
 }

@@ -102,7 +102,7 @@ private object KumoTrayIcon : Painter() {
 
 @Composable
 fun App(tor: TorRuntime, notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit) {
-    val store = remember { LinkStore(AppDirs.data) }
+    val store = remember { LinkStore(SecretVault(AppDirs.data)) }
     var phone by remember { mutableStateOf(store.phone()) }
     var choice by remember { mutableStateOf<SetupChoice?>(null) }
     val scope = rememberCoroutineScope()

@@ -53,8 +53,7 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
   only for now: LINKED_DEVICES_ENABLED), Home banner while connected, log of
   linked/connected/disconnected/removed (schema 30, not in backups).
   Dev pairing with an emulator: run with KUMO_DEBUG=1, copy the KUMO_QR line into the debug field.
-  TODO before release: encrypt desktop state at rest (DPAPI / Keychain / libsecret);
-  decide what a linked computer sees while the anti-coercion PIN's empty Kumo is open.
+  State at rest: encrypted since 4a. Anti-coercion: settled in 3a (the PC sees an empty Kumo).
 - [ ] 3. Mode A chats: chat list, read, send text, then photos / files, notifications.
   - [x] 3a. Chat list, open a conversation (last 150 messages), send text, mark seen.
     PC sends sub-chats / open / send / seen; the phone (LinkedChatServer) pushes the list and the
@@ -80,4 +79,11 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
     green dot in the list. No "typing" indicator: Kumo has none on the phone either.
     Verified: unread in the title. Not yet seen: a real notification (needs an incoming message).
 - [ ] 4. Mode B: identity, encrypted storage, invites, 1:1 chats.
+  - [x] 4a. Local files encrypted at rest (SecretVault): AES-256-GCM per file (file name as AAD),
+    master key kept by the OS for the current user: DPAPI on Windows (master.dpapi, tested),
+    login Keychain on macOS (`security`), Secret Service on Linux (`secret-tool`, key via stdin);
+    Mac and Linux not tried yet. Linked-mode files (device.key, phone.link) sealed on first read
+    after the update; a copy of the Kumo folder on another PC/user can't be read.
+  - [ ] 4b. Identity (HIDDEN + FAST keys, onion) and encrypted message store on the PC.
+  - [ ] 4c. Invites (QR/link) and the peer protocol shared with the phone; 1:1 chats.
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.
