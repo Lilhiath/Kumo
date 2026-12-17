@@ -1,0 +1,293 @@
+package app.kumo.desktop
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.kumo.desktop.link.ChatItem
+import app.kumo.desktop.link.MsgItem
+import app.kumo.desktop.link.PhoneLink
+import app.kumo.desktop.link.PhoneSession
+import app.kumo.desktop.link.PhoneState
+import com.example.tuio.link.LinkProtocol
+import java.text.DateFormat
+import java.util.Calendar
+import java.util.Date
+
+private val Online = Color(0xFF4CAF50)
+private val Waiting = Color(0xFFE0A030)
+private val ReadBlue = Color(0xFF53BDEB)
+
+/** Linked mode: the phone's chats on the left, the open conversation on the right. */
+@Composable
+fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
+    val state by session.state.collectAsState()
+    if (state == PhoneState.Removed) {
+        LinkedScreen(session, phone, onUnlink)
+        return
+    }
+    val chats by session.chats.chats.collectAsState()
+    val open by session.chats.openChat.collectAsState()
+    Row(Modifier.fillMaxSize()) {
+        Column(Modifier.width(360.dp).fillMaxHeight().background(SurfaceColor)) {
+            PhoneHeader(state, phone, onUnlink)
+            HorizontalDivider(color = Bar)
+            val list = chats
+            when {
+                list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (state is PhoneState.Connected) CircularProgressIndicator(color = Accent)
+                    else Text("Le chat compariranno quando il telefono è raggiungibile.", color = TextSecondary, modifier = Modifier.padding(24.dp))
+                }
+                list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Nessuna chat", color = TextSecondary)
+                }
+                else -> LazyColumn(Modifier.fillMaxSize()) {
+                    items(list, key = { it.id }) { c -> ChatRow(c, c.id == open) { session.chats.open(c.id) } }
+                }
+            }
+        }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(Bar))
+        Box(Modifier.weight(1f).fillMaxHeight().background(ChatBackground)) {
+            val chat = chats?.firstOrNull { it.id == open }
+            if (chat == null) {
+                Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Kumo", color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
+                    Text("Scegli una chat. I messaggi passano dal telefono, attraverso Tor.", color = TextSecondary)
+                }
+            } else Conversation(session, chat, connected = state is PhoneState.Connected)
+        }
+    }
+}
+
+@Composable
+private fun PhoneHeader(state: PhoneState, phone: PhoneLink, onUnlink: () -> Unit) {
+    var confirm by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        val (dot, text) = when (state) {
+            is PhoneState.Connected -> Online to state.phoneName
+            PhoneState.Connecting -> Waiting to "Connessione a ${phone.name}…"
+            is PhoneState.Unreachable -> Waiting to "${phone.name} non raggiungibile"
+            PhoneState.Removed -> Danger to phone.name
+        }
+        Box(Modifier.size(10.dp).background(dot, CircleShape))
+        Spacer(Modifier.width(10.dp))
+        Text(text, color = TextPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        TextButton({ confirm = true }) { Text("Scollega", color = TextSecondary) }
+    }
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text("Scollegare questo computer?") },
+        text = { Text("Il computer dimentica il telefono e le chat spariscono da qui. Rimuovilo anche dal telefono (Impostazioni → Computer collegati).") },
+        confirmButton = { TextButton({ confirm = false; onUnlink() }) { Text("Scollega", color = Danger) } },
+        dismissButton = { TextButton({ confirm = false }) { Text("Annulla") } },
+    )
+}
+
+@Composable
+private fun ChatRow(c: ChatItem, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(if (selected) Bar else Color.Transparent).clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(44.dp).background(AccentDark, CircleShape), contentAlignment = Alignment.Center) {
+            Text(c.name.take(1).uppercase(), color = TextPrimary, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(c.name, color = TextPrimary, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(shortTime(c.at), color = if (c.unread > 0) Accent else TextSecondary, style = MaterialTheme.typography.labelSmall)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val prefix = when {
+                    c.kind == null || c.kind == LinkProtocol.K_NOTE -> ""
+                    c.outgoing -> ticks(c.state)?.let { "$it " } ?: ""
+                    c.group && c.sender != null -> "${c.sender}: "
+                    else -> ""
+                }
+                Text(
+                    prefix + (c.kind?.let { label(it, c.text) } ?: ""),
+                    color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
+                )
+                if (c.unread > 0) {
+                    Box(Modifier.padding(start = 6.dp).background(Accent, CircleShape).padding(horizontal = 7.dp, vertical = 1.dp)) {
+                        Text(c.unread.toString(), color = ChatBackground, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boolean) {
+    val messages by session.chats.messages.collectAsState()
+    val errors by session.chats.errors.collectAsState()
+    val focused = LocalWindowInfo.current.isWindowFocused
+    var draft by remember(chat.id) { mutableStateOf("") }
+    var failed by remember(chat.id) { mutableStateOf(false) }
+    LaunchedEffect(errors) { if (errors > 0) failed = true }
+    // Messages seen here count as read on the phone (with receipts, if enabled there).
+    LaunchedEffect(messages, focused, connected) {
+        if (focused && connected && messages != null && chat.unread > 0) session.chats.markSeen()
+    }
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 20.dp, vertical = 14.dp)) {
+            Text(chat.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+        }
+        val list = messages
+        val listState = rememberLazyListState()
+        LaunchedEffect(list?.size, list?.lastOrNull()?.id) { if (!list.isNullOrEmpty()) listState.scrollToItem(list.size - 1) }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (list == null) CircularProgressIndicator(color = Accent, modifier = Modifier.align(Alignment.Center))
+            else SelectionContainer {
+                LazyColumn(
+                    state = listState, modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    item { Spacer(Modifier.size(8.dp)) }
+                    items(list, key = { it.id }) { m -> Bubble(m, chat.group) }
+                    item { Spacer(Modifier.size(8.dp)) }
+                }
+            }
+        }
+        if (failed) Text(
+            "Il telefono non ha accettato il messaggio.", color = Danger, style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(start = 20.dp, top = 4.dp),
+        )
+        Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            val send = {
+                if (connected && session.chats.sendText(draft)) { draft = ""; failed = false }
+            }
+            OutlinedTextField(
+                value = draft, onValueChange = { draft = it.take(10_000) },
+                placeholder = { Text(if (connected) "Scrivi un messaggio" else "Il telefono non è raggiungibile", color = TextSecondary) },
+                enabled = connected,
+                maxLines = 6,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = SurfaceColor),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).onPreviewKeyEvent { e ->
+                    // Enter sends, Shift+Enter goes to a new line.
+                    if (e.key == Key.Enter && e.type == KeyEventType.KeyDown && !e.isShiftPressed) { send(); true } else false
+                },
+            )
+            Spacer(Modifier.width(10.dp))
+            Button(send, enabled = connected && draft.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
+                Text("Invia")
+            }
+        }
+    }
+}
+
+@Composable
+private fun Bubble(m: MsgItem, group: Boolean) {
+    if (m.kind == LinkProtocol.K_EVENT) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Text(label(m.kind, m.text), color = TextSecondary, style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.background(Bar, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp))
+        }
+        return
+    }
+    Box(Modifier.fillMaxWidth(), contentAlignment = if (m.outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
+        Column(
+            Modifier.widthIn(max = 560.dp)
+                .background(if (m.outgoing) AccentDark else Bar, RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+        ) {
+            if (group && !m.outgoing && m.sender != null) {
+                Text(m.sender, color = Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            }
+            Text(label(m.kind, m.text), color = TextPrimary)
+            Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                if (m.edited) Text("modificato  ", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                Text(time(m.at), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                if (m.outgoing) ticks(m.state)?.let {
+                    Text(" $it", color = if (m.state == "READ") ReadBlue else TextSecondary, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+}
+
+/** Text shown for a message kind (files are listed by name; their content comes in a later step). */
+private fun label(kind: String, text: String): String = when (kind) {
+    LinkProtocol.K_PHOTO -> "📷 Foto" + text.prefixIfAny()
+    LinkProtocol.K_VIDEO -> "🎬 Video" + text.prefixIfAny()
+    LinkProtocol.K_VOICE -> "🎤 Messaggio vocale"
+    LinkProtocol.K_FILE -> "📄 $text"
+    LinkProtocol.K_POLL -> "📊 $text"
+    LinkProtocol.K_LOCATION -> "📍 $text"
+    // Written by the phone, in its language (calls, group notices, chat states).
+    LinkProtocol.K_EVENT, LinkProtocol.K_NOTE -> text
+    else -> text
+}
+
+private fun String.prefixIfAny() = if (isBlank()) "" else " · $this"
+
+/** Same meaning as on the phone: one tick = sent or delivered, blue = read, clock = still queued. */
+private fun ticks(state: String?): String? = when (state) {
+    "QUEUED", "SCHEDULED" -> "🕓"
+    "SENT", "DELIVERED" -> "✓"
+    "READ" -> "✓✓"
+    "FAILED" -> "!"
+    else -> null
+}
+
+private fun time(at: Long) = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(at))
+
+private fun shortTime(at: Long): String {
+    if (at <= 0) return ""
+    val then = Calendar.getInstance().apply { timeInMillis = at }
+    val now = Calendar.getInstance()
+    val sameDay = then.get(Calendar.YEAR) == now.get(Calendar.YEAR) && then.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR)
+    return if (sameDay) time(at) else DateFormat.getDateInstance(DateFormat.SHORT).format(Date(at))
+}

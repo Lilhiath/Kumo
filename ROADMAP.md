@@ -56,5 +56,13 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
   TODO before release: encrypt desktop state at rest (DPAPI / Keychain / libsecret);
   decide what a linked computer sees while the anti-coercion PIN's empty Kumo is open.
 - [ ] 3. Mode A chats: chat list, read, send text, then photos / files, notifications.
+  - [x] 3a. Chat list, open a conversation (last 150 messages), send text, mark seen.
+    PC sends sub-chats / open / send / seen; the phone (LinkedChatServer) pushes the list and the
+    open conversation on every change. Phone side rules: main list only (no hidden, Vault,
+    archived), empty list while the anti-coercion decoy is open, never view-once or
+    pending-approval messages, send/seen only for chats it served. Nothing stored on the PC.
+    The anti-coercion TODO of step 2 is settled this way (decoy = empty Kumo on the PC too).
+  - [ ] 3b. Photos / voice / files on request (chunked, memory only), older messages paging.
+  - [ ] 3c. Desktop notifications, unread count in the title, typing/online state.
 - [ ] 4. Mode B: identity, encrypted storage, invites, 1:1 chats.
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.

@@ -38,6 +38,8 @@ sealed interface PhoneState {
 class PhoneSession(private val tor: TorRuntime, private val store: LinkStore, private val phone: PhoneLink) {
     private val _state = MutableStateFlow<PhoneState>(PhoneState.Connecting)
     val state: StateFlow<PhoneState> = _state.asStateFlow()
+    /** The phone's chats, mirrored while connected. */
+    val chats = LinkedChats()
     private var job: Job? = null
     @Volatile private var channel: SecureChannel? = null
 
@@ -85,6 +87,8 @@ class PhoneSession(private val tor: TorRuntime, private val store: LinkStore, pr
             channel = ch
             onConnected()
             _state.value = PhoneState.Connected(reply["name"] ?: phone.name)
+            chats.sendFrame = { fields -> runCatching { ch.send(LinkProtocol.encode(fields)) }.isSuccess }
+            chats.onConnected()
             // Keepalive: the phone ends the session after a while without news.
             val pinger = CoroutineScope(Dispatchers.IO).launch {
                 while (isActive) {
@@ -94,9 +98,14 @@ class PhoneSession(private val tor: TorRuntime, private val store: LinkStore, pr
             }
             try {
                 socket.soTimeout = (PING_EVERY * 3).toInt()
-                while (true) ch.receive() // pongs (and, from step 3, the chats)
+                while (true) {
+                    val f = LinkProtocol.decode(ch.receive())
+                    if (f["t"] != LinkProtocol.T_PONG) chats.onFrame(f)
+                }
             } finally {
                 pinger.cancel()
+                chats.sendFrame = null
+                chats.onDisconnected()
             }
         } finally {
             channel = null

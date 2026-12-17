@@ -74,7 +74,7 @@ fun App(tor: TorRuntime) {
                         session.start(scope)
                         onDispose { session.stop() }
                     }
-                    LinkedScreen(session, linked, onUnlink = { store.unlink(); phone = null; choice = null })
+                    ChatsScreen(session, linked, onUnlink = { store.unlink(); phone = null; choice = null })
                 }
                 choice == SetupChoice.LINK_PHONE -> PairScreen(tor, store, onLinked = { phone = it }, onBack = { choice = null })
                 choice == null -> Welcome(onChoose = { choice = it })
@@ -106,7 +106,7 @@ private fun Welcome(onChoose: (SetupChoice) -> Unit) {
             ) { onChoose(SetupChoice.LINK_PHONE) }
             ChoiceCard(
                 title = "Crea un nuovo account",
-                body = "Questo computer diventa un Kumo indipendente, con la sua identità: funziona " +
+                body = "Questo computer diventa un Kumo indipendente, con la sua identitÃ : funziona " +
                     "anche a telefono spento. I contatti lo aggiungono con un invito.",
                 action = "Crea account",
                 primary = false,
