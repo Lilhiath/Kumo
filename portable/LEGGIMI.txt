@@ -1,0 +1,11 @@
+Kumo portable
+
+Questa cartella (KumoData) contiene tutti i dati di Kumo: chiavi, collegamento al telefono,
+stato di Tor. Tutto cifrato con la passphrase che scegli al primo avvio.
+
+- Copia l'intera cartella Kumo (con Kumo.exe e KumoData) dove vuoi: chiavetta USB, cartella
+  personale di un PC aziendale. Non serve installare né essere amministratore.
+- Senza la passphrase i dati non si possono leggere, nemmeno da chi copia la cartella.
+  Se la dimentichi non si recupera.
+- Se elimini KumoData, Kumo riparte da zero (su un PC con Kumo installato userebbe i dati
+  dell'installazione).

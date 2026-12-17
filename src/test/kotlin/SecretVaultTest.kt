@@ -1,5 +1,8 @@
 import app.kumo.desktop.DpapiGuard
 import app.kumo.desktop.KeyGuard
+import app.kumo.desktop.PassphraseGuard
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import app.kumo.desktop.SecretVault
 import app.kumo.desktop.link.LinkStore
 import app.kumo.desktop.link.PhoneLink
@@ -60,6 +63,29 @@ class SecretVaultTest {
         val again = LinkStore(SecretVault(dir, guard))
         assertArrayEquals(oldKey, again.deviceKey.privateKey)
         assertEquals("Telefono", again.phone()?.name)
+    }
+
+    @Test
+    fun `portable - passphrase opens the folder, a wrong one doesn't and can't overwrite`() {
+        val dir = tempDir()
+        val file = File(dir, "master.pass")
+        val first = PassphraseGuard(file)
+        first.create("correct horse battery".toCharArray())
+        SecretVault(dir, first).write("phone.link", "dati".toByteArray())
+        assertTrue(file.isFile)
+
+        // Another start (or another computer): locked until the passphrase is typed.
+        val wrong = PassphraseGuard(file)
+        assertFalse(wrong.unlock("sbagliata!!".toCharArray()))
+        val blob = file.readBytes()
+        // Locked: the vault can't read, and can't replace the key with a new one.
+        assertNull(SecretVault(dir, wrong).read("phone.link"))
+        assertThrows(IllegalStateException::class.java) { SecretVault(dir, wrong).write("x", byteArrayOf(1)) }
+        assertArrayEquals(blob, file.readBytes())
+
+        val right = PassphraseGuard(file)
+        assertTrue(right.unlock("correct horse battery".toCharArray()))
+        assertArrayEquals("dati".toByteArray(), SecretVault(dir, right).read("phone.link"))
     }
 
     @Test

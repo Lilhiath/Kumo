@@ -106,6 +106,96 @@ interface KeyGuard {
 }
 
 /**
+ * Portable version: the master key is encrypted with a key derived from the user's passphrase
+ * (Argon2id, 64 MiB, 3 passes), so the data folder opens on any computer and only with the
+ * passphrase. Until [unlock] or [create] the key is unavailable: [load] throws, and nothing can
+ * overwrite the existing key file.
+ */
+class PassphraseGuard(private val file: File) : KeyGuard {
+    override val label = "Passphrase"
+    @Volatile private var key: ByteArray? = null
+    @Volatile private var pass: CharArray? = null
+
+    /** A passphrase was already chosen in this data folder. */
+    val exists: Boolean get() = file.isFile
+    val unlocked: Boolean get() = key != null
+
+    /** First start: the passphrase that will protect the new key. */
+    fun create(passphrase: CharArray) {
+        check(!exists) { "passphrase already set" }
+        require(passphrase.size >= MIN_LEN)
+        pass = passphrase.copyOf()
+    }
+
+    /** false = wrong passphrase (or damaged file). */
+    fun unlock(passphrase: CharArray): Boolean {
+        val b = file.readBytes()
+        if (b.size != HEADER + SecretVault.KEY_LEN + 16 || !b.copyOf(MAGIC.size).contentEquals(MAGIC)) return false
+        val buf = java.nio.ByteBuffer.wrap(b, MAGIC.size, b.size - MAGIC.size)
+        val salt = ByteArray(SALT_LEN).also(buf::get)
+        val memKb = buf.int
+        val iterations = buf.int
+        val nonce = ByteArray(NONCE_LEN).also(buf::get)
+        // Parameters from the file, within sane bounds (a tampered file can't make us allocate 100 GB).
+        if (memKb !in 8_192..1_048_576 || iterations !in 1..20) return false
+        val kek = derive(passphrase, salt, memKb, iterations)
+        val k = runCatching {
+            val c = Cipher.getInstance("AES/GCM/NoPadding")
+            c.init(Cipher.DECRYPT_MODE, SecretKeySpec(kek, "AES"), GCMParameterSpec(128, nonce))
+            c.updateAAD(MAGIC)
+            c.doFinal(b, HEADER, b.size - HEADER)
+        }.getOrNull()
+        kek.fill(0)
+        if (k == null) return false
+        key = k
+        pass = passphrase.copyOf()
+        return true
+    }
+
+    override fun load(): ByteArray? = key ?: if (exists) throw IllegalStateException("locked") else null
+
+    override fun store(key: ByteArray) {
+        val p = pass ?: throw IllegalStateException("no passphrase")
+        if (exists && this.key == null) throw IllegalStateException("locked")
+        val salt = ByteArray(SALT_LEN).also { SecureRandom().nextBytes(it) }
+        val nonce = ByteArray(NONCE_LEN).also { SecureRandom().nextBytes(it) }
+        val kek = derive(p, salt, MEM_KB, ITERATIONS)
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(kek, "AES"), GCMParameterSpec(128, nonce))
+        c.updateAAD(MAGIC)
+        val ct = c.doFinal(key)
+        kek.fill(0)
+        val out = java.nio.ByteBuffer.allocate(HEADER + ct.size)
+            .put(MAGIC).put(salt).putInt(MEM_KB).putInt(ITERATIONS).put(nonce).put(ct).array()
+        file.parentFile.mkdirs()
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        tmp.writeBytes(out)
+        SecretVault.ownerOnly(tmp)
+        if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+        this.key = key.copyOf()
+    }
+
+    override fun delete() { file.delete(); key = null }
+
+    companion object {
+        const val MIN_LEN = 8
+        private val MAGIC = "KP1".toByteArray()
+        private const val SALT_LEN = 16
+        private const val NONCE_LEN = 12
+        private const val HEADER = 3 + SALT_LEN + 4 + 4 + NONCE_LEN
+        private const val MEM_KB = 65_536
+        private const val ITERATIONS = 3
+
+        private fun derive(pass: CharArray, salt: ByteArray, memKb: Int, iterations: Int): ByteArray {
+            val params = org.bouncycastle.crypto.params.Argon2Parameters.Builder(org.bouncycastle.crypto.params.Argon2Parameters.ARGON2_id)
+                .withSalt(salt).withMemoryAsKB(memKb).withIterations(iterations).withParallelism(1).build()
+            val gen = org.bouncycastle.crypto.generators.Argon2BytesGenerator().apply { init(params) }
+            return ByteArray(32).also { gen.generateBytes(pass, it) }
+        }
+    }
+}
+
+/**
  * Windows: the key is encrypted with DPAPI (CryptProtectData), bound to this Windows user account;
  * only the protected blob is on disk.
  */

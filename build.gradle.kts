@@ -9,8 +9,11 @@ plugins {
 group = "app.kumo"
 version = "0.1.0"
 
-// Android Studio's bundled JDK (JBR 25): nothing else to install to build.
-kotlin { jvmToolchain(25) }
+// Java 21: Gradle runs on Android Studio's JBR 25, but packaging needs a JDK with jpackage (that
+// JBR has none): a JetBrains Runtime / any JDK 21 found by Gradle (e.g. ~/.jdks/jbr-21) is used to
+// compile, run and bundle into the installers and the portable ZIP.
+val jdk = JavaLanguageVersion.of(21)
+kotlin { jvmToolchain(21) }
 
 // Pure-JVM code shared with the Android app (Noise handshake, ML-KEM), copied at build time from
 // ../app so there is ONE implementation: a protocol change in the phone app reaches the desktop
@@ -50,10 +53,34 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "app.kumo.desktop.MainKt"
+        javaHome = javaToolchains.launcherFor { languageVersion.set(jdk) }.get().metadata.installationPath.asFile.absolutePath
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             packageName = "Kumo"
             packageVersion = "0.1.0"
+            // The whole JRE: no module missing at runtime (crypto, JNA, Tor control); trim later.
+            includeAllModules = true
+            windows {
+                // Installed for the current user only (%LOCALAPPDATA%): no admin rights needed.
+                perUserInstall = true
+                dirChooser = true
+                shortcut = true
+                menuGroup = "Kumo"
+                // Fixed: later MSIs upgrade this installation instead of adding a second one.
+                upgradeUuid = "3f6c2b1e-8d4a-4c7e-9b25-6a1d0e7f4c93"
+            }
         }
     }
+}
+
+// Portable version: the same app, unpacked, with an empty KumoData folder next to Kumo.exe. Its
+// presence switches the app to portable mode (data in that folder, passphrase instead of the OS
+// key store): unzip anywhere, even without admin rights, or on a USB stick.
+val packagePortableZip = tasks.register<Zip>("packagePortableZip") {
+    group = "distribution"
+    dependsOn("createDistributable")
+    archiveFileName.set("Kumo-portable-${project.version}-${System.getProperty("os.name").substringBefore(' ').lowercase()}.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("portable"))
+    from(layout.buildDirectory.dir("compose/binaries/main/app"))
+    from(layout.projectDirectory.file("portable/LEGGIMI.txt")) { into("Kumo/KumoData") }
 }

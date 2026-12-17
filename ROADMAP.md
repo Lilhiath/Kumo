@@ -9,6 +9,21 @@ Build / run (from this folder, with Android Studio's JDK):
     .\gradlew.bat run        # opens the window
     .\gradlew.bat test       # shared crypto test
     .\gradlew.bat packageMsi # installer (packageDmg on a Mac, packageDeb on Linux)
+    .\gradlew.bat packagePortableZip # portable version (build/portable/Kumo-portable-*.zip)
+
+Packaging needs a JDK 21 with jpackage (Android Studio's JBR 25 has none): Gradle's toolchain
+picks one up, here ~/.jdks/jbr-21 (JetBrains Runtime, also what ships inside the packages).
+
+## Two downloads, one app
+
+- Installable: MSI per user (no admin: %LOCALAPPDATA%, upgradeUuid fixed), DMG, DEB. Data in the
+  user profile; master key in the OS key store (DPAPI / Keychain / libsecret), nothing to type.
+- Portable ZIP: same app + an empty `KumoData` folder next to Kumo.exe. That folder switches the
+  app to portable mode: all data there (Tor too), master key protected by a passphrase (Argon2id
+  64 MiB / 3 passes), so the folder works on any computer (work PC without admin, USB stick).
+  KUMO_DATA_DIR=<folder> forces portable mode with `gradlew run`.
+- Work PCs: Tor may be blocked by the company firewall (bridges not on desktop yet: TODO), and
+  AppLocker may refuse unsigned executables in user folders (code signing: step 5).
 
 ## Shared code
 
@@ -87,3 +102,6 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
   - [ ] 4b. Identity (HIDDEN + FAST keys, onion) and encrypted message store on the PC.
   - [ ] 4c. Invites (QR/link) and the peer protocol shared with the phone; 1:1 chats.
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.
+  - [x] Per-user MSI (built, not yet installed for a test) and portable ZIP (tried: unlock screen,
+    data and Tor inside KumoData). ~165 MB: whole JRE included (includeAllModules), trim later.
+  - [ ] Code signing (Windows Authenticode, Apple notarization), bridges for blocked networks.

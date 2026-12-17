@@ -100,9 +100,30 @@ private object KumoTrayIcon : Painter() {
     }
 }
 
+/**
+ * Master key of the local files: passphrase in the portable version (data next to the app, any
+ * computer), the OS key store otherwise (DPAPI / Keychain / libsecret, nothing to remember).
+ */
+object Keys {
+    val guard: KeyGuard = if (AppDirs.portable) PassphraseGuard(java.io.File(AppDirs.data, "master.pass"))
+    else KeyGuard.forThisOs(AppDirs.data)
+    val vault by lazy { SecretVault(AppDirs.data, guard) }
+}
+
 @Composable
 fun App(tor: TorRuntime, notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit) {
-    val store = remember { LinkStore(SecretVault(AppDirs.data)) }
+    val pass = Keys.guard as? PassphraseGuard
+    var unlocked by remember { mutableStateOf(pass?.unlocked ?: true) }
+    if (!unlocked) {
+        Column(Modifier.fillMaxSize().background(SurfaceColor)) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                UnlockScreen(pass!!) { unlocked = true }
+            }
+            TorStatusBar(tor)
+        }
+        return
+    }
+    val store = remember { LinkStore(Keys.vault) }
     var phone by remember { mutableStateOf(store.phone()) }
     var choice by remember { mutableStateOf<SetupChoice?>(null) }
     val scope = rememberCoroutineScope()
