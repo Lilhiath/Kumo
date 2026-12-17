@@ -41,8 +41,16 @@ object LinkProtocol {
     /** Computer → phone: send the chat list, and again whenever it changes. */
     const val T_SUB_CHATS = "sub-chats"
     const val T_CHATS_BEGIN = "chats-begin"
-    /** Fields: id, name, group (0/1), kind, text, at, out (0/1), state, sender, unread, pinned. */
+    /**
+     * Fields: id, name, group (0/1), kind, text, at, out (0/1), state, sender, unread, pinned;
+     * 1:1 chats also online (0/1, connected to the phone right now) and seen (last seen, ms).
+     */
     const val T_CHAT = "chat"
+    /**
+     * Phone → computer: the phone just notified a message (fields chat, title, text), with its own
+     * rules: muted chats, hidden chats, text only if previews are on, nothing in the empty Kumo.
+     */
+    const val T_NOTIFY = "notify"
     const val T_CHATS_END = "chats-end"
     /**
      * Computer → phone: the chat on screen (field chat; empty = none) and how many of its latest

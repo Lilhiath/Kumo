@@ -46,6 +46,9 @@ class Notifier(private val context: Context) {
     /** true = no notifications at all (the empty Kumo opened with the anti-coercion PIN is on screen). */
     @Volatile var silenced: () -> Boolean = { false }
 
+    /** Linked computers: told about each message notification (chat, title, text), never hidden chats. */
+    @Volatile var linked: ((chatId: Long, title: String, text: String) -> Unit)? = null
+
     /** Name shown in notifications: hidden chats never show theirs (nor which chat it is). */
     private fun shownName(contact: Contact?) =
         contact?.takeUnless { it.hiddenChat }?.name ?: res.getString(R.string.app_name)
@@ -303,6 +306,7 @@ class Notifier(private val context: Context) {
             mentionedBy != null -> r.getString(R.string.notif_mentioned, mentionedBy)
             else -> countText
         }
+        if (!hidden) runCatching { linked?.invoke(contact.id, shownName(contact), text) }
         val public = NotificationCompat.Builder(context, CH_MESSAGES)
             .setSmallIcon(R.drawable.ic_stat_kumo)
             .setContentTitle(r.getString(R.string.app_name))

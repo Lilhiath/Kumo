@@ -93,19 +93,20 @@ class AppContainer(app: Application) {
     val geocoder by lazy { com.example.tuio.net.Geocoder(torHttp) }
     /** While charging on Wi-Fi: the phone acts as a node for its groups (unless the user turned it off). */
     val hub by lazy { com.example.tuio.net.HubMonitor(app, groupHub, appScope) }
-    val connections by lazy {
+    val connections: ConnectionManager by lazy {
         ConnectionManager(app, repository, identity, attachments, tor, notifier, appScope, ::autoDownload, hub).also { cm ->
             // Calls travel over the connection manager's links.
             cm.calls = com.example.tuio.net.CallManager(app, repository, notifier, appScope)
                 .also { it.transport = cm.callTransport }
             cm.devices = deviceLinks
+            notifier.linked = deviceLinks::notifyComputers
         }
     }
     /** Computers linked to this phone (Kumo desktop). */
     val deviceLinks by lazy {
         com.example.tuio.net.DeviceLinks(
             app, com.example.tuio.data.LinkedDeviceStore(database), identity, tor, repository, attachments,
-            decoy = appLock.decoy, readReceipts = { readReceipts.value },
+            decoy = appLock.decoy, readReceipts = { readReceipts.value }, online = { connections.connected },
         )
     }
     /** Voice calls (experimental). */

@@ -44,6 +44,8 @@ class LinkedChatServer(
     private val attachments: AttachmentStore,
     private val decoy: StateFlow<Boolean>,
     private val readReceipts: () -> Boolean,
+    /** Contacts connected to this phone right now. */
+    private val online: StateFlow<Set<Long>>,
     private val channel: SecureChannel,
     private val scope: CoroutineScope,
 ) {
@@ -98,16 +100,26 @@ class LinkedChatServer(
         }
     }
 
-    private fun chats() = combine(repo.observeChats(), decoy) { list, d -> if (d) emptyList() else list }
+    private fun chats() = combine(repo.observeChats(), decoy, online) { list, d, on ->
+        if (d) emptyList() else list.map { it to (it.contact.id in on) }
+    }
+
+    /** The phone notified a message: the computer shows it too (only chats it can see). */
+    fun notify(chat: Long, title: String, text: String) {
+        if (chat !in visible || decoy.value || broken) return
+        scope.launch {
+            send(mapOf("t" to LinkProtocol.T_NOTIFY, "chat" to chat.toString(), "title" to title, "text" to text.take(PREVIEW_CHARS)))
+        }
+    }
 
     private fun subscribeChats() {
         if (chatsJob?.isActive == true) return
         chatsJob = scope.launch {
             chats().debounce(DEBOUNCE_MS).conflate().collect { list ->
                 // Groups whose membership ended stay listed (read-only), like on the phone.
-                visible = list.map { it.contact.id }.toSet()
+                visible = list.map { it.first.contact.id }.toSet()
                 send(mapOf("t" to LinkProtocol.T_CHATS_BEGIN))
-                for (c in list) send(chatFields(c))
+                for ((c, on) in list) send(chatFields(c, on))
                 send(mapOf("t" to LinkProtocol.T_CHATS_END))
             }
         }
@@ -244,13 +256,18 @@ class LinkedChatServer(
 
     // ------------------------------------------------------------ Fields
 
-    private fun chatFields(c: ChatSummary): Map<String, String> = buildMap {
+    private fun chatFields(c: ChatSummary, online: Boolean): Map<String, String> = buildMap {
         put("t", LinkProtocol.T_CHAT)
         put("id", c.contact.id.toString())
         put("name", c.contact.name)
         put("group", if (c.contact.isGroup) "1" else "0")
         put("unread", c.unreadCount.toString())
         put("pinned", if (c.contact.isPinned) "1" else "0")
+        // As in the phone's chat header: groups have no "online", blocked contacts show none.
+        if (!c.contact.isGroup && !c.contact.blocked) {
+            put("online", if (online) "1" else "0")
+            c.contact.lastSeen?.let { put("seen", it.toString()) }
+        }
         val m = c.lastMessage
         val note = when {
             c.contact.isGroup && m == null -> R.string.home_preview_group_new

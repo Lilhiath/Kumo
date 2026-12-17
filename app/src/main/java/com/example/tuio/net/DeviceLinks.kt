@@ -37,8 +37,11 @@ class DeviceLinks(
     /** Empty Kumo of the anti-coercion PIN on screen: computers see no chats either. */
     private val decoy: StateFlow<Boolean>,
     private val readReceipts: () -> Boolean,
+    /** Contacts connected to this phone right now ("online" for the computer). */
+    private val online: () -> StateFlow<Set<Long>>,
 ) {
     private val sessions = ConcurrentHashMap<Long, SecureChannel>()
+    private val servers = ConcurrentHashMap<SecureChannel, LinkedChatServer>()
     private val _connected = MutableStateFlow<Set<Long>>(emptySet())
     /** Ids of the computers connected right now. */
     val connected: StateFlow<Set<Long>> = _connected.asStateFlow()
@@ -72,6 +75,11 @@ class DeviceLinks(
         }
     }
 
+    /** A message notification on the phone: also shown on the connected computers (see [Notifier.linked]). */
+    fun notifyComputers(chatId: Long, title: String, text: String) {
+        servers.values.forEach { it.notify(chatId, title, text) }
+    }
+
     fun isLinked(remoteStatic: ByteArray) = store.find(remoteStatic) != null
 
     /** Handshake from a computer: the linked device and the reply payload, or null if unknown. */
@@ -89,7 +97,8 @@ class DeviceLinks(
         store.record(device, DeviceEvent.CONNECTED)
         Log.i(TAG, "Computer collegato connesso")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val chats = LinkedChatServer(context, repo, attachments, decoy, readReceipts, channel, scope)
+        val chats = LinkedChatServer(context, repo, attachments, decoy, readReceipts, online(), channel, scope)
+        servers[channel] = chats
         try {
             while (true) {
                 val msg = LinkProtocol.decode(channel.receive())
@@ -101,6 +110,7 @@ class DeviceLinks(
         } catch (_: Exception) {
             // Closed by the computer, timeout or removal: the session simply ends.
         } finally {
+            servers.remove(channel)
             scope.cancel()
             channel.close()
             if (sessions.remove(device.id, channel)) {
