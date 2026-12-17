@@ -47,6 +47,7 @@ import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.rememberTrayState
 import app.kumo.desktop.link.Notice
+import app.kumo.desktop.account.DesktopIdentity
 import java.awt.Frame
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -125,12 +126,15 @@ fun App(tor: TorRuntime, notify: (Notice) -> Unit, notificationClicks: SharedFlo
     }
     val store = remember { LinkStore(Keys.vault) }
     var phone by remember { mutableStateOf(store.phone()) }
+    // The two modes exclude each other: a computer is either a phone's screen or its own account.
+    var hasAccount by remember { mutableStateOf(DesktopIdentity.exists(Keys.vault)) }
     var choice by remember { mutableStateOf<SetupChoice?>(null) }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().background(SurfaceColor)) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val linked = phone
             when {
+                hasAccount -> AccountScreen(tor)
                 linked != null -> {
                     val session = remember(linked) { PhoneSession(tor, store, linked) }
                     DisposableEffect(session) {
@@ -143,8 +147,8 @@ fun App(tor: TorRuntime, notify: (Notice) -> Unit, notificationClicks: SharedFlo
                     }, notify = notify, notificationClicks = notificationClicks, onUnread = onUnread)
                 }
                 choice == SetupChoice.LINK_PHONE -> PairScreen(tor, store, onLinked = { phone = it }, onBack = { choice = null })
-                choice == null -> Welcome(onChoose = { choice = it })
-                else -> ComingNext(choice!!, onBack = { choice = null })
+                choice == SetupChoice.NEW_ACCOUNT -> CreateAccountScreen(onCreated = { hasAccount = true }, onBack = { choice = null })
+                else -> Welcome(onChoose = { choice = it })
             }
         }
         TorStatusBar(tor)
@@ -202,21 +206,5 @@ private fun ChoiceCard(
                 OutlinedButton(onClick, Modifier.fillMaxWidth()) { Text(action, color = Accent) }
             }
         }
-    }
-}
-
-/** Placeholder until the two flows exist (see ROADMAP.md). */
-@Composable
-private fun ComingNext(choice: SetupChoice, onBack: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            when (choice) {
-                SetupChoice.LINK_PHONE -> "Collegamento al telefono: in costruzione"
-                SetupChoice.NEW_ACCOUNT -> "Nuovo account: in costruzione"
-            },
-            color = TextPrimary, style = MaterialTheme.typography.titleMedium,
-        )
-        Spacer(Modifier.height(16.dp))
-        OutlinedButton(onBack) { Text("Indietro", color = Accent) }
     }
 }

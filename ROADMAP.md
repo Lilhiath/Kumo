@@ -99,7 +99,12 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
     login Keychain on macOS (`security`), Secret Service on Linux (`secret-tool`, key via stdin);
     Mac and Linux not tried yet. Linked-mode files (device.key, phone.link) sealed on first read
     after the update; a copy of the Kumo folder on another PC/user can't be read.
-  - [ ] 4b. Identity (HIDDEN + FAST keys, onion) and encrypted message store on the PC.
+  - [x] 4b. Identity and encrypted message store on the PC (threat model in SECURITY.md):
+      HIDDEN-only identity (no FAST/direct mode: the PC's IP never reaches contacts), keys sealed
+      in the vault; SQLCipher 4 database (random raw key in the vault, secure_delete,
+      temp_store=MEMORY); onion published with ADD_ONION towards a 127.0.0.1-only listener and
+      checked end-to-end through Tor; setup screen (name, sanitized) and account home. The account
+      and linked mode exclude each other. Incoming connections are closed unread until 4c.
   - [ ] 4c. Invites (QR/link) and the peer protocol shared with the phone; 1:1 chats.
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.
   - [x] Per-user MSI (built, not yet installed for a test) and portable ZIP (tried: unlock screen,

@@ -1,0 +1,32 @@
+# Kumo desktop: threat model and security rules
+
+What the desktop app protects, against whom, and the rules every change must keep.
+Kept short on purpose: read it before touching storage, Tor, networking or the linked mode.
+
+## Assets
+- Identity keys (X25519 Noise key, Ed25519 onion seed) of the desktop account.
+- Device key of the linked mode and the link to the phone.
+- Messages, contacts, attachments.
+- Metadata: who talks to whom, when, from which IP.
+
+## Adversaries and what we do
+| Adversary | Defence |
+|---|---|
+| Network observer, ISP, company proxy | Everything over Tor; Noise IK + ML-KEM-768 (hybrid PQ) end to end. No direct connections: the desktop account is HIDDEN-only (the phone's FAST mode would show the IP). |
+| Someone copying the data folder (backup, stolen laptop disk, shared PC) | Every file sealed with AES-256-GCM (SecretVault), message DB with SQLCipher 4; master key held by the OS for this user (DPAPI / Keychain / libsecret) or, portable, by an Argon2id passphrase. |
+| Another user account on the same PC | OS key store is per user; files are owner-only where the OS supports it. |
+| Malicious contact (crafted images, files, names) | The PC never decodes media as a contact sent them in linked mode (phone re-encodes); names sanitized (no control chars, bounded length); every protocol field bounded. |
+| Malware running as the same user while Kumo is open | Out of scope (it can read memory and keystrokes). We only avoid making it easier: no plaintext on disk, secrets wiped from arrays when practical. |
+
+## Rules
+1. Nothing secret is written in clear: not keys, not messages, not attachments, not logs.
+   SQLite temp data stays in memory (temp_store=MEMORY); deleted rows are overwritten (secure_delete).
+2. Plaintext on disk only on an explicit user action ("Save...") to a place the user picks.
+3. Never log message contents, names, onion addresses of contacts or keys.
+4. Network only through Tor's SOCKS port; local listeners bind 127.0.0.1 only; Tor's control port is
+   127.0.0.1 with cookie authentication, and the onion seed is given to Tor only via ADD_ONION
+   (never persisted by Tor).
+5. Everything received is untrusted: bounded sizes, strict parsing, fail closed.
+6. New dependencies only when needed, from well-known projects; crypto from Tink / BouncyCastle /
+   SQLCipher, never home-made primitives.
+7. Changes to the shared protocol are made in the phone app (one implementation, see syncShared).

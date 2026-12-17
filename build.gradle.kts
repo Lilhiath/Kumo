@@ -46,6 +46,8 @@ dependencies {
     implementation("com.google.zxing:core:3.5.4")
     // Windows DPAPI for the master key of the local files (see SecretVault).
     implementation("net.java.dev.jna:jna-platform:5.19.1")
+    // Message store of the desktop account: SQLite with SQLCipher encryption (as on the phone).
+    implementation("io.github.willena:sqlite-jdbc:3.53.4.0")
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
 }
