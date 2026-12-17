@@ -104,7 +104,7 @@ class AppContainer(app: Application) {
     /** Computers linked to this phone (Kumo desktop). */
     val deviceLinks by lazy {
         com.example.tuio.net.DeviceLinks(
-            app, com.example.tuio.data.LinkedDeviceStore(database), identity, tor, repository,
+            app, com.example.tuio.data.LinkedDeviceStore(database), identity, tor, repository, attachments,
             decoy = appLock.decoy, readReceipts = { readReceipts.value },
         )
     }

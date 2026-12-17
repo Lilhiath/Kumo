@@ -209,6 +209,13 @@ object VoiceTranscriber {
         Waveform.fromLevels(levels)
     }.getOrNull()
 
+    /**
+     * Voice note → 16 kHz mono 16-bit little-endian PCM, for a linked computer to play (it has no
+     * AAC decoder of its own, and this way it never parses a file as received from a contact).
+     */
+    fun decodePcm(store: AttachmentStore, key: String, out: OutputStream, active: () -> Boolean) =
+        decodeTo(store, key, out, active)
+
     /** Encrypted voice note → 16 kHz mono 16-bit PCM, written as it is decoded. */
     private fun decodeTo(store: AttachmentStore, key: String, out: OutputStream, active: () -> Boolean) {
         val source = EncryptedMediaDataSource(store, key)

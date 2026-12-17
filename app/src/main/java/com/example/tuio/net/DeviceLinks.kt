@@ -33,6 +33,7 @@ class DeviceLinks(
     private val identity: IdentityManager,
     private val tor: TorRuntime,
     private val repo: com.example.tuio.data.TuIoRepository,
+    private val attachments: com.example.tuio.data.AttachmentStore,
     /** Empty Kumo of the anti-coercion PIN on screen: computers see no chats either. */
     private val decoy: StateFlow<Boolean>,
     private val readReceipts: () -> Boolean,
@@ -88,7 +89,7 @@ class DeviceLinks(
         store.record(device, DeviceEvent.CONNECTED)
         Log.i(TAG, "Computer collegato connesso")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val chats = LinkedChatServer(context, repo, decoy, readReceipts, channel, scope)
+        val chats = LinkedChatServer(context, repo, attachments, decoy, readReceipts, channel, scope)
         try {
             while (true) {
                 val msg = LinkProtocol.decode(channel.receive())

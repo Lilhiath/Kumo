@@ -1,7 +1,10 @@
 package com.example.tuio.net
 
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import com.example.tuio.R
 import com.example.tuio.crypto.SecureChannel
+import com.example.tuio.data.AttachmentStore
 import com.example.tuio.data.ChatSummary
 import com.example.tuio.data.Locations
 import com.example.tuio.data.Message
@@ -10,13 +13,18 @@ import com.example.tuio.data.MessageState
 import com.example.tuio.data.Polls
 import com.example.tuio.data.TuIoRepository
 import com.example.tuio.link.LinkProtocol
+import java.io.ByteArrayOutputStream
+import java.io.OutputStream
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -24,26 +32,49 @@ import kotlinx.coroutines.launch
  * chat list of the phone: never hidden chats, the Vault or archived chats, and nothing at all while
  * the anti-coercion PIN's empty Kumo is open ([decoy]): then the computer sees an empty Kumo too.
  * Message contents are only ever sent inside the session (never logged).
+ *
+ * Attachments are fetched one message at a time, only for messages currently on the computer's
+ * screen, never "view once" ones; originals only where the phone itself allows saving (not timed).
  */
 @OptIn(kotlinx.coroutines.FlowPreview::class)
 class LinkedChatServer(
     /** For texts the phone writes itself (calls, group notices, chat states), in its language. */
     private val context: android.content.Context,
     private val repo: TuIoRepository,
+    private val attachments: AttachmentStore,
     private val decoy: StateFlow<Boolean>,
     private val readReceipts: () -> Boolean,
     private val channel: SecureChannel,
     private val scope: CoroutineScope,
 ) {
     @Volatile private var visible: Set<Long> = emptySet()
+    /** Messages of the open chat as last sent to the computer: the only ones whose files it can get. */
+    @Volatile private var served: Map<Long, Message> = emptyMap()
+    @Volatile private var servedChat: Long? = null
+    @Volatile private var broken = false
     private var chatsJob: Job? = null
     private var openJob: Job? = null
+
+    /** Small transfers (thumbnails, photos, voice notes) don't wait behind a large file being saved. */
+    private val small = Channel<Get>(SMALL_QUEUE)
+    private val large = Channel<Get>(LARGE_QUEUE)
+    private val cancelled: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    private class Get(val req: String, val what: String, val m: Message)
+
+    init {
+        scope.launch { for (g in small) serve(g) }
+        scope.launch { for (g in large) serve(g) }
+    }
 
     /** A request from the computer. */
     fun handle(msg: Map<String, String>) {
         when (msg["t"]) {
             LinkProtocol.T_SUB_CHATS -> subscribeChats()
-            LinkProtocol.T_OPEN -> open(msg["chat"]?.toLongOrNull())
+            LinkProtocol.T_OPEN -> open(
+                msg["chat"]?.toLongOrNull(),
+                (msg["limit"]?.toIntOrNull() ?: LinkProtocol.MSG_WINDOW).coerceIn(1, LinkProtocol.MSG_MAX),
+            )
             LinkProtocol.T_SEND -> {
                 val chat = msg["chat"]?.toLongOrNull()
                 val text = msg["text"]?.trim().orEmpty()
@@ -57,6 +88,12 @@ class LinkedChatServer(
             LinkProtocol.T_SEEN -> {
                 val chat = msg["chat"]?.toLongOrNull() ?: return
                 if (chat in visible) scope.launch { runCatching { repo.markChatSeen(chat, readReceipts()) } }
+            }
+            LinkProtocol.T_GET -> get(msg)
+            LinkProtocol.T_CANCEL -> msg["req"]?.let {
+                // Cancels of transfers that already ended would pile up: keep the set small.
+                if (cancelled.size > MAX_CANCELLED) cancelled.clear()
+                if (it.length <= MAX_REQ) cancelled += it
             }
         }
     }
@@ -76,21 +113,136 @@ class LinkedChatServer(
         }
     }
 
-    private fun open(chat: Long?) {
+    private fun open(chat: Long?, limit: Int) {
         openJob?.cancel()
+        served = emptyMap()
+        servedChat = chat
         if (chat == null) return
         openJob = scope.launch {
             combine(repo.observeMessages(chat), decoy) { list, d -> if (d || chat !in visible) emptyList() else list }
                 .distinctUntilChanged().debounce(DEBOUNCE_MS).conflate()
                 .collect { list ->
-                    val shown = list.filter { it.state != MessageState.PENDING_APPROVAL && it.viewOnce == 0 }
-                        .takeLast(LinkProtocol.MSG_WINDOW)
+                    val all = list.filter { it.state != MessageState.PENDING_APPROVAL && it.viewOnce == 0 && !it.hidden }
+                    val shown = all.takeLast(limit)
+                    served = shown.associateBy { it.id }
                     send(mapOf("t" to LinkProtocol.T_MSGS_BEGIN, "chat" to chat.toString()))
                     for (m in shown) send(messageFields(chat, m))
-                    send(mapOf("t" to LinkProtocol.T_MSGS_END, "chat" to chat.toString()))
+                    send(mapOf(
+                        "t" to LinkProtocol.T_MSGS_END, "chat" to chat.toString(),
+                        "more" to if (all.size > shown.size) "1" else "0",
+                    ))
                 }
         }
     }
+
+    // ------------------------------------------------------------ Attachments
+
+    private fun get(msg: Map<String, String>) {
+        val req = msg["req"]?.takeIf { it.isNotEmpty() && it.length <= MAX_REQ } ?: return
+        val what = msg["what"]
+        val m = msg["id"]?.toLongOrNull()?.let { served[it] }
+        val ok = m != null && msg["chat"]?.toLongOrNull() == servedChat && servedChat in visible && !decoy.value &&
+            onPhone(m) && when (what) {
+                LinkProtocol.W_THUMB -> m.isImage || m.isVideo
+                LinkProtocol.W_VIEW -> m.isImage
+                LinkProtocol.W_AUDIO -> m.isAudio
+                LinkProtocol.W_FILE -> canSave(m)
+                else -> false
+            }
+        if (!ok) return refuse(req)
+        val queued = (if (what == LinkProtocol.W_FILE) large else small).trySend(Get(req, what!!, m)).isSuccess
+        if (!queued) refuse(req)
+    }
+
+    private fun refuse(req: String) = send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_GET, "req" to req))
+
+    /** The file is complete on this phone (sent, or received and downloaded). */
+    private fun onPhone(m: Message) = m.kind == MessageKind.FILE && !m.isViewOnce && m.state !in NOT_ON_DEVICE &&
+        attachments.exists(m.storageKey)
+
+    /** Same rule as "Save" on the phone: never "view once" or timed messages. */
+    private fun canSave(m: Message) = !m.isViewOnce && m.expireMs == null
+
+    private fun serve(g: Get) {
+        if (cancelled.remove(g.req) || broken || !scope.isActive) return
+        val active = { scope.isActive && !broken && g.req !in cancelled }
+        val done = runCatching {
+            when (g.what) {
+                LinkProtocol.W_THUMB, LinkProtocol.W_VIEW -> {
+                    val px = if (g.what == LinkProtocol.W_THUMB) THUMB_PX else VIEW_PX
+                    val bmp = (if (g.m.isVideo) videoFrame(g.m, px) else attachments.thumbnail(g.m.storageKey, px))
+                        ?: error("no image")
+                    val jpeg = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }.toByteArray()
+                    begin(g.req, jpeg.size.toLong(), "image/jpeg", "")
+                    DataOut(g.req, active).use { it.write(jpeg) }
+                }
+                LinkProtocol.W_AUDIO -> {
+                    begin(g.req, -1, "audio/L16;rate=${LinkProtocol.PCM_RATE};channels=1", "")
+                    DataOut(g.req, active).use { com.example.tuio.ui.chat.VoiceTranscriber.decodePcm(attachments, g.m.storageKey, it, active) }
+                }
+                LinkProtocol.W_FILE -> {
+                    begin(g.req, g.m.fileSize, g.m.fileMime ?: "application/octet-stream", g.m.body)
+                    DataOut(g.req, active).use { out ->
+                        attachments.openInput(g.m.storageKey).use { input ->
+                            val buf = ByteArray(LinkProtocol.DATA_CHUNK)
+                            while (active()) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                out.write(buf, 0, n)
+                            }
+                        }
+                    }
+                }
+            }
+            active()
+        }.getOrDefault(false)
+        if (cancelled.remove(g.req)) return
+        if (done) send(mapOf("t" to LinkProtocol.T_DATA_END, "req" to g.req)) else refuse(g.req)
+    }
+
+    private fun begin(req: String, size: Long, mime: String, name: String) = send(mapOf(
+        "t" to LinkProtocol.T_DATA_BEGIN, "req" to req, "size" to size.toString(), "mime" to mime, "name" to name,
+    ))
+
+    private fun videoFrame(m: Message, px: Int): Bitmap? {
+        val r = MediaMetadataRetriever()
+        return try {
+            r.setDataSource(com.example.tuio.ui.chat.EncryptedMediaDataSource(attachments, m.storageKey))
+            r.getScaledFrameAtTime(500_000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, px, px)
+        } finally {
+            r.release()
+        }
+    }
+
+    /** Cuts what is written into data frames of [LinkProtocol.DATA_CHUNK] bytes; stops when [active] turns false. */
+    private inner class DataOut(private val req: String, private val active: () -> Boolean) : OutputStream() {
+        private val buf = ByteArray(LinkProtocol.DATA_CHUNK)
+        private var n = 0
+
+        override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
+
+        override fun write(b: ByteArray, off: Int, len: Int) {
+            var o = off
+            val end = off + len
+            while (o < end) {
+                if (!active()) throw java.io.IOException("stopped")
+                val k = minOf(buf.size - n, end - o)
+                System.arraycopy(b, o, buf, n, k)
+                n += k; o += k
+                if (n == buf.size) flush()
+            }
+        }
+
+        override fun flush() {
+            if (n == 0) return
+            send(mapOf("t" to LinkProtocol.T_DATA, "req" to req, "data" to LinkProtocol.b64(buf.copyOf(n))))
+            n = 0
+        }
+
+        override fun close() = flush()
+    }
+
+    // ------------------------------------------------------------ Fields
 
     private fun chatFields(c: ChatSummary): Map<String, String> = buildMap {
         put("t", LinkProtocol.T_CHAT)
@@ -131,9 +283,16 @@ class LinkedChatServer(
         if (m.isEdited) put("edited", "1")
         m.senderName?.let { put("sender", it) }
         putAll(content(m, preview = false))
+        if (m.kind == MessageKind.FILE) {
+            put("size", m.fileSize.toString())
+            m.fileMime?.let { put("mime", it) }
+            if (onPhone(m)) put("media", "1")
+            if (canSave(m)) put("save", "1")
+            if (m.isAudio) m.transcript?.let { put("transcript", it.take(TRANSCRIPT_CHARS)) }
+        }
     }
 
-    /** Kind and text of a message; files are announced by name (their content comes later). */
+    /** Kind and text of a message; files are announced by name (their content is fetched with get). */
     private fun content(m: Message, preview: Boolean): Map<String, String> {
         val (kind, text) = when {
             m.kind == MessageKind.EVENT -> LinkProtocol.K_EVENT to com.example.tuio.ui.chat.groupEventText(context, m.body)
@@ -149,11 +308,24 @@ class LinkedChatServer(
     }
 
     private fun send(fields: Map<String, String>) {
-        runCatching { channel.send(LinkProtocol.encode(fields)) }.onFailure { channel.close() }
+        if (broken) return
+        runCatching { channel.send(LinkProtocol.encode(fields)) }.onFailure { broken = true; channel.close() }
     }
 
     private companion object {
         const val DEBOUNCE_MS = 250L
         const val PREVIEW_CHARS = 200
+        const val TRANSCRIPT_CHARS = 20_000
+        const val MAX_REQ = 32
+        const val MAX_CANCELLED = 256
+        const val SMALL_QUEUE = 64
+        const val LARGE_QUEUE = 4
+        const val THUMB_PX = 480
+        const val VIEW_PX = 1600
+        const val JPEG_QUALITY = 85
+        val NOT_ON_DEVICE = setOf(
+            MessageState.OFFERED, MessageState.REQUESTED, MessageState.RECEIVING, MessageState.NO_SPACE,
+            MessageState.PENDING_APPROVAL, MessageState.REJECTED,
+        )
     }
 }

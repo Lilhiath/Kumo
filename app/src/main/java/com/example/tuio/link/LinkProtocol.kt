@@ -44,12 +44,42 @@ object LinkProtocol {
     /** Fields: id, name, group (0/1), kind, text, at, out (0/1), state, sender, unread, pinned. */
     const val T_CHAT = "chat"
     const val T_CHATS_END = "chats-end"
-    /** Computer → phone: the chat on screen (field chat; empty = none). Its messages are pushed. */
+    /**
+     * Computer → phone: the chat on screen (field chat; empty = none) and how many of its latest
+     * messages to show (field limit, default [MSG_WINDOW], at most [MSG_MAX]). Its messages are pushed.
+     */
     const val T_OPEN = "open"
     const val T_MSGS_BEGIN = "msgs-begin"
-    /** Fields: chat, id, out, kind, text, at, state, sender, edited (0/1). */
+    /**
+     * Fields: chat, id, out, kind, text, at, state, sender, edited (0/1); attachments also size, mime,
+     * media (1 = on the phone, can be fetched), save (1 = the original may be saved), transcript.
+     */
     const val T_MSG = "msg"
+    /** Fields: chat, more (1 = older messages exist beyond the limit). */
     const val T_MSGS_END = "msgs-end"
+
+    /**
+     * Computer → phone: an attachment of a message on screen (fields req = id chosen by the
+     * computer, chat, id, what = [W_THUMB] / [W_VIEW] / [W_AUDIO] / [W_FILE]). Answer: data-begin,
+     * data × n, data-end, or error what=get. Thumbnails and views are JPEGs re-encoded by the phone
+     * (the computer never decodes an image as received from a contact); audio is decoded by the
+     * phone to 16 kHz mono 16-bit PCM.
+     */
+    const val T_GET = "get"
+    /** Computer → phone: stop a transfer (field req). */
+    const val T_CANCEL = "cancel"
+    /** Fields: req, size (-1 = unknown), mime, name. */
+    const val T_DATA_BEGIN = "data-begin"
+    /** Fields: req, data (base64url, at most [DATA_CHUNK] bytes). */
+    const val T_DATA = "data"
+    const val T_DATA_END = "data-end"
+
+    const val W_THUMB = "thumb"
+    const val W_VIEW = "view"
+    const val W_AUDIO = "audio"
+    const val W_FILE = "file"
+    const val DATA_CHUNK = 32 * 1024
+    const val PCM_RATE = 16_000
     /** Computer → phone: send a text (fields chat, text). */
     const val T_SEND = "send"
     /** Computer → phone: the open chat was seen on the computer (field chat). */
@@ -71,6 +101,8 @@ object LinkProtocol {
 
     /** Messages of the open chat sent to the computer (the most recent ones). */
     const val MSG_WINDOW = 150
+    /** Upper bound for "older messages" (each step adds [MSG_WINDOW]). */
+    const val MSG_MAX = 1500
 
     /** Content of the QR shown by the computer. */
     class Qr(val deviceKey: ByteArray, val onionKey: ByteArray, val secret: ByteArray) {

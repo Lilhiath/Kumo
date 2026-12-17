@@ -54,6 +54,16 @@ class LinkProtocolTest {
     }
 
     @Test
+    fun `a full data chunk fits in one encrypted frame`() {
+        val chunk = random(LinkProtocol.DATA_CHUNK)
+        val frame = LinkProtocol.encode(mapOf(
+            "t" to LinkProtocol.T_DATA, "req" to "r" + "9".repeat(31), "data" to LinkProtocol.b64(chunk),
+        ))
+        assertTrue(frame.size <= Noise.MAX_MESSAGE - 16)
+        assertArrayEquals(chunk, LinkProtocol.unb64(LinkProtocol.decode(frame).getValue("data")))
+    }
+
+    @Test
     fun `secret check`() {
         val s = random(16)
         assertTrue(LinkProtocol.secretMatches(s, LinkProtocol.b64(s)))
