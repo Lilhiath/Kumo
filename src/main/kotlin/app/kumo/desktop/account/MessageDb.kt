@@ -35,7 +35,7 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
     companion object {
         const val FILE = "kumo.db"
         private const val KEY_FILE = "db.key"
-        private const val VERSION = 3
+        private const val VERSION = 4
 
         /** Opens (or creates) the account's database in [dir], with its key from [vault]. */
         fun open(dir: File, vault: SecretVault): MessageDb {
@@ -67,6 +67,22 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
         if (schemaVersion < 1) createV1()
         if (schemaVersion < 2) migrateV2()
         if (schemaVersion < 3) migrateV3()
+        if (schemaVersion < 4) migrateV4()
+    }
+
+    /**
+     * Step 4e: replies (reply_to = quoted message id), reactions (one per side: mine and the
+     * contact's; reaction_sync = mine still to send), read receipts (read_sent: 0 nothing to send,
+     * 1 to send, 2 sent) and local settings (read receipts are opt-in).
+     */
+    private fun migrateV4() = tx { c ->
+        c.createStatement().use { s ->
+            for (col in listOf("reply_to TEXT", "my_reaction TEXT", "peer_reaction TEXT", "reaction_sync INTEGER NOT NULL DEFAULT 0", "read_sent INTEGER NOT NULL DEFAULT 0")) {
+                s.execute("ALTER TABLE messages ADD COLUMN $col")
+            }
+            s.execute("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            s.execute("PRAGMA user_version = 4")
+        }
     }
 
     /**

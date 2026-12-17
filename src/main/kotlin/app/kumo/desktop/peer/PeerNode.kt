@@ -238,8 +238,21 @@ class PeerNode(
                 if (!isOpen) break
                 val f = m.file
                 if (f != null) ch.send(PeerWire.frame(PeerWire.FILE_OFFER, fileMeta(m.uuid, f)))
-                else ch.send(PeerWire.frame(PeerWire.TEXT, JSONObject().put("id", m.uuid).put("body", m.body)))
+                else ch.send(PeerWire.frame(PeerWire.TEXT, JSONObject().put("id", m.uuid).put("body", m.body).apply { m.replyTo?.let { put("r", it) } }))
                 store.setState(m.id, "SENT")
+                any = true
+            }
+            for (r in store.pendingReactions(contactId)) {
+                if (!isOpen) break
+                ch.send(PeerWire.frame(PeerWire.REACTION, JSONObject().put("id", r.uuid).put("e", r.emoji.orEmpty())))
+                store.markReactionSent(r)
+                any = true
+            }
+            // Only when the user opted in (otherwise nothing is ever marked to send).
+            val read = store.pendingReceipts(contactId)
+            if (isOpen && read.isNotEmpty()) {
+                ch.send(PeerWire.frame(PeerWire.READ, JSONObject().put("ids", org.json.JSONArray(read))))
+                store.markReceiptsSent(contactId, read)
                 any = true
             }
             for (uuid in store.downloadRequests(contactId)) {
@@ -303,8 +316,11 @@ class PeerNode(
                         store.incomingEdit(contactId, remoteId(j), body)
                     }
                     PeerWire.DELETE -> PeerWire.json(frame).takeIf { !it.has("g") }?.let { store.incomingDelete(contactId, remoteId(it)) }
+                    PeerWire.REACTION -> PeerWire.json(frame).takeIf { !it.has("g") }?.let { j ->
+                        store.incomingReaction(contactId, remoteId(j), PeerWire.reaction(j.optString("e")))
+                    }
                     PeerWire.BYE -> return
-                    // Everything else (groups, calls, profile photos, reactions...) is not supported
+                    // Everything else (groups, calls, profile photos...) is not supported
                     // on the desktop account yet and is ignored, as older phone versions do.
                     else -> Unit
                 }
@@ -317,7 +333,7 @@ class PeerNode(
             val body = j.getString("body")
             if (body.length > PeerWire.MAX_TEXT_CHARS) throw IOException("text too long")
             val expire = j.optLong("x", 0).takeIf { it > 0 }
-            if (store.incomingText(contactId, uuid, body, expire, viewOnce = j.optInt("v", 0) == 1)) _incoming.tryEmit(contactId)
+            if (store.incomingText(contactId, uuid, body, expire, viewOnce = j.optInt("v", 0) == 1, replyTo = PeerWire.replyOf(j))) _incoming.tryEmit(contactId)
             ack(uuid)
         }
 
@@ -332,12 +348,14 @@ class PeerNode(
 
         private fun onFileOffer(j: JSONObject) {
             val meta = Meta(j)
-            // Photos download by themselves (shown with the memory-safe decoder), the rest on request.
+            // Photos and voice notes download by themselves (opened only with the memory-safe
+            // decoders), the rest on request.
             val auto = meta.mime in AUTO_MIME && meta.size <= AUTO_MAX && store.files.hasRoomFor(meta.size)
             val result = store.incomingFileOffer(
                 contactId, meta.uuid, meta.name, meta.mime, meta.size, meta.sha,
                 caption = PeerWire.caption(j.optString("cap").takeIf { it.isNotEmpty() }),
                 expireMs = j.optLong("x", 0).takeIf { it > 0 }, viewOnce = j.optInt("v", 0) == 1, auto = auto,
+                replyTo = PeerWire.replyOf(j),
             )
             if (result != null) _incoming.tryEmit(contactId)
             // Downloading automatically: "announcement received" only; the real ack when it is complete.
@@ -422,7 +440,7 @@ class PeerNode(
         private const val IDLE_TIMEOUT = 2 * 60_000L
         private const val ROUND_MS = 15_000L
         private const val MAX_UPLOAD_QUEUE = 64
-        private val AUTO_MIME = setOf("image/jpeg", "image/png", "image/gif", "image/bmp")
+        private val AUTO_MIME = setOf("image/jpeg", "image/png", "image/gif", "image/bmp", "audio/mp4")
         private const val AUTO_MAX = 16L * 1024 * 1024
     }
 }

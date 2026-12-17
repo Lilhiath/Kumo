@@ -129,6 +129,78 @@ class PeerTest {
     }
 
     @Test
+    fun `replies, reactions and opt-in read receipts over Noise`() {
+        val a = account()
+        val server = ServerSocket(0, 16, InetAddress.getLoopbackAddress())
+        val node = PeerNode(TorRuntime(a.dir), a.identity, a.store)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            node.start(scope, server)
+            val invite = PeerInvite(true, a.identity.noise.publicKey, a.store.createInviteToken(), a.identity.onionPublicKey, true)
+            val phone = FakePhone()
+            Socket(InetAddress.getLoopbackAddress(), server.localPort).use { s ->
+                s.soTimeout = 10_000
+                val ch = Noise.initiate(s, phone.keys, invite.publicKey, Hello("Phone", phone.onion, invite.token, true).encode(), postQuantum = true).channel
+                fun next(type: Byte): JSONObject {
+                    while (true) { val f = ch.receive(); if (f.isNotEmpty() && f[0] == type) return PeerWire.json(f) }
+                }
+                val u1 = UUID.randomUUID().toString()
+                ch.send(PeerWire.frame(PeerWire.TEXT, JSONObject().put("id", u1).put("body", "prima")))
+                next(PeerWire.ACK)
+                // A reply to it, and one quoting a bogus id (ignored, not an error).
+                val u2 = UUID.randomUUID().toString()
+                ch.send(PeerWire.frame(PeerWire.TEXT, JSONObject().put("id", u2).put("body", "risposta").put("r", u1)))
+                next(PeerWire.ACK)
+                val u3 = UUID.randomUUID().toString()
+                ch.send(PeerWire.frame(PeerWire.TEXT, JSONObject().put("id", u3).put("body", "strana").put("r", "../x")))
+                next(PeerWire.ACK)
+                val id = a.store.chats().single().contact.id
+                val msgs = a.store.messages(id).associateBy { it.uuid }
+                assertEquals(u1, msgs[u2]!!.replyTo)
+                assertNull(msgs[u3]!!.replyTo)
+
+                // Read receipts are off by default: seeing the chat sends nothing.
+                assertFalse(a.store.readReceipts())
+                a.store.markSeen(id)
+                assertTrue(a.store.pendingReceipts(id).isEmpty())
+
+                // The desktop replies and reacts; the phone receives both.
+                a.store.sendText(id, "ok", replyTo = u2)
+                a.store.setReaction(msgs[u1]!!.id, "👍")
+                a.store.setReaction(msgs[u3]!!.id, "not an emoji from the set") // stored as "removed"
+                node.wake(id)
+                val sent = next(PeerWire.TEXT)
+                assertEquals("ok", sent.getString("body")); assertEquals(u2, sent.getString("r"))
+                val reactions = listOf(next(PeerWire.REACTION), next(PeerWire.REACTION)).associate { it.getString("id") to it.getString("e") }
+                assertEquals("👍", reactions[u1]); assertEquals("", reactions[u3])
+                ch.send(PeerWire.frame(PeerWire.ACK, JSONObject().put("id", sent.getString("id"))))
+
+                // The phone reacts to the desktop's message: bidi controls are dropped, ZWJ emoji kept.
+                ch.send(PeerWire.frame(PeerWire.REACTION, JSONObject().put("id", sent.getString("id")).put("e", "‮👨‍💻")))
+                // Opt in: only messages seen from now on are confirmed.
+                a.store.setReadReceipts(true)
+                val u4 = UUID.randomUUID().toString()
+                ch.send(PeerWire.frame(PeerWire.TEXT, JSONObject().put("id", u4).put("body", "letto?")))
+                next(PeerWire.ACK)
+                a.store.markSeen(id)
+                node.wake(id)
+                val read = next(PeerWire.READ).getJSONArray("ids")
+                assertEquals(listOf(u4), (0 until read.length()).map { read.getString(it) })
+                assertEquals("👨‍💻", a.store.messages(id).first { it.uuid == sent.getString("id") }.peerReaction)
+                // Removing it, then an over-long reaction: protocol violation, session closed.
+                ch.send(PeerWire.frame(PeerWire.REACTION, JSONObject().put("id", sent.getString("id")).put("e", "")))
+                ch.send(PeerWire.frame(PeerWire.REACTION, JSONObject().put("id", u1).put("e", "x".repeat(17))))
+                assertTrue(runCatching { while (true) ch.receive() }.isFailure)
+                assertNull(a.store.messages(id).first { it.uuid == sent.getString("id") }.peerReaction)
+                assertNull(a.store.messages(id).first { it.uuid == u1 }.peerReaction)
+                assertTrue(a.store.pendingReactions(id).isEmpty())
+            }
+        } finally {
+            node.stop(); scope.cancel(); server.close()
+        }
+    }
+
+    @Test
     fun `a phone connects with the invite, exchanges texts and acks over Noise`() {
         val a = account()
         val server = ServerSocket(0, 16, InetAddress.getLoopbackAddress())

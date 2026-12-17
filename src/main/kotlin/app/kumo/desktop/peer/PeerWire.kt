@@ -19,6 +19,7 @@ object PeerWire {
     const val READ: Byte = 7        // {ids: [...]}
     const val FILE_OFFER: Byte = 8  // {id, name, mime, size, sha, x?, v?, cap?}
     const val FILE_REQUEST: Byte = 9 // {id}
+    const val REACTION: Byte = 10   // {id, e} (e = "": reaction removed)
     const val EDIT: Byte = 11       // {id, body}
     const val DELETE: Byte = 36     // {id}
 
@@ -29,6 +30,10 @@ object PeerWire {
     const val MAX_FILE_SIZE = 100L * 1024 * 1024
     const val CHUNK_SIZE = 48 * 1024
     const val MAX_CAPTION_CHARS = 1024
+    /** Reactions: same limit as the phone (PeerProtocol.MAX_REACTION_CHARS). */
+    const val MAX_REACTION_CHARS = 16
+    /** The reactions offered by the desktop (the same quick set as the phone). */
+    val QUICK_REACTIONS = listOf("👍", "❤️", "😂", "😮", "😢", "🙏")
     /** Disappearing messages: same bounds as the phone (Models.kt). */
     const val MIN_DISAPPEAR_MS = 60_000L
     const val MAX_DISAPPEAR_MS = 366L * 24 * 60 * 60 * 1000
@@ -64,6 +69,19 @@ object PeerWire {
     /** Captions: no control characters except newlines, bounded (as the phone's cleanCaption). */
     fun caption(raw: String?): String? =
         raw?.filter { !it.isISOControl() || it == '\n' }?.trim()?.take(MAX_CAPTION_CHARS)?.takeIf { it.isNotBlank() }
+
+    /**
+     * An incoming reaction: null = removed. Over the limit or with control characters it is a
+     * protocol violation (as on the phone); format characters other than the emoji joiner (ZWJ)
+     * are dropped, so no bidi override can reach the screen.
+     */
+    fun reaction(raw: String): String? {
+        if (raw.length > MAX_REACTION_CHARS || raw.any { it.isISOControl() }) throw java.io.IOException("bad reaction")
+        return raw.filter { it == '‍' || Character.getType(it) != Character.FORMAT.toInt() }.takeIf { it.isNotBlank() }
+    }
+
+    /** The message quoted by a reply: only a valid id, anything else is ignored (as the phone). */
+    fun replyOf(j: JSONObject): String? = j.optString("r").takeIf(::isValidId)
 
     fun frame(type: Byte, json: JSONObject) = byteArrayOf(type) + json.toString().toByteArray()
     fun frame(type: Byte) = byteArrayOf(type)

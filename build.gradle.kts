@@ -54,6 +54,9 @@ dependencies {
     // Images received by the desktop account are decoded ONLY with this pure-Java (memory-safe)
     // decoder, never with the native ones (Skia, libjpeg): a crafted image can't corrupt memory.
     implementation("org.apache.commons:commons-imaging:1.0.0-alpha6")
+    // Voice notes (AAC in MP4) are decoded ONLY with this pure-Java (memory-safe) code, never with
+    // native codecs; see account/VoicePlayer.kt for the limits.
+    implementation("org.jcodec:jcodec:0.2.5")
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
 }

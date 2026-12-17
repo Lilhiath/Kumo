@@ -2,6 +2,9 @@ package app.kumo.desktop
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -164,6 +167,20 @@ fun AccountChats(
                 SelectionContainer { Text(service.identity.onionAddress, fontFamily = FontFamily.Monospace) }
                 Spacer(Modifier.height(12.dp))
                 Text("Chiavi e messaggi sono cifrati su disco. Il computer è raggiungibile solo attraverso Tor: il suo indirizzo IP non arriva mai ai contatti.", color = TextSecondary)
+                Spacer(Modifier.height(16.dp))
+                val receipts by produceState<Boolean?>(null, changes) { value = withContext(Dispatchers.IO) { store.readReceipts() } }
+                val infoScope = androidx.compose.runtime.rememberCoroutineScope()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Conferme di lettura", color = TextPrimary)
+                        Text("Se attive, i contatti vedono quando hai letto i loro messaggi. Spente di base.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    }
+                    androidx.compose.material3.Switch(
+                        checked = receipts == true, enabled = receipts != null,
+                        onCheckedChange = { on -> infoScope.launch { withContext(Dispatchers.IO) { store.setReadReceipts(on) } } },
+                        colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Accent),
+                    )
+                }
             }
         },
         confirmButton = { TextButton({ info = false }) { Text("Chiudi") } },
@@ -220,9 +237,14 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
     var deleting by remember(id) { mutableStateOf(false) }
     var sendError by remember(id) { mutableStateOf<String?>(null) }
     var viewing by remember(id) { mutableStateOf<ChatMessage?>(null) }
+    var replying by remember(id) { mutableStateOf<ChatMessage?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    // Seen while in front of the user: disappearing messages start their countdown now.
-    LaunchedEffect(id, focused, chat.unread) { if (focused && chat.unread > 0) withContext(Dispatchers.IO) { store.markSeen(id) } }
+    // Seen while in front of the user: disappearing messages start their countdown now (and,
+    // only if the user opted in, a read receipt is sent).
+    LaunchedEffect(id, focused, chat.unread) {
+        if (focused && chat.unread > 0) { withContext(Dispatchers.IO) { store.markSeen(id) }; service.node.wake(id) }
+    }
+    DisposableEffect(id) { onDispose { app.kumo.desktop.account.VoicePlayer.stop() } }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -242,20 +264,35 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
         val list = messages
         val listState = rememberLazyListState()
         LaunchedEffect(list?.lastOrNull()?.id) { if (!list.isNullOrEmpty()) listState.scrollToItem(list.size) }
+        val byUuid = remember(list) { list?.associateBy { it.uuid } ?: emptyMap() }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (list == null) CircularProgressIndicator(color = Accent, modifier = Modifier.align(Alignment.Center))
             else SelectionContainer {
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     item(key = "top") { Spacer(Modifier.height(8.dp)) }
-                    items(list, key = { it.id }) { m -> AccountBubble(m, service, onView = { viewing = it }) }
+                    items(list, key = { it.id }) { m ->
+                        AccountBubble(
+                            m, service, chat.contact.name, quoted = m.replyTo?.let { byUuid[it] ?: MISSING },
+                            onView = { viewing = it }, onReply = { replying = it },
+                            onReact = { e ->
+                                scope.launch { withContext(Dispatchers.IO) { store.setReaction(m.id, e) }; service.node.wake(id) }
+                            },
+                        )
+                    }
                     item(key = "bottom") { Spacer(Modifier.height(8.dp)) }
                 }
             }
         }
         sendError?.let { Text(it, color = Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 20.dp, top = 4.dp)) }
+        replying?.let { r ->
+            Row(Modifier.fillMaxWidth().background(Bar).padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Quote(r, chat.contact.name, Modifier.weight(1f))
+                TextButton({ replying = null }) { Text("✕", color = TextSecondary) }
+            }
+        }
         Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             val send = {
-                if (draft.isNotBlank() && store.sendText(id, draft)) { draft = ""; service.node.wake(id) }
+                if (draft.isNotBlank() && store.sendText(id, draft, replying?.uuid)) { draft = ""; replying = null; service.node.wake(id) }
             }
             TextButton({
                 val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Invia un file", java.awt.FileDialog.LOAD)
@@ -312,7 +349,23 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
     )
 }
 
-private fun preview(m: ChatMessage) = m.file?.let { "📎 " + (it.caption ?: it.name) } ?: m.body
+private fun preview(m: ChatMessage) = m.file?.let { (if (it.mime == "audio/mp4") "🎤 " else "📎 ") + (it.caption ?: it.name) } ?: m.body
+
+/** Stand-in for a quoted message that is not (or no longer) on this computer. */
+private val MISSING = ChatMessage(-1, "", false, "NOTICE", "Messaggio non disponibile", 0, "", false, null)
+
+/** The quoted message of a reply: author and the start of its text. */
+@Composable
+private fun Quote(q: ChatMessage, contactName: String, modifier: Modifier = Modifier) {
+    Row(modifier.background(ChatBackground.copy(alpha = 0.5f), RoundedCornerShape(6.dp))) {
+        Box(Modifier.width(3.dp).height(38.dp).background(Accent))
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 3.dp)) {
+            if (q.id >= 0) Text(if (q.outgoing) "Tu" else contactName, color = Accent, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Text(preview(q).lineSequence().firstOrNull().orEmpty().take(120), color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
 
 /** Thumbnails decoded with the memory-safe decoder, kept in memory only (never written to disk). */
 private object Thumbs {
@@ -353,7 +406,7 @@ private fun FileBody(m: ChatMessage, service: AccountService, onView: (ChatMessa
                 modifier = Modifier.widthIn(max = 320.dp).heightIn(max = 320.dp).clickable { onView(m) },
             )
         } else Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("📄", fontSize = 26.sp)
+            Text(if (f.mime == "audio/mp4") "🎤" else "📄", fontSize = 26.sp)
             Spacer(Modifier.width(8.dp))
             Column {
                 Text(f.name, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -364,6 +417,14 @@ private fun FileBody(m: ChatMessage, service: AccountService, onView: (ChatMessa
                     else -> humanSize(f.size)
                 }
                 Text(status, color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        if (f.mime == "audio/mp4" && f.available) {
+            val playing by app.kumo.desktop.account.VoicePlayer.playing.collectAsState()
+            val failed by app.kumo.desktop.account.VoicePlayer.failed.collectAsState()
+            if (m.id in failed) Text("Vocale non riproducibile su questo computer", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+            else TextButton({ app.kumo.desktop.account.VoicePlayer.toggle(store.files, m.id, f) }) {
+                Text(if (playing == m.id) "⏹  Ferma" else "▶  Ascolta", color = Accent)
             }
         }
         f.caption?.let { Text(it, color = TextPrimary, modifier = Modifier.padding(top = 4.dp)) }
@@ -403,7 +464,10 @@ private fun PhotoViewer(service: AccountService, m: ChatMessage, onClose: () -> 
 }
 
 @Composable
-private fun AccountBubble(m: ChatMessage, service: AccountService, onView: (ChatMessage) -> Unit) {
+private fun AccountBubble(
+    m: ChatMessage, service: AccountService, contactName: String, quoted: ChatMessage?,
+    onView: (ChatMessage) -> Unit, onReply: (ChatMessage) -> Unit, onReact: (String?) -> Unit,
+) {
     if (m.kind == "NOTICE") {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(m.body, color = TextSecondary, style = MaterialTheme.typography.labelSmall,
@@ -411,11 +475,31 @@ private fun AccountBubble(m: ChatMessage, service: AccountService, onView: (Chat
         }
         return
     }
-    Box(Modifier.fillMaxWidth(), contentAlignment = if (m.outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
+    val hover = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    // Reply and reactions appear next to the bubble under the mouse (always laid out: no jumps).
+    val actions = @Composable {
+        Row(Modifier.padding(horizontal = 6.dp).alpha(if (hovered) 1f else 0f), verticalAlignment = Alignment.CenterVertically) {
+            app.kumo.desktop.peer.PeerWire.QUICK_REACTIONS.forEach { e ->
+                Text(e, fontSize = 16.sp, modifier = Modifier
+                    .background(if (m.myReaction == e) AccentDark else Color.Transparent, CircleShape)
+                    .clickable(enabled = hovered) { onReact(if (m.myReaction == e) null else e) }.padding(3.dp))
+            }
+            Text("↩", color = TextSecondary, fontSize = 18.sp, modifier = Modifier.clickable(enabled = hovered) { onReply(m) }.padding(horizontal = 6.dp))
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().hoverable(hover),
+        horizontalArrangement = if (m.outgoing) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (m.outgoing) actions()
+        Column(horizontalAlignment = if (m.outgoing) Alignment.End else Alignment.Start) {
         Column(
             Modifier.widthIn(max = 560.dp).background(if (m.outgoing) AccentDark else Bar, RoundedCornerShape(12.dp))
                 .padding(horizontal = 12.dp, vertical = 7.dp),
         ) {
+            quoted?.let { Quote(it, contactName, Modifier.padding(bottom = 4.dp)) }
             if (m.file != null) FileBody(m, service, onView) else Text(m.body, color = TextPrimary)
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (m.expiresAt != null) Text("⏱  ", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
@@ -426,6 +510,13 @@ private fun AccountBubble(m: ChatMessage, service: AccountService, onView: (Chat
                 }
             }
         }
+            val reactions = listOfNotNull(m.peerReaction, m.myReaction)
+            if (reactions.isNotEmpty()) Text(
+                reactions.joinToString(" "), fontSize = 15.sp,
+                modifier = Modifier.padding(horizontal = 8.dp).background(Bar, RoundedCornerShape(10.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
+            )
+        }
+        if (!m.outgoing) actions()
     }
 }
 

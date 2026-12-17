@@ -66,3 +66,19 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
   (.exe, .ps1, .lnk, macro documents...) need an explicit confirmation.
 - Requests for files that are not ours in that chat get nothing.
 - Notifications show the contact's name only, never the text.
+
+## Reactions, replies, read receipts, voice notes (step 4e)
+- Read receipts are OFF by default (opt-in in Info). When on, only messages seen after that are
+  confirmed, never local notices (view once, deleted); turning them off drops the unsent ones.
+- Incoming reactions: max 16 chars, control characters close the session (as on the phone);
+  format characters other than the emoji joiner are dropped, so no bidi override reaches the
+  screen. We only send reactions from the quick set. Reply ids must be canonical UUIDs (else
+  ignored); a quote is shown only if that message is in the same chat on this computer.
+- Voice notes (AAC in MP4) are decoded only by pure-Java code (jcodec's demuxer and JAAD), never by
+  native codecs. Before parsing, every MP4 box must fit in its parent and every sample table must
+  hold the entries it declares (no multi-GB allocation from a few bytes); max 16 MB, depth 12,
+  4096 boxes, 64 KB frames, 8-96 kHz, 1-2 channels, 30 minutes. Decoded piece by piece straight to
+  the sound card (nothing on disk), on its own thread; any error, including OutOfMemoryError,
+  marks only that note as unplayable. A watchdog stops playback if the decoder stalls for 5 s
+  (residual risk: a decoder stuck in a loop keeps one CPU core busy until the app closes).
+  Fuzzed with random, truncated and corrupted inputs (VoiceTest).

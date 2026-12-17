@@ -60,7 +60,46 @@ class PhoneInteropTest {
                 @Suppress("UNREACHABLE_CODE") error("")
             }
             step("contact connected: name='${contact.name}' pq=${contact.pq}")
-            if (System.getenv("KUMO_INTEROP_FILES") == "1") {
+            if (System.getenv("KUMO_INTEROP_4E") == "1") {
+                // Reactions, replies, read receipts (opted in) and a voice note from the phone.
+                store.setReadReceipts(true)
+                store.sendText(contact.id, "reagisci e rispondi a questo")
+                service.node.wake(contact.id)
+                val mine = withTimeout(600_000) {
+                    while (true) { store.messages(contact.id).firstOrNull { it.outgoing && it.peerReaction != null }?.let { return@withTimeout it }; delay(1_000) }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                step("phone reacted: ${mine.peerReaction}")
+                val reply = withTimeout(600_000) {
+                    while (true) { store.messages(contact.id).firstOrNull { !it.outgoing && it.replyTo == mine.uuid }?.let { return@withTimeout it }; delay(1_000) }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                step("phone replied quoting our message")
+                store.setReaction(reply.id, "❤️")
+                store.sendText(contact.id, "risposta dal computer", replyTo = reply.uuid)
+                store.markSeen(contact.id)
+                service.node.wake(contact.id)
+                withTimeout(300_000) { while (store.pendingReactions(contact.id).isNotEmpty() || store.pendingReceipts(contact.id).isNotEmpty()) delay(1_000) }
+                step("reaction, reply and read receipt sent")
+                val voice = withTimeout(900_000) {
+                    while (true) {
+                        store.messages(contact.id).firstOrNull { !it.outgoing && it.file?.mime == "audio/mp4" && it.file?.state == "DONE" }?.let { return@withTimeout it }
+                        delay(1_000)
+                    }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                val f = voice.file!!
+                val bytes = store.files.openInput(f.ref!!, f.key!!).use { it.readBytes() }
+                var peak = 0
+                var rate = 0
+                val seconds = app.kumo.desktop.account.VoiceDecoder.decode(bytes) { fmt, pcm ->
+                    rate = fmt.sampleRate
+                    for (i in 0 until pcm.size - 1 step 2) peak = maxOf(peak, kotlin.math.abs(((pcm[i + 1].toInt() shl 8) or (pcm[i].toInt() and 0xFF)).toShort().toInt()))
+                    true
+                }
+                step("voice note received: name=${f.name} size=${f.size} seconds=${"%.1f".format(seconds)} rate=$rate peak=$peak")
+                File(out, "voice_note.m4a").writeBytes(bytes)
+            } else if (System.getenv("KUMO_INTEROP_FILES") == "1") {
                 // Files both ways: a photo from the computer, then one shared from the phone.
                 val img = java.awt.image.BufferedImage(800, 600, java.awt.image.BufferedImage.TYPE_INT_RGB)
                 img.createGraphics().apply { color = java.awt.Color(0, 168, 132); fillRect(0, 0, 400, 600); dispose() }
