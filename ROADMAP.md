@@ -62,7 +62,15 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
     archived), empty list while the anti-coercion decoy is open, never view-once or
     pending-approval messages, send/seen only for chats it served. Nothing stored on the PC.
     The anti-coercion TODO of step 2 is settled this way (decoy = empty Kumo on the PC too).
-  - [ ] 3b. Photos / voice / files on request (chunked, memory only), older messages paging.
+  - [x] 3b. Photos / voice / files on request, older messages paging.
+    get/cancel + data-begin/data/data-end (32 KB base64 chunks, two lanes on the phone so a big
+    file doesn't block thumbnails). Thumbnails (480 px) and the photo viewer (1600 px) are JPEGs
+    re-encoded by the phone (SafeDecoder): the PC never decodes an image as a contact sent it.
+    Voice notes decoded by the phone to 16 kHz mono PCM, played from memory (javax.sound).
+    Originals only via "Save..." to a place the user picks (.part then rename), and only where the
+    phone allows saving (not view-once, not timed). Images cached in memory only (LRU 120).
+    "Load older messages": open with limit (+150 each, max 1500).
+    Not yet tried with a real voice note (demo data has none) nor with a chat over 150 messages.
   - [ ] 3c. Desktop notifications, unread count in the title, typing/online state.
 - [ ] 4. Mode B: identity, encrypted storage, invites, 1:1 chats.
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.

@@ -1,6 +1,17 @@
 package app.kumo.desktop
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontStyle
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -186,8 +197,26 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
             Text(chat.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
         }
         val list = messages
+        val more by session.chats.more.collectAsState()
+        var viewing by remember(chat.id) { mutableStateOf<MsgItem?>(null) }
         val listState = rememberLazyListState()
-        LaunchedEffect(list?.size, list?.lastOrNull()?.id) { if (!list.isNullOrEmpty()) listState.scrollToItem(list.size - 1) }
+        // Stays on the newest message while the user is at the bottom: photos arriving later make
+        // bubbles taller and would push it out of view. Older messages loaded above keep the position.
+        var stick by remember(chat.id) { mutableStateOf(true) }
+        LaunchedEffect(list?.lastOrNull()?.id) {
+            if (!list.isNullOrEmpty()) { stick = true; listState.scrollToItem(list.size + 1) }
+        }
+        LaunchedEffect(listState) {
+            // Only after a scroll (the first value is the idle state at start).
+            snapshotFlow { listState.isScrollInProgress }.drop(1).collect { scrolling ->
+                if (!scrolling) stick = !listState.canScrollForward
+            }
+        }
+        LaunchedEffect(listState, stick) {
+            if (stick) snapshotFlow { listState.canScrollForward }.collect { behind ->
+                if (behind && !listState.isScrollInProgress) listState.scrollToItem(listState.layoutInfo.totalItemsCount - 1)
+            }
+        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (list == null) CircularProgressIndicator(color = Accent, modifier = Modifier.align(Alignment.Center))
             else SelectionContainer {
@@ -195,11 +224,20 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
                     state = listState, modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    item { Spacer(Modifier.size(8.dp)) }
-                    items(list, key = { it.id }) { m -> Bubble(m, chat.group) }
-                    item { Spacer(Modifier.size(8.dp)) }
+                    item(key = "top") {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                            if (more) TextButton({ session.chats.loadMore() }, enabled = connected) {
+                                Text("Carica messaggi precedenti", color = Accent)
+                            }
+                        }
+                    }
+                    items(list, key = { it.id }) { m ->
+                        Bubble(m, chat.group, chat.id, session, connected, onView = { viewing = it })
+                    }
+                    item(key = "bottom") { Spacer(Modifier.size(8.dp)) }
                 }
             }
+            viewing?.let { v -> Viewer(session, chat.id, v) { viewing = null } }
         }
         if (failed) Text(
             "Il telefono non ha accettato il messaggio.", color = Danger, style = MaterialTheme.typography.bodySmall,
@@ -229,7 +267,7 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
 }
 
 @Composable
-private fun Bubble(m: MsgItem, group: Boolean) {
+private fun Bubble(m: MsgItem, group: Boolean, chat: Long, session: PhoneSession, connected: Boolean, onView: (MsgItem) -> Unit) {
     if (m.kind == LinkProtocol.K_EVENT) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(label(m.kind, m.text), color = TextSecondary, style = MaterialTheme.typography.labelSmall,
@@ -246,7 +284,10 @@ private fun Bubble(m: MsgItem, group: Boolean) {
             if (group && !m.outgoing && m.sender != null) {
                 Text(m.sender, color = Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
             }
-            Text(label(m.kind, m.text), color = TextPrimary)
+            when {
+                !isAttachment(m.kind) -> Text(label(m.kind, m.text), color = TextPrimary)
+                else -> Attachment(m, chat, session, connected, onView)
+            }
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (m.edited) Text("modificato  ", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
                 Text(time(m.at), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
@@ -258,7 +299,134 @@ private fun Bubble(m: MsgItem, group: Boolean) {
     }
 }
 
-/** Text shown for a message kind (files are listed by name; their content comes in a later step). */
+private fun isAttachment(kind: String) = kind == LinkProtocol.K_PHOTO || kind == LinkProtocol.K_VIDEO ||
+    kind == LinkProtocol.K_VOICE || kind == LinkProtocol.K_FILE
+
+/** Photo / video thumbnail, voice note player or file, fetched from the phone on demand (memory only). */
+@Composable
+private fun Attachment(m: MsgItem, chat: Long, session: PhoneSession, connected: Boolean, onView: (MsgItem) -> Unit) {
+    val chats = session.chats
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        when (m.kind) {
+            LinkProtocol.K_PHOTO, LinkProtocol.K_VIDEO -> {
+                val video = m.kind == LinkProtocol.K_VIDEO
+                if (!m.media) Text(label(m.kind, "") + " · non ancora sul telefono", color = TextSecondary)
+                else {
+                    var missing by remember(m.id) { mutableStateOf(false) }
+                    val img by produceState(MediaCache.get("$chat:${m.id}:${LinkProtocol.W_THUMB}"), m.id, connected) {
+                        if (value == null && connected) {
+                            value = MediaCache.image(chats, chat, m.id, LinkProtocol.W_THUMB)
+                            missing = value == null
+                        }
+                    }
+                    val open: () -> Unit = { if (!video) onView(m) else if (m.save && connected) Saves.save(chats, m) }
+                    val shape = RoundedCornerShape(8.dp)
+                    val image = img
+                    if (image != null) Box(contentAlignment = Alignment.Center) {
+                        Image(
+                            image, contentDescription = null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.width(300.dp)
+                                .aspectRatio((image.width.toFloat() / image.height).coerceIn(0.5f, 2.5f))
+                                .clip(shape).clickable(onClick = open),
+                        )
+                        if (video) Text("▶", color = Color.White, style = MaterialTheme.typography.headlineMedium,
+                            modifier = Modifier.background(Color(0x99000000), CircleShape).padding(horizontal = 16.dp, vertical = 6.dp))
+                    } else Box(
+                        Modifier.size(300.dp, 180.dp).background(SurfaceColor, shape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (missing || !connected) Text(label(m.kind, ""), color = TextSecondary)
+                        else CircularProgressIndicator(color = Accent, modifier = Modifier.size(28.dp))
+                    }
+                }
+                if (m.text.isNotBlank()) Text(m.text, color = TextPrimary)
+            }
+            LinkProtocol.K_VOICE -> {
+                val playing by VoicePlayer.playing.collectAsState()
+                val progress by VoicePlayer.progress.collectAsState()
+                var loading by remember(m.id) { mutableStateOf(false) }
+                var failed by remember(m.id) { mutableStateOf(false) }
+                val scope = rememberCoroutineScope()
+                val mine = playing == m.id
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = {
+                            if (mine) VoicePlayer.stop()
+                            else scope.launch {
+                                loading = true; failed = false
+                                val pcm = chats.fetchBytes(m.id, LinkProtocol.W_AUDIO, MAX_VOICE_PCM)
+                                loading = false
+                                if (pcm == null) failed = true else VoicePlayer.play(m.id, pcm)
+                            }
+                        },
+                        enabled = mine || (m.media && connected && !loading),
+                    ) { Text(if (mine) "■" else "▶", color = Accent, style = MaterialTheme.typography.titleLarge) }
+                    Column(Modifier.width(220.dp)) {
+                        Text("🎤 Messaggio vocale", color = TextPrimary)
+                        when {
+                            loading -> LinearProgressIndicator(color = Accent, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                            mine -> LinearProgressIndicator(progress = { progress }, color = Accent, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                            failed -> Text("Non riproducibile", color = Danger, style = MaterialTheme.typography.labelSmall)
+                            !m.media -> Text("Non ancora sul telefono", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                m.transcript?.let { Text(it, color = TextSecondary, fontStyle = FontStyle.Italic) }
+            }
+            else -> Text("📄 ${m.text}" + humanSize(m.size).let { if (it.isEmpty()) "" else "  ·  $it" }, color = TextPrimary)
+        }
+        if (m.media && m.save) SaveRow(m, chats, connected)
+    }
+}
+
+@Composable
+private fun SaveRow(m: MsgItem, chats: app.kumo.desktop.link.LinkedChats, connected: Boolean) {
+    val progress by Saves.progress.collectAsState()
+    val failed by Saves.failed.collectAsState()
+    val p = progress[m.id]
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (p != null) {
+            LinearProgressIndicator(progress = { p }, color = Accent, modifier = Modifier.width(140.dp))
+            Text("  Salvataggio…", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+        } else {
+            OutlinedButton({ Saves.save(chats, m) }, enabled = connected) {
+                Text(if (m.kind == LinkProtocol.K_VIDEO) "Salva il video…" else "Salva…", color = TextPrimary)
+            }
+            if (m.kind != LinkProtocol.K_FILE && m.size > 0) Text("  ${humanSize(m.size)}", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+            if (m.id in failed) Text("  Non salvato", color = Danger, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+/** A photo in large size (re-encoded by the phone at most 1600 px), over the conversation. */
+@Composable
+private fun Viewer(session: PhoneSession, chat: Long, m: MsgItem, onClose: () -> Unit) {
+    var missing by remember(m.id) { mutableStateOf(false) }
+    val img by produceState(MediaCache.get("$chat:${m.id}:${LinkProtocol.W_VIEW}"), m.id) {
+        if (value == null) {
+            value = MediaCache.image(session.chats, chat, m.id, LinkProtocol.W_VIEW)
+            missing = value == null
+        }
+    }
+    Box(
+        Modifier.fillMaxSize().background(Color(0xEE000000)).clickable(onClick = onClose),
+        contentAlignment = Alignment.Center,
+    ) {
+        val image = img
+        when {
+            image != null -> Image(image, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(24.dp))
+            missing -> Text("Foto non disponibile", color = TextSecondary)
+            else -> CircularProgressIndicator(color = Accent)
+        }
+        Text("Clic per chiudere", color = TextSecondary, style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp))
+    }
+}
+
+/** 16 kHz mono 16-bit: about 20 minutes. */
+private const val MAX_VOICE_PCM = 40 shl 20
+
+/** Text shown for a message kind (chat list previews and non-attachment bubbles). */
 private fun label(kind: String, text: String): String = when (kind) {
     LinkProtocol.K_PHOTO -> "📷 Foto" + text.prefixIfAny()
     LinkProtocol.K_VIDEO -> "🎬 Video" + text.prefixIfAny()

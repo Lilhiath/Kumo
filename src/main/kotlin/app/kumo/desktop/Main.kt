@@ -74,7 +74,10 @@ fun App(tor: TorRuntime) {
                         session.start(scope)
                         onDispose { session.stop() }
                     }
-                    ChatsScreen(session, linked, onUnlink = { store.unlink(); phone = null; choice = null })
+                    ChatsScreen(session, linked, onUnlink = {
+                        VoicePlayer.stop(); MediaCache.clear()
+                        store.unlink(); phone = null; choice = null
+                    })
                 }
                 choice == SetupChoice.LINK_PHONE -> PairScreen(tor, store, onLinked = { phone = it }, onBack = { choice = null })
                 choice == null -> Welcome(onChoose = { choice = it })
