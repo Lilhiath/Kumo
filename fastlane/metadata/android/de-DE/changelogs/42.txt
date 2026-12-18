@@ -1,0 +1,2 @@
+• Kumo auf dem Computer (Windows und Linux): Verknüpfe ihn unter Einstellungen > Verknüpfte Computer, um deine Chats am PC zu lesen und zu schreiben, über dieses Handy und Tor. Jeder Computer lässt sich jederzeit entfernen, mit Zugriffsprotokoll.
+• Post-Quanten-Schutz: Mit Kontakten auf dieser Version nutzen Verbindungen zusätzlich ML-KEM, damit heute aufgezeichneter Verkehr vor künftigen Quantencomputern geschützt bleibt.

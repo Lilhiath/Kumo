@@ -1,0 +1,2 @@
+• Kumo sur ordinateur (Windows et Linux) : associez-le dans Paramètres > Ordinateurs associés pour lire et écrire vos discussions depuis le PC, via ce téléphone et Tor. Chaque ordinateur peut être retiré à tout moment, avec un journal des accès.
+• Protection post-quantique : avec les contacts sur cette version, les connexions utilisent aussi ML-KEM, et le trafic enregistré aujourd'hui reste protégé des futurs ordinateurs quantiques.

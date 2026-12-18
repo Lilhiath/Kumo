@@ -1,0 +1,2 @@
+• Kumo sul computer (Windows e Linux): collegalo in Impostazioni > Computer collegati per leggere e scrivere le tue chat dal PC, attraverso questo telefono e via Tor. Ogni computer si può rimuovere quando vuoi, con il registro degli accessi.
+• Protezione post-quantistica: con i contatti su questa versione le connessioni usano anche ML-KEM, così il traffico registrato oggi resta protetto dai futuri computer quantistici.

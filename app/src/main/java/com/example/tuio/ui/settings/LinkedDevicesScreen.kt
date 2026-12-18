@@ -54,8 +54,8 @@ import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 
-/** Linked computers (Kumo desktop): only in development builds until the desktop app is released. */
-internal val LINKED_DEVICES_ENABLED = BuildConfig.DEBUG
+/** Linked computers (Kumo desktop): released with the desktop app 0.1.0. The QR text field stays debug-only. */
+internal val LINKED_DEVICES_ENABLED = true
 
 private sealed interface Pairing {
     data class Confirm(val qr: LinkProtocol.Qr) : Pairing
@@ -124,7 +124,7 @@ fun LinkedDevicesScreen(onBack: () -> Unit) {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        listOfNotNull(d.name, d.platform).joinToString(" Â· "),
+                        listOfNotNull(d.name, d.platform).joinToString(" · "),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
@@ -165,7 +165,7 @@ fun LinkedDevicesScreen(onBack: () -> Unit) {
                 }
                 Row {
                     Text(fmt.format(Date(e.at)), style = MaterialTheme.typography.bodySmall, color = TextSecondary, modifier = Modifier.width(120.dp))
-                    Text("${e.deviceName} Â· ${stringResource(what)}", style = MaterialTheme.typography.bodySmall)
+                    Text("${e.deviceName} · ${stringResource(what)}", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

@@ -1,0 +1,2 @@
+• Kumo no computador (Windows e Linux): vincule em Configurações > Computadores vinculados para ler e escrever suas conversas no PC, por meio deste celular e pelo Tor. Cada computador pode ser removido quando quiser, com registro de acessos.
+• Proteção pós-quântica: com contatos nesta versão, as conexões também usam ML-KEM, e o tráfego gravado hoje continua protegido de futuros computadores quânticos.

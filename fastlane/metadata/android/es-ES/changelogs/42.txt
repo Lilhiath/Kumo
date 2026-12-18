@@ -1,0 +1,2 @@
+• Kumo en el ordenador (Windows y Linux): vincúlalo en Ajustes > Ordenadores vinculados para leer y escribir tus chats desde el PC, a través de este teléfono y por Tor. Cada ordenador se puede quitar cuando quieras, con registro de accesos.
+• Protección poscuántica: con los contactos en esta versión, las conexiones también usan ML-KEM, así el tráfico grabado hoy queda protegido de los futuros ordenadores cuánticos.
