@@ -1,6 +1,9 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import java.net.URI
 import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 plugins {
     kotlin("jvm") version "2.4.21"
@@ -121,6 +124,109 @@ val extractTransports = tasks.register<Sync>("extractTransports") {
 }
 tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(extractTransports) }
 
+// The Tor and SQLCipher jars carry native binaries for every OS and CPU (~70 MB): each package
+// keeps only those of the OS being built. Less to download, and no foreign native code shipped.
+// Only entries under the native folders are dropped; a signed jar would stop the build (editing it
+// would break the signature) instead of being silently rewritten.
+abstract class StripForeignNatives : TransformAction<StripForeignNatives.Params> {
+    interface Params : TransformParameters {
+        /** Native folder prefix of a library -> the one subfolder to keep. */
+        @get:Input val keep: MapProperty<String, String>
+    }
+
+    @get:InputArtifact abstract val input: Provider<FileSystemLocation>
+
+    override fun transform(outputs: TransformOutputs) {
+        val jar = input.get().asFile
+        val keep = parameters.keep.get()
+        val names = ZipFile(jar).use { z -> z.entries().asSequence().map { it.name }.toList() }
+        if (names.none { n -> keep.keys.any { n.startsWith(it) } }) { outputs.file(input); return }
+        if (names.any { Regex("""META-INF/[^/]+\.(SF|RSA|DSA|EC)""").matches(it) }) throw GradleException("${jar.name} is signed: can't strip its natives")
+        val out = outputs.file(jar.nameWithoutExtension + "-stripped.jar")
+        var kept = 0
+        ZipFile(jar).use { z ->
+            ZipOutputStream(out.outputStream()).use { zo ->
+                for (e in z.entries()) {
+                    val prefix = keep.keys.firstOrNull { e.name.startsWith(it) }
+                    if (prefix != null && !e.isDirectory) {
+                        if (!e.name.startsWith(prefix + keep.getValue(prefix))) continue
+                        kept++
+                    }
+                    zo.putNextEntry(ZipEntry(e.name).apply { time = e.time })
+                    z.getInputStream(e).use { it.copyTo(zo) }
+                    zo.closeEntry()
+                }
+            }
+        }
+        if (kept == 0) throw GradleException("${jar.name}: no native binary left for this OS")
+    }
+}
+val nativeKeep: Map<String, String> = run {
+    val (tor, sqlite) = when (buildTarget) {
+        "windows-x64" -> "mingw/x86_64/" to "Windows/x86_64/"
+        "linux-x64" -> "linux-libc/x86_64/" to "Linux/x86_64/"
+        "linux-arm64" -> "linux-libc/aarch64/" to "Linux/aarch64/"
+        "macos-x64" -> "macos/x86_64/" to "Mac/x86_64/"
+        else -> "macos/aarch64/" to "Mac/aarch64/"
+    }
+    mapOf("io/matthewnelson/kmp/tor/resource/lib/tor/native/" to tor, "org/sqlite/native/" to sqlite)
+}
+val nativesStripped = Attribute.of("app.kumo.nativesStripped", Boolean::class.javaObjectType)
+dependencies {
+    attributesSchema { attribute(nativesStripped) }
+    artifactTypes.getByName("jar") { attributes.attribute(nativesStripped, false) }
+    registerTransform(StripForeignNatives::class) {
+        from.attribute(nativesStripped, false).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+        to.attribute(nativesStripped, true).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+        parameters { keep.set(nativeKeep) }
+    }
+}
+// Tests too: they prove the binaries of this OS are still there.
+configurations.runtimeClasspath { attributes.attribute(nativesStripped, true) }
+configurations.testRuntimeClasspath { attributes.attribute(nativesStripped, true) }
+
+val kumoModules = listOf(
+    "java.compiler", "java.instrument", "java.naming", "java.sql", "jdk.unsupported",
+    "jdk.localedata", "jdk.accessibility", "jdk.crypto.ec",
+)
+// Date and number formats only for the phone app's languages (all of jdk.localedata is +27 MB);
+// others fall back to the neutral format.
+val includeLocales = "--include-locales=it,en,de,fr,es,pt"
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask>().configureEach {
+    freeArgs.add(includeLocales)
+}
+
+// The packaged runtime has no java executable: this builds one with exactly the modules listed in
+// the package's runtime/release and runs the whole test suite on it, so a module missing at
+// runtime (loaded by reflection, invisible to jdeps) fails here and not on a user's computer.
+val trimmedRuntimeDir = layout.buildDirectory.dir("trimmed-runtime")
+val jlinkTrimmedRuntime = tasks.register("jlinkTrimmedRuntime") {
+    dependsOn("createDistributable")
+    val out = trimmedRuntimeDir
+    val dist = layout.buildDirectory.dir("compose/binaries/main/app")
+    val jdkHome = javaToolchains.launcherFor { languageVersion.set(jdk) }.get().metadata.installationPath.asFile
+    outputs.dir(out)
+    doLast {
+        val release = dist.get().asFile.walkTopDown().first { it.name == "release" && it.parentFile.name == "runtime" }
+        val mods = Regex("""MODULES="([^"]*)"""").find(release.readText())!!.groupValues[1].split(Regex("\\s+")).filter { it.isNotBlank() }
+        val target = out.get().asFile
+        target.deleteRecursively()
+        val jlink = File(jdkHome, "bin/jlink" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "")
+        val p = ProcessBuilder(jlink.absolutePath, "--add-modules", mods.joinToString(","), includeLocales, "--output", target.absolutePath)
+            .inheritIO().start()
+        check(p.waitFor() == 0) { "jlink failed" }
+        logger.lifecycle("Trimmed runtime: ${mods.size} modules")
+    }
+}
+tasks.register<Test>("testTrimmedRuntime") {
+    group = "verification"
+    dependsOn(jlinkTrimmedRuntime)
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    executable = trimmedRuntimeDir.get().file("bin/java" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "").asFile.absolutePath
+    javaLauncher.set(null as JavaLauncher?)
+}
+
 compose.desktop {
     application {
         mainClass = "app.kumo.desktop.MainKt"
@@ -129,8 +235,11 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             packageName = "Kumo"
             packageVersion = "0.1.0"
-            // The whole JRE: no module missing at runtime (crypto, JNA, Tor control); trim later.
-            includeAllModules = true
+            // Only the Java modules Kumo uses (the plugin adds java.base/desktop/logging), not the
+            // whole JDK. From jdeps (suggestRuntimeModules) plus what jdeps can't see: localedata
+            // (dates in the user's language), accessibility (screen readers), crypto.ec (JCA EC).
+            // A new library may need more: run suggestRuntimeModules and the testTrimmedRuntime task.
+            modules(*kumoModules.toTypedArray())
             // lyrebird for the bridges (see extractTransports); found at runtime through
             // the compose.application.resources.dir system property.
             appResourcesRootDir.set(layout.buildDirectory.dir("app-resources"))

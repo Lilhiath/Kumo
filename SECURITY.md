@@ -190,3 +190,10 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
   no traffic): retry backoffs are cleared, NEWNYM, self-check one minute later. Only a hash of
   the interface addresses is kept in memory; nothing about the network is logged or stored.
   Verified with real Tor: reachable, republish + NEWNYM, reachable again (AccountTorTest).
+
+## Smaller packages (runtime and native binaries)
+- The packaged Java runtime has only the 16 modules Kumo uses (no javac, JMX, RMI, HTTP
+  server, debugger agents, scripting): less code that could be abused on the user's machine.
+- The Tor and SQLCipher jars ship only this OS's native binaries; foreign ones are removed at
+  build time. Only entries under the libraries' native folders are dropped, and a signed jar
+  stops the build instead of being rewritten. The binaries kept are byte-for-byte the originals.

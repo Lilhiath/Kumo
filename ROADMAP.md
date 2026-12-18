@@ -134,7 +134,13 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
         between group members (PEER_REQUEST / PEER_ACCEPT, both must ask, unverified contact).
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.
   - [x] Per-user MSI (built, not yet installed for a test) and portable ZIP (tried: unlock screen,
-    data and Tor inside KumoData). ~165 MB: whole JRE included (includeAllModules), trim later.
+    data and Tor inside KumoData).
+  - [x] Smaller packages: MSI 95 MB, portable ZIP 94 MB (unpacked 318 -> 171 MB). Runtime with
+    16 modules (kumoModules + plugin defaults) and date formats only for it/en/de/fr/es/pt;
+    Tor and SQLCipher jars keep only this OS's native binaries (StripForeignNatives transform).
+    `testTrimmedRuntime` runs the whole suite on a jlink image with exactly the packaged modules
+    (RuntimeModulesTest covers what jdeps can't see). After adding a library: suggestRuntimeModules
+    + testTrimmedRuntime. Not yet tried: the GUI itself on the trimmed runtime (needs a person).
   - [x] Bridges for blocked networks: Snowflake, built-in obfs4, custom lines ("Bridge" in the
     status bar), fail-closed, given to Tor only over the control port. lyrebird from the signed
     Tor Expert Bundle 16.0.4, SHA-256 pinned per OS in build.gradle.kts (+19 MB on Windows).
