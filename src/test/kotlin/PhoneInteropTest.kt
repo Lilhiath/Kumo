@@ -60,7 +60,35 @@ class PhoneInteropTest {
                 @Suppress("UNREACHABLE_CODE") error("")
             }
             step("contact connected: name='${contact.name}' pq=${contact.pq}")
-            if (System.getenv("KUMO_INTEROP_GROUPS") == "1") {
+            if (System.getenv("KUMO_INTEROP_4F2") == "1") {
+                // Profile photo and a voice note from the computer (a synthetic tone: never real audio).
+                val img = java.awt.image.BufferedImage(512, 512, java.awt.image.BufferedImage.TYPE_INT_RGB)
+                img.createGraphics().apply {
+                    color = java.awt.Color(0, 168, 132); fillRect(0, 0, 512, 512)
+                    color = java.awt.Color.WHITE; fillOval(128, 128, 256, 256); dispose()
+                }
+                val src = File(dir, "avatar.png").also { javax.imageio.ImageIO.write(img, "png", it) }
+                store.setMyPhoto(app.kumo.desktop.account.ProfilePhoto.fromFile(src))
+                service.node.wakeAll()
+                val w = app.kumo.desktop.account.OggOpus.Writer()
+                val frame = ShortArray(app.kumo.desktop.account.OggOpus.FRAME)
+                var n = 0L
+                repeat(4 * 50) {
+                    for (i in frame.indices) frame[i] = (kotlin.math.sin(2 * Math.PI * 440 * n++ / 48_000) * 10_000).toInt().toShort()
+                    w.frame(frame)
+                }
+                app.kumo.desktop.account.AccountFiles.sendVoice(store, contact.id, w.finish())
+                service.node.wake(contact.id)
+                step("photo set, voice note offered")
+                withTimeout(900_000) {
+                    while (store.messages(contact.id).none { it.outgoing && it.file != null && it.state in setOf("DELIVERED", "READ") }) delay(1_000)
+                }
+                step("voice note delivered to the phone")
+                withTimeout(900_000) { while (store.messages(contact.id).none { it.outgoing && it.file != null && it.state == "READ" }) delay(1_000) }
+                step("voice note seen on the phone; waiting for the phone's photo")
+                withTimeout(900_000) { while (store.peerPhotoTs(contact.id) == 0L) delay(1_000) }
+                step("phone photo received: ${store.contactPhoto(contact.id)?.size} bytes")
+            } else if (System.getenv("KUMO_INTEROP_GROUPS") == "1") {
                 // Create a group on the phone with this contact and write in it.
                 val groups = service.node.groups
                 val inv = withTimeout(900_000) {

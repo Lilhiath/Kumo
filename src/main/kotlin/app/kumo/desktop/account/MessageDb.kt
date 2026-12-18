@@ -35,7 +35,7 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
     companion object {
         const val FILE = "kumo.db"
         private const val KEY_FILE = "db.key"
-        private const val VERSION = 5
+        private const val VERSION = 6
 
         /** Opens (or creates) the account's database in [dir], with its key from [vault]. */
         fun open(dir: File, vault: SecretVault): MessageDb {
@@ -69,6 +69,21 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
         if (schemaVersion < 3) migrateV3()
         if (schemaVersion < 4) migrateV4()
         if (schemaVersion < 5) migrateV5()
+        if (schemaVersion < 6) migrateV6()
+    }
+
+    /**
+     * Step 4f-2: profile photos, wire-compatible with the phones (PROFILE frame). The contact's
+     * photo is stored re-encoded by us (never the received bytes), with its version; profile_push
+     * = my photo changed and this contact has not been told yet. My own photo is in settings.
+     */
+    private fun migrateV6() = tx { c ->
+        c.createStatement().use { s ->
+            s.execute("ALTER TABLE contacts ADD COLUMN photo BLOB")
+            s.execute("ALTER TABLE contacts ADD COLUMN photo_ts INTEGER NOT NULL DEFAULT 0")
+            s.execute("ALTER TABLE contacts ADD COLUMN profile_push INTEGER NOT NULL DEFAULT 0")
+            s.execute("PRAGMA user_version = 6")
+        }
     }
 
     /**

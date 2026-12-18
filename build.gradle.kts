@@ -58,6 +58,9 @@ dependencies {
     // Voice notes (AAC in MP4) are decoded ONLY with this pure-Java (memory-safe) code, never with
     // native codecs; see account/VoicePlayer.kt for the limits.
     implementation("org.jcodec:jcodec:0.2.5")
+    // Voice notes recorded here: Opus (pure-Java port of libopus) in Ogg, written by our own code.
+    // Its decoder plays them back (and Ogg Opus notes from others) with the same memory-safety rule.
+    implementation("io.github.jaredmdobson:concentus:1.0.2")
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
 }

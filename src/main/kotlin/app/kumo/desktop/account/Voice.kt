@@ -43,6 +43,8 @@ object VoiceDecoder {
      */
     fun decode(m4a: ByteArray, sink: (Format, ByteArray) -> Boolean): Double {
         if (m4a.size > MAX_INPUT) throw IOException("voice note too large")
+        // Recorded on a desktop: Opus in Ogg (see OggOpus), same bounds.
+        if (OggOpus.isOgg(m4a)) return OggOpus.decode(m4a, MAX_SECONDS, sink)
         checkMp4(m4a)
         val track: MP4DemuxerTrack
         val decoder: Decoder

@@ -104,3 +104,19 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
 - Read receipts in groups follow the same opt-in switch. Leaving tells the others and stops all
   queued traffic for the group; an invite to a group I left is not shown again.
 - Not yet on the desktop: creating groups, admin actions, polls (shown as plain text).
+
+## Profile photos and voice recording (step 4f-2)
+- Profile photos use the phones' PROFILE frame: exchanged only with real, active, unblocked
+  contacts (never hidden group peers), only if newer, versions clamped to "now", at most 8 frames
+  per session. A received photo must be at most 36 KB and 4096 px per side; it is decoded only by
+  Commons Imaging and re-encoded by us (256 px JPEG): the bytes kept and shown are never the
+  sender's. Mine is cropped and re-encoded the same way; ImageIO's disk cache is turned off, so no
+  image is written to a temporary file. Photos live in the encrypted database.
+- Voice recording opens the microphone only between the mic button and Send/Cancel (leaving the
+  chat cancels it), max 15 minutes. Audio is encoded to Opus in memory (Concentus, pure Java) in
+  an Ogg container written by our code, and goes straight into the encrypted store: no raw audio
+  or temporary file on disk.
+- Ogg Opus notes are played with the same rules as the phones' AAC notes (pure-Java decoder,
+  16 MB, 30 minutes): one logical stream, CRC checked on every page, packets at most 4 KB,
+  OpusHead with 1-2 channels and mapping family 0; anything else is an IOException. Fuzzed with
+  truncated, corrupted and random inputs (ProfileVoiceTest).

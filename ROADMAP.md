@@ -120,7 +120,9 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
         signing key, relayed messages only with a valid signature, tree relays, HAVE/WANT sync,
         files, reactions, edits, deletes, mentions shown by name, leave/delete. Verified with the
         phone app on the emulator over Tor (join, signed texts both ways, reply, reaction, leave).
-  - [ ] 4f-2. Profile photos, voice recording.
+  - [x] 4f-2. Profile photos both ways (PROFILE frame, re-encoded, pure-Java decoding) and voice
+        recording (Opus in Ogg, pure Java, in memory only). Verified with the phone app over Tor:
+        the phone shows the computer's photo and plays its voice note; the phone's photo arrives.
   - [ ] 4f-3. Creating groups and admin actions on the desktop, group photo, poll voting,
         PEER_REQUEST (members writing privately).
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.

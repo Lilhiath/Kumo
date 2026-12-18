@@ -35,6 +35,11 @@ object PeerWire {
     const val GROUP_READ: Byte = 23     // {g, ids}
     const val GROUP_INFO: Byte = 28     // {g, n?, nt?, p?, pt?}
     const val GROUP_DELEGATE: Byte = 34 // {g, d: [{id, k: [...]}]}
+    const val PROFILE: Byte = 35        // {h} (version of theirs I have) and/or {t, p} (mine: version, JPEG b64, "" = removed)
+
+    /** Profile photos: same limits as the phone (TuIoRepository.MAX_GROUP_PHOTO_BYTES, GROUP_PHOTO_PX). */
+    const val MAX_PHOTO_BYTES = 36 * 1024
+    const val PHOTO_PX = 256
     const val DELETE: Byte = 36     // {id}
 
     /** Same limits as the phone (TuIoRepository.MAX_INCOMING_TEXT_CHARS, READ_BATCH). */

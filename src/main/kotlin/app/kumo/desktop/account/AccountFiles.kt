@@ -18,13 +18,22 @@ object AccountFiles {
     fun send(store: PeerStore, contactId: Long, source: File, groups: app.kumo.desktop.peer.GroupStore? = null) {
         val size = source.length()
         require(source.isFile && size in 0..PeerWire.MAX_FILE_SIZE) { "file too large" }
-        val name = PeerWire.fileName(source.name)
+        import(store, contactId, PeerWire.fileName(source.name), groups) { source.inputStream() }
+    }
+
+    /** A voice note recorded here: from memory straight into the encrypted store (never a plain file). */
+    fun sendVoice(store: PeerStore, contactId: Long, ogg: ByteArray, groups: app.kumo.desktop.peer.GroupStore? = null) {
+        val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss").format(java.util.Date())
+        import(store, contactId, "Vocale_$stamp.ogg", groups) { ogg.inputStream() }
+    }
+
+    private fun import(store: PeerStore, contactId: Long, name: String, groups: app.kumo.desktop.peer.GroupStore?, open: () -> java.io.InputStream) {
         val sealed = store.files.newSealed()
         val sha = MessageDigest.getInstance("SHA-256")
         try {
             var copied = 0L
             store.files.openOutput(sealed).use { out ->
-                source.inputStream().use { input ->
+                open().use { input ->
                     val buf = ByteArray(64 * 1024)
                     while (true) {
                         val n = input.read(buf)

@@ -134,7 +134,8 @@ class FilesTest {
             ch = Noise.initiate(socket, KeyPair(X25519.publicFromPrivate(priv), priv), a.identity.noise.publicKey,
                 Hello("Phone", Ed25519Sign.KeyPair.newKeyPair().publicKey, a.store.createInviteToken(), true).encode(), postQuantum = true).channel
         }
-        fun next(): ByteArray { while (true) { val f = ch.receive(); if (f.isNotEmpty()) return f } }
+        // Profile frames ({h} at the start of every session) are covered by ProfileVoiceTest.
+        fun next(): ByteArray { while (true) { val f = ch.receive(); if (f.isNotEmpty() && f[0] != PeerWire.PROFILE) return f } }
         fun offer(uuid: String, name: String, data: ByteArray, sha: ByteArray = sha(data)) = ch.send(PeerWire.frame(PeerWire.FILE_OFFER,
             JSONObject().put("id", uuid).put("name", name).put("mime", "application/x-evil").put("size", data.size).put("sha", PeerWire.b64(sha))))
         fun sendData(uuid: String, name: String, data: ByteArray, sha: ByteArray = sha(data)) {

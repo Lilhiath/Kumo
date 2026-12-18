@@ -89,6 +89,12 @@ class PeerNode(
 
     private val wokenGroups = ConcurrentHashMap.newKeySet<Long>()
 
+    /** Something for every contact (my profile photo changed): open sessions too. */
+    fun wakeAll() {
+        links.values.forEach { it.wake() }
+        work.trySend(Unit)
+    }
+
     // ------------------------------------------------------------------ Outgoing
 
     private suspend fun connectLoop(scope: CoroutineScope) {
@@ -253,6 +259,38 @@ class PeerNode(
         /** Sync requests accepted on this session (HAVE, WANT, DELEGATE): bounded. */
         private var syncRequests = 0
         @Volatile private var haveSent = false
+        @Volatile private var profileHelloSent = false
+        private var profileFrames = 0
+
+        /** My photo for this contact: version and JPEG ("" = removed); null if never set. */
+        private fun myPhotoFrame(): ByteArray? {
+            val (ts, jpeg) = store.myPhoto()
+            if (ts == 0L) return null
+            return PeerWire.frame(PeerWire.PROFILE, JSONObject().put("t", ts).put("p", jpeg?.let(PeerWire::b64).orEmpty()))
+        }
+
+        /**
+         * {h}: the version of my photo they have (older → mine goes back). {t, p}: theirs, only from
+         * real active contacts, decoded by the pure-Java decoder and re-encoded before it is kept.
+         */
+        private fun onProfile(j: JSONObject) {
+            if (peer.isGroupPeer || peer.isGroup || ++profileFrames > MAX_PROFILE_FRAMES) return
+            if (j.has("h")) {
+                val (ts, _) = store.myPhoto()
+                if (ts > j.optLong("h", 0)) myPhotoFrame()?.let { control.add(it); wake() }
+            }
+            if (j.has("t")) {
+                val ts = j.optLong("t", 0)
+                if (ts <= store.peerPhotoTs(contactId)) return
+                val p = j.optString("p")
+                if (p.length > PeerWire.MAX_PHOTO_BYTES * 4 / 3 + 4) return
+                val image = if (p.isEmpty()) null else {
+                    val raw = runCatching { PeerWire.unb64(p) }.getOrNull() ?: return
+                    app.kumo.desktop.account.ProfilePhoto.fromReceived(raw) ?: return
+                }
+                store.incomingPhoto(contactId, ts, image)
+            }
+        }
         /** The other side's key (their group identity too: the desktop knows only HIDDEN keys). */
         private val peer: Contact = store.contact(contactId) ?: throw IOException("unknown contact")
         private val peerKey: ByteArray = peer.noiseKey
@@ -277,6 +315,19 @@ class PeerNode(
             if (!haveSent) {
                 haveSent = true
                 groups.haveFrames(peerKey).forEach { ch.send(PeerWire.frame(PeerWire.GROUP_HAVE, it)) }
+            }
+            // Profile photos (real contacts only): which version of theirs I have, and mine if it changed.
+            if (!peer.isGroupPeer && !peer.isGroup) {
+                if (!profileHelloSent) {
+                    profileHelloSent = true
+                    ch.send(PeerWire.frame(PeerWire.PROFILE, JSONObject().put("h", store.peerPhotoTs(contactId))))
+                    // They will ask (with an older {h}) if they need mine: no separate push needed.
+                    store.profilePushDone(contactId)
+                    any = true
+                } else if (store.profilePush(contactId)) {
+                    store.profilePushDone(contactId)
+                    myPhotoFrame()?.let { ch.send(it); any = true }
+                }
             }
             while (isOpen) { ch.send(control.poll() ?: break); any = true }
             // Others' messages I pass to this member (tree branch, delegation, sync).
@@ -406,6 +457,7 @@ class PeerNode(
                     PeerWire.GROUP_LEAVE -> groups.onLeave(peerKey, PeerWire.json(frame))
                     PeerWire.GROUP_KEY -> { groups.onGroupKey(peerKey, PeerWire.json(frame)); work.trySend(Unit) }
                     PeerWire.GROUP_INFO -> groups.onInfo(peerKey, PeerWire.json(frame))
+                    PeerWire.PROFILE -> onProfile(PeerWire.json(frame))
                     PeerWire.GROUP_READ -> groups.onRead(contactId, PeerWire.json(frame))
                     PeerWire.GROUP_HAVE -> if (++syncRequests <= MAX_SYNC_REQUESTS) {
                         groups.onHave(peerKey, PeerWire.json(frame))?.let { reply ->
@@ -597,7 +649,9 @@ class PeerNode(
         private const val ROUND_MS = 15_000L
         private const val MAX_UPLOAD_QUEUE = 64
         private const val MAX_SYNC_REQUESTS = 50
-        private val AUTO_MIME = setOf("image/jpeg", "image/png", "image/gif", "image/bmp", "audio/mp4")
+        private val AUTO_MIME = setOf("image/jpeg", "image/png", "image/gif", "image/bmp", "audio/mp4", "audio/ogg")
         private const val AUTO_MAX = 16L * 1024 * 1024
+        /** Profile frames per session: each may cost an image decode, so a few are enough. */
+        private const val MAX_PROFILE_FRAMES = 8
     }
 }

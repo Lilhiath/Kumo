@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -160,7 +161,7 @@ fun AccountChats(
                     Text("Nessun contatto. Usa \"Invita\" per mandare un invito, oppure \"Ho un invito\" per incollare quello che hai ricevuto.", color = TextSecondary)
                 }
                 else -> LazyColumn(Modifier.fillMaxSize()) {
-                    items(list, key = { it.contact.id }) { c -> AccountChatRow(c, c.contact.id == open, c.contact.id in connected) { open = c.contact.id } }
+                    items(list, key = { it.contact.id }) { c -> AccountChatRow(store, c, c.contact.id == open, c.contact.id in connected) { open = c.contact.id } }
                 }
             }
         }
@@ -187,8 +188,43 @@ fun AccountChats(
                 Spacer(Modifier.height(12.dp))
                 Text("Chiavi e messaggi sono cifrati su disco. Il computer è raggiungibile solo attraverso Tor: il suo indirizzo IP non arriva mai ai contatti.", color = TextSecondary)
                 Spacer(Modifier.height(16.dp))
-                val receipts by produceState<Boolean?>(null, changes) { value = withContext(Dispatchers.IO) { store.readReceipts() } }
                 val infoScope = androidx.compose.runtime.rememberCoroutineScope()
+                val myPhoto by produceState<ImageBitmap?>(null, changes) {
+                    value = withContext(Dispatchers.IO) {
+                        store.myPhoto().second?.let(app.kumo.desktop.account.ProfilePhoto::toImage)?.toComposeImageBitmap()
+                    }
+                }
+                var photoError by remember { mutableStateOf<String?>(null) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(56.dp).clip(CircleShape).background(AccentDark), contentAlignment = Alignment.Center) {
+                        myPhoto?.let {
+                            androidx.compose.foundation.Image(it, "Foto profilo", contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        } ?: Text(service.identity.name.take(1).uppercase(), color = TextPrimary, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Foto profilo", color = TextPrimary)
+                        Text("La vedono i tuoi contatti (non i membri dei gruppi che non conosci).", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                        photoError?.let { Text(it, color = Danger, style = MaterialTheme.typography.bodySmall) }
+                    }
+                    TextButton({
+                        val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Scegli una foto", java.awt.FileDialog.LOAD)
+                        dialog.isVisible = true
+                        val picked = dialog.files.firstOrNull()
+                        if (picked != null) infoScope.launch {
+                            val ok = withContext(Dispatchers.IO) {
+                                app.kumo.desktop.account.ProfilePhoto.fromFile(picked)?.let { store.setMyPhoto(it); true } ?: false
+                            }
+                            photoError = if (ok) null else "Non è un'immagine utilizzabile (JPEG, PNG, GIF o BMP)."
+                            if (ok) service.node.wakeAll()
+                        }
+                    }) { Text("Scegli…", color = Accent) }
+                    if (myPhoto != null) TextButton({
+                        infoScope.launch { withContext(Dispatchers.IO) { store.setMyPhoto(null) }; service.node.wakeAll() }
+                    }) { Text("Rimuovi", color = TextSecondary) }
+                }
+                Spacer(Modifier.height(16.dp))
+                val receipts by produceState<Boolean?>(null, changes) { value = withContext(Dispatchers.IO) { store.readReceipts() } }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Conferme di lettura", color = TextPrimary)
@@ -227,18 +263,46 @@ private fun GroupInviteRow(inv: app.kumo.desktop.peer.GroupInvite, onAccept: () 
     }
 }
 
+/** Decoded profile photos, in memory only, keyed by contact and photo version. */
+private object Avatars {
+    private val cache = object : LinkedHashMap<Pair<Long, Long>, ImageBitmap>(32, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<Pair<Long, Long>, ImageBitmap>) = size > 64
+    }
+    @Synchronized fun get(k: Pair<Long, Long>) = cache[k]
+    @Synchronized fun put(k: Pair<Long, Long>, b: ImageBitmap) { cache[k] = b }
+}
+
+/** The contact's photo if they shared one, else their initial (groups: 👥). */
 @Composable
-private fun AccountChatRow(c: ChatSummary, selected: Boolean, online: Boolean, onClick: () -> Unit) {
+private fun ContactAvatar(store: app.kumo.desktop.peer.PeerStore, contact: app.kumo.desktop.peer.Contact, modifier: Modifier) {
+    val key = contact.id to contact.photoTs
+    val photo by produceState(Avatars.get(key), key) {
+        value = Avatars.get(key) // a new version (or none) replaces the old picture at once
+        if (value == null && contact.photoTs > 0) value = withContext(Dispatchers.IO) {
+            store.contactPhoto(contact.id)?.let(app.kumo.desktop.account.ProfilePhoto::toImage)?.toComposeImageBitmap()
+        }?.also { Avatars.put(key, it) }
+    }
+    Box(modifier.clip(CircleShape).background(AccentDark, CircleShape), contentAlignment = Alignment.Center) {
+        val p = photo
+        when {
+            p != null -> androidx.compose.foundation.Image(
+                p, contentDescription = contact.name, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+            )
+            contact.isGroup -> Text("👥", fontSize = 20.sp)
+            else -> Text(contact.name.take(1).uppercase(), color = TextPrimary, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun AccountChatRow(store: app.kumo.desktop.peer.PeerStore, c: ChatSummary, selected: Boolean, online: Boolean, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(if (selected) Bar else Color.Transparent).clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(44.dp)) {
-            Box(Modifier.fillMaxSize().background(AccentDark, CircleShape), contentAlignment = Alignment.Center) {
-                if (c.contact.isGroup) Text("👥", fontSize = 20.sp)
-                else Text(c.contact.name.take(1).uppercase(), color = TextPrimary, fontWeight = FontWeight.Bold)
-            }
+            ContactAvatar(store, c.contact, Modifier.fillMaxSize())
             if (online && !c.contact.isGroup) Box(
                 Modifier.align(Alignment.BottomEnd).size(13.dp).background(SurfaceColor, CircleShape).padding(2.dp).background(Online, CircleShape),
             )
@@ -303,9 +367,13 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
             service.node.wake(id)
         }
     }
-    DisposableEffect(id) { onDispose { app.kumo.desktop.account.VoicePlayer.stop() } }
+    // Leaving the chat stops the player and throws away an unsent recording (the microphone closes).
+    DisposableEffect(id) { onDispose { app.kumo.desktop.account.VoicePlayer.stop(); app.kumo.desktop.account.VoiceRecorder.cancel() } }
+    val recording by app.kumo.desktop.account.VoiceRecorder.state.collectAsState()
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            ContactAvatar(store, chat.contact, Modifier.size(40.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(chat.contact.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
                 if (isGroup) Text(
@@ -356,7 +424,9 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                 }
             }
         }
-        sendError?.let { Text(it, color = Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 20.dp, top = 4.dp)) }
+        (sendError ?: (recording as? app.kumo.desktop.account.VoiceRecorder.State.Failed)?.message)?.let {
+            Text(it, color = Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 20.dp, top = 4.dp))
+        }
         replying?.let { r ->
             Row(Modifier.fillMaxWidth().background(Bar).padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Quote(r, chat.contact.name, Modifier.weight(1f), names)
@@ -366,7 +436,32 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
         if (!canWrite) Text(
             "Non fai più parte di questo gruppo: non puoi scrivere.", color = TextSecondary,
             modifier = Modifier.fillMaxWidth().background(Bar).padding(16.dp),
-        ) else Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        ) else if (recording is app.kumo.desktop.account.VoiceRecorder.State.Recording) {
+            val r = recording as app.kumo.desktop.account.VoiceRecorder.State.Recording
+            Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(12.dp).background(Danger, CircleShape))
+                Spacer(Modifier.width(10.dp))
+                Text("%d:%02d".format(r.seconds / 60, r.seconds % 60), color = TextPrimary, fontFamily = FontFamily.Monospace)
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.weight(1f).height(6.dp).background(SurfaceColor, RoundedCornerShape(3.dp))) {
+                    Box(Modifier.fillMaxWidth(kotlin.math.sqrt(r.level).coerceIn(0.02f, 1f)).fillMaxHeight().background(Accent, RoundedCornerShape(3.dp)))
+                }
+                Spacer(Modifier.width(12.dp))
+                if (r.seconds >= app.kumo.desktop.account.VoiceRecorder.MAX_SECONDS) Text("Durata massima  ", color = TextSecondary)
+                TextButton({ app.kumo.desktop.account.VoiceRecorder.cancel() }) { Text("Annulla", color = TextSecondary) }
+                Button({
+                    val ogg = app.kumo.desktop.account.VoiceRecorder.finish()
+                    if (ogg != null) scope.launch {
+                        sendError = withContext(Dispatchers.IO) {
+                            runCatching { app.kumo.desktop.account.AccountFiles.sendVoice(store, id, ogg, groups.takeIf { isGroup }) }
+                                .fold({ null }, { "Il vocale non è stato inviato." })
+                        }
+                        ogg.fill(0)
+                        service.node.wake(id)
+                    }
+                }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Invia") }
+            }
+        } else Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             val send = {
                 val ok = draft.isNotBlank() && (if (isGroup) groups.sendText(id, draft, replying?.uuid) else store.sendText(id, draft, replying?.uuid))
                 if (ok) { draft = ""; replying = null; service.node.wake(id) }
@@ -393,7 +488,11 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                 },
             )
             Spacer(Modifier.width(10.dp))
-            Button(send, enabled = draft.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Invia") }
+            if (draft.isBlank()) Button(
+                { app.kumo.desktop.account.VoiceRecorder.start() },
+                colors = ButtonDefaults.buttonColors(containerColor = Accent),
+            ) { Text("🎤") }
+            else Button(send, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Invia") }
         }
     }
     viewing?.let { v -> PhotoViewer(service, v) { viewing = null } }
@@ -469,7 +568,7 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
 }
 
 private fun preview(m: ChatMessage, names: Map<String, String> = emptyMap()) =
-    m.file?.let { (if (it.mime == "audio/mp4") "🎤 " else "📎 ") + (it.caption ?: it.name) } ?: displayBody(m.body, names)
+    m.file?.let { (if (isVoice(it.mime)) "🎤 " else "📎 ") + (it.caption ?: it.name) } ?: displayBody(m.body, names)
 
 /**
  * Text as shown here: mention tokens become "@name" (unknown ones "@…"), and the phones' invisible
@@ -477,6 +576,8 @@ private fun preview(m: ChatMessage, names: Map<String, String> = emptyMap()) =
  */
 private fun displayBody(body: String, names: Map<String, String>): String =
     com.example.tuio.data.Mentions.plain(body) { names[it] ?: "…" }.replace("⁣", "").replace("⁤", "")
+
+private fun isVoice(mime: String) = mime == "audio/mp4" || mime == "audio/ogg"
 
 /** Stand-in for a quoted message that is not (or no longer) on this computer. */
 private val MISSING = ChatMessage(-1, "", false, "NOTICE", "Messaggio non disponibile", 0, "", false, null)
@@ -533,7 +634,7 @@ private fun FileBody(m: ChatMessage, service: AccountService, onView: (ChatMessa
                 modifier = Modifier.widthIn(max = 320.dp).heightIn(max = 320.dp).clickable { onView(m) },
             )
         } else Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (f.mime == "audio/mp4") "🎤" else "📄", fontSize = 26.sp)
+            Text(if (isVoice(f.mime)) "🎤" else "📄", fontSize = 26.sp)
             Spacer(Modifier.width(8.dp))
             Column {
                 Text(f.name, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -546,7 +647,7 @@ private fun FileBody(m: ChatMessage, service: AccountService, onView: (ChatMessa
                 Text(status, color = TextSecondary, style = MaterialTheme.typography.labelSmall)
             }
         }
-        if (f.mime == "audio/mp4" && f.available) {
+        if (isVoice(f.mime) && f.available) {
             val playing by app.kumo.desktop.account.VoicePlayer.playing.collectAsState()
             val failed by app.kumo.desktop.account.VoicePlayer.failed.collectAsState()
             if (m.id in failed) Text("Vocale non riproducibile su questo computer", color = TextSecondary, style = MaterialTheme.typography.labelSmall)

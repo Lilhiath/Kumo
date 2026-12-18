@@ -226,7 +226,9 @@ class PeerTest {
                 val ch = res.channel
                 val uuid = UUID.randomUUID().toString()
                 ch.send(PeerWire.frame(PeerWire.TEXT, JSONObject().put("id", uuid).put("body", "ciao computer")))
-                val ack = ch.receive()
+                // The profile hello ({h}, see ProfileVoiceTest) may come before or after the ack.
+                var ack: ByteArray
+                do { ack = ch.receive() } while (ack.isNotEmpty() && ack[0] == PeerWire.PROFILE)
                 assertEquals(PeerWire.ACK, ack[0])
                 assertEquals(uuid, PeerWire.json(ack).getString("id"))
                 val contact = a.store.chats().single().contact
@@ -237,7 +239,7 @@ class PeerTest {
                 a.store.sendText(contact.id, "ciao telefono")
                 node.wake(contact.id)
                 var text: ByteArray
-                do { text = ch.receive() } while (text.isEmpty())
+                do { text = ch.receive() } while (text.isEmpty() || text[0] == PeerWire.PROFILE)
                 assertEquals(PeerWire.TEXT, text[0])
                 val j = PeerWire.json(text)
                 assertEquals("ciao telefono", j.getString("body"))

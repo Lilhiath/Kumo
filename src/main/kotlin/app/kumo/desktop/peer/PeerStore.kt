@@ -21,6 +21,8 @@ data class Contact(
     val lastSeen: Long?,
     /** CONTACT, GROUP (a group chat) or GROUP_PEER (a group member who is not my contact). */
     val kind: String = "CONTACT",
+    /** Version of the contact's profile photo on this computer (0 = none): the UI's cache key. */
+    val photoTs: Long = 0,
 ) {
     val isGroup get() = kind == "GROUP"
     val isGroupPeer get() = kind == "GROUP_PEER"
@@ -184,6 +186,8 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
                 "SELECT * FROM contacts WHERE blocked = 0 AND kind != 'GROUP' AND (status = 'PENDING' " +
                     "OR id IN (SELECT contact_id FROM messages WHERE state = 'QUEUED' OR file_state = 'REQUESTED' OR reaction_sync = 1 OR read_sent = 1) " +
                     // Groups: members with something for them, or authors of files we asked for.
+                    // My new profile photo, for real contacts who have not heard of it yet.
+                    "OR (kind = 'CONTACT' AND status = 'ACTIVE' AND profile_push = 1) " +
                     "OR id IN (SELECT peer_id FROM group_outbox) " +
                     "OR id IN (SELECT peer_id FROM group_deliveries WHERE state = 'QUEUED') " +
                     "OR id IN (SELECT peer_id FROM group_relays WHERE state = 'QUEUED') " +
@@ -309,6 +313,62 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
             st.executeBatch()
         }
     }
+
+    // ---------------------------------------------------------------- Profile photos
+
+    /** My photo as sent to contacts: version (0 = never set) and JPEG (null = removed). */
+    fun myPhoto(): Pair<Long, ByteArray?> =
+        (setting("my_photo_ts")?.toLongOrNull() ?: 0L) to setting("my_photo")?.takeIf { it.isNotEmpty() }?.let { PeerWire.unb64(it) }
+
+    /** New photo ([jpeg] already compacted by ProfilePhoto) or null to remove it; every contact is told. */
+    fun setMyPhoto(jpeg: ByteArray?) {
+        require(jpeg == null || jpeg.size <= PeerWire.MAX_PHOTO_BYTES)
+        db.tx { c ->
+            val ts = maxOf(System.currentTimeMillis(), (setting(c, "my_photo_ts")?.toLongOrNull() ?: 0L) + 1)
+            for ((k, v) in listOf("my_photo" to (jpeg?.let(PeerWire::b64) ?: ""), "my_photo_ts" to ts.toString())) {
+                c.prepareStatement("INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)").use { it.setString(1, k); it.setString(2, v); it.executeUpdate() }
+            }
+            c.createStatement().use { it.executeUpdate("UPDATE contacts SET profile_push = 1 WHERE kind = 'CONTACT' AND status = 'ACTIVE' AND blocked = 0") }
+        }
+        changed()
+    }
+
+    fun profilePush(contactId: Long): Boolean = db.tx { c ->
+        c.prepareStatement("SELECT profile_push FROM contacts WHERE id = ?").use { it.setLong(1, contactId); it.executeQuery().use { r -> r.next() && r.getInt(1) == 1 } }
+    }
+
+    fun profilePushDone(contactId: Long) = db.tx { c ->
+        c.prepareStatement("UPDATE contacts SET profile_push = 0 WHERE id = ?").use { it.setLong(1, contactId); it.executeUpdate() }
+    }
+
+    /** Version of the contact's photo I have (what I tell them in {h}). */
+    fun peerPhotoTs(contactId: Long): Long = db.tx { c ->
+        c.prepareStatement("SELECT photo_ts FROM contacts WHERE id = ?").use { it.setLong(1, contactId); it.executeQuery().use { r -> if (r.next()) r.getLong(1) else 0L } }
+    }
+
+    /**
+     * The contact's photo ([image] already decoded and re-encoded by ProfilePhoto, null = removed).
+     * Only from real, active, unblocked contacts, only if newer; versions are never in the future.
+     */
+    fun incomingPhoto(contactId: Long, ts: Long, image: ByteArray?): Boolean {
+        val t = ts.coerceAtMost(System.currentTimeMillis())
+        val ok = db.tx { c ->
+            c.prepareStatement(
+                "UPDATE contacts SET photo = ?, photo_ts = ? WHERE id = ? AND kind = 'CONTACT' AND status = 'ACTIVE' AND blocked = 0 AND photo_ts < ?"
+            ).use { it.setBytes(1, image); it.setLong(2, t); it.setLong(3, contactId); it.setLong(4, t); it.executeUpdate() > 0 }
+        }
+        if (ok) changed()
+        return ok
+    }
+
+    fun contactPhoto(contactId: Long): ByteArray? = db.tx { c ->
+        c.prepareStatement("SELECT photo FROM contacts WHERE id = ? AND kind = 'CONTACT'").use { it.setLong(1, contactId); it.executeQuery().use { r -> if (r.next()) r.getBytes(1) else null } }
+    }
+
+    private fun setting(c: Connection, key: String): String? =
+        c.prepareStatement("SELECT value FROM settings WHERE key = ?").use {
+            it.setString(1, key); it.executeQuery().use { r -> if (r.next()) r.getString(1) else null }
+        }
 
     private fun setting(key: String): String? = db.tx { c ->
         c.prepareStatement("SELECT value FROM settings WHERE key = ?").use {
@@ -456,6 +516,7 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         id = getLong("id"), name = getString("name"), noiseKey = getBytes("noise_key"), onionKey = getBytes("onion_key"),
         active = getString("status") == "ACTIVE", inviteToken = getBytes("invite_token"), pq = getInt("pq") == 1,
         lastSeen = getLong("last_seen").takeIf { !wasNull() }, kind = getString("kind"),
+        photoTs = if (getBytes("photo") != null) getLong("photo_ts") else 0L,
     )
 
     /** One message by its row id. */
