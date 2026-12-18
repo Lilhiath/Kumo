@@ -60,7 +60,7 @@ class ReachabilityTest {
 
     @Test
     fun `state reset deletes only Tor's state, once`() {
-        val dir = Files.createTempDirectory("kumo-reach").toFile()
+        val dir = TestDirs.create("kumo-reach")
         try {
             val tor = TorRuntime(dir)
             val torDir = File(dir, "tor").apply { mkdirs() }
@@ -85,7 +85,7 @@ class ReachabilityTest {
 
     @Test
     fun `network change is announced to listeners`() = runBlocking {
-        val dir = Files.createTempDirectory("kumo-reach").toFile()
+        val dir = TestDirs.create("kumo-reach")
         try {
             val tor = TorRuntime(dir)
             val got = async(start = CoroutineStart.UNDISPATCHED) { tor.networkChanges.first() }

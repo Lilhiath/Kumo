@@ -87,7 +87,10 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
     Originals only via "Save..." to a place the user picks (.part then rename), and only where the
     phone allows saving (not view-once, not timed). Images cached in memory only (LRU 120).
     "Load older messages": open with limit (+150 each, max 1500).
-    Not yet tried with a real voice note (demo data has none) nor with a chat over 150 messages.
+    Verified 2026-12-18 with the emulator (PhoneInteropTest KUMO_INTEROP_LINKED, headless): 150
+    messages + more, then 161 after "load older"; a desktop Ogg Opus voice note decoded by the
+    phone to PCM (3.99 s, right level); messages waiting for approval are never served (0 until
+    accepted on the phone).
   - [x] 3c. Desktop notifications, unread count in the title, online state.
     The phone decides what to notify (Notifier.linked): same rules as its own notifications
     (muted chats, text only with previews on, nothing for hidden chats or in the empty Kumo);
@@ -95,7 +98,9 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
     clicking it brings the window back on that chat. Window title / tray tooltip "Kumo (n)".
     1:1 chats carry online (contact connected to the phone) and last seen: header subtitle and a
     green dot in the list. No "typing" indicator: Kumo has none on the phone either.
-    Verified: unread in the title. Not yet seen: a real notification (needs an incoming message).
+    Verified: unread in the title; a real notification forwarded by the phone (title = chat name,
+    text "New message" because previews are off on the phone; none while that chat is open on
+    the phone, by design). The tray popup itself was not looked at (GUI on the user's desktop).
 - [ ] 4. Mode B: identity, encrypted storage, invites, 1:1 chats.
   - [x] 4a. Local files encrypted at rest (SecretVault): AES-256-GCM per file (file name as AAD),
     master key kept by the OS for the current user: DPAPI on Windows (master.dpapi, tested),

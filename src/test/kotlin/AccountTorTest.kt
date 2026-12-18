@@ -32,7 +32,7 @@ class AccountTorTest {
     @Test
     fun `account onion becomes reachable`() = runBlocking {
         assumeTrue(System.getenv("KUMO_TOR_TEST") == "1")
-        val dir = Files.createTempDirectory("kumo-tor").toFile()
+        val dir = TestDirs.create("kumo-tor")
         val tor = TorRuntime(dir)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {

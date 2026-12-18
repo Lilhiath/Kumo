@@ -28,7 +28,7 @@ class BridgesTest {
         override val label = "test"
     }
 
-    private fun tempDir() = Files.createTempDirectory("kumo-bridges").toFile().apply { deleteOnExit() }
+    private fun tempDir() = TestDirs.create("kumo-bridges")
 
     @Test
     fun `pasted lines - only known transports or plain bridges, nothing that can add Tor options`() {

@@ -45,11 +45,11 @@ class PeerTest {
     private class Account(val dir: File) {
         val vault = SecretVault(dir, MemoryGuard())
         val identity = DesktopIdentity.create(vault, "Desk")
-        val db = MessageDb.open(dir, vault)
+        val db = TestDirs.closeAtExit(MessageDb.open(dir, vault))
         val store = PeerStore(db, app.kumo.desktop.account.AttachmentStore(dir))
     }
 
-    private fun account() = Account(Files.createTempDirectory("kumo-peer").toFile().apply { deleteOnExit() })
+    private fun account() = Account(TestDirs.create("kumo-peer"))
 
     /** A phone, as far as the handshake is concerned. */
     private class FakePhone {

@@ -53,11 +53,11 @@ class ProfileVoiceTest {
     private class Account(val dir: File) {
         val vault = SecretVault(dir, MemoryGuard())
         val identity = DesktopIdentity.create(vault, "Desk")
-        val db = MessageDb.open(dir, vault)
+        val db = TestDirs.closeAtExit(MessageDb.open(dir, vault))
         val store = PeerStore(db, app.kumo.desktop.account.AttachmentStore(dir))
     }
 
-    private fun account() = Account(Files.createTempDirectory("kumo-profile").toFile().apply { deleteOnExit() })
+    private fun account() = Account(TestDirs.create("kumo-profile"))
 
     /** [seconds] of a 440 Hz tone, encoded as the recorder does. */
     private fun tone(seconds: Double): ByteArray {
@@ -114,7 +114,7 @@ class ProfileVoiceTest {
 
     @Test
     fun `profile photos are small re-encoded JPEGs and oversized ones are refused`() {
-        val dir = Files.createTempDirectory("kumo-photo").toFile().apply { deleteOnExit() }
+        val dir = TestDirs.create("kumo-photo")
         val big = File(dir, "me.png").apply { writeBytes(png(3000, 2000)) }
         val mine = assertNotNull(ProfilePhoto.fromFile(big)).let { ProfilePhoto.fromFile(big)!! }
         assertTrue(mine.size <= PeerWire.MAX_PHOTO_BYTES)
@@ -135,7 +135,7 @@ class ProfileVoiceTest {
     @Test
     fun `photos are exchanged with a phone over Noise, only newer and only from real contacts`() {
         val a = account()
-        val dir = Files.createTempDirectory("kumo-photo").toFile().apply { deleteOnExit() }
+        val dir = TestDirs.create("kumo-photo")
         a.store.setMyPhoto(ProfilePhoto.fromFile(File(dir, "me.png").apply { writeBytes(png(600, 600)) }))
         val (myTs, myJpeg) = a.store.myPhoto()
         val server = ServerSocket(0, 16, InetAddress.getLoopbackAddress())

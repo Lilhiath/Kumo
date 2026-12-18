@@ -38,7 +38,7 @@ class RuntimeModulesTest {
 
     @Test
     fun `sqlcipher driver and native library`() {
-        val dir = Files.createTempDirectory("kumo-rt").toFile()
+        val dir = TestDirs.create("kumo-rt")
         try {
             java.sql.DriverManager.getConnection("jdbc:sqlite:" + java.io.File(dir, "t.db").absolutePath).use { c ->
                 c.createStatement().use { it.execute("create table t(x)") }
@@ -51,7 +51,7 @@ class RuntimeModulesTest {
     @Test
     fun `windows key store through JNA`() {
         assumeTrue(System.getProperty("os.name").startsWith("Windows"))
-        val dir = Files.createTempDirectory("kumo-rt").toFile()
+        val dir = TestDirs.create("kumo-rt")
         try {
             // Only a throwaway file in a temp folder: the real key is never touched.
             val guard = DpapiGuard(java.io.File(dir, "k"))

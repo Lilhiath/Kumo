@@ -48,10 +48,10 @@ class FilesTest {
     }
 
     private class Account {
-        val dir: File = Files.createTempDirectory("kumo-files").toFile().apply { deleteOnExit() }
+        val dir: File = TestDirs.create("kumo-files")
         val vault = SecretVault(dir, MemoryGuard())
         val identity = DesktopIdentity.create(vault, "Desk")
-        val db = MessageDb.open(dir, vault)
+        val db = TestDirs.closeAtExit(MessageDb.open(dir, vault))
         val store = PeerStore(db, AttachmentStore(dir))
     }
 
@@ -65,7 +65,7 @@ class FilesTest {
 
     @Test
     fun `attachments are encrypted at rest and tampering is detected`() {
-        val dir = Files.createTempDirectory("kumo-att").toFile()
+        val dir = TestDirs.create("kumo-att")
         val files = AttachmentStore(dir)
         val s = files.newSealed()
         val plain = ("segreto ".repeat(300_000)).toByteArray() // > 1 segment

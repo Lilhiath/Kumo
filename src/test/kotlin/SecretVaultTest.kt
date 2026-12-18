@@ -26,7 +26,7 @@ class SecretVaultTest {
         override val label = "test"
     }
 
-    private fun tempDir(): File = Files.createTempDirectory("kumo-vault").toFile().apply { deleteOnExit() }
+    private fun tempDir(): File = TestDirs.create("kumo-vault")
 
     @Test
     fun `round trip, nothing readable on disk, files can't be swapped`() {

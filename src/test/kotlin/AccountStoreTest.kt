@@ -22,7 +22,7 @@ class AccountStoreTest {
         override val label = "test"
     }
 
-    private fun tempDir(): File = Files.createTempDirectory("kumo-account").toFile().apply { deleteOnExit() }
+    private fun tempDir(): File = TestDirs.create("kumo-account")
 
     @Test
     fun `identity is created once, reloads identical, never overwritten`() {

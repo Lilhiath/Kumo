@@ -9,6 +9,8 @@ import app.kumo.desktop.tor.TorRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -34,6 +36,90 @@ class PhoneInteropTest {
         override val label = "test"
     }
 
+    /**
+     * Mode A checks that need real data on the phone: this account (the phone's contact) sends a
+     * voice note (synthetic tone, never real audio) and 160 texts; then a second identity of this
+     * computer links as the phone's screen (paste pair.txt into the phone's debug field), opens the
+     * chat (150 + older), plays the voice note as PCM decoded by the phone, and gets a notification.
+     */
+    private suspend fun linkedMode(
+        service: AccountService, tor: TorRuntime, contact: app.kumo.desktop.peer.Contact, dir: File, out: File,
+        scope: CoroutineScope, step: (String) -> Unit,
+    ) = kotlinx.coroutines.coroutineScope {
+        val store = service.store
+        val w = app.kumo.desktop.account.OggOpus.Writer()
+        val frame = ShortArray(app.kumo.desktop.account.OggOpus.FRAME)
+        var n = 0L
+        repeat(4 * 50) {
+            for (i in frame.indices) frame[i] = (kotlin.math.sin(2 * Math.PI * 440 * n++ / 48_000) * 10_000).toInt().toShort()
+            w.frame(frame)
+        }
+        app.kumo.desktop.account.AccountFiles.sendVoice(store, contact.id, w.finish())
+        repeat(160) { store.sendText(contact.id, "messaggio ${it + 1}") }
+        service.node.wake(contact.id)
+        withTimeout(1_200_000) {
+            while (store.messages(contact.id).count { it.outgoing && it.state in setOf("DELIVERED", "READ") } < 161) delay(2_000)
+        }
+        step("voice note + 160 texts delivered to the phone")
+
+        val links = app.kumo.desktop.link.LinkStore(SecretVault(File(dir, "link").apply { mkdirs() }, MemoryGuard()))
+        val pairing = app.kumo.desktop.link.Pairing.start(tor, links)
+        File(out, "pair.txt").writeText(pairing.qr.encode())
+        step("pair.txt written")
+        val phone = try { withTimeout(900_000) { pairing.await() } } finally { pairing.close() }
+        step("paired with the phone")
+        val session = app.kumo.desktop.link.PhoneSession(tor, links, phone)
+        session.start(scope)
+        try {
+            withTimeout(600_000) { session.state.first { it is app.kumo.desktop.link.PhoneState.Connected } }
+            step("linked session connected")
+            val chats = session.chats
+            // The phone hides the preview of unread chats ("New message"): ours is the one with 161 unread.
+            fun ours(c: app.kumo.desktop.link.ChatItem) = !c.group && c.unread >= 150
+            val chat = withTimeoutOrNull(120_000) { chats.chats.first { l -> l?.any(::ours) == true }!!.first(::ours) }
+                ?: error("chat not in the list: ${chats.chats.value?.size} chats, previews=${chats.chats.value?.map { it.text.take(12) }}")
+            step("chat found in the phone's list: preview='${chat.text}', unread=${chat.unread}")
+            chats.open(chat.id)
+            // Messages of a contact added from a remote invite wait for approval on the phone, and
+            // the phone never serves those: the chat is empty here until they are accepted there.
+            val pending = withTimeout(120_000) { chats.messages.first { it != null }!! }
+            step("before approval: ${pending.size} messages served; accept the chat on the phone now")
+            check(pending.isEmpty()) { "pending messages served" }
+            // Accepting one message serves that one; "Always accept" releases the rest.
+            val first = withTimeout(900_000) { chats.messages.first { (it?.size ?: 0) >= com.example.tuio.link.LinkProtocol.MSG_WINDOW }!! }
+            step("opened: ${first.size} messages, more=${chats.more.value}")
+            check(first.size == com.example.tuio.link.LinkProtocol.MSG_WINDOW && chats.more.value) { "first window" }
+            chats.loadMore()
+            val all = withTimeout(120_000) { chats.messages.first { it != null && it.size > first.size }!! }
+            step("after 'load older': ${all.size} messages, more=${chats.more.value}, oldest text='${all.firstOrNull { it.kind == com.example.tuio.link.LinkProtocol.K_TEXT }?.text}'")
+            check(all.any { it.text == "messaggio 1" } && !chats.more.value) { "older messages" }
+            val voice = all.first { it.kind == com.example.tuio.link.LinkProtocol.K_VOICE }
+            val pcm = withTimeout(300_000) { chats.fetchBytes(voice.id, com.example.tuio.link.LinkProtocol.W_AUDIO, 16 shl 20) }
+                ?: error("voice note refused by the phone")
+            var peak = 0
+            for (i in 0 until pcm.size - 1 step 2) peak = maxOf(peak, kotlin.math.abs(((pcm[i + 1].toInt() shl 8) or (pcm[i].toInt() and 0xFF)).toShort().toInt()))
+            val seconds = pcm.size / (2.0 * com.example.tuio.link.LinkProtocol.PCM_RATE)
+            step("voice note as PCM from the phone: ${pcm.size} bytes, ${"%.2f".format(seconds)} s, peak=$peak")
+            check(seconds in 3.5..4.5 && peak > 3_000) { "voice PCM" }
+
+            chats.open(null)
+            // The phone doesn't notify a chat open on its own screen: leave it there, then create notify.go.
+            step("chat closed here; leave the chat on the phone, then create notify.go")
+            val go = File(out, "notify.go").apply { delete() }
+            withTimeout(900_000) { while (!go.exists()) delay(1_000) }
+            // Subscribed before the message is sent, so the notification can't be missed.
+            val notice = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                withTimeout(600_000) { chats.notices.first { it.chat == chat.id } }
+            }
+            store.sendText(contact.id, "notifica di prova")
+            service.node.wake(contact.id)
+            val got = notice.await()
+            step("notification from the phone: title='${got.title}' text='${got.text}'")
+        } finally {
+            session.stop()
+        }
+    }
+
     @Test
     fun `talks with a real phone`() = runBlocking {
         val out = System.getenv("KUMO_INTEROP_DIR")?.let(::File)
@@ -41,7 +127,7 @@ class PhoneInteropTest {
         out!!.mkdirs()
         val log = File(out, "log.txt").apply { writeText("") }
         fun step(s: String) = log.appendText("${System.currentTimeMillis() / 1000} $s\n")
-        val dir = Files.createTempDirectory("kumo-interop").toFile()
+        val dir = TestDirs.create("kumo-interop")
         val tor = TorRuntime(dir)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
@@ -60,7 +146,9 @@ class PhoneInteropTest {
                 @Suppress("UNREACHABLE_CODE") error("")
             }
             step("contact connected: name='${contact.name}' pq=${contact.pq}")
-            if (System.getenv("KUMO_INTEROP_POLL") == "1") {
+            if (System.getenv("KUMO_INTEROP_LINKED") == "1") {
+                linkedMode(service, tor, contact, dir, out, scope, ::step)
+            } else if (System.getenv("KUMO_INTEROP_POLL") == "1") {
                 // The computer creates a group and a poll: vote on the phone, then send a poll from the phone.
                 val groups = service.node.groups
                 val groupId = groups.createGroup("Sondaggi", listOf(contact.id))

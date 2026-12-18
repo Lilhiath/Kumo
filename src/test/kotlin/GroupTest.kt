@@ -50,12 +50,12 @@ class GroupTest {
     private class Account(val dir: File) {
         val vault = SecretVault(dir, MemoryGuard())
         val identity = DesktopIdentity.create(vault, "Desk")
-        val db = MessageDb.open(dir, vault)
+        val db = TestDirs.closeAtExit(MessageDb.open(dir, vault))
         val store = PeerStore(db, app.kumo.desktop.account.AttachmentStore(dir))
         val groups = GroupStore(db, store, identity)
     }
 
-    private fun account() = Account(Files.createTempDirectory("kumo-group").toFile().apply { deleteOnExit() })
+    private fun account() = Account(TestDirs.create("kumo-group"))
 
     /** A phone member: Noise key, onion key and its separate group signing key. */
     private class FakePhone(val name: String) {
