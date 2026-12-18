@@ -31,7 +31,7 @@ sealed interface TorState {
  * TorService on the phone. Tor is told it is owned by this process (`__OwningControllerProcess` and
  * TAKEOWNERSHIP), so it exits with the app even if the app is killed.
  */
-class TorRuntime(private val baseDir: File) {
+class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePlan = { BridgePlan.Direct }) {
 
     private val _state = MutableStateFlow<TorState>(TorState.Off)
     val state: StateFlow<TorState> = _state.asStateFlow()
@@ -54,7 +54,12 @@ class TorRuntime(private val baseDir: File) {
         if (_state.value == TorState.Online) return@withLock
         _state.value = TorState.Starting(0, "Avvio di Tor")
         try {
-            val c = control ?: withContext(Dispatchers.IO) { launch() }.also { control = it }
+            val c = control ?: run {
+                // Bridges chosen but not usable now: Tor stays off (never silently direct).
+                val plan = bridges()
+                if (plan is BridgePlan.Blocked) throw IOException(plan.reason)
+                withContext(Dispatchers.IO) { launch(plan) }.also { control = it }
+            }
             while (true) {
                 val p = process
                 if (p == null || !p.isAlive) throw IOException("Tor si è chiuso: ${lastLog()}")
@@ -104,6 +109,16 @@ class TorRuntime(private val baseDir: File) {
         _state.value = TorState.Off
     }
 
+    /** New bridge settings: Tor starts again with them (onion services are published again by their owners). */
+    suspend fun restart() {
+        stop()
+        start()
+    }
+
+    /** Bridges in use by the running Tor (for the status bar). */
+    @Volatile var usingBridges: Boolean = false
+        private set
+
     private fun stopLocked() {
         runCatching { control?.shutdownTor("SHUTDOWN") }
         control = null
@@ -113,12 +128,33 @@ class TorRuntime(private val baseDir: File) {
         published.clear()
     }
 
-    private fun launch(): TorControlConnection {
+    private fun launch(plan: BridgePlan): TorControlConnection {
         dataDir.mkdirs()
         val portFile = File(dataDir, "control.port").apply { delete() }
         val cookieFile = File(dataDir, "control_auth_cookie")
         val loader = ResourceLoaderTorExec.getOrCreate(binDir) as ResourceLoader.Tor.Exec
         val geoip = loader.extract()
+        val bridgeConf = mutableListOf<String>()
+        var workDir = dataDir
+        if (plan is BridgePlan.Use) {
+            // Defense in depth: the lines already went through Bridges.parse (one line each,
+            // printable ASCII), so none can add other options to Tor.
+            val lines = plan.lines.filter { l -> l.isNotBlank() && l.all { it.code in 0x21..0x7E || it == ' ' } }
+            if (lines.isEmpty()) throw IOException("Nessun bridge valido")
+            bridgeConf += "UseBridges 1"
+            if (lines.any { Bridges.transportOf(it) != null }) {
+                val pt = Bridges.lyrebird() ?: throw IOException("Manca il programma per i bridge (lyrebird) in questa installazione")
+                if (!pt.canExecute()) pt.setExecutable(true, true)
+                // Tor splits this option on spaces: lyrebird is started from its own folder
+                // (Tor's working directory) with a relative path, so the install path may contain spaces.
+                workDir = pt.parentFile
+                val exec = if (pt.name.endsWith(".exe")) ".\\${pt.name}" else "./${pt.name}"
+                bridgeConf += "ClientTransportPlugin meek_lite,obfs4,webtunnel exec $exec"
+                bridgeConf += "ClientTransportPlugin snowflake exec $exec"
+            }
+            lines.forEach { bridgeConf += "Bridge $it" }
+        }
+        usingBridges = plan is BridgePlan.Use
         val torrc = File(dataDir, "torrc").apply {
             writeText(
                 listOf(
@@ -133,12 +169,15 @@ class TorRuntime(private val baseDir: File) {
                     "__OwningControllerProcess ${ProcessHandle.current().pid()}",
                     "AvoidDiskWrites 1",
                     "ClientOnly 1",
+                    // No traffic until the controller has set the bridges (or confirmed none):
+                    // they are given over the control port, so they are never written in this file.
+                    "DisableNetwork 1",
                 ).joinToString("\n", postfix = "\n")
             )
         }
         val p = loader.process(Binder) { tor, configureEnv ->
             ProcessBuilder(tor.absolutePath, "-f", torrc.absolutePath)
-                .directory(dataDir)
+                .directory(workDir)
                 .redirectErrorStream(true)
                 .also { configureEnv(it.environment()) }
                 .start()
@@ -165,6 +204,8 @@ class TorRuntime(private val baseDir: File) {
         c.authenticate(cookieFile.readBytes())
         c.takeOwnership()
         c.resetConf(listOf("__OwningControllerProcess"))
+        if (bridgeConf.isNotEmpty()) c.setConf(bridgeConf)
+        c.setConf("DisableNetwork", "0")
         socksPort = Regex("""127\.0\.0\.1:(\d+)""").find(c.getInfo("net/listeners/socks").orEmpty())
             ?.groupValues?.get(1)?.toInt() ?: throw IOException("Porta SOCKS sconosciuta")
         return c

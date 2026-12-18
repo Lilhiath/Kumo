@@ -22,7 +22,7 @@ picks one up, here ~/.jdks/jbr-21 (JetBrains Runtime, also what ships inside the
   app to portable mode: all data there (Tor too), master key protected by a passphrase (Argon2id
   64 MiB / 3 passes), so the folder works on any computer (work PC without admin, USB stick).
   KUMO_DATA_DIR=<folder> forces portable mode with `gradlew run`.
-- Work PCs: Tor may be blocked by the company firewall (bridges not on desktop yet: TODO), and
+- Work PCs: Tor may be blocked by the company firewall (use bridges: Snowflake usually passes), and
   AppLocker may refuse unsigned executables in user folders (code signing: step 5).
 
 ## Shared code
@@ -59,7 +59,7 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
   with jtorctl like the phone; data in AppDirs.data (`%APPDATA%\Kumo`, `~/Library/Application
   Support/Kumo`, `~/.local/share/kumo`). TAKEOWNERSHIP: tor exits with the app, even if killed.
   OnionSelfCheck publishes a throwaway onion and reaches it via SOCKS at startup.
-  Shared with the phone: Onion.kt, Sha3.kt. Still to port later: bridges, NEWNYM/republish.
+  Shared with the phone: Onion.kt, Sha3.kt. Bridges: step 5. Still to port later: NEWNYM/republish.
 - [x] 2. Pairing protocol (mode A): QR on PC, scanner + "Linked devices" + access log on the phone.
   Protocol in app/.../link/LinkProtocol.kt (shared). QR = device X25519 key + temporary onion +
   one-time secret; the phone dials it (Noise IK, hybrid PQ) and stores the computer; then the PC
@@ -132,4 +132,8 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.
   - [x] Per-user MSI (built, not yet installed for a test) and portable ZIP (tried: unlock screen,
     data and Tor inside KumoData). ~165 MB: whole JRE included (includeAllModules), trim later.
-  - [ ] Code signing (Windows Authenticode, Apple notarization), bridges for blocked networks.
+  - [x] Bridges for blocked networks: Snowflake, built-in obfs4, custom lines ("Bridge" in the
+    status bar), fail-closed, given to Tor only over the control port. lyrebird from the signed
+    Tor Expert Bundle 16.0.4, SHA-256 pinned per OS in build.gradle.kts (+19 MB on Windows).
+    Verified on Windows with real Tor (obfs4 21 s, Snowflake 34 s). Mac/Linux: not tried.
+  - [ ] Code signing (Windows Authenticode, Apple notarization): needs the user's certificates.

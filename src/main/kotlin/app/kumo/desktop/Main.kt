@@ -21,7 +21,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import app.kumo.desktop.tor.BridgeSettings
 import app.kumo.desktop.tor.TorRuntime
+import kotlinx.coroutines.launch
 import app.kumo.desktop.link.LinkStore
 import app.kumo.desktop.link.PhoneSession
 import androidx.compose.runtime.DisposableEffect
@@ -56,7 +58,8 @@ import kotlinx.coroutines.flow.SharedFlow
 enum class SetupChoice { NEW_ACCOUNT, LINK_PHONE }
 
 fun main() {
-    val tor = TorRuntime(AppDirs.data)
+    val bridges = BridgeSettings(AppDirs.data) { Keys.vault }
+    val tor = TorRuntime(AppDirs.data, bridges::plan)
     Runtime.getRuntime().addShutdownHook(Thread { tor.stop() })
     application {
         LaunchedEffect(Unit) { tor.start() }
@@ -81,7 +84,7 @@ fun main() {
             LaunchedEffect(Unit) { frame = window }
             KumoTheme {
                 App(
-                    tor,
+                    tor, bridges,
                     // Name and, only if the phone shows previews, the text: as in the phone's notification.
                     notify = { n -> tray.sendNotification(Notification(n.title, n.text, Notification.Type.None)) },
                     notificationClicks = clicks,
@@ -112,15 +115,21 @@ object Keys {
 }
 
 @Composable
-fun App(tor: TorRuntime, notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit) {
+fun App(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit) {
     val pass = Keys.guard as? PassphraseGuard
     var unlocked by remember { mutableStateOf(pass?.unlocked ?: true) }
+    val unlockScope = rememberCoroutineScope()
     if (!unlocked) {
         Column(Modifier.fillMaxSize().background(SurfaceColor)) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                UnlockScreen(pass!!) { unlocked = true }
+                UnlockScreen(pass!!) {
+                    unlocked = true
+                    // Custom bridges are sealed in the vault: Tor was waiting for the unlock.
+                    val s = tor.state.value
+                    if (s is app.kumo.desktop.tor.TorState.Error || s == app.kumo.desktop.tor.TorState.Off) unlockScope.launch { tor.start() }
+                }
             }
-            TorStatusBar(tor)
+            TorStatusBar(tor, bridges)
         }
         return
     }
@@ -151,7 +160,7 @@ fun App(tor: TorRuntime, notify: (Notice) -> Unit, notificationClicks: SharedFlo
                 else -> Welcome(onChoose = { choice = it })
             }
         }
-        TorStatusBar(tor)
+        TorStatusBar(tor, bridges)
     }
 }
 

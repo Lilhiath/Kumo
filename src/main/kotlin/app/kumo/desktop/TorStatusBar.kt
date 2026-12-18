@@ -25,19 +25,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.kumo.desktop.tor.BridgeSettings
 import app.kumo.desktop.tor.OnionSelfCheck
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import app.kumo.desktop.tor.TorRuntime
 import app.kumo.desktop.tor.TorState
 import kotlinx.coroutines.launch
 
 /** Bottom bar with Tor's state; once connected, checks once that onion services are reachable. */
 @Composable
-fun TorStatusBar(tor: TorRuntime, modifier: Modifier = Modifier) {
+fun TorStatusBar(tor: TorRuntime, bridges: BridgeSettings, modifier: Modifier = Modifier) {
     val state by tor.state.collectAsState()
     val scope = rememberCoroutineScope()
     var check by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf(false) }
     LaunchedEffect(state == TorState.Online) {
-        if (state != TorState.Online || check != null) return@LaunchedEffect
+        if (state != TorState.Online) { check = null; return@LaunchedEffect }
+        if (check != null) return@LaunchedEffect
         check = "Verifica raggiungibilità…"
         check = runCatching { OnionSelfCheck.run(tor) }
             .fold({ "raggiungibile (${it / 1000} s)" }, { "non raggiungibile: ${it.message}" })
@@ -50,7 +55,7 @@ fun TorStatusBar(tor: TorRuntime, modifier: Modifier = Modifier) {
         val (dot, text) = when (val s = state) {
             TorState.Off -> TextSecondary to "Tor spento"
             is TorState.Starting -> Color(0xFFE0A030) to "Tor: ${s.progress}% · ${s.summary}"
-            TorState.Online -> Color(0xFF4CAF50) to ("Tor connesso" + (check?.let { " · $it" } ?: ""))
+            TorState.Online -> Color(0xFF4CAF50) to ("Tor connesso" + (if (tor.usingBridges) " con bridge" else "") + (check?.let { " · $it" } ?: ""))
             is TorState.Error -> Color(0xFFE05050) to "Tor: ${s.message}"
         }
         Box(Modifier.size(10.dp).background(dot, CircleShape))
@@ -61,5 +66,17 @@ fun TorStatusBar(tor: TorRuntime, modifier: Modifier = Modifier) {
         if (state is TorState.Error || state == TorState.Off) {
             TextButton({ scope.launch { tor.start() } }) { Text("Riprova", color = Accent) }
         }
+        TextButton({ editing = true }) { Text("Bridge", color = Accent) }
     }
+    if (editing) BridgesDialog(
+        bridges,
+        onSave = { mode, custom ->
+            editing = false
+            scope.launch {
+                val saved = withContext(Dispatchers.IO) { runCatching { bridges.save(mode, custom) }.isSuccess }
+                if (saved) tor.restart()
+            }
+        },
+        onClose = { editing = false },
+    )
 }

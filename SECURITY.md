@@ -150,3 +150,25 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
   16 MB, 30 minutes): one logical stream, CRC checked on every page, packets at most 4 KB,
   OpusHead with 1-2 channels and mapping family 0; anything else is an IOException. Fuzzed with
   truncated, corrupted and random inputs (ProfileVoiceTest).
+
+## Tor bridges (step 5)
+- Off by default; "Bridge" in the status bar: Snowflake, Tor Browser's built-in obfs4, or custom
+  lines. Same choices and validation as the phone: only known transports (obfs4, snowflake,
+  webtunnel, meek_lite) or plain "IP:port fingerprint" bridges, printable ASCII, one per line, at
+  most 20, so a pasted line can't add other Tor options.
+- Fail-closed: once bridges are chosen Tor never starts without them. No valid line, lyrebird
+  missing, or custom bridges not readable (portable version still locked) = Tor stays off with
+  the reason shown; it never falls back to direct Tor.
+- Bridges are given to Tor over the control port after it starts with DisableNetwork 1: they are
+  never in the torrc on disk. The custom lines are sealed in the vault; only the mode is a plain
+  file (Tor needs it before the unlock). Tor itself remembers the bridge it used as entry guard in
+  its state file (data folder), as Tor Browser does.
+- lyrebird (the pluggable transports) comes from the Tor Project's Tor Expert Bundle: the build
+  downloads the bundle of the OS being built and checks it against a SHA-256 pinned in
+  build.gradle.kts, copied from the release's sha256sums file after verifying its GPG signature
+  (Tor Browser Developers, EF6E 286D DA85 EA2A 4BA7 DE68 4E2C 6E87 9329 8290); a mismatch stops
+  the build. Only lyrebird and its license are taken. To update: new version + new hashes, after
+  checking the signature again.
+- Tor is started from lyrebird's folder and runs it with a relative path, so spaces in the install
+  path are harmless (Tor splits that option on spaces). Verified: bootstrap through obfs4 (21 s)
+  and Snowflake (34 s), own onion reachable, nothing about bridges in the torrc (BridgesTest).

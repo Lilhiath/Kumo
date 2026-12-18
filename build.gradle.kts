@@ -1,4 +1,6 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.net.URI
+import java.security.MessageDigest
 
 plugins {
     kotlin("jvm") version "2.4.21"
@@ -65,6 +67,60 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
+// Tor bridges: the pluggable-transport client lyrebird (obfs4, Snowflake, webtunnel, meek) from the
+// Tor Project's Tor Expert Bundle. The SHA-256 of each bundle is pinned here, copied from
+// sha256sums-signed-build.txt of the same release after checking its GPG signature (Tor Browser
+// Developers, EF6E 286D DA85 EA2A 4BA7 DE68 4E2C 6E87 9329 8290). A download that doesn't match
+// stops the build. Only the bundle of the OS being built is fetched (packages are built per OS).
+val torBundleVersion = "16.0.4"
+val torBundles = mapOf(
+    "windows-x64" to ("windows-x86_64" to "a604c095282582fb7a466a47c945715f0ea148cbe8bbfe71a070970c702dbbd9"),
+    "linux-x64" to ("linux-x86_64" to "a5ac5838df392c793e98170ff86b4de01d85e9ac11a6471e5c8b6b60c83fc6c7"),
+    "linux-arm64" to ("linux-aarch64" to "e0d3c391e5e94a9052e2a88c3d37548923b6f4a1b6011645d399a0ee7932ce98"),
+    "macos-x64" to ("macos-x86_64" to "ef8d2b4e251b4649816caccac4b1006c0b44aa1d61ee7f08f3e10bb7724a6fd0"),
+    "macos-arm64" to ("macos-aarch64" to "cad68d130daeaa24a10a6dd3c42174f5c20cbc0a91e84a9e0a88422fafebf0c8"),
+)
+val buildTarget: String = run {
+    val os = System.getProperty("os.name").lowercase()
+    val arch = if (System.getProperty("os.arch") in setOf("aarch64", "arm64")) "arm64" else "x64"
+    (if (os.startsWith("windows")) "windows" else if (os.contains("mac")) "macos" else "linux") + "-" + arch
+}
+val torBundle = torBundles.getValue(buildTarget)
+val torBundleFile = layout.buildDirectory.file("tor-bundle/tor-expert-bundle-${torBundle.first}-$torBundleVersion.tar.gz")
+val downloadTorBundle = tasks.register("downloadTorBundle") {
+    val target = torBundleFile
+    val sha = torBundle.second
+    val url = "https://dist.torproject.org/torbrowser/$torBundleVersion/tor-expert-bundle-${torBundle.first}-$torBundleVersion.tar.gz"
+    inputs.property("sha256", sha)
+    outputs.file(target)
+    doLast {
+        fun sha256(f: File): String {
+            val md = MessageDigest.getInstance("SHA-256")
+            f.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; md.update(b, 0, n) } }
+            return md.digest().joinToString("") { b -> "%02x".format(b) }
+        }
+        val f = target.get().asFile
+        if (f.isFile && sha256(f) == sha) return@doLast
+        f.parentFile.mkdirs()
+        val tmp = File(f.parentFile, f.name + ".part")
+        URI(url).toURL().openStream().use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+        val got = sha256(tmp)
+        if (got != sha) { tmp.delete(); throw GradleException("Tor Expert Bundle: SHA-256 $got does not match the pinned $sha") }
+        f.delete(); check(tmp.renameTo(f))
+    }
+}
+// Only lyrebird and its license text, flattened into the app resources of this OS.
+val extractTransports = tasks.register<Sync>("extractTransports") {
+    dependsOn(downloadTorBundle)
+    from(tarTree(resources.gzip(torBundleFile))) {
+        include("tor/pluggable_transports/lyrebird*", "docs/lyrebird.txt")
+        eachFile { relativePath = RelativePath(true, if (name == "lyrebird.txt") "lyrebird-LICENSE.txt" else name) }
+    }
+    includeEmptyDirs = false
+    into(layout.buildDirectory.dir("app-resources/$buildTarget"))
+}
+tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(extractTransports) }
+
 compose.desktop {
     application {
         mainClass = "app.kumo.desktop.MainKt"
@@ -75,6 +131,9 @@ compose.desktop {
             packageVersion = "0.1.0"
             // The whole JRE: no module missing at runtime (crypto, JNA, Tor control); trim later.
             includeAllModules = true
+            // lyrebird for the bridges (see extractTransports); found at runtime through
+            // the compose.application.resources.dir system property.
+            appResourcesRootDir.set(layout.buildDirectory.dir("app-resources"))
             windows {
                 // Installed for the current user only (%LOCALAPPDATA%): no admin rights needed.
                 perUserInstall = true
