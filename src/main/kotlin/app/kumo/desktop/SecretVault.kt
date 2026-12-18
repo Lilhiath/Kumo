@@ -238,17 +238,18 @@ class MacKeychainGuard : KeyGuard {
 
 /**
  * Linux: Secret Service (GNOME Keyring, KWallet) through `secret-tool`; the key goes through
- * stdin, never on the command line. Not yet tried on Linux.
+ * stdin, never on the command line. [account] is fixed in the app; tests pass their own so they
+ * never touch a real key.
  */
-class SecretToolGuard : KeyGuard {
+class SecretToolGuard(private val account: String = ACCOUNT) : KeyGuard {
     override val label = "Secret Service (libsecret)"
-    override fun load(): ByteArray? = run("secret-tool", "lookup", "service", SERVICE, "account", ACCOUNT)
+    override fun load(): ByteArray? = run("secret-tool", "lookup", "service", SERVICE, "account", account)
         ?.trim()?.takeIf { it.length == SecretVault.KEY_LEN * 2 }?.let { HexFormat.of().parseHex(it) }
     override fun store(key: ByteArray) {
-        run("secret-tool", "store", "--label=Kumo", "service", SERVICE, "account", ACCOUNT, stdin = HexFormat.of().formatHex(key))
+        run("secret-tool", "store", "--label=Kumo", "service", SERVICE, "account", account, stdin = HexFormat.of().formatHex(key))
             ?: throw IOException("Secret Service non disponibile: installa gnome-keyring o libsecret-tools")
     }
-    override fun delete() { run("secret-tool", "clear", "service", SERVICE, "account", ACCOUNT) }
+    override fun delete() { run("secret-tool", "clear", "service", SERVICE, "account", account) }
 }
 
 private const val SERVICE = "app.kumo.desktop"

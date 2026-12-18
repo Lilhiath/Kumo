@@ -3,6 +3,7 @@ import app.kumo.desktop.KeyGuard
 import app.kumo.desktop.PassphraseGuard
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import app.kumo.desktop.SecretToolGuard
 import app.kumo.desktop.SecretVault
 import app.kumo.desktop.link.LinkStore
 import app.kumo.desktop.link.PhoneLink
@@ -99,5 +100,32 @@ class SecretVaultTest {
         assertArrayEquals(key, guard.load())
         SecretVault(dir, guard).write("f", "ok".toByteArray())
         assertArrayEquals("ok".toByteArray(), SecretVault(dir, DpapiGuard(File(dir, "master.dpapi"))).read("f"))
+    }
+
+    /**
+     * Linux Secret Service through secret-tool, opt-in (KUMO_SECRET_SERVICE_TEST=1) because it
+     * needs an unlocked keyring (e.g. gnome-keyring-daemon in a dbus session). Uses its own
+     * account name, so the app's real key is never read or replaced.
+     */
+    @Test
+    fun `Secret Service keeps the master key on Linux`() {
+        assumeTrue(System.getenv("KUMO_SECRET_SERVICE_TEST") == "1")
+        val account = "test-" + java.util.UUID.randomUUID()
+        val guard = SecretToolGuard(account)
+        try {
+            assertNull(guard.load())
+            val dir = tempDir()
+            SecretVault(dir, guard).write("f", "ok".toByteArray())
+            val stored = guard.load()
+            assertEquals(SecretVault.KEY_LEN, stored?.size)
+            // A new start: the key comes back from the keyring, not from a file.
+            assertTrue(dir.listFiles()!!.none { it.name.contains("master") })
+            assertArrayEquals("ok".toByteArray(), SecretVault(dir, SecretToolGuard(account)).read("f"))
+            // Another account name (another app / user) doesn't get it.
+            assertNull(SecretToolGuard(account + "-other").load())
+        } finally {
+            guard.delete()
+        }
+        assertNull(guard.load())
     }
 }

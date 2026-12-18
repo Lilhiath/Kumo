@@ -67,8 +67,8 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
   Protocol in app/.../link/LinkProtocol.kt (shared). QR = device X25519 key + temporary onion +
   one-time secret; the phone dials it (Noise IK, hybrid PQ) and stores the computer; then the PC
   dials the phone's HIDDEN onion with its device key (ping every 60 s, reconnect with backoff;
-  two refusals in a row = removed by the phone). Phone: Settings → Linked computers (debug builds
-  only for now: LINKED_DEVICES_ENABLED), Home banner while connected, log of
+  two refusals in a row = removed by the phone). Phone: Settings → Linked computers (in release
+  builds since the phone app 1.20.0; the QR text field stays debug-only), Home banner while connected, log of
   linked/connected/disconnected/removed (schema 30, not in backups).
   Dev pairing with an emulator: run with KUMO_DEBUG=1, copy the KUMO_QR line into the debug field.
   State at rest: encrypted since 4a. Anti-coercion: settled in 3a (the PC sees an empty Kumo).
@@ -105,7 +105,7 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
   - [x] 4a. Local files encrypted at rest (SecretVault): AES-256-GCM per file (file name as AAD),
     master key kept by the OS for the current user: DPAPI on Windows (master.dpapi, tested),
     login Keychain on macOS (`security`), Secret Service on Linux (`secret-tool`, key via stdin);
-    Mac and Linux not tried yet. Linked-mode files (device.key, phone.link) sealed on first read
+    Linux verified with gnome-keyring (2026-12-18); Mac not tried yet. Linked-mode files (device.key, phone.link) sealed on first read
     after the update; a copy of the Kumo folder on another PC/user can't be read.
   - [x] 4b. Identity and encrypted message store on the PC (threat model in SECURITY.md):
       HIDDEN-only identity (no FAST/direct mode: the PC's IP never reaches contacts), keys sealed
@@ -149,5 +149,17 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
   - [x] Bridges for blocked networks: Snowflake, built-in obfs4, custom lines ("Bridge" in the
     status bar), fail-closed, given to Tor only over the control port. lyrebird from the signed
     Tor Expert Bundle 16.0.4, SHA-256 pinned per OS in build.gradle.kts (+19 MB on Windows).
-    Verified on Windows with real Tor (obfs4 21 s, Snowflake 34 s). Mac/Linux: not tried.
+    Verified on Windows with real Tor (obfs4 21 s, Snowflake 34 s), on Linux in Docker (obfs4
+    7 s + onion reachable, trimmed runtime). Mac: not tried.
+  - [x] Linux (built in Docker, eclipse-temurin:21-jdk pinned by digest, sources copied in):
+    .deb (depends on libsecret-tools; own postinst/prerm in packaging/linux, since jpackage's
+    failed the install on systems without menus) and portable .tar.gz. Verified 2026-12-18:
+    suite + trimmed runtime 55/55, AccountTorTest, Secret Service with a real gnome-keyring
+    (opt-in KUMO_SECRET_SERVICE_TEST, own account name), clean Ubuntu 24.04 install / start on
+    Xvfb / remove; data folder owner-only (700).
+  - [x] Third-party notices in every package (app/resources/legal, task thirdPartyNotices).
+  - [x] First release files 0.1.0 in dist/0.1.0 (not in git) with SHA256SUMS-desktop.txt,
+    to be GPG-signed by the user (detached .asc); published with the phone release v1.20.0.
   - [ ] Code signing (Windows Authenticode, Apple notarization): needs the user's certificates.
+    Options looked at (Dec 2026): SignPath Foundation (free, OSS only), Certum Open Source
+    (~25-69 EUR/yr, needs the source published), OV certificate (~130-500 EUR/yr).
