@@ -71,6 +71,10 @@ class PeerNode(
     fun start(scope: CoroutineScope, server: ServerSocket) {
         jobs += scope.launch(Dispatchers.IO) { acceptLoop(server) }
         jobs += scope.launch(Dispatchers.IO) { connectLoop(this) }
+        // New network or resume from sleep: the backoffs were about the old network, retry now.
+        jobs += scope.launch(Dispatchers.IO) {
+            tor.networkChanges.collect { nextAttempt.clear(); failures.clear(); work.trySend(Unit) }
+        }
         jobs += scope.launch(Dispatchers.IO) {
             while (isActive) { runCatching { store.purgeExpired() }; delay(30_000) }
         }
@@ -92,6 +96,10 @@ class PeerNode(
     }
 
     private val wokenGroups = ConcurrentHashMap.newKeySet<Long>()
+
+    /** Last authenticated contact that reached us through our onion (0 = none yet). */
+    @Volatile var lastInbound = 0L
+        private set
 
     /** Something for every contact (my profile photo changed): open sessions too. */
     fun wakeAll() {
@@ -135,7 +143,13 @@ class PeerNode(
         val socket = Socket(Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", tor.socksPort)))
         try {
             socket.soTimeout = HANDSHAKE_TIMEOUT
-            socket.connect(InetSocketAddress.createUnresolved(Onion.address(c.onionKey), TorRuntime.VIRTUAL_PORT), CONNECT_TIMEOUT)
+            try {
+                socket.connect(InetSocketAddress.createUnresolved(Onion.address(c.onionKey), TorRuntime.VIRTUAL_PORT), CONNECT_TIMEOUT)
+            } catch (e: Exception) {
+                tor.reportConnect(false)
+                throw e
+            }
+            tor.reportConnect(true)
             val hello = Hello(identity.name, identity.onionPublicKey, c.inviteToken, postQuantum = true)
             val result = Noise.initiate(socket, identity.noise, c.noiseKey, hello.encode(), postQuantum = c.pq)
             val remote = Hello.decode(result.remotePayload)
@@ -189,6 +203,8 @@ class PeerNode(
         if (result == null || id == null) { socket.close(); return@runBlocking }
         store.onHandshake(id, result.postQuantum || Hello.decode(result.remotePayload).postQuantum)
         failures.remove(id); nextAttempt.remove(id)
+        // Only through our onion (the listener is loopback-only): proof that we are reachable.
+        lastInbound = System.currentTimeMillis()
         session(id, socket, result.channel)
     }
 

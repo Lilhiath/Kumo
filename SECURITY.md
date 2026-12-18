@@ -172,3 +172,21 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
 - Tor is started from lyrebird's folder and runs it with a relative path, so spaces in the install
   path are harmless (Tor splits that option on spaces). Verified: bootstrap through obfs4 (21 s)
   and Snowflake (34 s), own onion reachable, nothing about bridges in the torrc (BridgesTest).
+
+## Staying reachable (Tor self-check, ported from the phone)
+- The account reaches its own onion through Tor, as a contact would: at startup, then every 30
+  minutes (3 after a failure); a contact who reached us in the last 30 minutes counts as proof,
+  so no probe. Two failures in a row: the onion service is republished (same address, new
+  introduction points) and Tor gets NEWNYM. Still unreachable after that: Tor's state file (guards)
+  is deleted at the next start, as the phone does; keys, contacts and messages are untouched, and
+  the network cache stays. Guards are not rotated for any other reason, to keep the exposure to
+  new entry relays as low as Tor's defaults. PathBiasDropGuards stays off (it made things worse on
+  the phone).
+- NEWNYM after 3 failed Tor connections (contacts or linked phone), at most once every 10 minutes.
+  It only affects new circuits and clears cached descriptors; open sessions are not touched.
+- Failures without a usable network (no routable interface, or Tor's network-liveness down) are
+  never counted, so being offline never republishes or rotates anything.
+- Network change / resume from sleep is detected locally (interfaces and wall clock every 20 s,
+  no traffic): retry backoffs are cleared, NEWNYM, self-check one minute later. Only a hash of
+  the interface addresses is kept in memory; nothing about the network is logged or stored.
+  Verified with real Tor: reachable, republish + NEWNYM, reachable again (AccountTorTest).

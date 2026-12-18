@@ -59,7 +59,10 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
   with jtorctl like the phone; data in AppDirs.data (`%APPDATA%\Kumo`, `~/Library/Application
   Support/Kumo`, `~/.local/share/kumo`). TAKEOWNERSHIP: tor exits with the app, even if killed.
   OnionSelfCheck publishes a throwaway onion and reaches it via SOCKS at startup.
-  Shared with the phone: Onion.kt, Sha3.kt. Bridges: step 5. Still to port later: NEWNYM/republish.
+  Shared with the phone: Onion.kt, Sha3.kt. Bridges: step 5.
+  Reachability (ported from the phone): periodic self-check of the account onion (30 min, 3 after
+  a failure) -> republish + NEWNYM after 2 failures -> Tor state reset at next start; NEWNYM after
+  3 failed connects (10 min apart); network change / resume from sleep = backoffs cleared.
 - [x] 2. Pairing protocol (mode A): QR on PC, scanner + "Linked devices" + access log on the phone.
   Protocol in app/.../link/LinkProtocol.kt (shared). QR = device X25519 key + temporary onion +
   one-time secret; the phone dials it (Noise IK, hybrid PQ) and stores the computer; then the PC

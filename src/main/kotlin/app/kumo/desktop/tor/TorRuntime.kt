@@ -3,8 +3,15 @@ package app.kumo.desktop.tor
 import com.example.tuio.crypto.Onion
 import io.matthewnelson.kmp.tor.common.api.ResourceLoader
 import io.matthewnelson.kmp.tor.resource.exec.tor.ResourceLoaderTorExec
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,6 +59,7 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
     /** Starts Tor (once) and waits for the first circuit. */
     suspend fun start() = mutex.withLock {
         if (_state.value == TorState.Online) return@withLock
+        watchNetwork()
         _state.value = TorState.Starting(0, "Avvio di Tor")
         try {
             val c = control ?: run {
@@ -95,6 +103,96 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
         address
     }
 
+    /**
+     * Republishes an onion service: same address, but Tor picks new introduction points and
+     * uploads a new descriptor. For when nobody can reach us anymore, without restarting Tor.
+     */
+    suspend fun republish(seed: ByteArray, publicKey: ByteArray, localPort: Int): String {
+        val address = Onion.address(publicKey)
+        mutex.withLock {
+            withContext(Dispatchers.IO) { runCatching { control?.delOnion(address.removeSuffix(".onion")) } }
+            published -= address
+        }
+        return publish(seed, publicKey, localPort)
+    }
+
+    /**
+     * Tor "new identity": fresh circuits for new connections and, above all, a cleared cache of
+     * onion descriptors and failed introduction points (a contact who restarted has new ones).
+     * Open connections are not touched. Tor itself limits it to once every 10 seconds.
+     */
+    fun newIdentity() {
+        runCatching { control?.signal("NEWNYM") }
+    }
+
+    /** Network usable as far as we can tell: a routable interface, and Tor does not see it down. */
+    internal var networkUsable: () -> Boolean = {
+        LocalNetwork.hasNetwork() && getInfo("network-liveness")?.trim() != "down"
+    }
+
+    private val connectFailures = ConnectFailures()
+
+    /** Outcome of a connection through Tor (the Tor part only, not the handshake that follows). */
+    fun reportConnect(ok: Boolean) {
+        if (connectFailures.report(ok, if (ok) true else networkUsable())) newIdentity()
+    }
+
+    /**
+     * Still unreachable after republishing: at the next start Tor begins with a clean state (new
+     * guards), as after a fresh install. Kumo's keys, contacts and messages are not affected.
+     */
+    fun requestStateReset() {
+        runCatching { File(baseDir, STATE_RESET_FLAG).createNewFile() }
+    }
+
+    val stateResetPending: Boolean get() = File(baseDir, STATE_RESET_FLAG).exists()
+
+    /** Deletes Tor's `state` (guards, path statistics) if a reset was requested; the network cache stays. */
+    internal fun applyPendingStateReset(): Boolean {
+        val flag = File(baseDir, STATE_RESET_FLAG)
+        if (!flag.exists()) return false
+        val state = File(dataDir, "state")
+        val ok = !state.exists() || state.delete()
+        if (ok) flag.delete()
+        return ok
+    }
+
+    private val _networkChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    /** The computer changed network or woke from sleep: worth retrying connections now. */
+    val networkChanges: SharedFlow<Unit> = _networkChanges
+
+    private val watchScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var watcher: Job? = null
+
+    /**
+     * Watches the local interfaces (no traffic) and the wall clock: after a network change or a
+     * resume from sleep, circuits are stale and backoffs may be long, so everyone retries now.
+     */
+    private fun watchNetwork() {
+        if (watcher != null) return
+        watcher = watchScope.launch {
+            var last = LocalNetwork.fingerprint()
+            var tick = System.currentTimeMillis()
+            while (isActive) {
+                delay(WATCH_EVERY)
+                val now = System.currentTimeMillis()
+                val fp = LocalNetwork.fingerprint()
+                val resumed = now - tick > WATCH_EVERY + 45_000
+                tick = now
+                if (fp != last || resumed) {
+                    last = fp
+                    onNetworkEvent()
+                }
+            }
+        }
+    }
+
+    internal fun onNetworkEvent() {
+        connectFailures.reset()
+        if (_state.value == TorState.Online) newIdentity()
+        _networkChanges.tryEmit(Unit)
+    }
+
     /** Removes an onion service published with [publish]. */
     suspend fun unpublish(address: String) = mutex.withLock {
         withContext(Dispatchers.IO) { runCatching { control?.delOnion(address.removeSuffix(".onion")) } }
@@ -130,6 +228,7 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
 
     private fun launch(plan: BridgePlan): TorControlConnection {
         dataDir.mkdirs()
+        applyPendingStateReset()
         val portFile = File(dataDir, "control.port").apply { delete() }
         val cookieFile = File(dataDir, "control_auth_cookie")
         val loader = ResourceLoaderTorExec.getOrCreate(binDir) as ResourceLoader.Tor.Exec
@@ -220,5 +319,7 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
 
     companion object {
         const val VIRTUAL_PORT = 80
+        private const val STATE_RESET_FLAG = "tor_state_reset"
+        private const val WATCH_EVERY = 20_000L
     }
 }

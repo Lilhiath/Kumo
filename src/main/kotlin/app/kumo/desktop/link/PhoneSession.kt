@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.EOFException
 import java.io.IOException
 import java.net.InetSocketAddress
@@ -62,7 +63,8 @@ class PhoneSession(private val tor: TorRuntime, private val store: LinkStore, pr
                     _state.value = PhoneState.Unreachable(e.message)
                 }
                 failures++
-                delay((5_000L * failures).coerceAtMost(60_000))
+                // A network change or resume from sleep cuts the wait short.
+                withTimeoutOrNull((5_000L * failures).coerceAtMost(60_000)) { tor.networkChanges.first() }
             }
         }
     }
@@ -76,7 +78,13 @@ class PhoneSession(private val tor: TorRuntime, private val store: LinkStore, pr
         val socket = Socket(Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", tor.socksPort)))
         try {
             socket.soTimeout = 90_000
-            socket.connect(InetSocketAddress.createUnresolved(Onion.address(phone.onionKey), TorRuntime.VIRTUAL_PORT), 90_000)
+            try {
+                socket.connect(InetSocketAddress.createUnresolved(Onion.address(phone.onionKey), TorRuntime.VIRTUAL_PORT), 90_000)
+            } catch (e: Exception) {
+                tor.reportConnect(false)
+                throw e
+            }
+            tor.reportConnect(true)
             val hello = LinkProtocol.encode(
                 mapOf("t" to LinkProtocol.T_DEVICE, "name" to ThisComputer.name, "platform" to ThisComputer.platform)
             )

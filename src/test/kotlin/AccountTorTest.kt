@@ -44,6 +44,25 @@ class AccountTorTest {
                 service.state.first { it is AccountState.Reachable || it is AccountState.Error && it.message.contains("raggiungibile") }
             }
             check(end == AccountState.Reachable) { "not reachable: $end" }
+            // Republish + NEWNYM (what the self-check does after two failures): same address, still reachable.
+            val onion = tor.republish(service.identity.onionSeed(), service.identity.onionPublicKey, 1)
+            check(onion == com.example.tuio.crypto.Onion.address(service.identity.onionPublicKey))
+            tor.newIdentity()
+            val socket = java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())
+            socket.use { s ->
+                tor.republish(service.identity.onionSeed(), service.identity.onionPublicKey, s.localPort)
+                val deadline = System.currentTimeMillis() + 240_000
+                var ok = false
+                while (!ok && System.currentTimeMillis() < deadline) {
+                    ok = runCatching {
+                        java.net.Socket(java.net.Proxy(java.net.Proxy.Type.SOCKS, java.net.InetSocketAddress("127.0.0.1", tor.socksPort))).use {
+                            it.connect(java.net.InetSocketAddress.createUnresolved(onion, TorRuntime.VIRTUAL_PORT), 60_000)
+                        }
+                    }.isSuccess
+                    if (!ok) Thread.sleep(5_000)
+                }
+                check(ok) { "not reachable after republish" }
+            }
             service.stop()
         } finally {
             scope.cancel()
