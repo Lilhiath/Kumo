@@ -25,6 +25,20 @@ in *Settings* before doing so). Each release lists the SHA-256 fingerprint of th
 certificate, so you can verify the APK (for example with
 [AppVerifier](https://github.com/soupslurpr/AppVerifier)).
 
+### Kumo for computers (Windows, Linux)
+
+From 1.20.0 the [GitHub Releases](https://github.com/Lilhiath/Kumo/releases) also carry Kumo
+for computers (`.msi` / portable `.zip` for Windows, `.deb` / portable `.tar.gz` for Linux).
+The computer downloads are listed in `SHA256SUMS-desktop.txt`, signed with the Kumo release key:
+
+```
+Kumo release signing <kumo.app@protonmail.com>
+A945 6B0C 08B9 EFA0 62C2  1418 63B4 8742 1617 7985
+```
+
+The key is attached to each release and on [keys.openpgp.org](https://keys.openpgp.org).
+Check that the fingerprint matches this one before trusting a signature.
+
 ---
 
 ## How it works
