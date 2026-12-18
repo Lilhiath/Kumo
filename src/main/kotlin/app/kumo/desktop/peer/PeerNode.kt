@@ -261,6 +261,7 @@ class PeerNode(
         @Volatile private var haveSent = false
         @Volatile private var profileHelloSent = false
         private var profileFrames = 0
+        private var infoFrames = 0
 
         /** My photo for this contact: version and JPEG ("" = removed); null if never set. */
         private fun myPhotoFrame(): ByteArray? {
@@ -454,9 +455,13 @@ class PeerNode(
                     // Groups. Invites only from real contacts (checked in GroupStore).
                     PeerWire.GROUP_INVITE -> if (groups.onInvite(contactId, PeerWire.json(frame))) _invites.tryEmit(contactId)
                     PeerWire.GROUP_ROSTER -> { groups.onRoster(contactId, peerKey, PeerWire.json(frame)); work.trySend(Unit) }
-                    PeerWire.GROUP_LEAVE -> groups.onLeave(peerKey, PeerWire.json(frame))
-                    PeerWire.GROUP_KEY -> { groups.onGroupKey(peerKey, PeerWire.json(frame)); work.trySend(Unit) }
-                    PeerWire.GROUP_INFO -> groups.onInfo(peerKey, PeerWire.json(frame))
+                    // As admin, these change the list: it goes to every member (open sessions too).
+                    PeerWire.GROUP_JOIN -> { groups.onJoin(contactId, peerKey, PeerWire.json(frame)); wakeAll() }
+                    PeerWire.GROUP_DECLINE -> groups.onDecline(contactId, PeerWire.json(frame))
+                    PeerWire.GROUP_LEAVE -> { groups.onLeave(peerKey, PeerWire.json(frame)); wakeAll() }
+                    PeerWire.GROUP_KEY -> { groups.onGroupKey(peerKey, PeerWire.json(frame)); wakeAll() }
+                    // Each may carry a photo to decode: a few per session are plenty.
+                    PeerWire.GROUP_INFO -> if (++infoFrames <= MAX_INFO_FRAMES) groups.onInfo(peerKey, PeerWire.json(frame))
                     PeerWire.PROFILE -> onProfile(PeerWire.json(frame))
                     PeerWire.GROUP_READ -> groups.onRead(contactId, PeerWire.json(frame))
                     PeerWire.GROUP_HAVE -> if (++syncRequests <= MAX_SYNC_REQUESTS) {
@@ -653,5 +658,6 @@ class PeerNode(
         private const val AUTO_MAX = 16L * 1024 * 1024
         /** Profile frames per session: each may cost an image decode, so a few are enough. */
         private const val MAX_PROFILE_FRAMES = 8
+        private const val MAX_INFO_FRAMES = 40
     }
 }

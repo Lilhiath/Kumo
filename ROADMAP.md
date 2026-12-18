@@ -123,8 +123,11 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
   - [x] 4f-2. Profile photos both ways (PROFILE frame, re-encoded, pure-Java decoding) and voice
         recording (Opus in Ogg, pure Java, in memory only). Verified with the phone app over Tor:
         the phone shows the computer's photo and plays its voice note; the phone's photo arrives.
-  - [ ] 4f-3. Creating groups and admin actions on the desktop, group photo, poll voting,
-        PEER_REQUEST (members writing privately).
+  - [x] 4f-3A. Creating groups and admin actions on the desktop: invite (max 20, real contacts
+        only), cancel invite, join/decline, rename, promote, remove, group photo (GROUP_INFO,
+        re-encoded). Verified with the phone app over Tor: the phone joins the computer's group,
+        sees its photo, writes, gets the reply and the rename.
+  - [ ] 4f-3B. Poll voting, PEER_REQUEST (members writing privately).
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.
   - [x] Per-user MSI (built, not yet installed for a test) and portable ZIP (tried: unlock screen,
     data and Tor inside KumoData). ~165 MB: whole JRE included (includeAllModules), trim later.

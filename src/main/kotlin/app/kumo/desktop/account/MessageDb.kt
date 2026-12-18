@@ -35,7 +35,7 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
     companion object {
         const val FILE = "kumo.db"
         private const val KEY_FILE = "db.key"
-        private const val VERSION = 6
+        private const val VERSION = 7
 
         /** Opens (or creates) the account's database in [dir], with its key from [vault]. */
         fun open(dir: File, vault: SecretVault): MessageDb {
@@ -70,6 +70,22 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
         if (schemaVersion < 4) migrateV4()
         if (schemaVersion < 5) migrateV5()
         if (schemaVersion < 6) migrateV6()
+        if (schemaVersion < 7) migrateV7()
+    }
+
+    /**
+     * Step 4f-3: groups created and managed here. group_pending = contacts I invited (as admin)
+     * who have not answered: only they can join. The group photo uses contacts.photo/photo_ts of
+     * the group row (photo_ts = the admin's version, 0 = never set).
+     */
+    private fun migrateV7() = tx { c ->
+        c.createStatement().use { s ->
+            s.execute(
+                "CREATE TABLE group_pending (group_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE, " +
+                    "contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE, created_at INTEGER NOT NULL, PRIMARY KEY(group_id, contact_id))"
+            )
+            s.execute("PRAGMA user_version = 7")
+        }
     }
 
     /**

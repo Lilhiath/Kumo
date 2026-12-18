@@ -268,19 +268,41 @@ class GroupStore(private val db: MessageDb, private val store: PeerStore, privat
         store.changed()
     }
 
-    /** Group name from an admin, applied only if newer than mine (the photo is not handled yet). */
+    /**
+     * Group name and/or photo from an admin, each applied only if newer than mine. The photo is
+     * decoded by the pure-Java decoder and re-encoded (never kept as sent), like profile photos.
+     */
     fun onInfo(peerKey: ByteArray, j: JSONObject) {
+        // Decoded before the transaction (and only from a plausible sender: checked again inside).
+        val photo: ByteArray? = j.optString("p").takeIf { j.has("p") && it.isNotEmpty() && it.length <= PeerWire.MAX_PHOTO_BYTES * 4 / 3 + 4 }
+            ?.let { runCatching { PeerWire.unb64(it) }.getOrNull() }?.let(app.kumo.desktop.account.ProfilePhoto::fromReceived)
         db.tx { c ->
             val groupId = gid(j)?.let { groupIdByGid(c, it) } ?: return@tx
             val g = loadGroup(c, groupId)?.takeIf { it.isActive } ?: return@tx
             val admin = g.members.firstOrNull { it.admin && !it.isMe && it.key.contentEquals(peerKey) } ?: return@tx
-            if (!j.has("n")) return@tx
-            val nt = j.optLong("nt", 0).coerceAtMost(System.currentTimeMillis())
-            val name = PeerWire.displayText(j.optString("n"), MAX_NAME)
-            if (nt <= nameTs(c, groupId) || name.isEmpty()) return@tx
-            if (name != g.name && nameTs(c, groupId) > 0) notice(c, groupId, "${displayName(c, admin)} ha cambiato il nome del gruppo in \"$name\"")
-            rename(c, groupId, name)
-            c.prepareStatement("UPDATE chat_groups SET name_ts = ? WHERE contact_id = ?").use { it.setLong(1, nt); it.setLong(2, groupId); it.executeUpdate() }
+            val now = System.currentTimeMillis()
+            val first = System.currentTimeMillis() - joinedAt(c, groupId, myKey) < JOIN_TOLERANCE_MS
+            if (j.has("n")) {
+                val nt = j.optLong("nt", 0).coerceAtMost(now)
+                val name = PeerWire.displayText(j.optString("n"), MAX_NAME)
+                if (nt > nameTs(c, groupId) && name.isNotEmpty()) {
+                    if (name != g.name && (nameTs(c, groupId) > 0 || !first)) notice(c, groupId, "${displayName(c, admin)} ha cambiato il nome del gruppo in \"$name\"")
+                    rename(c, groupId, name)
+                    c.prepareStatement("UPDATE chat_groups SET name_ts = ? WHERE contact_id = ?").use { it.setLong(1, nt); it.setLong(2, groupId); it.executeUpdate() }
+                }
+            }
+            if (j.has("p")) {
+                val pt = j.optLong("pt", 0).coerceAtMost(now)
+                val removed = j.optString("p").isEmpty()
+                if (pt > photoTs(c, groupId) && (removed || photo != null)) {
+                    if (photoTs(c, groupId) > 0 || !first) {
+                        notice(c, groupId, "${displayName(c, admin)} ha " + if (removed) "rimosso la foto del gruppo" else "cambiato la foto del gruppo")
+                    }
+                    c.prepareStatement("UPDATE contacts SET photo = ?, photo_ts = ? WHERE id = ? AND kind = 'GROUP'").use {
+                        it.setBytes(1, if (removed) null else photo); it.setLong(2, pt); it.setLong(3, groupId); it.executeUpdate()
+                    }
+                }
+            }
         }
         store.changed()
     }
@@ -331,6 +353,224 @@ class GroupStore(private val db: MessageDb, private val store: PeerStore, privat
         refs.forEach(store.files::delete)
         store.changed()
     }
+
+    // ================================================================ Admin (groups created here)
+
+    /** A contact I may invite or have invited: id and my name for them. */
+    class Candidate(val id: Long, val name: String)
+
+    /**
+     * Creates a group with me as the only admin and invites [contactIds] (real contacts only).
+     * They join when they accept (GROUP_JOIN). Returns the group chat id.
+     */
+    fun createGroup(name: String, contactIds: List<Long>): Long {
+        val clean = PeerWire.displayText(name, MAX_NAME).trim()
+        require(clean.isNotBlank()) { "missing name" }
+        val id = db.tx { c ->
+            val gid = ByteArray(GID_LEN).also(random::nextBytes)
+            val id = createGroupRow(c, clean, gid)
+            c.prepareStatement("UPDATE chat_groups SET epoch = 1, name_ts = ? WHERE contact_id = ?").use {
+                it.setLong(1, System.currentTimeMillis()); it.setLong(2, id); it.executeUpdate()
+            }
+            insertMember(c, id, GroupMember(myKey, identity.onionPublicKey, identity.name, true, System.currentTimeMillis(), identity.groupSigningPublicKey(), true))
+            notice(c, id, "Hai creato il gruppo \"$clean\"")
+            inviteNow(c, id, contactIds)
+            id
+        }
+        store.changed()
+        return id
+    }
+
+    /** An admin invites more contacts. Returns how many invites were queued. */
+    fun invite(groupId: Long, contactIds: List<Long>): Int = db.tx { c -> inviteNow(c, groupId, contactIds) }.also { store.changed() }
+
+    private fun inviteNow(c: Connection, groupId: Long, contactIds: List<Long>): Int {
+        val g = loadGroup(c, groupId)?.takeIf { it.iAmAdmin } ?: return 0
+        var room = MAX_MEMBERS - g.members.size - pendingIds(c, groupId).size
+        var sent = 0
+        for (cid in contactIds.distinct()) {
+            if (room <= 0) break
+            if (!isRealContact(c, cid) || cid in pendingIds(c, groupId)) continue
+            val key = c.prepareStatement("SELECT noise_key, name FROM contacts WHERE id = ?").use {
+                it.setLong(1, cid); it.executeQuery().use { r -> if (r.next()) r.getBytes(1) to r.getString(2) else null }
+            } ?: continue
+            if (g.members.any { it.key.contentEquals(key.first) }) continue
+            c.prepareStatement("INSERT OR IGNORE INTO group_pending(group_id, contact_id, created_at) VALUES (?, ?, ?)").use {
+                it.setLong(1, groupId); it.setLong(2, cid); it.setLong(3, System.currentTimeMillis()); it.executeUpdate()
+            }
+            enqueue(c, cid, PeerWire.GROUP_INVITE, JSONObject().put("g", PeerWire.b64(g.gid)).put("n", g.name).put("c", g.members.size))
+            notice(c, groupId, "Hai invitato ${key.second}")
+            room--; sent++
+        }
+        return sent
+    }
+
+    /** Invited, not answered yet. */
+    fun pending(groupId: Long): List<Candidate> = db.tx { c ->
+        c.prepareStatement("SELECT k.id, k.name FROM group_pending p JOIN contacts k ON k.id = p.contact_id WHERE p.group_id = ? ORDER BY p.created_at").use {
+            it.setLong(1, groupId); it.executeQuery().use { r -> buildList { while (r.next()) add(Candidate(r.getLong(1), r.getString(2))) } }
+        }
+    }
+
+    /** My real contacts not in the group and not invited yet. */
+    fun invitable(groupId: Long): List<Candidate> = db.tx { c ->
+        val pending = pendingIds(c, groupId)
+        val members = members(c, groupId)
+        c.createStatement().use { s ->
+            s.executeQuery("SELECT id, name, noise_key FROM contacts WHERE kind = 'CONTACT' AND status = 'ACTIVE' AND blocked = 0 ORDER BY name COLLATE NOCASE").use { r ->
+                buildList {
+                    while (r.next()) {
+                        val id = r.getLong(1); val key = r.getBytes(3)
+                        if (id !in pending && members.none { it.key.contentEquals(key) }) add(Candidate(id, r.getString(2)))
+                    }
+                }
+            }
+        }
+    }
+
+    /** Withdraws an invite not answered yet (and the invite itself, if still queued). */
+    fun cancelInvite(groupId: Long, contactId: Long) {
+        db.tx { c ->
+            val gid = gidOf(c, groupId) ?: return@tx
+            c.prepareStatement("DELETE FROM group_pending WHERE group_id = ? AND contact_id = ?").use { it.setLong(1, groupId); it.setLong(2, contactId); it.executeUpdate() }
+            c.prepareStatement("DELETE FROM group_outbox WHERE peer_id = ? AND type = ? AND instr(payload, ?) > 0").use {
+                it.setLong(1, contactId); it.setInt(2, PeerWire.GROUP_INVITE.toInt()); it.setString(3, "\"g\":" + JSONObject.quote(PeerWire.b64(gid))); it.executeUpdate()
+            }
+        }
+        store.changed()
+    }
+
+    /**
+     * An invitee accepted. Only a contact I invited (still pending), only with the group identity
+     * of that same 1:1 contact (the desktop knows only HIDDEN keys, the phones use the same for
+     * groups), only while there is room. Then everyone gets the new list, and the newcomer the
+     * current name and photo.
+     */
+    fun onJoin(fromId: Long, fromKey: ByteArray, j: JSONObject) {
+        db.tx { c ->
+            val groupId = gid(j)?.let { groupIdByGid(c, it) } ?: return@tx
+            val g = loadGroup(c, groupId)?.takeIf { it.iAmAdmin } ?: return@tx
+            if (fromId !in pendingIds(c, groupId) || !isRealContact(c, fromId)) return@tx
+            val key = key32(j, "k") ?: return@tx
+            val onion = key32(j, "o") ?: return@tx
+            if (!key.contentEquals(fromKey) || key.contentEquals(myKey)) return@tx
+            c.prepareStatement("DELETE FROM group_pending WHERE group_id = ? AND contact_id = ?").use { it.setLong(1, groupId); it.setLong(2, fromId); it.executeUpdate() }
+            if (g.members.none { it.key.contentEquals(key) }) {
+                if (g.members.size >= MAX_MEMBERS) return@tx
+                val name = PeerWire.displayText(j.optString("n"), MAX_NAME).ifBlank { "?" }
+                insertMember(c, groupId, GroupMember(key, onion, name, false, System.currentTimeMillis(), key32(j, "sk"), false))
+                notice(c, groupId, "${displayNameOf(c, key, name)} è entrato nel gruppo")
+                bumpEpoch(c, groupId)
+            }
+            broadcastRoster(c, groupId)
+            broadcastInfo(c, groupId, name = true, photo = true, only = listOf(fromId))
+        }
+        store.changed()
+    }
+
+    fun onDecline(fromId: Long, j: JSONObject) {
+        db.tx { c ->
+            val groupId = gid(j)?.let { groupIdByGid(c, it) } ?: return@tx
+            val n = c.prepareStatement("DELETE FROM group_pending WHERE group_id = ? AND contact_id = ?").use { it.setLong(1, groupId); it.setLong(2, fromId); it.executeUpdate() }
+            if (n > 0) c.prepareStatement("SELECT name FROM contacts WHERE id = ?").use {
+                it.setLong(1, fromId); it.executeQuery().use { r -> if (r.next()) notice(c, groupId, "${r.getString(1)} ha rifiutato l'invito") }
+            }
+        }
+        store.changed()
+    }
+
+    fun renameGroup(groupId: Long, name: String): Boolean {
+        val clean = PeerWire.displayText(name, MAX_NAME).trim().takeIf { it.isNotBlank() } ?: return false
+        val ok = db.tx { c ->
+            val g = loadGroup(c, groupId)?.takeIf { it.iAmAdmin } ?: return@tx false
+            if (clean == g.name) return@tx false
+            rename(c, groupId, clean)
+            c.prepareStatement("UPDATE chat_groups SET name_ts = ? WHERE contact_id = ?").use { it.setLong(1, System.currentTimeMillis()); it.setLong(2, groupId); it.executeUpdate() }
+            notice(c, groupId, "Hai cambiato il nome del gruppo in \"$clean\"")
+            bumpEpoch(c, groupId)
+            broadcastRoster(c, groupId)
+            broadcastInfo(c, groupId, name = true, photo = false)
+            true
+        }
+        if (ok) store.changed()
+        return ok
+    }
+
+    fun makeAdmin(groupId: Long, memberKey: ByteArray) {
+        db.tx { c ->
+            val g = loadGroup(c, groupId)?.takeIf { it.iAmAdmin } ?: return@tx
+            val m = g.members.firstOrNull { it.key.contentEquals(memberKey) && !it.admin } ?: return@tx
+            c.prepareStatement("UPDATE group_members SET admin = 1 WHERE group_id = ? AND member_key = ?").use { it.setLong(1, groupId); it.setBytes(2, m.key); it.executeUpdate() }
+            notice(c, groupId, "${displayName(c, m)} ora è amministratore")
+            bumpEpoch(c, groupId)
+            broadcastRoster(c, groupId)
+        }
+        store.changed()
+    }
+
+    /** Removes a member: they get the new list too (with "rm"), so they know they are out. */
+    fun removeMember(groupId: Long, memberKey: ByteArray) {
+        db.tx { c ->
+            val g = loadGroup(c, groupId)?.takeIf { it.iAmAdmin } ?: return@tx
+            val m = g.members.firstOrNull { it.key.contentEquals(memberKey) && !it.isMe } ?: return@tx
+            val removedPeer = contactIdByKey(c, m.key)
+            deleteMember(c, groupId, m.key)
+            notice(c, groupId, "Hai rimosso ${displayName(c, m)}")
+            bumpEpoch(c, groupId)
+            broadcastRoster(c, groupId, extra = listOfNotNull(removedPeer), removedKey = m.key)
+            dropQueuedForNonMembers(c, groupId)
+            cleanupPeers(c)
+        }
+        store.changed()
+    }
+
+    /** New group photo ([jpeg] already compacted by ProfilePhoto) or null to remove it. */
+    fun setGroupPhoto(groupId: Long, jpeg: ByteArray?): Boolean {
+        require(jpeg == null || jpeg.size <= PeerWire.MAX_PHOTO_BYTES)
+        val ok = db.tx { c ->
+            if (loadGroup(c, groupId)?.iAmAdmin != true) return@tx false
+            val ts = maxOf(System.currentTimeMillis(), photoTs(c, groupId) + 1)
+            c.prepareStatement("UPDATE contacts SET photo = ?, photo_ts = ? WHERE id = ? AND kind = 'GROUP'").use {
+                it.setBytes(1, jpeg); it.setLong(2, ts); it.setLong(3, groupId); it.executeUpdate()
+            }
+            notice(c, groupId, if (jpeg == null) "Hai rimosso la foto del gruppo" else "Hai cambiato la foto del gruppo")
+            broadcastInfo(c, groupId, name = false, photo = true)
+            true
+        }
+        if (ok) store.changed()
+        return ok
+    }
+
+    /** Name and/or photo with their versions, to all members (or only to [only]). */
+    private fun broadcastInfo(c: Connection, groupId: Long, name: Boolean, photo: Boolean, only: Collection<Long>? = null) {
+        val g = loadGroup(c, groupId)?.takeIf { it.iAmAdmin } ?: return
+        val payload = JSONObject().put("g", PeerWire.b64(g.gid))
+        if (name) payload.put("n", g.name).put("nt", nameTs(c, groupId))
+        if (photo) {
+            val pt = photoTs(c, groupId)
+            // Never set by an admin: nothing to say.
+            if (pt > 0) payload.put("p", groupPhoto(c, groupId)?.let(PeerWire::b64).orEmpty()).put("pt", pt)
+        }
+        if (!payload.has("n") && !payload.has("p")) return
+        ensurePeers(c, groupId)
+        (only ?: peerIds(c, groupId)).forEach { enqueue(c, it, PeerWire.GROUP_INFO, payload) }
+    }
+
+    private fun pendingIds(c: Connection, groupId: Long): Set<Long> =
+        c.prepareStatement("SELECT contact_id FROM group_pending WHERE group_id = ?").use {
+            it.setLong(1, groupId); it.executeQuery().use { r -> buildSet { while (r.next()) add(r.getLong(1)) } }
+        }
+
+    private fun photoTs(c: Connection, groupId: Long): Long =
+        c.prepareStatement("SELECT photo_ts FROM contacts WHERE id = ?").use { it.setLong(1, groupId); it.executeQuery().use { r -> if (r.next()) r.getLong(1) else 0L } }
+
+    private fun groupPhoto(c: Connection, groupId: Long): ByteArray? =
+        c.prepareStatement("SELECT photo FROM contacts WHERE id = ? AND kind = 'GROUP'").use { it.setLong(1, groupId); it.executeQuery().use { r -> if (r.next()) r.getBytes(1) else null } }
+
+    private fun displayNameOf(c: Connection, key: ByteArray, fallback: String): String =
+        c.prepareStatement("SELECT name FROM contacts WHERE noise_key = ? AND kind = 'CONTACT'").use {
+            it.setBytes(1, key); it.executeQuery().use { r -> if (r.next()) r.getString(1) else fallback }
+        }
 
     // ================================================================ My messages
 
@@ -938,17 +1178,19 @@ class GroupStore(private val db: MessageDb, private val store: PeerStore, privat
         }
     }
 
-    private fun broadcastRoster(c: Connection, groupId: Long) {
+    /** The list to every member, plus [extra] (a removed member, so they know). [removedKey]: "rm". */
+    private fun broadcastRoster(c: Connection, groupId: Long, extra: Collection<Long> = emptyList(), removedKey: ByteArray? = null) {
         val g = loadGroup(c, groupId) ?: return
         ensurePeers(c, groupId)
         val payload = JSONObject().put("g", PeerWire.b64(g.gid)).put("e", g.epoch).put("n", g.name).put("s", PeerWire.b64(myKey))
+            .apply { removedKey?.let { put("rm", PeerWire.b64(it)) } }
             .put("m", JSONArray().apply {
                 g.members.forEach { m ->
                     put(JSONObject().put("k", PeerWire.b64(m.key)).put("o", PeerWire.b64(m.onion)).put("n", m.name).put("a", m.admin).put("t", m.joinedAt)
                         .apply { m.signKey?.let { put("sk", PeerWire.b64(it)) } })
                 }
             })
-        peerIds(c, groupId).forEach { enqueue(c, it, PeerWire.GROUP_ROSTER, payload) }
+        (peerIds(c, groupId) + extra).distinct().forEach { enqueue(c, it, PeerWire.GROUP_ROSTER, payload) }
     }
 
     private fun createGroupRow(c: Connection, name: String, gid: ByteArray): Long {

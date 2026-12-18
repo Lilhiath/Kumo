@@ -34,6 +34,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.nio.file.Files
 import java.util.UUID
+import kotlin.random.Random
 
 /** Groups as a member: invite rules, member list trust, signed chain, tree relays, leaving. */
 class GroupTest {
@@ -241,6 +242,147 @@ class GroupTest {
         assertFalse(a.groups.onInvite(pId, JSONObject().put("g", PeerWire.b64(gid)).put("n", "Gita").put("c", 3)))
         a.groups.deleteGroup(groupId)
         assertNull(a.groupId())
+    }
+
+    private fun png(side: Int): ByteArray {
+        val img = java.awt.image.BufferedImage(side, side, java.awt.image.BufferedImage.TYPE_INT_RGB)
+        img.createGraphics().apply { color = java.awt.Color.ORANGE; fillRect(0, 0, side, side); dispose() }
+        return java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(img, "png", it) }.toByteArray()
+    }
+
+    private fun Account.outboxOf(peer: Long, type: Byte) = groups.outbox(peer).filter { it.type == type }.map { JSONObject(it.payload) }
+
+    @Test
+    fun `as admin - only invited contacts join, with their own key, then remove, promote, rename, photo`() {
+        val a = account()
+        val p = FakePhone("P"); val r = FakePhone("R"); val s = FakePhone("S")
+        val pId = a.contact(p); val rId = a.contact(r); val sId = a.contact(s)
+        val groupId = a.groups.createGroup("Cena‮", listOf(pId, rId, 9_999))
+        val g0 = a.groups.group(groupId)!!
+        assertEquals("Cena", g0.name); assertTrue(g0.iAmAdmin); assertEquals(1, g0.members.size)
+        val gid = g0.gid
+        assertEquals(setOf("P", "R"), a.groups.pending(groupId).map { it.name }.toSet())
+        assertEquals("Cena", a.outboxOf(pId, PeerWire.GROUP_INVITE).single().getString("n"))
+        assertTrue(a.outboxOf(sId, PeerWire.GROUP_INVITE).isEmpty())
+        assertEquals(listOf("S"), a.groups.invitable(groupId).map { it.name })
+
+        fun join(f: FakePhone, key: ByteArray = f.key) = JSONObject().put("g", PeerWire.b64(gid)).put("k", PeerWire.b64(key))
+            .put("o", PeerWire.b64(f.onion)).put("n", f.name).put("sk", PeerWire.b64(f.signing.publicKey))
+        // Not invited, or another key than their own: refused.
+        a.groups.onJoin(sId, s.key, join(s))
+        a.groups.onJoin(pId, p.key, join(p, key = q32()))
+        assertEquals(1, a.groups.group(groupId)!!.members.size)
+        // P joins: new list (epoch 2) to P with both of us, signing keys included; name to P.
+        a.groups.onJoin(pId, p.key, join(p))
+        val g1 = a.groups.group(groupId)!!
+        assertEquals(2, g1.members.size); assertEquals(2, g1.epoch)
+        val roster = a.outboxOf(pId, PeerWire.GROUP_ROSTER).last()
+        assertEquals(2, roster.getJSONArray("m").length())
+        assertEquals(PeerWire.b64(a.identity.groupSigningPublicKey()), (0 until 2).map { roster.getJSONArray("m").getJSONObject(it) }
+            .single { it.getBoolean("a") }.getString("sk"))
+        assertEquals("Cena", a.outboxOf(pId, PeerWire.GROUP_INFO).single().getString("n"))
+        // Joining twice changes nothing (no longer pending).
+        a.groups.onJoin(pId, p.key, join(p)); assertEquals(2, a.groups.group(groupId)!!.epoch)
+        // R declines: no longer pending; a later join from R is refused.
+        a.groups.onDecline(rId, JSONObject().put("g", PeerWire.b64(gid)))
+        a.groups.onJoin(rId, r.key, join(r))
+        assertEquals(2, a.groups.group(groupId)!!.members.size)
+        assertTrue(a.groups.pending(groupId).isEmpty())
+
+        // P's signed message is accepted (signing key from the join).
+        val (u1, t1) = send(p.text(gid, "grazie!", 1))
+        assertNotNull(a.groups.incomingText(pId, p.key, gid, u1, "grazie!", null, t1))
+
+        // Rename and photo go out as GROUP_INFO with versions.
+        assertTrue(a.groups.renameGroup(groupId, "Cena di sabato"))
+        assertEquals("Cena di sabato", a.outboxOf(pId, PeerWire.GROUP_INFO).last().getString("n"))
+        val jpeg = app.kumo.desktop.account.ProfilePhoto.fromReceived(png(200))!!
+        assertTrue(a.groups.setGroupPhoto(groupId, jpeg))
+        val info = a.outboxOf(pId, PeerWire.GROUP_INFO).last()
+        assertTrue(PeerWire.unb64(info.getString("p")).contentEquals(jpeg)); assertTrue(info.getLong("pt") > 0)
+
+        // Promote, then remove: the removed member gets the list with "rm" and nothing else is queued for them.
+        a.groups.makeAdmin(groupId, p.key)
+        assertTrue(a.groups.group(groupId)!!.members.single { it.key.contentEquals(p.key) }.admin)
+        a.groups.sendText(groupId, "ultimo messaggio")
+        a.groups.removeMember(groupId, p.key)
+        val last = a.outboxOf(pId, PeerWire.GROUP_ROSTER).last()
+        assertEquals(PeerWire.b64(p.key), last.getString("rm")); assertEquals(1, last.getJSONArray("m").length())
+        assertTrue(a.groups.queuedDeliveries(pId).isEmpty())
+        val (u2, t2) = send(p.text(gid, "ci sono ancora?", 3))
+        assertNull(a.groups.incomingText(pId, p.key, gid, u2, "ci sono ancora?", null, t2))
+    }
+
+    private fun q32() = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+
+    @Test
+    fun `as member - group photo only from an admin, only newer, always re-encoded`() {
+        val a = account()
+        val p = FakePhone("P"); val q = FakePhone("Q")
+        val pId = a.contact(p)
+        val gid = ByteArray(GroupStore.GID_LEN) { 5 }
+        a.groups.onInvite(pId, JSONObject().put("g", PeerWire.b64(gid)).put("n", "Gita").put("c", 2))
+        a.groups.acceptInvite(a.groups.invites().single().id)
+        a.groups.onRoster(pId, p.key, roster(gid, 1, p, p.member(true), q.member(false), a.me()))
+        val groupId = a.groupId()!!
+        fun info(pt: Long, photo: ByteArray?) = JSONObject().put("g", PeerWire.b64(gid)).put("pt", pt).put("p", photo?.let(PeerWire::b64) ?: "")
+        val photo = png(300)
+        a.groups.onInfo(q.key, info(100, photo)) // not an admin
+        assertNull(a.store.contactPhoto(groupId))
+        a.groups.onInfo(p.key, info(100, Random.nextBytes(2_000))) // not an image
+        assertNull(a.store.contactPhoto(groupId))
+        a.groups.onInfo(p.key, info(100, photo))
+        val kept = a.store.contactPhoto(groupId)!!
+        assertFalse(kept.contentEquals(photo))
+        assertTrue(a.store.chats().single { it.contact.id == groupId }.contact.photoTs == 100L)
+        a.groups.onInfo(p.key, info(99, null)) // older: ignored
+        assertNotNull(a.store.contactPhoto(groupId))
+        a.groups.onInfo(p.key, info(Long.MAX_VALUE, null)) // removed; version clamped to now
+        assertNull(a.store.contactPhoto(groupId))
+    }
+
+    @Test
+    fun `the desktop creates a group, a phone joins over Noise and writes in it`() {
+        val a = account()
+        val server = ServerSocket(0, 16, InetAddress.getLoopbackAddress())
+        val node = PeerNode(TorRuntime(a.dir), a.identity, a.store, a.groups)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            node.start(scope, server)
+            val invite = PeerInvite(true, a.identity.noise.publicKey, a.store.createInviteToken(), a.identity.onionPublicKey, true)
+            val p = FakePhone("Phone")
+            Socket(InetAddress.getLoopbackAddress(), server.localPort).use { s ->
+                s.soTimeout = 10_000
+                val ch = Noise.initiate(s, p.keys, invite.publicKey, Hello("Phone", p.onion, invite.token, true).encode(), postQuantum = true).channel
+                fun next(type: Byte): JSONObject {
+                    while (true) { val f = ch.receive(); if (f.isNotEmpty() && f[0] == type) return PeerWire.json(f) }
+                }
+                fun await(what: String, cond: () -> Boolean) {
+                    val end = System.currentTimeMillis() + 10_000
+                    while (!cond()) { check(System.currentTimeMillis() < end) { "timeout: $what" }; Thread.sleep(30) }
+                }
+                await("contact") { a.store.chats().isNotEmpty() }
+                val pId = a.store.chats().single().contact.id
+                val groupId = a.groups.createGroup("Calcetto", listOf(pId))
+                node.wakeAll()
+                val inv = next(PeerWire.GROUP_INVITE)
+                assertEquals("Calcetto", inv.getString("n"))
+                val gid = PeerWire.unb64(inv.getString("g"))
+                ch.send(PeerWire.frame(PeerWire.GROUP_JOIN, JSONObject().put("g", inv.getString("g")).put("k", PeerWire.b64(p.key))
+                    .put("o", PeerWire.b64(p.onion)).put("n", "Phone").put("sk", PeerWire.b64(p.signing.publicKey))))
+                val roster = next(PeerWire.GROUP_ROSTER)
+                val members = (0 until roster.getJSONArray("m").length()).map { roster.getJSONArray("m").getJSONObject(it) }
+                assertEquals(2, members.size)
+                assertEquals(PeerWire.b64(a.identity.noise.publicKey), members.single { it.getBoolean("a") }.getString("k"))
+                assertEquals("Calcetto", next(PeerWire.GROUP_INFO).getString("n"))
+                val t = p.text(gid, "ci sono!", 1)
+                ch.send(PeerWire.frame(PeerWire.TEXT, t))
+                assertEquals(t.getString("id"), next(PeerWire.ACK).getString("id"))
+                assertEquals("Phone", a.store.messages(groupId).single { it.uuid == t.getString("id") }.senderName)
+            }
+        } finally {
+            node.stop(); scope.cancel(); server.close()
+        }
     }
 
     @Test

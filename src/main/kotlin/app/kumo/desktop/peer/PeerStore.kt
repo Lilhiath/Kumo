@@ -362,7 +362,8 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
     }
 
     fun contactPhoto(contactId: Long): ByteArray? = db.tx { c ->
-        c.prepareStatement("SELECT photo FROM contacts WHERE id = ? AND kind = 'CONTACT'").use { it.setLong(1, contactId); it.executeQuery().use { r -> if (r.next()) r.getBytes(1) else null } }
+        // A contact's photo, or a group's (set by its admins); never a hidden group peer's.
+        c.prepareStatement("SELECT photo FROM contacts WHERE id = ? AND kind IN ('CONTACT', 'GROUP')").use { it.setLong(1, contactId); it.executeQuery().use { r -> if (r.next()) r.getBytes(1) else null } }
     }
 
     private fun setting(c: Connection, key: String): String? =

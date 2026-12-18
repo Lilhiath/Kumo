@@ -103,7 +103,23 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
   storage and decoding rules as 1:1 files. Uploads only to members who have the message.
 - Read receipts in groups follow the same opt-in switch. Leaving tells the others and stops all
   queued traffic for the group; an invite to a group I left is not shown again.
-- Not yet on the desktop: creating groups, admin actions, polls (shown as plain text).
+- Not yet on the desktop: polls (shown as plain text), private requests between members.
+
+## Groups as an admin (step 4f-3A)
+- Groups created on the desktop start with me as the only admin (my group signing key) and at
+  most 20 members including pending invites. Only real, active, unblocked contacts can be
+  invited; never hidden group peers.
+- A GROUP_JOIN is accepted only from a contact with a pending invite for that group and only if
+  the identity key inside equals the key of the Noise session it arrived on, so nobody can join
+  in someone else's name. A decline only clears the pending invite. Cancelling an invite also
+  drops the invite still waiting in the outbox.
+- Every membership change (join, remove, promote, rename) bumps the epoch and sends the new
+  member list to every member; a removed member gets the list with the removal flag and all
+  traffic queued for them is dropped, and peers no longer needed are deleted.
+- Group name and photo (GROUP_INFO): accepted only from an admin of the current list and only if
+  newer, versions clamped to "now", at most 40 frames per session. The photo follows the profile
+  photo rules (36 KB, 4096 px, decoded by Commons Imaging and re-encoded by us; the length is
+  checked before decoding).
 
 ## Profile photos and voice recording (step 4f-2)
 - Profile photos use the phones' PROFILE frame: exchanged only with real, active, unblocked

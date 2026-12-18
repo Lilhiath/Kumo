@@ -60,7 +60,30 @@ class PhoneInteropTest {
                 @Suppress("UNREACHABLE_CODE") error("")
             }
             step("contact connected: name='${contact.name}' pq=${contact.pq}")
-            if (System.getenv("KUMO_INTEROP_4F2") == "1") {
+            if (System.getenv("KUMO_INTEROP_ADMIN") == "1") {
+                // The computer creates a group with a (generated) photo; accept the invite on the phone and write in it.
+                val groups = service.node.groups
+                val groupId = groups.createGroup("Dal computer", listOf(contact.id))
+                val img = java.awt.image.BufferedImage(400, 400, java.awt.image.BufferedImage.TYPE_INT_RGB)
+                img.createGraphics().apply { color = java.awt.Color(120, 60, 200); fillRect(0, 0, 400, 400); color = java.awt.Color.YELLOW; fillRect(100, 100, 200, 200); dispose() }
+                groups.setGroupPhoto(groupId, app.kumo.desktop.account.ProfilePhoto.compact(img))
+                service.node.wakeAll()
+                step("group created, invite queued")
+                withTimeout(900_000) { while ((groups.group(groupId)?.members?.size ?: 0) < 2) delay(1_000) }
+                step("phone joined: epoch=${groups.group(groupId)!!.epoch}")
+                val first = withTimeout(900_000) {
+                    while (true) { store.messages(groupId).firstOrNull { !it.outgoing && it.kind == "TEXT" }?.let { return@withTimeout it }; delay(1_000) }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                step("signed group text from '${first.senderName}'")
+                groups.sendText(groupId, "benvenuto nel gruppo del computer", replyTo = first.uuid)
+                groups.renameGroup(groupId, "Dal computer (rinominato)")
+                service.node.wakeAll()
+                withTimeout(600_000) { while (store.messages(groupId).none { it.outgoing && it.state in setOf("DELIVERED", "READ") }) delay(1_000) }
+                withTimeout(300_000) { while (groups.outbox(contact.id).isNotEmpty()) delay(1_000) }
+                step("reply delivered, rename sent")
+                delay(60_000) // time to look at the phone
+            } else if (System.getenv("KUMO_INTEROP_4F2") == "1") {
                 // Profile photo and a voice note from the computer (a synthetic tone: never real audio).
                 val img = java.awt.image.BufferedImage(512, 512, java.awt.image.BufferedImage.TYPE_INT_RGB)
                 img.createGraphics().apply {

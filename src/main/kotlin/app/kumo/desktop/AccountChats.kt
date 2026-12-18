@@ -94,6 +94,7 @@ fun AccountChats(
     var inviting by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf(false) }
+    var newGroup by remember { mutableStateOf(false) }
 
     val focused = LocalWindowInfo.current.isWindowFocused
     val focusedNow by rememberUpdatedState(focused)
@@ -144,6 +145,7 @@ fun AccountChats(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button({ inviting = true }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Invita") }
                     TextButton({ adding = true }) { Text("Ho un invito", color = Accent) }
+                    TextButton({ newGroup = true }) { Text("Nuovo gruppo", color = Accent) }
                 }
             }
             HorizontalDivider(color = Bar)
@@ -177,6 +179,7 @@ fun AccountChats(
         }
     }
     if (inviting) InviteDialog(service) { inviting = false }
+    if (newGroup) NewGroupDialog(service, onCreated = { id -> newGroup = false; open = id }) { newGroup = false }
     if (adding) AddInviteDialog(service, onAdded = { id -> adding = false; open = id }) { adding = false }
     if (info) AlertDialog(
         onDismissRequest = { info = false },
@@ -239,6 +242,90 @@ fun AccountChats(
             }
         },
         confirmButton = { TextButton({ info = false }) { Text("Chiudi") } },
+    )
+}
+
+/** My contacts to choose from, at most [room] of them. */
+@Composable
+private fun ContactChecklist(
+    candidates: List<app.kumo.desktop.peer.GroupStore.Candidate>?, chosen: Set<Long>, room: Int, onToggle: (Long) -> Unit,
+) {
+    when {
+        candidates == null -> CircularProgressIndicator(color = Accent)
+        candidates.isEmpty() -> Text("Nessun contatto da invitare.", color = TextSecondary)
+        else -> Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+            candidates.forEach { c ->
+                val on = c.id in chosen
+                Row(
+                    Modifier.fillMaxWidth().clickable(enabled = on || chosen.size < room) { onToggle(c.id) }.padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Checkbox(
+                        on, { onToggle(c.id) }, enabled = on || chosen.size < room,
+                        colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = Accent),
+                    )
+                    Text(c.name, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContactPicker(
+    title: String, confirm: String, room: Int,
+    load: () -> List<app.kumo.desktop.peer.GroupStore.Candidate>, onDone: (List<Long>) -> Unit,
+) {
+    val candidates by produceState<List<app.kumo.desktop.peer.GroupStore.Candidate>?>(null) { value = withContext(Dispatchers.IO) { load() } }
+    var chosen by remember { mutableStateOf(emptySet<Long>()) }
+    AlertDialog(
+        onDismissRequest = { onDone(emptyList()) },
+        title = { Text(title) },
+        text = {
+            Column(Modifier.width(380.dp)) {
+                ContactChecklist(candidates, chosen, room) { id -> chosen = if (id in chosen) chosen - id else chosen + id }
+                Spacer(Modifier.height(8.dp))
+                Text("Entrano quando accettano l'invito. Possono invitare solo gli amministratori.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton({ onDone(chosen.toList()) }, enabled = chosen.isNotEmpty()) { Text(confirm, color = Accent) } },
+        dismissButton = { TextButton({ onDone(emptyList()) }) { Text("Annulla") } },
+    )
+}
+
+/** A new group with me as admin: name and the contacts to invite. */
+@Composable
+private fun NewGroupDialog(service: AccountService, onCreated: (Long) -> Unit, onClose: () -> Unit) {
+    val groups = service.node.groups
+    val candidates by produceState<List<app.kumo.desktop.peer.GroupStore.Candidate>?>(null) { value = withContext(Dispatchers.IO) { groups.invitable(-1) } }
+    var name by remember { mutableStateOf("") }
+    var chosen by remember { mutableStateOf(emptySet<Long>()) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Nuovo gruppo") },
+        text = {
+            Column(Modifier.width(400.dp)) {
+                OutlinedTextField(name, { name = it.take(40) }, label = { Text("Nome del gruppo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(10.dp))
+                Text("Invita (fino a ${app.kumo.desktop.peer.GroupStore.MAX_MEMBERS - 1})", color = TextSecondary, style = MaterialTheme.typography.labelMedium)
+                ContactChecklist(candidates, chosen, app.kumo.desktop.peer.GroupStore.MAX_MEMBERS - 1) { id -> chosen = if (id in chosen) chosen - id else chosen + id }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Sarai l'amministratore. Il gruppo non ha server: ogni messaggio va, firmato e cifrato, direttamente a ogni membro attraverso Tor.",
+                    color = TextSecondary, style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton({
+                scope.launch {
+                    val id = withContext(Dispatchers.IO) { runCatching { groups.createGroup(name, chosen.toList()) }.getOrNull() }
+                    if (id != null) { service.node.wakeAll(); onCreated(id) }
+                }
+            }, enabled = name.isNotBlank() && chosen.isNotEmpty()) { Text("Crea", color = Accent) }
+        },
+        dismissButton = { TextButton(onClose) { Text("Annulla") } },
     )
 }
 
@@ -524,18 +611,66 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
         dismissButton = { TextButton({ leaving = false }) { Text("Annulla") } },
     )
     if (members) group?.let { g ->
+        val admin = g.iAmAdmin
+        val pendingList by produceState(emptyList<app.kumo.desktop.peer.GroupStore.Candidate>(), id, changes) {
+            value = if (admin) withContext(Dispatchers.IO) { groups.pending(id) } else emptyList()
+        }
+        var inviting by remember(id) { mutableStateOf(false) }
+        var newName by remember(id, g.name) { mutableStateOf(g.name) }
+        var adminError by remember(id) { mutableStateOf<String?>(null) }
+        fun act(block: () -> Unit) = scope.launch { withContext(Dispatchers.IO) { block() }; service.node.wakeAll() }
         AlertDialog(
             onDismissRequest = { members = false },
             title = { Text(g.name) },
             text = {
-                Column(Modifier.width(380.dp).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                Column(Modifier.width(440.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                    if (admin) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(newName, { newName = it.take(40) }, label = { Text("Nome del gruppo") }, singleLine = true, modifier = Modifier.weight(1f))
+                            TextButton({ act { groups.renameGroup(id, newName) } }, enabled = newName.isNotBlank() && newName.trim() != g.name) { Text("Salva", color = Accent) }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Foto del gruppo", color = TextSecondary, modifier = Modifier.weight(1f))
+                            TextButton({
+                                val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Foto del gruppo", java.awt.FileDialog.LOAD)
+                                dialog.isVisible = true
+                                val picked = dialog.files.firstOrNull()
+                                if (picked != null) scope.launch {
+                                    val ok = withContext(Dispatchers.IO) {
+                                        app.kumo.desktop.account.ProfilePhoto.fromFile(picked)?.let { groups.setGroupPhoto(id, it) } ?: false
+                                    }
+                                    adminError = if (ok) null else "Non è un'immagine utilizzabile."
+                                    if (ok) service.node.wakeAll()
+                                }
+                            }) { Text("Scegli…", color = Accent) }
+                            if (chat.contact.photoTs > 0) TextButton({ act { groups.setGroupPhoto(id, null) } }) { Text("Rimuovi", color = TextSecondary) }
+                        }
+                        adminError?.let { Text(it, color = Danger, style = MaterialTheme.typography.bodySmall) }
+                        HorizontalDivider(color = Bar, modifier = Modifier.padding(vertical = 6.dp))
+                    }
                     g.members.forEach { mbr ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 if (mbr.isMe) "${service.identity.name} (tu)" else names[com.example.tuio.data.Mentions.id(mbr.key)] ?: mbr.name,
                                 color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                             )
                             if (mbr.admin) Text("amministratore", color = Accent, style = MaterialTheme.typography.labelSmall)
+                            if (admin && !mbr.isMe) {
+                                if (!mbr.admin) TextButton({ act { groups.makeAdmin(id, mbr.key) } }) { Text("Rendi amministratore", color = Accent, style = MaterialTheme.typography.labelSmall) }
+                                TextButton({ act { groups.removeMember(id, mbr.key) } }) { Text("Rimuovi", color = Danger, style = MaterialTheme.typography.labelSmall) }
+                            }
+                        }
+                    }
+                    if (admin) {
+                        pendingList.forEach { p ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(p.name, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                Text("invitato", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                                TextButton({ act { groups.cancelInvite(id, p.id) } }) { Text("Annulla", color = TextSecondary, style = MaterialTheme.typography.labelSmall) }
+                            }
+                        }
+                        if (g.members.size + pendingList.size < app.kumo.desktop.peer.GroupStore.MAX_MEMBERS) {
+                            TextButton({ inviting = true }) { Text("Invita contatti…", color = Accent) }
                         }
                     }
                     Spacer(Modifier.height(10.dp))
@@ -546,6 +681,12 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                 }
             },
             confirmButton = { TextButton({ members = false }) { Text("Chiudi") } },
+        )
+        if (inviting) ContactPicker(
+            title = "Invita nel gruppo", confirm = "Invita",
+            room = app.kumo.desktop.peer.GroupStore.MAX_MEMBERS - g.members.size - pendingList.size,
+            load = { groups.invitable(id) },
+            onDone = { picked -> inviting = false; if (picked.isNotEmpty()) act { groups.invite(id, picked) } },
         )
     }
     if (safety) AlertDialog(
