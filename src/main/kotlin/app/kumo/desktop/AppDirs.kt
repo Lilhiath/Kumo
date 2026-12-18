@@ -29,14 +29,25 @@ object AppDirs {
     val portable: Boolean get() = portableDir != null
 
     val data: File by lazy {
-        portableDir ?: run {
+        portableDir?.apply { ownerOnly() } ?: run {
             val os = System.getProperty("os.name").lowercase()
             val home = System.getProperty("user.home")
             when {
                 os.startsWith("windows") -> File(System.getenv("APPDATA") ?: "$home\\AppData\\Roaming", "Kumo")
                 os.contains("mac") -> File(home, "Library/Application Support/Kumo")
                 else -> File(System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotBlank() } ?: "$home/.local/share", "kumo")
-            }.apply { mkdirs() }
+            }.apply { mkdirs(); ownerOnly() }
+        }
+    }
+
+    /**
+     * Linux/macOS: only the owner can enter the data folder (a umask of 002, Ubuntu's default, left
+     * it group-readable). Its contents are encrypted anyway; this also hides names and sizes.
+     * No-op where POSIX permissions don't exist (Windows, FAT USB sticks).
+     */
+    internal fun File.ownerOnly() {
+        runCatching {
+            java.nio.file.Files.setPosixFilePermissions(toPath(), java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"))
         }
     }
 }

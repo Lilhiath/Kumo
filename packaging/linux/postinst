@@ -1,0 +1,22 @@
+#!/bin/sh
+# postinst for kumo (replaces jpackage's): the menu entry is registered when the system has a
+# menu (desktops), and its absence (servers, WSL, minimal installs) no longer fails the install.
+set -e
+
+case "$1" in
+    configure)
+        if command -v xdg-desktop-menu >/dev/null 2>&1; then
+            xdg-desktop-menu install /opt/kumo/lib/kumo-Kumo.desktop || echo "kumo: menu entry not installed (no system menu)" >&2
+        fi
+    ;;
+
+    abort-upgrade|abort-remove|abort-deconfigure)
+    ;;
+
+    *)
+        echo "postinst called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0

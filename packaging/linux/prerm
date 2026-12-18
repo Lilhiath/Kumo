@@ -1,0 +1,21 @@
+#!/bin/sh
+# prerm for kumo (replaces jpackage's): removing the menu entry never blocks uninstalling.
+set -e
+
+case "$1" in
+    remove|upgrade|deconfigure)
+        if command -v xdg-desktop-menu >/dev/null 2>&1; then
+            xdg-desktop-menu uninstall /opt/kumo/lib/kumo-Kumo.desktop || true
+        fi
+    ;;
+
+    failed-upgrade)
+    ;;
+
+    *)
+        echo "prerm called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0

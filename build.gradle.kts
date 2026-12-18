@@ -362,6 +362,12 @@ compose.desktop {
                 // Fixed: later MSIs upgrade this installation instead of adding a second one.
                 upgradeUuid = "3f6c2b1e-8d4a-4c7e-9b25-6a1d0e7f4c93"
             }
+            linux {
+                packageName = "kumo"
+                shortcut = true
+                menuGroup = "Network"
+                appCategory = "net"
+            }
         }
     }
 }
@@ -377,3 +383,23 @@ val packagePortableZip = tasks.register<Zip>("packagePortableZip") {
     from(layout.buildDirectory.dir("compose/binaries/main/app"))
     from(layout.projectDirectory.file("portable/LEGGIMI.txt")) { into("Kumo/KumoData") }
 }
+// Same portable app for Linux as .tar.gz: keeps the executable bits of bin/Kumo and lyrebird.
+val packagePortableTar = tasks.register<Tar>("packagePortableTar") {
+    group = "distribution"
+    dependsOn("createDistributable")
+    compression = Compression.GZIP
+    archiveFileName.set("Kumo-portable-${project.version}-${System.getProperty("os.name").substringBefore(' ').lowercase()}.tar.gz")
+    destinationDirectory.set(layout.buildDirectory.dir("portable"))
+    from(layout.buildDirectory.dir("compose/binaries/main/app"))
+    from(layout.projectDirectory.file("portable/LEGGIMI.txt")) { into("Kumo/KumoData") }
+}
+// .deb: the OS key store is reached through secret-tool (SecretVault), not a jpackage-detected
+// library, so the package declares it. packaging/linux replaces jpackage's postinst/prerm, whose
+// xdg-desktop-menu call failed the whole install on systems without a menu (servers, WSL).
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>()
+    .matching { it.name.endsWith("Deb") }
+    .configureEach {
+        val res = layout.projectDirectory.dir("packaging/linux")
+        inputs.dir(res)
+        freeArgs.addAll("--linux-package-deps", "libsecret-tools", "--resource-dir", res.asFile.absolutePath)
+    }

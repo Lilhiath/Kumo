@@ -12,7 +12,7 @@ object TestDirs {
     private val open = ConcurrentLinkedQueue<AutoCloseable>()
 
     /** Prefixes used by these tests: leftovers of earlier runs (a file still locked at exit) are removed. */
-    private val PREFIX = Regex("""kumo-(account|vault|files|group|peer|photo|profile|att|bridges|interop|reach|rt|tor)\d+""")
+    private val PREFIX = Regex("""kumo-(account|appdirs|vault|files|group|peer|photo|profile|att|bridges|interop|reach|rt|tor)\d+""")
 
     init {
         val hourAgo = System.currentTimeMillis() - 3_600_000
