@@ -64,6 +64,10 @@ class PeerNode(
     /** A contact invited me to a group (for the notification: their name only). */
     val invites: SharedFlow<Long> = _invites
 
+    private val _peerRequests = MutableSharedFlow<Long>(extraBufferCapacity = 8)
+    /** A group member asked to add each other (for the notification: their name only). */
+    val peerRequests: SharedFlow<Long> = _peerRequests
+
     fun start(scope: CoroutineScope, server: ServerSocket) {
         jobs += scope.launch(Dispatchers.IO) { acceptLoop(server) }
         jobs += scope.launch(Dispatchers.IO) { connectLoop(this) }
@@ -293,8 +297,23 @@ class PeerNode(
             }
         }
         /** The other side's key (their group identity too: the desktop knows only HIDDEN keys). */
-        private val peer: Contact = store.contact(contactId) ?: throw IOException("unknown contact")
+        @Volatile private var peer: Contact = store.contact(contactId) ?: throw IOException("unknown contact")
         private val peerKey: ByteArray = peer.noiseKey
+        private var peerRequestFrames = 0
+
+        /** A hidden group member became my contact during this session ("let's add each other"). */
+        private fun becameContact() {
+            store.contact(contactId)?.let { peer = it }
+            wake()
+        }
+
+        /** A private message from a hidden group member: allowed only if it means they accepted my request. */
+        private fun privateAllowed(): Boolean {
+            if (!peer.isGroupPeer) return true
+            if (!groups.onPeerAccept(contactId)) return false
+            becameContact()
+            return true
+        }
         /** Downloads already requested on this session. */
         private val requestedHere = mutableSetOf<String>()
         /** The file being received (one at a time, as the phone sends them). */
@@ -463,6 +482,16 @@ class PeerNode(
                     // Each may carry a photo to decode: a few per session are plenty.
                     PeerWire.GROUP_INFO -> if (++infoFrames <= MAX_INFO_FRAMES) groups.onInfo(peerKey, PeerWire.json(frame))
                     PeerWire.PROFILE -> onProfile(PeerWire.json(frame))
+                    PeerWire.POLL_VOTE -> groups.onPollVote(peerKey, PeerWire.json(frame))
+                    // "Let's add each other" between group members: a few frames per session are plenty.
+                    PeerWire.PEER_REQUEST -> if (++peerRequestFrames <= MAX_PEER_REQUEST_FRAMES) {
+                        when (groups.onPeerRequest(contactId, peerKey, PeerWire.json(frame))) {
+                            GroupStore.RequestResult.NEW -> _peerRequests.tryEmit(contactId)
+                            GroupStore.RequestResult.CONTACT -> becameContact()
+                            GroupStore.RequestResult.IGNORED -> Unit
+                        }
+                    }
+                    PeerWire.PEER_ACCEPT -> if (groups.onPeerAccept(contactId)) becameContact()
                     PeerWire.GROUP_READ -> groups.onRead(contactId, PeerWire.json(frame))
                     PeerWire.GROUP_HAVE -> if (++syncRequests <= MAX_SYNC_REQUESTS) {
                         groups.onHave(peerKey, PeerWire.json(frame))?.let { reply ->
@@ -492,8 +521,9 @@ class PeerNode(
             val gid = groupIdOf(j)
             when {
                 gid != null -> groups.incomingText(contactId, peerKey, gid, uuid, body, PeerWire.replyOf(j), j)?.let(::onGroupIncoming)
-                // A group member who is not my contact can't write to me privately.
-                peer.isGroupPeer -> Unit
+                // A group member who is not my contact can't write to me privately
+                // (unless they just accepted my request to add each other).
+                !privateAllowed() -> Unit
                 else -> {
                     val expire = j.optLong("x", 0).takeIf { it > 0 }
                     if (store.incomingText(contactId, uuid, body, expire, viewOnce = j.optInt("v", 0) == 1, replyTo = PeerWire.replyOf(j))) _incoming.tryEmit(contactId)
@@ -556,7 +586,7 @@ class PeerNode(
                 ack(meta.uuid, meta.gid, partial = res?.second == true)
                 return
             }
-            if (peer.isGroupPeer) { ack(meta.uuid); return }
+            if (!privateAllowed()) { ack(meta.uuid); return }
             val result = store.incomingFileOffer(
                 contactId, meta.uuid, meta.name, meta.mime, meta.size, meta.sha,
                 caption = PeerWire.caption(j.optString("cap").takeIf { it.isNotEmpty() }),
@@ -659,5 +689,6 @@ class PeerNode(
         /** Profile frames per session: each may cost an image decode, so a few are enough. */
         private const val MAX_PROFILE_FRAMES = 8
         private const val MAX_INFO_FRAMES = 40
+        private const val MAX_PEER_REQUEST_FRAMES = 4
     }
 }

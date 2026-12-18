@@ -60,7 +60,36 @@ class PhoneInteropTest {
                 @Suppress("UNREACHABLE_CODE") error("")
             }
             step("contact connected: name='${contact.name}' pq=${contact.pq}")
-            if (System.getenv("KUMO_INTEROP_ADMIN") == "1") {
+            if (System.getenv("KUMO_INTEROP_POLL") == "1") {
+                // The computer creates a group and a poll: vote on the phone, then send a poll from the phone.
+                val groups = service.node.groups
+                val groupId = groups.createGroup("Sondaggi", listOf(contact.id))
+                service.node.wakeAll()
+                step("group created, invite queued")
+                withTimeout(900_000) { while ((groups.group(groupId)?.members?.size ?: 0) < 2) delay(1_000) }
+                step("phone joined")
+                groups.sendPoll(groupId, "Dove ci vediamo?", listOf("Mare", "Montagna", "Lago"), multi = false)
+                service.node.wakeAll()
+                val mine = store.messages(groupId).last { it.outgoing }
+                step("poll sent")
+                withTimeout(900_000) { while ((groups.polls(groupId)[mine.id]?.totalVoters ?: 0) == 0) delay(1_000) }
+                val v = groups.polls(groupId)[mine.id]!!
+                step("phone voted: " + v.poll.options.indices.joinToString { i -> "${v.poll.options[i]}=${v.count(i)}" })
+                val theirs = withTimeout(900_000) {
+                    while (true) {
+                        store.messages(groupId).firstOrNull { !it.outgoing && it.id in groups.polls(groupId) }?.let { return@withTimeout it }
+                        delay(1_000)
+                    }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                val p = groups.polls(groupId)[theirs.id]!!.poll
+                step("poll from the phone: options=${p.options.size} multi=${p.multi}")
+                groups.vote(theirs.id, if (p.multi) listOf(0, 1) else listOf(1))
+                service.node.wakeAll()
+                withTimeout(300_000) { while (groups.outbox(contact.id).isNotEmpty()) delay(1_000) }
+                step("my vote sent")
+                delay(60_000) // time to look at the phone
+            } else if (System.getenv("KUMO_INTEROP_ADMIN") == "1") {
                 // The computer creates a group with a (generated) photo; accept the invite on the phone and write in it.
                 val groups = service.node.groups
                 val groupId = groups.createGroup("Dal computer", listOf(contact.id))

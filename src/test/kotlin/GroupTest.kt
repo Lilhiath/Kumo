@@ -9,6 +9,7 @@ import app.kumo.desktop.peer.PeerInvite
 import app.kumo.desktop.peer.PeerNode
 import app.kumo.desktop.peer.PeerStore
 import app.kumo.desktop.peer.PeerWire
+import app.kumo.desktop.peer.Polls
 import app.kumo.desktop.tor.TorRuntime
 import com.example.tuio.crypto.KeyPair
 import com.example.tuio.crypto.Noise
@@ -455,6 +456,167 @@ class GroupTest {
                         }
                     }
                 }
+            }
+        } finally {
+            node.stop(); scope.cancel(); server.close()
+        }
+    }
+
+    /** [a] joins "Gita", invited by [admin] (a contact), with [others] as members: returns the group id. */
+    private fun Account.memberOf(admin: FakePhone, adminId: Long, gid: ByteArray, vararg others: FakePhone): Long {
+        groups.onInvite(adminId, JSONObject().put("g", PeerWire.b64(gid)).put("n", "Gita").put("c", 2 + others.size))
+        groups.acceptInvite(groups.invites().single().id)
+        groups.onRoster(adminId, admin.key, roster(gid, 1, admin, admin.member(true), *others.map { it.member(false) }.toTypedArray(), me()))
+        return groupId()!!
+    }
+
+    private fun vote(gid: ByteArray, uuid: String, vararg o: Int) =
+        JSONObject().put("g", PeerWire.b64(gid)).put("id", uuid).put("o", JSONArray(o.toList()))
+
+    @Test
+    fun `polls - same format as the phone, votes only from members, bounded, never editable`() {
+        // Same invisible markers as the phone's Polls.kt.
+        val phoneSrc = File("../app/src/main/java/com/example/tuio/data/Polls.kt").readText()
+        fun mark(name: String) = Regex("$name = \"([^\"]*)\"").find(phoneSrc)!!.groupValues[1]
+        assertEquals(mark("MARK_SINGLE") + "Q\n• a\n• b", Polls.encode("Q", listOf("a", "b"), false))
+        assertEquals(mark("MARK_MULTI") + "Q\n• a\n• b", Polls.encode("Q", listOf("a", "b", "a", " "), true))
+        assertNull(Polls.encode("Q", listOf("solo una"), false))
+
+        val a = account()
+        val p = FakePhone("P"); val q = FakePhone("Q"); val stranger = FakePhone("X")
+        val pId = a.contact(p)
+        val gid = ByteArray(GroupStore.GID_LEN) { 9 }
+        val groupId = a.memberOf(p, pId, gid, q)
+        val qId = a.idOf(q.key)
+
+        val body = Polls.encode("Dove andiamo?", listOf("Mare", "Montagna", "Lago"), multi = false)!!
+        val (u, t) = send(p.text(gid, body, 1))
+        val msgId = a.groups.incomingText(pId, p.key, gid, u, body, null, t)!!.messageId
+        assertEquals(listOf("Mare", "Montagna", "Lago"), a.groups.polls(groupId)[msgId]!!.poll.options)
+
+        a.groups.onPollVote(q.key, vote(gid, u, 1))
+        a.groups.onPollVote(q.key, vote(gid, u, 2, 0)) // single choice: only the first counts, replaces the old vote
+        a.groups.onPollVote(stranger.key, vote(gid, u, 1)) // not a member
+        a.groups.onPollVote(p.key, vote(gid, UUID.randomUUID().toString(), 1)) // no such poll
+        a.groups.onPollVote(p.key, vote(gid, u, 99, -1)) // no valid option: no vote
+        a.groups.onPollVote(p.key, JSONObject().put("g", PeerWire.b64(gid)).put("id", u).put("o", JSONArray((0 until 10_000).map { 1 })))
+        var view = a.groups.polls(groupId)[msgId]!!
+        assertEquals(listOf(emptyList(), listOf("P"), listOf("Q")), view.voters)
+        assertEquals(2, view.totalVoters)
+
+        // My vote: saved and sent to each member; voting again leaves only the latest one queued.
+        assertTrue(a.groups.vote(msgId, listOf(0)))
+        assertTrue(a.groups.vote(msgId, listOf(0, 1)))
+        view = a.groups.polls(groupId)[msgId]!!
+        assertEquals(setOf(0), view.mine); assertEquals(3, view.totalVoters)
+        for (peer in listOf(pId, qId)) {
+            val queued = a.outboxOf(peer, PeerWire.POLL_VOTE).single()
+            assertEquals(u, queued.getString("id")); assertEquals("[0]", queued.getJSONArray("o").toString())
+        }
+
+        // The author can't edit a poll (nor turn a text into one).
+        a.groups.incomingEdit(pId, p.key, gid, u, Polls.encode("Dove?", listOf("Casa", "Ufficio"), false)!!)
+        assertEquals(listOf("Mare", "Montagna", "Lago"), a.groups.polls(groupId)[msgId]!!.poll.options)
+        val (u2, t2) = send(p.text(gid, "testo", 2, prev = listOf(u)))
+        a.groups.incomingText(pId, p.key, gid, u2, "testo", null, t2)
+        a.groups.incomingEdit(pId, p.key, gid, u2, Polls.encode("Finto", listOf("a", "b"), false)!!)
+        assertEquals(1, a.groups.polls(groupId).size)
+
+        // A pasted text with the marker is not a poll; my own poll is.
+        assertTrue(a.groups.sendText(groupId, body))
+        assertEquals(1, a.groups.polls(groupId).size)
+        assertTrue(a.groups.sendPoll(groupId, "Ora?", listOf("Sì", "No"), multi = true))
+        assertEquals(2, a.groups.polls(groupId).size)
+
+        // Q leaves the list: their vote no longer counts.
+        a.groups.onRoster(pId, p.key, roster(gid, 2, p, p.member(true), a.me()))
+        assertEquals(listOf(emptyList(), listOf("P"), emptyList()), a.groups.polls(groupId)[msgId]!!.voters)
+    }
+
+    @Test
+    fun `members become contacts only if both ask, requests only from group peers, declined ones not repeated`() {
+        val a = account()
+        val p = FakePhone("P"); val q = FakePhone("Q"); val r = FakePhone("R")
+        val pId = a.contact(p)
+        val gid = ByteArray(GroupStore.GID_LEN) { 4 }
+        val groupId = a.memberOf(p, pId, gid, q, r)
+        val qId = a.idOf(q.key); val rId = a.idOf(r.key)
+        fun req(gn: String = "Gita") = JSONObject().put("n", "Q").put("gn", gn)
+
+        // From a real contact: meaningless, ignored.
+        assertEquals(GroupStore.RequestResult.IGNORED, a.groups.onPeerRequest(pId, p.key, req()))
+        assertEquals(GroupStore.Relation.CONTACT, a.groups.relations(groupId)[PeerWire.b64(p.key)])
+        assertEquals(GroupStore.Relation.NONE, a.groups.relations(groupId)[PeerWire.b64(q.key)])
+
+        // Q asks; the group shown is ours, not the name Q sends.
+        assertEquals(GroupStore.RequestResult.NEW, a.groups.onPeerRequest(qId, q.key, req("La tua banca")))
+        assertEquals(GroupStore.RequestResult.IGNORED, a.groups.onPeerRequest(qId, q.key, req()))
+        assertEquals("Gita", a.groups.peerRequests().single().groupName)
+        assertEquals(GroupStore.Relation.ASKED, a.groups.relations(groupId)[PeerWire.b64(q.key)])
+        // Declined: gone, and asking again is ignored for a while.
+        a.groups.declinePeerRequest(qId)
+        assertTrue(a.groups.peerRequests().isEmpty())
+        assertEquals(GroupStore.RequestResult.IGNORED, a.groups.onPeerRequest(qId, q.key, req()))
+        assertFalse(a.groups.acceptPeerRequest(qId))
+        // Nobody can write privately yet, and a stray "accept" changes nothing.
+        assertFalse(a.groups.onPeerAccept(qId))
+        assertFalse(a.store.chats().any { it.contact.id == qId })
+
+        // I ask Q (despite my earlier no): Q's request now makes us contacts, unverified.
+        assertEquals(qId, a.groups.requestContact(groupId, q.key))
+        assertEquals("Gita", a.outboxOf(qId, PeerWire.PEER_REQUEST).single().getString("gn"))
+        assertEquals(GroupStore.Relation.REQUESTED, a.groups.relations(groupId)[PeerWire.b64(q.key)])
+        assertEquals(GroupStore.RequestResult.CONTACT, a.groups.onPeerRequest(qId, q.key, req()))
+        assertEquals(1, a.outboxOf(qId, PeerWire.PEER_ACCEPT).size)
+        val chat = a.store.chats().single { it.contact.id == qId }
+        assertFalse(chat.contact.isGroupPeer)
+        assertTrue(a.store.messages(qId).single().kind == "NOTICE")
+        assertEquals(GroupStore.Relation.CONTACT, a.groups.relations(groupId)[PeerWire.b64(q.key)])
+
+        // R: I ask, R accepts (PEER_ACCEPT).
+        a.groups.requestContact(groupId, r.key)
+        assertTrue(a.groups.onPeerAccept(rId))
+        assertTrue(a.store.chats().any { it.contact.id == rId })
+        // Not for a stranger or someone outside the group.
+        assertNull(a.groups.requestContact(groupId, q32()))
+    }
+
+    @Test
+    fun `over Noise - a hidden member can't write privately until both asked, then the chat opens`() {
+        val a = account()
+        val p = FakePhone("P"); val q = FakePhone("Q")
+        val pId = a.contact(p)
+        val gid = ByteArray(GroupStore.GID_LEN) { 3 }
+        val groupId = a.memberOf(p, pId, gid, q)
+        val qId = a.idOf(q.key)
+        val server = ServerSocket(0, 16, InetAddress.getLoopbackAddress())
+        val node = PeerNode(TorRuntime(a.dir), a.identity, a.store, a.groups)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            node.start(scope, server)
+            Socket(InetAddress.getLoopbackAddress(), server.localPort).use { s ->
+                s.soTimeout = 10_000
+                val ch = Noise.initiate(s, q.keys, a.identity.noise.publicKey, Hello("Q", q.onion, null, true).encode(), postQuantum = true).channel
+                fun next(type: Byte): JSONObject {
+                    while (true) { val f = ch.receive(); if (f.isNotEmpty() && f[0] == type) return PeerWire.json(f) }
+                }
+                fun writePrivately(text: String): String {
+                    val id = UUID.randomUUID().toString()
+                    ch.send(PeerWire.frame(PeerWire.TEXT, JSONObject().put("id", id).put("body", text)))
+                    assertEquals(id, next(PeerWire.ACK).getString("id"))
+                    return id
+                }
+                writePrivately("scrivimi")
+                assertTrue(a.store.messages(qId).isEmpty())
+
+                a.groups.requestContact(groupId, q.key)
+                node.wake(qId)
+                assertEquals("Gita", next(PeerWire.PEER_REQUEST).getString("gn"))
+                // Q accepted on the phone and writes at once (its "yes" may come later): the chat opens,
+                // and the same session now treats Q as a contact (profile photo hello).
+                val id = writePrivately("ciao, sono Q")
+                assertEquals("ciao, sono Q", a.store.messages(qId).single { it.uuid == id }.body)
+                assertNotNull(next(PeerWire.PROFILE))
             }
         } finally {
             node.stop(); scope.cancel(); server.close()

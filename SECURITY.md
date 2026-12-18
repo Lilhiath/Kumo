@@ -103,7 +103,21 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
   storage and decoding rules as 1:1 files. Uploads only to members who have the message.
 - Read receipts in groups follow the same opt-in switch. Leaving tells the others and stops all
   queued traffic for the group; an invite to a group I left is not shown again.
-- Not yet on the desktop: polls (shown as plain text), private requests between members.
+
+## Polls and "let's add each other" (step 4f-3B)
+- A poll is a normal signed group text with the phones' invisible marker, so only its author can
+  write it and nobody can change question or options. Edits that touch a poll (or turn a text into
+  one) are dropped; a pasted text can't start with the marker (only the poll dialog creates polls).
+- Votes (POLL_VOTE) are accepted only directly from a member of an active group I share with them,
+  only for a poll in that group, at most 12 indexes read, invalid ones dropped, one vote per member
+  (single choice: one index). Only current members' votes are counted. Every member sees who voted
+  what, as on the phones; a newer vote of mine replaces the one still waiting to be sent.
+- A member who is not my contact can't write to me privately. We become contacts only if BOTH ask
+  (PEER_REQUEST); a private message or PEER_ACCEPT counts as their yes only if I had asked. Requests
+  are accepted only from hidden group peers sharing an active group with me (at most 4 frames per
+  session); the group shown is one of mine, never the name they send. A declined request is not
+  shown again for a week. The new contact is Invisible (Tor only) and unverified, with a notice
+  asking to compare the safety code.
 
 ## Groups as an admin (step 4f-3A)
 - Groups created on the desktop start with me as the only admin (my group signing key) and at

@@ -30,9 +30,11 @@ object PeerWire {
     const val GROUP_HAVE: Byte = 17     // {g, ids, hub, nt}
     const val GROUP_WANT: Byte = 18     // {g, ids}
     const val GROUP_KEY: Byte = 19      // {g, sk}
-    const val PEER_REQUEST: Byte = 20   // {n, gn}: not supported (ignored)
+    const val PEER_REQUEST: Byte = 20   // {n, gn}: a group member who is not my contact asks to add each other
+    const val PEER_ACCEPT: Byte = 21    // {}: I accept
     const val GROUP_SEEN: Byte = 22     // {g, id, k: [...]}
     const val GROUP_READ: Byte = 23     // {g, ids}
+    const val POLL_VOTE: Byte = 26      // {g, id, o: [indexes]} ([] = vote removed)
     const val GROUP_INFO: Byte = 28     // {g, n?, nt?, p?, pt?}
     const val GROUP_DELEGATE: Byte = 34 // {g, d: [{id, k: [...]}]}
     const val PROFILE: Byte = 35        // {h} (version of theirs I have) and/or {t, p} (mine: version, JPEG b64, "" = removed)

@@ -116,9 +116,18 @@ fun AccountChats(
             notify(Notice(from, name, "Invito a un gruppo"))
         }
     }
+    LaunchedEffect(service) {
+        service.node.peerRequests.collect { from ->
+            val name = withContext(Dispatchers.IO) { store.contact(from)?.name } ?: return@collect
+            notify(Notice(from, name, "Richiesta di contatto da un gruppo"))
+        }
+    }
     LaunchedEffect(service) { notificationClicks.collect { lastNotified?.let { open = it } } }
     val groupInvites by produceState<List<app.kumo.desktop.peer.GroupInvite>>(emptyList(), changes) {
         value = withContext(Dispatchers.IO) { service.node.groups.invites() }
+    }
+    val peerRequests by produceState<List<app.kumo.desktop.peer.GroupStore.PeerRequest>>(emptyList(), changes) {
+        value = withContext(Dispatchers.IO) { service.node.groups.peerRequests() }
     }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val unread = chats?.sumOf { it.unread } ?: 0
@@ -153,6 +162,19 @@ fun AccountChats(
                 GroupInviteRow(inv,
                     onAccept = { scope.launch { withContext(Dispatchers.IO) { service.node.groups.acceptInvite(inv.id) }?.let { service.node.wake(it) } } },
                     onDecline = { scope.launch { withContext(Dispatchers.IO) { service.node.groups.declineInvite(inv.id) }?.let { service.node.wake(it) } } },
+                )
+                HorizontalDivider(color = Bar)
+            }
+            peerRequests.forEach { req ->
+                PeerRequestRow(req,
+                    onAccept = {
+                        scope.launch {
+                            if (withContext(Dispatchers.IO) { service.node.groups.acceptPeerRequest(req.contactId) }) {
+                                service.node.wake(req.contactId); open = req.contactId
+                            }
+                        }
+                    },
+                    onDecline = { scope.launch { withContext(Dispatchers.IO) { service.node.groups.declinePeerRequest(req.contactId) } } },
                 )
                 HorizontalDivider(color = Bar)
             }
@@ -350,6 +372,24 @@ private fun GroupInviteRow(inv: app.kumo.desktop.peer.GroupInvite, onAccept: () 
     }
 }
 
+/** A group member (not my contact) asks to add each other: accepting makes them an unverified contact. */
+@Composable
+private fun PeerRequestRow(req: app.kumo.desktop.peer.GroupStore.PeerRequest, onAccept: () -> Unit, onDecline: () -> Unit) {
+    Row(Modifier.fillMaxWidth().background(Bar.copy(alpha = 0.5f)).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("👤", fontSize = 20.sp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(req.name, color = TextPrimary, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                "Vuole aggiungerti ai contatti" + (req.groupName?.takeIf { it.isNotBlank() }?.let { " · dal gruppo «$it»" } ?: ""),
+                color = TextSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        TextButton(onDecline) { Text("Rifiuta", color = TextSecondary) }
+        TextButton(onAccept) { Text("Accetta", color = Accent) }
+    }
+}
+
 /** Decoded profile photos, in memory only, keyed by contact and photo version. */
 private object Avatars {
     private val cache = object : LinkedHashMap<Pair<Long, Long>, ImageBitmap>(32, 0.75f, true) {
@@ -443,8 +483,12 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
     val groupReactions by produceState(emptyMap<Long, List<String>>(), id, changes) {
         value = if (isGroup) withContext(Dispatchers.IO) { groups.reactions(id) } else emptyMap()
     }
+    val polls by produceState(emptyMap<Long, app.kumo.desktop.peer.PollView>(), id, changes) {
+        value = if (isGroup) withContext(Dispatchers.IO) { groups.polls(id) } else emptyMap()
+    }
     val canWrite = !isGroup || group?.isActive == true
     var members by remember(id) { mutableStateOf(false) }
+    var polling by remember(id) { mutableStateOf(false) }
     var leaving by remember(id) { mutableStateOf(false) }
     // Seen while in front of the user: disappearing messages start their countdown now (and,
     // only if the user opted in, a read receipt is sent).
@@ -497,7 +541,10 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                         AccountBubble(
                             m, service, chat.contact.name, quoted = m.replyTo?.let { byUuid[it] ?: MISSING },
                             names = names, others = if (isGroup) groupReactions[m.id].orEmpty() else listOfNotNull(m.peerReaction),
-                            canAct = canWrite,
+                            canAct = canWrite, poll = polls[m.id],
+                            onVote = { choices ->
+                                scope.launch { withContext(Dispatchers.IO) { groups.vote(m.id, choices) }; service.node.wake(id) }
+                            },
                             onView = { viewing = it }, onReply = { replying = it },
                             onReact = { e ->
                                 scope.launch {
@@ -565,6 +612,7 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                     service.node.wake(id)
                 }
             }) { Text("📎", fontSize = 20.sp) }
+            if (isGroup) TextButton({ polling = true }) { Text("📊", fontSize = 20.sp) }
             OutlinedTextField(
                 value = draft, onValueChange = { draft = it.take(10_000) },
                 placeholder = { Text("Scrivi un messaggio", color = TextSecondary) },
@@ -583,6 +631,13 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
         }
     }
     viewing?.let { v -> PhotoViewer(service, v) { viewing = null } }
+    if (polling) NewPollDialog(
+        onSend = { q, opts, multi ->
+            polling = false
+            scope.launch { if (withContext(Dispatchers.IO) { groups.sendPoll(id, q, opts, multi) }) service.node.wake(id) }
+        },
+        onClose = { polling = false },
+    )
     if (deleting) AlertDialog(
         onDismissRequest = { deleting = false },
         title = { Text("Eliminare ${chat.contact.name}?") },
@@ -614,6 +669,9 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
         val admin = g.iAmAdmin
         val pendingList by produceState(emptyList<app.kumo.desktop.peer.GroupStore.Candidate>(), id, changes) {
             value = if (admin) withContext(Dispatchers.IO) { groups.pending(id) } else emptyList()
+        }
+        val relations by produceState(emptyMap<String, app.kumo.desktop.peer.GroupStore.Relation>(), id, changes) {
+            value = withContext(Dispatchers.IO) { groups.relations(id) }
         }
         var inviting by remember(id) { mutableStateOf(false) }
         var newName by remember(id, g.name) { mutableStateOf(g.name) }
@@ -655,6 +713,15 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                                 color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                             )
                             if (mbr.admin) Text("amministratore", color = Accent, style = MaterialTheme.typography.labelSmall)
+                            if (!mbr.isMe && g.isActive) when (relations[app.kumo.desktop.peer.PeerWire.b64(mbr.key)]) {
+                                app.kumo.desktop.peer.GroupStore.Relation.NONE ->
+                                    TextButton({ act { groups.requestContact(id, mbr.key) } }) { Text("Aggiungi ai contatti", color = Accent, style = MaterialTheme.typography.labelSmall) }
+                                app.kumo.desktop.peer.GroupStore.Relation.ASKED ->
+                                    TextButton({ act { groups.requestContact(id, mbr.key) } }) { Text("Accetta la sua richiesta", color = Accent, style = MaterialTheme.typography.labelSmall) }
+                                app.kumo.desktop.peer.GroupStore.Relation.REQUESTED ->
+                                    Text("  richiesta inviata", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                                else -> Unit
+                            }
                             if (admin && !mbr.isMe) {
                                 if (!mbr.admin) TextButton({ act { groups.makeAdmin(id, mbr.key) } }) { Text("Rendi amministratore", color = Accent, style = MaterialTheme.typography.labelSmall) }
                                 TextButton({ act { groups.removeMember(id, mbr.key) } }) { Text("Rimuovi", color = Danger, style = MaterialTheme.typography.labelSmall) }
@@ -675,7 +742,8 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "I messaggi del gruppo sono firmati da chi li scrive: quelli inoltrati da un altro membro vengono accettati solo se la firma è valida.",
+                        "I messaggi del gruppo sono firmati da chi li scrive: quelli inoltrati da un altro membro vengono accettati solo se la firma è valida. " +
+                            "Con chi non è tuo contatto puoi scrivere in privato solo se entrambi chiedete di aggiungervi; resta non verificato finché non confrontate il codice di sicurezza.",
                         color = TextSecondary, style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -713,7 +781,7 @@ private fun preview(m: ChatMessage, names: Map<String, String> = emptyMap()) =
 
 /**
  * Text as shown here: mention tokens become "@name" (unknown ones "@…"), and the phones' invisible
- * poll markers are dropped (polls are shown as plain text; voting is not available on the desktop).
+ * poll markers are dropped (previews and quotes show a poll as "📊 question" plus its options).
  */
 private fun displayBody(body: String, names: Map<String, String>): String =
     com.example.tuio.data.Mentions.plain(body) { names[it] ?: "…" }.replace("⁣", "").replace("⁤", "")
@@ -836,6 +904,7 @@ private fun PhotoViewer(service: AccountService, m: ChatMessage, onClose: () -> 
 private fun AccountBubble(
     m: ChatMessage, service: AccountService, contactName: String, quoted: ChatMessage?,
     names: Map<String, String>, others: List<String>, canAct: Boolean,
+    poll: app.kumo.desktop.peer.PollView?, onVote: (List<Int>) -> Unit,
     onView: (ChatMessage) -> Unit, onReply: (ChatMessage) -> Unit, onReact: (String?) -> Unit,
 ) {
     if (m.kind == "NOTICE") {
@@ -873,7 +942,11 @@ private fun AccountBubble(
                 Text(it, color = Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
             quoted?.let { Quote(it, contactName, Modifier.padding(bottom = 4.dp), names) }
-            if (m.file != null) FileBody(m, service, onView) else Text(displayBody(m.body, names), color = TextPrimary)
+            when {
+                m.file != null -> FileBody(m, service, onView)
+                poll != null -> PollBody(poll, canAct, onVote)
+                else -> Text(displayBody(m.body, names), color = TextPrimary)
+            }
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (m.expiresAt != null) Text("⏱  ", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
                 if (m.edited) Text("modificato  ", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
@@ -891,6 +964,98 @@ private fun AccountBubble(
         }
         if (!m.outgoing) actions()
     }
+}
+
+/** A group poll: options with counts and the names of who chose them; a click changes my vote. */
+@Composable
+private fun PollBody(view: app.kumo.desktop.peer.PollView, canVote: Boolean, onVote: (List<Int>) -> Unit) {
+    val p = view.poll
+    Column(Modifier.widthIn(min = 280.dp)) {
+        Text("📊 " + p.question, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+        Text(if (p.multi) "Puoi scegliere più risposte" else "Una sola risposta", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+        p.options.forEachIndexed { i, option ->
+            val chosen = i in view.mine
+            Column(
+                Modifier.fillMaxWidth().clickable(enabled = canVote) {
+                    onVote(
+                        when {
+                            p.multi -> (if (chosen) view.mine - i else view.mine + i).sorted()
+                            chosen -> emptyList()
+                            else -> listOf(i)
+                        },
+                    )
+                }.padding(vertical = 4.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (p.multi) (if (chosen) "☑" else "☐") else (if (chosen) "◉" else "○"),
+                        color = if (chosen) Accent else TextSecondary, modifier = Modifier.width(22.dp),
+                    )
+                    Text(option, color = TextPrimary, modifier = Modifier.weight(1f))
+                    Text(view.count(i).toString(), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                }
+                Box(Modifier.padding(start = 22.dp, top = 3.dp).fillMaxWidth().height(4.dp).background(SurfaceColor, RoundedCornerShape(2.dp))) {
+                    val share = view.count(i).toFloat() / maxOf(view.totalVoters, 1)
+                    if (share > 0f) Box(Modifier.fillMaxWidth(share.coerceAtMost(1f)).fillMaxHeight().background(Accent, RoundedCornerShape(2.dp)))
+                }
+                val who = view.voters[i] + if (chosen) listOf("tu") else emptyList()
+                if (who.isNotEmpty()) Text(
+                    who.joinToString(", "), color = TextSecondary, style = MaterialTheme.typography.labelSmall,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 22.dp, top = 2.dp),
+                )
+            }
+        }
+        Text(
+            when (view.totalVoters) { 0 -> "Nessun voto"; 1 -> "1 persona ha votato"; else -> "${view.totalVoters} persone hanno votato" },
+            color = TextSecondary, style = MaterialTheme.typography.labelSmall,
+        )
+    }
+}
+
+/** A new poll for the group: question, 2-12 options, one or more answers. */
+@Composable
+private fun NewPollDialog(onSend: (String, List<String>, Boolean) -> Unit, onClose: () -> Unit) {
+    var question by remember { mutableStateOf("") }
+    val options = remember { androidx.compose.runtime.mutableStateListOf("", "") }
+    var multi by remember { mutableStateOf(false) }
+    val valid = app.kumo.desktop.peer.Polls.encode(question, options, multi) != null
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Nuovo sondaggio") },
+        text = {
+            Column(Modifier.width(420.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    question, { question = it.replace('\n', ' ').take(app.kumo.desktop.peer.Polls.MAX_QUESTION) },
+                    label = { Text("Domanda") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(6.dp))
+                options.forEachIndexed { i, o ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            o, { options[i] = it.replace('\n', ' ').take(app.kumo.desktop.peer.Polls.MAX_OPTION) },
+                            label = { Text("Opzione ${i + 1}") }, singleLine = true, modifier = Modifier.weight(1f),
+                        )
+                        if (options.size > app.kumo.desktop.peer.Polls.MIN_OPTIONS) TextButton({ options.removeAt(i) }) { Text("✕", color = TextSecondary) }
+                    }
+                }
+                if (options.size < app.kumo.desktop.peer.Polls.MAX_OPTIONS) TextButton({ options.add("") }) { Text("Aggiungi un'opzione", color = Accent) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Switch(
+                        multi, { multi = it }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Accent),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text("Si possono scegliere più risposte", color = TextPrimary)
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Il sondaggio è firmato da te: nessuno può cambiarne domanda o opzioni. Ogni membro vede chi ha votato cosa.",
+                    color = TextSecondary, style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        },
+        confirmButton = { TextButton({ onSend(question, options.toList(), multi) }, enabled = valid) { Text("Invia", color = Accent) } },
+        dismissButton = { TextButton(onClose) { Text("Annulla") } },
+    )
 }
 
 /** A new one-time invite (48 h): QR to scan with the phone, or text to send. */

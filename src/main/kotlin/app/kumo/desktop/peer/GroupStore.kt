@@ -40,7 +40,7 @@ class SyncReply(val send: List<Long>, val want: JSONObject?)
 
 /**
  * Groups of the desktop account, wire-compatible with the phones' GroupManager (same frames,
- * same signed chain, same rules). The desktop takes part as a member; it can't create groups yet.
+ * same signed chain, same rules). The desktop takes part as a member, or creates and runs groups as admin.
  *
  * Trust rules (as on the phone):
  * - the member list is accepted only from an admin of the current list (newer epoch) or, the first
@@ -575,14 +575,21 @@ class GroupStore(private val db: MessageDb, private val store: PeerStore, privat
     // ================================================================ My messages
 
     /** A text of mine to the group: signed (chain) and queued for every member. */
-    fun sendText(groupId: Long, text: String, replyTo: String? = null): Boolean {
-        val raw = text.trim().take(PeerWire.MAX_TEXT_CHARS)
-        if (raw.isEmpty()) return false
+    fun sendText(groupId: Long, text: String, replyTo: String? = null): Boolean = send(groupId, text, replyTo, tokenize = true)
+
+    /** A poll of mine (a signed text with the poll marker: see [Polls]). */
+    fun sendPoll(groupId: Long, question: String, options: List<String>, multi: Boolean): Boolean =
+        Polls.encode(question, options, multi)?.let { send(groupId, it, null, tokenize = false) } ?: false
+
+    private fun send(groupId: Long, text: String, replyTo: String?, tokenize: Boolean): Boolean {
+        // A pasted text can't pass itself off as a poll: polls are made only by sendPoll.
+        val raw = if (tokenize) text.trim().trimStart('⁣', '⁤').take(PeerWire.MAX_TEXT_CHARS) else text.take(PeerWire.MAX_TEXT_CHARS)
+        if (raw.isBlank()) return false
         val ok = db.tx { c ->
             if (!isActive(c, groupId)) return@tx false
             // "@Name" of a member → their reference: everyone sees the name they chose for them.
             val names = members(c, groupId).filter { !it.isMe }.map { displayName(c, it) to Mentions.id(it.key) }
-            val body = Mentions.tokenize(raw, names).take(PeerWire.MAX_TEXT_CHARS)
+            val body = if (tokenize) Mentions.tokenize(raw, names).take(PeerWire.MAX_TEXT_CHARS) else raw
             val quoted = replyTo?.takeIf { PeerWire.isValidId(it) && exists(c, groupId, it) }
             val id = c.prepareStatement(
                 "INSERT INTO messages(uuid, contact_id, outgoing, kind, body, timestamp, state, reply_to) VALUES (?, ?, 1, 'TEXT', ?, ?, 'QUEUED', ?)",
@@ -1092,6 +1099,8 @@ class GroupStore(private val db: MessageDb, private val store: PeerStore, privat
             } ?: return@tx
             val id = row[0] as Long
             if (row[1] == "TEXT") {
+                // A poll can't be edited (nor a text turned into one): the votes refer to its options.
+                if (Polls.parse(row[2] as String) != null || Polls.parse(text) != null) return@tx
                 val meta = (row[3] as String?)?.let(::JSONObject)?.let { if (!it.has("ob")) it.put("ob", row[2] as String) else it }
                 c.prepareStatement("UPDATE messages SET body = ?, edited = 1, g_meta = ? WHERE id = ?").use {
                     it.setString(1, text); it.setString(2, meta?.toString()); it.setLong(3, id); it.executeUpdate()
@@ -1115,7 +1124,7 @@ class GroupStore(private val db: MessageDb, private val store: PeerStore, privat
                     "my_reaction = NULL, peer_reaction = NULL, file_name = NULL, file_mime = NULL, file_size = NULL, file_sha = NULL, file_ref = NULL, " +
                     "file_key = NULL, file_state = NULL, caption = NULL WHERE contact_id = ? AND uuid = ? AND outgoing = 0 AND sender_id = ?"
             ).use { it.setString(1, PeerStore.NOTICE_DELETED); it.setLong(2, groupId); it.setString(3, uuid); it.setLong(4, peerId); it.executeUpdate() }
-            if (n > 0) c.prepareStatement("DELETE FROM group_reactions WHERE message_id IN (SELECT id FROM messages WHERE contact_id = ? AND uuid = ?)").use {
+            if (n > 0) for (table in listOf("group_reactions", "poll_votes")) c.prepareStatement("DELETE FROM $table WHERE message_id IN (SELECT id FROM messages WHERE contact_id = ? AND uuid = ?)").use {
                 it.setLong(1, groupId); it.setString(2, uuid); it.executeUpdate()
             } else {
                 // Not here yet: kept out when it arrives (bounded, bound to this author).
@@ -1132,6 +1141,254 @@ class GroupStore(private val db: MessageDb, private val store: PeerStore, privat
         refs.forEach(store.files::delete)
         store.changed()
     }
+
+    // ---------------------------------------------------------------- Polls
+
+    /** My vote in a poll ([choices] empty = vote removed): saved, then to every member. */
+    fun vote(messageId: Long, choices: Collection<Int>): Boolean {
+        val ok = db.tx { c ->
+            val (groupId, uuid, body) = c.prepareStatement("SELECT contact_id, uuid, body FROM messages WHERE id = ? AND kind = 'TEXT'").use {
+                it.setLong(1, messageId); it.executeQuery().use { r -> if (r.next()) Triple(r.getLong(1), r.getString(2), r.getString(3)) else null }
+            } ?: return@tx false
+            val gid = gidOf(c, groupId) ?: return@tx false
+            val poll = Polls.parse(body) ?: return@tx false
+            val valid = Polls.validChoices(poll, choices)
+            saveVote(c, messageId, myKey, valid)
+            // Only my latest vote matters: an older one still waiting is dropped.
+            c.prepareStatement("DELETE FROM group_outbox WHERE type = ? AND instr(payload, ?) > 0").use {
+                it.setInt(1, PeerWire.POLL_VOTE.toInt()); it.setString(2, JSONObject().put("id", uuid).toString().removeSurrounding("{", "}")); it.executeUpdate()
+            }
+            val payload = JSONObject().put("g", PeerWire.b64(gid)).put("id", uuid).put("o", JSONArray(valid))
+            ensurePeers(c, groupId)
+            peerIds(c, groupId).forEach { enqueue(c, it, PeerWire.POLL_VOTE, payload) }
+            true
+        }
+        if (ok) store.changed()
+        return ok
+    }
+
+    /** A member's vote: only directly from them (never relayed), only for a poll in a group we share. */
+    fun onPollVote(peerKey: ByteArray, j: JSONObject) {
+        val gid = gid(j) ?: return
+        val uuid = j.optString("id").takeIf(PeerWire::isValidId) ?: return
+        val arr = j.optJSONArray("o") ?: JSONArray()
+        val choices = (0 until minOf(arr.length(), Polls.MAX_OPTIONS)).map { arr.optInt(it, -1) }
+        val saved = db.tx { c ->
+            val groupId = memberGroup(c, peerKey, gid) ?: return@tx false
+            val (messageId, body) = c.prepareStatement("SELECT id, body FROM messages WHERE contact_id = ? AND uuid = ? AND kind = 'TEXT'").use {
+                it.setLong(1, groupId); it.setString(2, uuid); it.executeQuery().use { r -> if (r.next()) r.getLong(1) to r.getString(2) else null }
+            } ?: return@tx false
+            val poll = Polls.parse(body) ?: return@tx false
+            saveVote(c, messageId, peerKey, Polls.validChoices(poll, choices))
+            true
+        }
+        if (saved) store.changed()
+    }
+
+    /** The group's polls with the votes of its current members (names as I see them; mine apart). */
+    fun polls(groupId: Long): Map<Long, PollView> = db.tx { c ->
+        val parsed = c.prepareStatement("SELECT id, body FROM messages WHERE contact_id = ? AND kind = 'TEXT' AND substr(body, 1, 1) = ?").use {
+            it.setLong(1, groupId); it.setString(2, "⁣")
+            it.executeQuery().use { r -> buildMap { while (r.next()) Polls.parse(r.getString(2))?.let { p -> put(r.getLong(1), p) } } }
+        }
+        if (parsed.isEmpty()) return@tx emptyMap()
+        val me = myKey
+        val names = members(c, groupId).filter { !it.isMe }.associate { PeerWire.b64(it.key) to displayName(c, it) }
+        val votes = mutableMapOf<Long, MutableList<Pair<ByteArray, List<Int>>>>()
+        c.prepareStatement("SELECT v.message_id, v.voter_key, v.options FROM poll_votes v JOIN messages m ON m.id = v.message_id WHERE m.contact_id = ?").use {
+            it.setLong(1, groupId)
+            it.executeQuery().use { r ->
+                while (r.next()) votes.getOrPut(r.getLong(1)) { mutableListOf() }.add(r.getBytes(2) to r.getString(3).split(',').mapNotNull(String::toIntOrNull))
+            }
+        }
+        parsed.mapValues { (id, poll) ->
+            // Only members still in the group (or me) count.
+            val list = votes[id].orEmpty().filter { (k, ch) -> ch.isNotEmpty() && (k.contentEquals(me) || PeerWire.b64(k) in names) }
+            val mine = list.firstOrNull { it.first.contentEquals(me) }?.second?.filter { it in poll.options.indices }?.toSet().orEmpty()
+            val voters = poll.options.indices.map { i ->
+                list.filter { (k, ch) -> i in ch && !k.contentEquals(me) }.mapNotNull { names[PeerWire.b64(it.first)] }
+            }
+            PollView(poll, voters, mine, list.size)
+        }
+    }
+
+    private fun saveVote(c: Connection, messageId: Long, voter: ByteArray, choices: List<Int>) =
+        c.prepareStatement("INSERT OR REPLACE INTO poll_votes(message_id, voter_key, options, updated_at) VALUES (?, ?, ?, ?)").use {
+            it.setLong(1, messageId); it.setBytes(2, voter); it.setString(3, choices.joinToString(",")); it.setLong(4, System.currentTimeMillis())
+            it.executeUpdate()
+        }
+
+    // ---------------------------------------------------------------- "Let's add each other"
+    //
+    // Two members who are not contacts already have each other's keys (from a member list signed
+    // by an admin): they become contacts only if BOTH ask. They stay unverified until they compare
+    // the safety code.
+
+    class PeerRequest(val contactId: Long, val name: String, val groupName: String?, val receivedAt: Long)
+
+    enum class Relation { CONTACT, NONE, REQUESTED, ASKED, BLOCKED }
+
+    enum class RequestResult { IGNORED, NEW, CONTACT }
+
+    /** Requests from members who want to add me (not blocked, still hidden group peers). */
+    fun peerRequests(): List<PeerRequest> = db.tx { c ->
+        c.prepareStatement(
+            "SELECT r.contact_id, k.name, r.group_name, r.created_at FROM peer_requests r JOIN contacts k ON k.id = r.contact_id " +
+                "WHERE r.outgoing = 0 AND k.blocked = 0 AND k.kind = 'GROUP_PEER' ORDER BY r.created_at DESC"
+        ).use { st -> st.executeQuery().use { r -> buildList { while (r.next()) add(PeerRequest(r.getLong(1), r.getString(2), r.getString(3), r.getLong(4))) } } }
+    }
+
+    /** For the member list: each other member (key b64) and where I stand with them. */
+    fun relations(groupId: Long): Map<String, Relation> = db.tx { c ->
+        members(c, groupId).filter { !it.isMe }.associate { m ->
+            val row = c.prepareStatement(
+                "SELECT k.kind, k.blocked, r.outgoing FROM contacts k LEFT JOIN peer_requests r ON r.contact_id = k.id WHERE k.noise_key = ? AND k.kind != 'GROUP'"
+            ).use {
+                it.setBytes(1, m.key)
+                it.executeQuery().use { r -> if (r.next()) Triple(r.getString(1), r.getInt(2) == 1, r.getObject(3)?.let { _ -> r.getInt(3) }) else null }
+            }
+            PeerWire.b64(m.key) to when {
+                row == null -> Relation.NONE
+                row.second -> Relation.BLOCKED
+                row.first == "CONTACT" -> Relation.CONTACT
+                row.third == 1 -> Relation.REQUESTED
+                row.third == 0 -> Relation.ASKED
+                else -> Relation.NONE
+            }
+        }
+    }
+
+    /**
+     * I ask a member of [groupId] (not my contact) to add each other; if they had already asked, we
+     * become contacts now. Returns the peer's contact row (to wake), or null.
+     */
+    fun requestContact(groupId: Long, memberKey: ByteArray): Long? {
+        val id = db.tx { c ->
+            val gid = gidOf(c, groupId) ?: return@tx null
+            if (memberGroup(c, memberKey, gid) == null || memberKey.contentEquals(myKey)) return@tx null
+            ensurePeers(c, groupId)
+            val peerId = groupPeerId(c, memberKey) ?: return@tx null
+            when (requestState(c, peerId)) {
+                0 -> acceptNow(c, peerId)
+                1 -> Unit
+                else -> {
+                    val groupName = displayNameOfGroup(c, groupId)
+                    putRequest(c, peerId, outgoing = 1, groupName)
+                    enqueue(c, peerId, PeerWire.PEER_REQUEST, JSONObject().put("n", identity.name).put("gn", groupName))
+                }
+            }
+            peerId
+        }
+        if (id != null) store.changed()
+        return id
+    }
+
+    /**
+     * A member asks to add each other. Only from a hidden group peer that shares an active group with
+     * me; the group shown is one of OURS (their "gn" only picks among the shared ones). A request I
+     * declined is not shown again for a week.
+     */
+    fun onPeerRequest(peerId: Long, peerKey: ByteArray, j: JSONObject): RequestResult {
+        val result = db.tx { c ->
+            if (groupPeerId(c, peerKey) != peerId) return@tx RequestResult.IGNORED
+            val shared = sharedGroups(c, peerKey).map { displayNameOfGroup(c, it.first) }
+            if (shared.isEmpty()) return@tx RequestResult.IGNORED
+            val now = System.currentTimeMillis()
+            when (requestState(c, peerId)) {
+                1 -> { acceptNow(c, peerId); return@tx RequestResult.CONTACT }
+                0 -> return@tx RequestResult.IGNORED
+                2 -> if (requestTime(c, peerId) > now - DECLINE_KEEP_MS) return@tx RequestResult.IGNORED
+            }
+            val asked = PeerWire.displayText(j.optString("gn"), MAX_NAME)
+            putRequest(c, peerId, outgoing = 0, shared.firstOrNull { it == asked } ?: shared.first())
+            RequestResult.NEW
+        }
+        if (result != RequestResult.IGNORED) store.changed()
+        return result
+    }
+
+    fun acceptPeerRequest(contactId: Long): Boolean {
+        val ok = db.tx { c ->
+            if (requestState(c, contactId) != 0 || groupPeerIdOf(c, contactId) == null) return@tx false
+            acceptNow(c, contactId)
+            true
+        }
+        if (ok) store.changed()
+        return ok
+    }
+
+    fun declinePeerRequest(contactId: Long) {
+        db.tx { c ->
+            c.prepareStatement("UPDATE peer_requests SET outgoing = 2, created_at = ? WHERE contact_id = ? AND outgoing = 0").use {
+                it.setLong(1, System.currentTimeMillis()); it.setLong(2, contactId); it.executeUpdate()
+            }
+        }
+        store.changed()
+    }
+
+    /**
+     * They accepted my request (PEER_ACCEPT, or a private message right after accepting: their "yes"
+     * may arrive after it). True = we are now contacts.
+     */
+    fun onPeerAccept(peerId: Long): Boolean {
+        val ok = db.tx { c ->
+            if (groupPeerIdOf(c, peerId) == null || requestState(c, peerId) != 1) return@tx false
+            upgradeToContact(c, peerId)
+            true
+        }
+        if (ok) store.changed()
+        return ok
+    }
+
+    private fun acceptNow(c: Connection, peerId: Long) {
+        upgradeToContact(c, peerId)
+        enqueue(c, peerId, PeerWire.PEER_ACCEPT, JSONObject())
+    }
+
+    /** From hidden group peer to real contact: Invisible as every desktop contact, not verified. */
+    private fun upgradeToContact(c: Connection, peerId: Long) {
+        val groupName = c.prepareStatement("SELECT group_name FROM peer_requests WHERE contact_id = ?").use {
+            it.setLong(1, peerId); it.executeQuery().use { r -> if (r.next()) r.getString(1) else null }
+        }
+        val n = c.prepareStatement("UPDATE contacts SET kind = 'CONTACT', status = 'ACTIVE', verified = 'NONE' WHERE id = ? AND kind = 'GROUP_PEER'").use {
+            it.setLong(1, peerId); it.executeUpdate()
+        }
+        c.prepareStatement("DELETE FROM peer_requests WHERE contact_id = ?").use { it.setLong(1, peerId); it.executeUpdate() }
+        if (n > 0) notice(c, peerId, "Ora siete contatti" + (groupName?.let { " (dal gruppo «$it»)" } ?: "") +
+            ". Non è verificato: confrontate il codice di sicurezza.")
+    }
+
+    /** 0 = they asked, 1 = I asked, 2 = theirs, declined; null = nothing. */
+    private fun requestState(c: Connection, peerId: Long): Int? =
+        c.prepareStatement("SELECT outgoing FROM peer_requests WHERE contact_id = ?").use {
+            it.setLong(1, peerId); it.executeQuery().use { r -> if (r.next()) r.getInt(1) else null }
+        }
+
+    private fun requestTime(c: Connection, peerId: Long): Long =
+        c.prepareStatement("SELECT created_at FROM peer_requests WHERE contact_id = ?").use {
+            it.setLong(1, peerId); it.executeQuery().use { r -> if (r.next()) r.getLong(1) else 0L }
+        }
+
+    private fun putRequest(c: Connection, peerId: Long, outgoing: Int, groupName: String?) =
+        c.prepareStatement("INSERT OR REPLACE INTO peer_requests(contact_id, outgoing, group_name, created_at) VALUES (?, ?, ?, ?)").use {
+            it.setLong(1, peerId); it.setInt(2, outgoing); it.setString(3, groupName); it.setLong(4, System.currentTimeMillis()); it.executeUpdate()
+        }
+
+    /** The hidden (not blocked) group-peer row with this key. */
+    private fun groupPeerId(c: Connection, key: ByteArray): Long? =
+        c.prepareStatement("SELECT id FROM contacts WHERE noise_key = ? AND kind = 'GROUP_PEER' AND blocked = 0").use {
+            it.setBytes(1, key); it.executeQuery().use { r -> if (r.next()) r.getLong(1) else null }
+        }
+
+    private fun groupPeerIdOf(c: Connection, id: Long): Long? =
+        c.prepareStatement("SELECT id FROM contacts WHERE id = ? AND kind = 'GROUP_PEER' AND blocked = 0").use {
+            it.setLong(1, id); it.executeQuery().use { r -> if (r.next()) r.getLong(1) else null }
+        }
+
+    private fun displayNameOfGroup(c: Connection, groupId: Long): String =
+        c.prepareStatement("SELECT name FROM contacts WHERE id = ? AND kind = 'GROUP'").use {
+            it.setLong(1, groupId); it.executeQuery().use { r -> if (r.next()) r.getString(1) else "" }
+        }
 
     // ---------------------------------------------------------------- Seen
 
@@ -1390,6 +1647,8 @@ class GroupStore(private val db: MessageDb, private val store: PeerStore, privat
         private const val JOIN_TOLERANCE_MS = 10 * 60_000L
         private const val TOMBSTONE_KEEP_MS = 7L * 24 * 60 * 60 * 1000
         private const val MAX_TOMBSTONES = 500
+        /** A declined "let's add each other" is not shown again for a week. */
+        private const val DECLINE_KEEP_MS = 7L * 24 * 60 * 60 * 1000
 
         /** What the author signs (byte-identical to GroupManager.signedBytes). */
         fun signedBytes(

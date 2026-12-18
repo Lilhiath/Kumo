@@ -127,7 +127,8 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
         only), cancel invite, join/decline, rename, promote, remove, group photo (GROUP_INFO,
         re-encoded). Verified with the phone app over Tor: the phone joins the computer's group,
         sees its photo, writes, gets the reply and the rename.
-  - [ ] 4f-3B. Poll voting, PEER_REQUEST (members writing privately).
+  - [x] 4f-3B. Polls (create, vote, results with names, not editable) and "let's add each other"
+        between group members (PEER_REQUEST / PEER_ACCEPT, both must ask, unverified contact).
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.
   - [x] Per-user MSI (built, not yet installed for a test) and portable ZIP (tried: unlock screen,
     data and Tor inside KumoData). ~165 MB: whole JRE included (includeAllModules), trim later.

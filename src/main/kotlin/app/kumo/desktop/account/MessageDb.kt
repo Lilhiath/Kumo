@@ -35,7 +35,7 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
     companion object {
         const val FILE = "kumo.db"
         private const val KEY_FILE = "db.key"
-        private const val VERSION = 7
+        private const val VERSION = 8
 
         /** Opens (or creates) the account's database in [dir], with its key from [vault]. */
         fun open(dir: File, vault: SecretVault): MessageDb {
@@ -71,6 +71,27 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
         if (schemaVersion < 5) migrateV5()
         if (schemaVersion < 6) migrateV6()
         if (schemaVersion < 7) migrateV7()
+        if (schemaVersion < 8) migrateV8()
+    }
+
+    /**
+     * Step 4f-3B, same tables as the phone. poll_votes: one row per voter (options = indexes, "" =
+     * vote removed). peer_requests: "let's add each other" between group members who are not
+     * contacts (outgoing 0 = theirs, 1 = mine, 2 = theirs that I declined: kept a while so it can't
+     * be repeated at will).
+     */
+    private fun migrateV8() = tx { c ->
+        c.createStatement().use { s ->
+            s.execute(
+                "CREATE TABLE poll_votes (message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE, voter_key BLOB NOT NULL, " +
+                    "options TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(message_id, voter_key))"
+            )
+            s.execute(
+                "CREATE TABLE peer_requests (contact_id INTEGER PRIMARY KEY REFERENCES contacts(id) ON DELETE CASCADE, " +
+                    "outgoing INTEGER NOT NULL, group_name TEXT, created_at INTEGER NOT NULL)"
+            )
+            s.execute("PRAGMA user_version = 8")
+        }
     }
 
     /**
