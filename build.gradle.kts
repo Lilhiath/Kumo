@@ -124,6 +124,116 @@ val extractTransports = tasks.register<Sync>("extractTransports") {
 }
 tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(extractTransports) }
 
+// Third-party notices shipped in every package (app resources, "common" = all OSes, so also in the
+// portable ZIP): legal/THIRD_PARTY_NOTICES.txt lists each library on the runtime classpath with
+// the license its POM declares (parent POMs followed), legal/libs/ holds the license and notice
+// files the jars carry, and legal/NATIVE_COMPONENTS.txt (hand-written) covers what has no POM:
+// Tor and its libraries, lyrebird, the Java runtime, Skia. legal/licenses/ has the full texts the
+// jars don't carry (committed, from upstream) plus those of Tor, OpenSSL, libevent, zlib and
+// lyrebird taken from the hash-pinned Tor Expert Bundle. Generated, so it follows the dependencies.
+val thirdPartyNotices = tasks.register("thirdPartyNotices") {
+    dependsOn(downloadTorBundle)
+    val runtime = configurations.runtimeClasspath.get()
+    val native = layout.projectDirectory.file("legal/NATIVE_COMPONENTS.txt")
+    val texts = layout.projectDirectory.dir("legal/licenses")
+    val jdkHome = javaToolchains.launcherFor { languageVersion.set(jdk) }.get().metadata.installationPath.asFile
+    val out = layout.buildDirectory.dir("app-resources/common/legal")
+    inputs.files(runtime)
+    inputs.file(native)
+    inputs.dir(texts)
+    inputs.file(torBundleFile)
+    outputs.dir(out)
+    doLast {
+        val dir = out.get().asFile
+        dir.deleteRecursively()
+        File(dir, "libs").mkdirs()
+        copy { from(texts); into(File(dir, "licenses")) }
+        copy {
+            from(tarTree(resources.gzip(torBundleFile))) {
+                include("docs/tor.txt", "docs/openssl.txt", "docs/libevent.txt", "docs/zlib.txt", "docs/lyrebird.txt")
+                eachFile { relativePath = RelativePath(true, name.substringBefore('.') + "-LICENSE.txt") }
+            }
+            includeEmptyDirs = false
+            into(File(dir, "licenses"))
+        }
+        val xml = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+        fun pom(g: String, m: String, v: String): org.w3c.dom.Element? = runCatching {
+            val f = configurations.detachedConfiguration(dependencies.create("$g:$m:$v@pom")).apply { isTransitive = false }.singleFile
+            xml.newDocumentBuilder().parse(f).documentElement
+        }.getOrNull()
+        fun child(e: org.w3c.dom.Element, name: String): org.w3c.dom.Element? {
+            val n = e.childNodes
+            for (i in 0 until n.length) { val c = n.item(i); if (c is org.w3c.dom.Element && c.tagName == name) return c }
+            return null
+        }
+        // Licenses of a POM, else of its parents (up to 5 levels).
+        fun licenses(g: String, m: String, v: String): List<String> {
+            var p = pom(g, m, v)
+            repeat(5) {
+                val root = p ?: return emptyList()
+                val ls = child(root, "licenses")?.getElementsByTagName("license")
+                if (ls != null && ls.length > 0) return (0 until ls.length).map { i ->
+                    val l = ls.item(i) as org.w3c.dom.Element
+                    listOfNotNull(child(l, "name")?.textContent?.trim(), child(l, "url")?.textContent?.trim()?.let { "<$it>" }).joinToString(" ")
+                }
+                val parent = child(root, "parent") ?: return emptyList()
+                p = pom(child(parent, "groupId")!!.textContent.trim(), child(parent, "artifactId")!!.textContent.trim(), child(parent, "version")!!.textContent.trim())
+            }
+            return emptyList()
+        }
+        val noticeFile = Regex("""(?i)^(META-INF/)?[^/]*(LICEN[CS]E|NOTICE|COPYING)[^/]*$""")
+        val sb = StringBuilder()
+        sb.append("Kumo for computers ${project.version} - third-party components\n")
+        sb.append("=".repeat(60)).append("\n\n")
+        sb.append("Java libraries included in this package, with the license each one declares.\n")
+        sb.append("The license and notice files they carry are in the libs folder next to this file.\n")
+        sb.append("Native components (Tor, lyrebird, the Java runtime, Skia): NATIVE_COMPONENTS.txt.\n\n")
+        var missing = 0
+        for (a in runtime.incoming.artifacts.artifacts.sortedBy { it.id.componentIdentifier.displayName }) {
+            val id = a.id.componentIdentifier as? ModuleComponentIdentifier ?: continue
+            val ls = licenses(id.group, id.module, id.version)
+            if (ls.isEmpty()) missing++
+            sb.append("${id.group}:${id.module}:${id.version}\n")
+            sb.append(if (ls.isEmpty()) "    (no license in the POM: see libs/)\n" else ls.joinToString("") { "    $it\n" })
+            ZipFile(a.file).use { z ->
+                for (e in z.entries()) {
+                    if (e.isDirectory || !noticeFile.matches(e.name)) continue
+                    val target = File(dir, "libs/${id.module}-${id.version}/${e.name.substringAfterLast('/')}")
+                    target.parentFile.mkdirs()
+                    z.getInputStream(e).use { i -> target.outputStream().use { o -> i.copyTo(o) } }
+                }
+            }
+        }
+        File(dir, "THIRD_PARTY_NOTICES.txt").writeText(sb.toString())
+        // Versions filled in from what is actually packaged: kmp-tor-resource 409.5.0 = Tor 0.4.9.5,
+        // the runtime from the release file of the JDK jlink runs on (differs per OS build).
+        val torRes = runtime.incoming.artifacts.artifacts.mapNotNull { it.id.componentIdentifier as? ModuleComponentIdentifier }
+            .first { it.module.startsWith("resource-lib-tor") }.version
+        val torVersion = torRes.split('.').let { p -> val m = p[0].toInt(); "0.${m / 100}.${m % 100}.${p[1]} (kmp-tor-resource $torRes)" }
+        val rel = File(jdkHome, "release").readLines().mapNotNull { l ->
+            l.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1].trim('"') }
+        }.toMap()
+        val implementor = rel["IMPLEMENTOR"] ?: "OpenJDK"
+        val runtimeVersion = rel["JAVA_RUNTIME_VERSION"] ?: rel["JAVA_VERSION"] ?: "?"
+        val source = when {
+            implementor.contains("JetBrains") -> "https://github.com/JetBrains/JetBrainsRuntime (tag jbr-release-${rel["JAVA_VERSION"]}${runtimeVersion.substringAfterLast('-')})"
+            implementor.contains("Adoptium") -> "https://github.com/adoptium/jdk21u (tag jdk-$runtimeVersion)"
+            else -> "the OpenJDK sources published by $implementor for version $runtimeVersion"
+        }
+        File(dir, "NATIVE_COMPONENTS.txt").writeText(native.asFile.readText()
+            .replace("{{TOR_VERSION}}", torVersion)
+            .replace("{{JAVA_RUNTIME}}", "$implementor, Java $runtimeVersion")
+            .replace("{{JAVA_SOURCE}}", source))
+        logger.lifecycle("Third-party notices: ${runtime.incoming.artifacts.artifacts.size} artifacts, $missing without a POM license")
+    }
+}
+tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(thirdPartyNotices) }
+// The Compose plugin doesn't track the prepared app resources as an input of the app image: a
+// changed notice or lyrebird left the package UP-TO-DATE with the old files. Declared here.
+tasks.matching { it.name == "createDistributableImpl" }.configureEach {
+    inputs.dir(layout.buildDirectory.dir("compose/tmp/prepareAppResources")).withPropertyName("kumoAppResources")
+}
+
 // The Tor and SQLCipher jars carry native binaries for every OS and CPU (~70 MB): each package
 // keeps only those of the OS being built. Less to download, and no foreign native code shipped.
 // Only entries under the native folders are dropped; a signed jar would stop the build (editing it
