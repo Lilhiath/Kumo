@@ -19,7 +19,29 @@ class DesktopIdentity private constructor(
     private val noisePrivate: ByteArray,
     private val onionSeedBytes: ByteArray,
     val onionPublicKey: ByteArray,
+    private val vault: SecretVault,
 ) {
+    /**
+     * Ed25519 key that signs my group messages (as the phone's groupSigningPublicKey): any member
+     * can relay them, nobody can alter or forge them. Created at first use, sealed in the vault.
+     */
+    private val groupSigner: Pair<ByteArray, ByteArray> by lazy {
+        vault.read(GSIGN_FILE)?.let { b ->
+            runCatching {
+                val f = LinkProtocol.decode(b)
+                LinkProtocol.unb64(f.getValue("seed")).also { require(it.size == 32) } to
+                    LinkProtocol.unb64(f.getValue("pub")).also { require(it.size == 32) }
+            }.getOrNull()
+        } ?: Ed25519Sign.KeyPair.newKeyPair().let { kp ->
+            vault.write(GSIGN_FILE, LinkProtocol.encode(mapOf("v" to "1", "seed" to LinkProtocol.b64(kp.privateKey), "pub" to LinkProtocol.b64(kp.publicKey))))
+            kp.privateKey to kp.publicKey
+        }
+    }
+
+    fun groupSigningPublicKey(): ByteArray = groupSigner.second.copyOf()
+
+    fun signGroupMessage(data: ByteArray): ByteArray = Ed25519Sign(groupSigner.first).sign(data)
+
     /** X25519 key for the Noise handshakes. */
     val noise: KeyPair get() = KeyPair(X25519.publicFromPrivate(noisePrivate), noisePrivate)
 
@@ -30,6 +52,7 @@ class DesktopIdentity private constructor(
 
     companion object {
         private const val FILE = "account.identity"
+        private const val GSIGN_FILE = "account.gsign"
         const val MAX_NAME = 40
 
         fun exists(vault: SecretVault) = vault.read(FILE) != null
@@ -42,6 +65,7 @@ class DesktopIdentity private constructor(
                     LinkProtocol.unb64(f.getValue("x25519")).also { require(it.size == 32) },
                     LinkProtocol.unb64(f.getValue("onion.seed")).also { require(it.size == 32) },
                     LinkProtocol.unb64(f.getValue("onion.pub")).also { require(it.size == 32) },
+                    vault,
                 )
             }.getOrNull()
         }
@@ -52,7 +76,7 @@ class DesktopIdentity private constructor(
             val clean = cleanName(name)
             require(clean.isNotEmpty())
             val onion = Ed25519Sign.KeyPair.newKeyPair()
-            val id = DesktopIdentity(clean, X25519.generatePrivateKey(), onion.privateKey, onion.publicKey)
+            val id = DesktopIdentity(clean, X25519.generatePrivateKey(), onion.privateKey, onion.publicKey, vault)
             vault.write(
                 FILE,
                 LinkProtocol.encode(mapOf(

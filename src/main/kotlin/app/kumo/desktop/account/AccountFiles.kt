@@ -14,7 +14,8 @@ import java.security.MessageDigest
 object AccountFiles {
 
     /** Encrypts a file picked by the user into the store and queues its announcement. */
-    fun send(store: PeerStore, contactId: Long, source: File) {
+    /** [groups] given = [contactId] is a group chat: the file goes to its members, signed. */
+    fun send(store: PeerStore, contactId: Long, source: File, groups: app.kumo.desktop.peer.GroupStore? = null) {
         val size = source.length()
         require(source.isFile && size in 0..PeerWire.MAX_FILE_SIZE) { "file too large" }
         val name = PeerWire.fileName(source.name)
@@ -35,7 +36,9 @@ object AccountFiles {
                 }
             }
             store.files.commit(sealed.ref)
-            store.sendFile(contactId, sealed.ref, sealed.key, name, PeerWire.mimeFor(name), copied, sha.digest())
+            if (groups != null) {
+                if (!groups.sendFile(contactId, sealed.ref, sealed.key, name, PeerWire.mimeFor(name), copied, sha.digest())) throw IOException("not in the group")
+            } else store.sendFile(contactId, sealed.ref, sealed.key, name, PeerWire.mimeFor(name), copied, sha.digest())
         } catch (e: Exception) {
             store.files.discard(sealed.ref); store.files.delete(sealed.ref)
             throw e

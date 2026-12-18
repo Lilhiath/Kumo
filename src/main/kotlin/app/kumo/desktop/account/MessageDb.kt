@@ -35,7 +35,7 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
     companion object {
         const val FILE = "kumo.db"
         private const val KEY_FILE = "db.key"
-        private const val VERSION = 4
+        private const val VERSION = 5
 
         /** Opens (or creates) the account's database in [dir], with its key from [vault]. */
         fun open(dir: File, vault: SecretVault): MessageDb {
@@ -68,6 +68,109 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
         if (schemaVersion < 2) migrateV2()
         if (schemaVersion < 3) migrateV3()
         if (schemaVersion < 4) migrateV4()
+        if (schemaVersion < 5) migrateV5()
+    }
+
+    /**
+     * Step 4f: groups, wire-compatible with the phones (see peer/GroupStore). A group is a chat row in
+     * contacts (kind GROUP, random unusable keys); members who are not my contacts are hidden rows
+     * (kind GROUP_PEER) used only to connect for the group. Group messages carry the author
+     * (sender_id/sender_name), the chain counter (lamport) and the author's signed metadata (g_meta).
+     */
+    private fun migrateV5() = tx { c ->
+        c.createStatement().use { s ->
+            s.execute("ALTER TABLE contacts ADD COLUMN kind TEXT NOT NULL DEFAULT 'CONTACT'")
+            for (col in listOf("sender_id INTEGER", "sender_name TEXT", "lamport INTEGER", "g_meta TEXT")) {
+                s.execute("ALTER TABLE messages ADD COLUMN $col")
+            }
+            s.execute(
+                """
+                CREATE TABLE chat_groups (
+                    contact_id INTEGER PRIMARY KEY REFERENCES contacts(id) ON DELETE CASCADE,
+                    gid BLOB NOT NULL UNIQUE,
+                    epoch INTEGER NOT NULL,
+                    state TEXT NOT NULL,
+                    name_ts INTEGER NOT NULL DEFAULT 0
+                )
+                """.trimIndent()
+            )
+            s.execute(
+                """
+                CREATE TABLE group_members (
+                    group_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+                    member_key BLOB NOT NULL,
+                    onion_key BLOB NOT NULL,
+                    name TEXT NOT NULL,
+                    admin INTEGER NOT NULL,
+                    joined_at INTEGER NOT NULL,
+                    sign_key BLOB,
+                    PRIMARY KEY (group_id, member_key)
+                )
+                """.trimIndent()
+            )
+            s.execute(
+                """
+                CREATE TABLE group_invites (
+                    id INTEGER PRIMARY KEY,
+                    gid BLOB NOT NULL,
+                    from_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+                    name TEXT NOT NULL,
+                    members INTEGER NOT NULL,
+                    received_at INTEGER NOT NULL,
+                    accepted INTEGER NOT NULL DEFAULT 0,
+                    UNIQUE (gid, from_id)
+                )
+                """.trimIndent()
+            )
+            // My messages, one row per member to deliver them to.
+            s.execute(
+                """
+                CREATE TABLE group_deliveries (
+                    message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+                    peer_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+                    state TEXT NOT NULL,
+                    PRIMARY KEY (message_id, peer_id)
+                )
+                """.trimIndent()
+            )
+            // Others' messages I pass on (tree branch, delegation, sync).
+            s.execute(
+                """
+                CREATE TABLE group_relays (
+                    message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+                    peer_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+                    state TEXT NOT NULL,
+                    PRIMARY KEY (message_id, peer_id)
+                )
+                """.trimIndent()
+            )
+            // Control frames (join, leave, reactions, edits, read receipts...) waiting for a connection.
+            s.execute(
+                """
+                CREATE TABLE group_outbox (
+                    id INTEGER PRIMARY KEY,
+                    peer_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+                    type INTEGER NOT NULL,
+                    payload TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            s.execute(
+                """
+                CREATE TABLE group_reactions (
+                    message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+                    peer_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+                    emoji TEXT NOT NULL,
+                    PRIMARY KEY (message_id, peer_id)
+                )
+                """.trimIndent()
+            )
+            s.execute("CREATE INDEX group_outbox_by_peer ON group_outbox(peer_id)")
+            s.execute("CREATE INDEX group_deliveries_by_peer ON group_deliveries(peer_id, state)")
+            s.execute("CREATE INDEX group_relays_by_peer ON group_relays(peer_id, state)")
+            s.execute("PRAGMA user_version = 5")
+        }
     }
 
     /**

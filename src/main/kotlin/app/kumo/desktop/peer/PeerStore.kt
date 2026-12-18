@@ -19,7 +19,12 @@ data class Contact(
     val inviteToken: ByteArray?,
     val pq: Boolean,
     val lastSeen: Long?,
-)
+    /** CONTACT, GROUP (a group chat) or GROUP_PEER (a group member who is not my contact). */
+    val kind: String = "CONTACT",
+) {
+    val isGroup get() = kind == "GROUP"
+    val isGroupPeer get() = kind == "GROUP_PEER"
+}
 
 data class ChatMessage(
     val id: Long,
@@ -37,6 +42,9 @@ data class ChatMessage(
     val replyTo: String? = null,
     val myReaction: String? = null,
     val peerReaction: String? = null,
+    /** Groups: the author (my name for them) and the other members' reactions. */
+    val senderName: String? = null,
+    val groupReactions: List<String> = emptyList(),
 )
 
 /** A reaction of ours still to send (emoji null = removed). */
@@ -68,12 +76,12 @@ data class ChatSummary(val contact: Contact, val last: ChatMessage?, val unread:
  * Everything coming from the network goes through [PeerWire] validation before reaching here,
  * and is bound to SQL only as parameters.
  */
-class PeerStore(private val db: MessageDb, val files: app.kumo.desktop.account.AttachmentStore) {
+class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.AttachmentStore) {
     private val random = SecureRandom()
     private val _changes = MutableStateFlow(0L)
     /** Bumped at every change, to refresh the screens. */
     val changes: StateFlow<Long> = _changes.asStateFlow()
-    private fun changed() { _changes.value++ }
+    internal fun changed() { _changes.value++ }
 
     // ---------------------------------------------------------------- Invites
 
@@ -102,6 +110,7 @@ class PeerStore(private val db: MessageDb, val files: app.kumo.desktop.account.A
      * unused, unexpired invite token → new contact (token consumed). Anything else → null.
      */
     fun authorizePeer(noiseKey: ByteArray, hello: Hello): Long? = db.tx { c ->
+        // Known contact, or a member of one of my groups (they connect for the group).
         findByKey(c, noiseKey)?.let { (id, blocked) -> return@tx id.takeIf { !blocked } }
         val token = hello.token ?: return@tx null
         val onion = hello.onionKey ?: return@tx null
@@ -126,7 +135,8 @@ class PeerStore(private val db: MessageDb, val files: app.kumo.desktop.account.A
         val clean = PeerWire.displayText(name, 40).ifBlank { "Kumo" }
         val existing = findByKey(c, invite.publicKey)?.first
         if (existing != null) {
-            c.prepareStatement("UPDATE contacts SET name = ?, onion_key = ?, invite_token = ?, pq = MAX(pq, ?) WHERE id = ?").use {
+            // A group member I now add as a real contact becomes one.
+            c.prepareStatement("UPDATE contacts SET name = ?, onion_key = ?, invite_token = ?, pq = MAX(pq, ?), kind = 'CONTACT' WHERE id = ?").use {
                 it.setString(1, clean); it.setBytes(2, invite.onionKey); it.setBytes(3, invite.token)
                 it.setInt(4, if (invite.postQuantum) 1 else 0); it.setLong(5, existing); it.executeUpdate()
             }
@@ -155,7 +165,7 @@ class PeerStore(private val db: MessageDb, val files: app.kumo.desktop.account.A
     }.also { changed() }
 
     private fun findByKey(c: Connection, key: ByteArray): Pair<Long, Boolean>? =
-        c.prepareStatement("SELECT id, blocked FROM contacts WHERE noise_key = ?").use {
+        c.prepareStatement("SELECT id, blocked FROM contacts WHERE noise_key = ? AND kind != 'GROUP'").use {
             it.setBytes(1, key); it.executeQuery().use { r -> if (r.next()) r.getLong(1) to (r.getInt(2) == 1) else null }
         }
 
@@ -171,15 +181,20 @@ class PeerStore(private val db: MessageDb, val files: app.kumo.desktop.account.A
     fun contactsToReach(): List<Contact> = db.tx { c ->
         c.createStatement().use { s ->
             s.executeQuery(
-                "SELECT * FROM contacts WHERE blocked = 0 AND (status = 'PENDING' OR id IN (SELECT contact_id FROM messages " +
-                    "WHERE state = 'QUEUED' OR file_state = 'REQUESTED' OR reaction_sync = 1 OR read_sent = 1))"
+                "SELECT * FROM contacts WHERE blocked = 0 AND kind != 'GROUP' AND (status = 'PENDING' " +
+                    "OR id IN (SELECT contact_id FROM messages WHERE state = 'QUEUED' OR file_state = 'REQUESTED' OR reaction_sync = 1 OR read_sent = 1) " +
+                    // Groups: members with something for them, or authors of files we asked for.
+                    "OR id IN (SELECT peer_id FROM group_outbox) " +
+                    "OR id IN (SELECT peer_id FROM group_deliveries WHERE state = 'QUEUED') " +
+                    "OR id IN (SELECT peer_id FROM group_relays WHERE state = 'QUEUED') " +
+                    "OR id IN (SELECT sender_id FROM messages WHERE sender_id IS NOT NULL AND kind = 'FILE' AND file_state = 'REQUESTED'))"
             ).use { r -> buildList { while (r.next()) add(r.toContact()) } }
         }
     }
 
     fun chats(): List<ChatSummary> = db.tx { c ->
         val contacts = c.createStatement().use { s ->
-            s.executeQuery("SELECT * FROM contacts WHERE blocked = 0").use { r -> buildList { while (r.next()) add(r.toContact()) } }
+            s.executeQuery("SELECT * FROM contacts WHERE blocked = 0 AND kind != 'GROUP_PEER'").use { r -> buildList { while (r.next()) add(r.toContact()) } }
         }
         contacts.map { k ->
             val last = c.prepareStatement("SELECT * FROM messages WHERE contact_id = ? ORDER BY timestamp DESC, id DESC LIMIT 1").use {
@@ -386,7 +401,8 @@ class PeerStore(private val db: MessageDb, val files: app.kumo.desktop.account.A
         val n = db.tx { c ->
             val now = System.currentTimeMillis()
             // Read receipts only if opted in, never for local notices (view once, deleted).
-            if (receipts) c.prepareStatement("UPDATE messages SET read_sent = 1 WHERE contact_id = ? AND outgoing = 0 AND state = 'RECEIVED' AND kind != 'NOTICE' AND read_sent = 0").use {
+            // (Group messages have their own receipts: GroupStore.markSeen.)
+            if (receipts) c.prepareStatement("UPDATE messages SET read_sent = 1 WHERE contact_id = ? AND outgoing = 0 AND state = 'RECEIVED' AND kind != 'NOTICE' AND read_sent = 0 AND sender_id IS NULL").use {
                 it.setLong(1, contactId); it.executeUpdate()
             }
             c.prepareStatement("UPDATE messages SET expires_at = ? + expire_ms WHERE contact_id = ? AND outgoing = 0 AND expire_ms IS NOT NULL AND expires_at IS NULL").use {
@@ -439,14 +455,20 @@ class PeerStore(private val db: MessageDb, val files: app.kumo.desktop.account.A
     private fun ResultSet.toContact() = Contact(
         id = getLong("id"), name = getString("name"), noiseKey = getBytes("noise_key"), onionKey = getBytes("onion_key"),
         active = getString("status") == "ACTIVE", inviteToken = getBytes("invite_token"), pq = getInt("pq") == 1,
-        lastSeen = getLong("last_seen").takeIf { !wasNull() },
+        lastSeen = getLong("last_seen").takeIf { !wasNull() }, kind = getString("kind"),
     )
+
+    /** One message by its row id. */
+    internal fun message(id: Long): ChatMessage? = db.tx { c ->
+        c.prepareStatement("SELECT * FROM messages WHERE id = ?").use { it.setLong(1, id); it.executeQuery().use { r -> if (r.next()) r.toMessage() else null } }
+    }
 
     private fun ResultSet.toMessage() = ChatMessage(
         id = getLong("id"), uuid = getString("uuid"), outgoing = getInt("outgoing") == 1, kind = getString("kind"),
         body = getString("body"), timestamp = getLong("timestamp"), state = getString("state"), edited = getInt("edited") == 1,
         expiresAt = getLong("expires_at").takeIf { !wasNull() },
         replyTo = getString("reply_to"), myReaction = getString("my_reaction"), peerReaction = getString("peer_reaction"),
+        senderName = getString("sender_name"),
         file = if (getString("kind") != "FILE") null else FileInfo(
             name = getString("file_name"), mime = getString("file_mime"), size = getLong("file_size"), sha = getBytes("file_sha"),
             state = getString("file_state"), ref = getString("file_ref"), key = getBytes("file_key"), caption = getString("caption"),

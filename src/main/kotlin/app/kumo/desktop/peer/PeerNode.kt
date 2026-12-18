@@ -41,6 +41,7 @@ class PeerNode(
     private val tor: TorRuntime,
     private val identity: DesktopIdentity,
     val store: PeerStore,
+    val groups: GroupStore = GroupStore(store.db, store, identity),
 ) {
     private val links = ConcurrentHashMap<Long, Link>()
     private val nextAttempt = ConcurrentHashMap<Long, Long>()
@@ -59,6 +60,10 @@ class PeerNode(
     /** A new message arrived in this chat (for the notification: name only, never the text). */
     val incoming: SharedFlow<Long> = _incoming
 
+    private val _invites = MutableSharedFlow<Long>(extraBufferCapacity = 8)
+    /** A contact invited me to a group (for the notification: their name only). */
+    val invites: SharedFlow<Long> = _invites
+
     fun start(scope: CoroutineScope, server: ServerSocket) {
         jobs += scope.launch(Dispatchers.IO) { acceptLoop(server) }
         jobs += scope.launch(Dispatchers.IO) { connectLoop(this) }
@@ -74,14 +79,26 @@ class PeerNode(
 
     /** Something to send (or a new contact): try now instead of at the next round. */
     fun wake(contactId: Long? = null) {
-        if (contactId != null) { nextAttempt.remove(contactId); failures.remove(contactId); links[contactId]?.wake() }
+        if (contactId != null) {
+            nextAttempt.remove(contactId); failures.remove(contactId)
+            // No link of its own: it may be a group, whose members are resolved (off this thread) below.
+            links[contactId]?.wake() ?: wokenGroups.add(contactId)
+        }
         work.trySend(Unit)
     }
+
+    private val wokenGroups = ConcurrentHashMap.newKeySet<Long>()
 
     // ------------------------------------------------------------------ Outgoing
 
     private suspend fun connectLoop(scope: CoroutineScope) {
         while (scope.isActive) {
+            for (g in wokenGroups.toList()) {
+                wokenGroups.remove(g)
+                for (p in runCatching { groups.peers(g) }.getOrDefault(emptyList())) {
+                    nextAttempt.remove(p); failures.remove(p); links[p]?.wake()
+                }
+            }
             if (tor.socksPort > 0) {
                 val now = System.currentTimeMillis()
                 for (c in runCatching { store.contactsToReach() }.getOrDefault(emptyList())) {
@@ -169,7 +186,8 @@ class PeerNode(
 
     /** Runs until the connection closes. Two sessions with the same contact (both dialed at once) are harmless. */
     private fun session(contactId: Long, socket: Socket, channel: SecureChannel) {
-        val link = Link(contactId, socket, channel)
+        // Contact deleted or blocked in the meantime: nothing to talk about.
+        val link = runCatching { Link(contactId, socket, channel) }.getOrElse { runCatching { channel.close() }; runCatching { socket.close() }; return }
         links[contactId] = link
         _connected.value = links.filterValues { it.isOpen }.keys
         try {
@@ -179,6 +197,7 @@ class PeerNode(
             links.remove(contactId, link)
             _connected.value = links.filterValues { it.isOpen }.keys
             runCatching { store.requeueUnconfirmed(contactId) }
+            runCatching { groups.requeueUnconfirmed(contactId) }
             work.trySend(Unit)
         }
     }
@@ -225,8 +244,18 @@ class PeerNode(
             }
         }
 
-        /** Files the contact asked us for (ids), served by the writer. */
-        private val uploads = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        /** Files the contact asked us for (id and group, if a group file), served by the writer. */
+        private val uploads = java.util.concurrent.ConcurrentLinkedQueue<Pair<String, ByteArray?>>()
+        /** Group messages to pass to this member right away (answers to HAVE / WANT). */
+        private val relayNow = java.util.concurrent.ConcurrentLinkedQueue<Long>()
+        /** Control frames produced while reading (GROUP_WANT), sent by the writer. */
+        private val control = java.util.concurrent.ConcurrentLinkedQueue<ByteArray>()
+        /** Sync requests accepted on this session (HAVE, WANT, DELEGATE): bounded. */
+        private var syncRequests = 0
+        @Volatile private var haveSent = false
+        /** The other side's key (their group identity too: the desktop knows only HIDDEN keys). */
+        private val peer: Contact = store.contact(contactId) ?: throw IOException("unknown contact")
+        private val peerKey: ByteArray = peer.noiseKey
         /** Downloads already requested on this session. */
         private val requestedHere = mutableSetOf<String>()
         /** The file being received (one at a time, as the phone sends them). */
@@ -234,6 +263,50 @@ class PeerNode(
 
         private fun sendQueued(): Boolean {
             var any = false
+            // Group control frames first (join, leave, lists, reactions, receipts...).
+            var outboxSent = false
+            for (o in groups.outbox(contactId)) {
+                if (!isOpen) break
+                ch.send(byteArrayOf(o.type) + o.payload.toByteArray())
+                groups.outboxSent(o.id)
+                outboxSent = true
+                any = true
+            }
+            if (outboxSent) groups.cleanup()
+            // Group chain: on a new connection we tell each other which messages we have.
+            if (!haveSent) {
+                haveSent = true
+                groups.haveFrames(peerKey).forEach { ch.send(PeerWire.frame(PeerWire.GROUP_HAVE, it)) }
+            }
+            while (isOpen) { ch.send(control.poll() ?: break); any = true }
+            // Others' messages I pass to this member (tree branch, delegation, sync).
+            for (id in groups.queuedRelays(contactId)) {
+                if (!isOpen) break
+                val (type, j) = groups.frameFor(id, peerKey) ?: run { groups.dropRelay(id, contactId); null } ?: continue
+                ch.send(PeerWire.frame(type, j))
+                groups.markRelaySent(id, contactId)
+                any = true
+            }
+            while (isOpen) {
+                val id = relayNow.poll() ?: break
+                // Only what they can see (nothing from before they joined).
+                val (type, j) = groups.frameFor(id, peerKey) ?: continue
+                ch.send(PeerWire.frame(type, j))
+                any = true
+            }
+            // My group messages for this member.
+            for (id in groups.queuedDeliveries(contactId)) {
+                if (!isOpen) break
+                val (type, j) = groups.frameFor(id) ?: continue
+                ch.send(PeerWire.frame(type, j))
+                groups.markDeliverySent(id, contactId)
+                any = true
+            }
+            for ((uuid, gid) in groups.downloadRequests(contactId)) {
+                if (!isOpen || !requestedHere.add(uuid)) continue
+                ch.send(PeerWire.frame(PeerWire.FILE_REQUEST, JSONObject().put("id", uuid).put("g", PeerWire.b64(gid))))
+                any = true
+            }
             for (m in store.queued(contactId)) {
                 if (!isOpen) break
                 val f = m.file
@@ -261,9 +334,10 @@ class PeerNode(
                 any = true
             }
             while (isOpen) {
-                val uuid = uploads.poll() ?: break
-                val m = store.outgoingFile(contactId, uuid) ?: continue // deleted meanwhile, or not ours
-                sendFile(m.uuid, m.file!!)
+                val (uuid, gid) = uploads.poll() ?: break
+                // Only ours, only in this chat (or a group file meant for this member).
+                val m = (if (gid != null) groups.outgoingFile(contactId, gid, uuid) else store.outgoingFile(contactId, uuid)) ?: continue
+                sendFile(m.uuid, m.file!!, gid)
                 any = true
             }
             return any
@@ -272,8 +346,8 @@ class PeerNode(
         private fun fileMeta(uuid: String, f: FileInfo) = JSONObject().put("id", uuid).put("name", f.name).put("mime", f.mime)
             .put("size", f.size).put("sha", PeerWire.b64(f.sha)).apply { f.caption?.let { put("cap", it) } }
 
-        private fun sendFile(uuid: String, f: FileInfo) {
-            ch.send(PeerWire.frame(PeerWire.FILE_HEADER, fileMeta(uuid, f)))
+        private fun sendFile(uuid: String, f: FileInfo, gid: ByteArray?) {
+            ch.send(PeerWire.frame(PeerWire.FILE_HEADER, fileMeta(uuid, f).apply { gid?.let { put("g", PeerWire.b64(it)) } }))
             store.files.openInput(f.ref!!, f.key!!).use { input ->
                 val buf = ByteArray(PeerWire.CHUNK_SIZE)
                 while (isOpen) {
@@ -298,26 +372,53 @@ class PeerNode(
                 }
                 when (frame[0]) {
                     PeerWire.TEXT -> onText(PeerWire.json(frame))
-                    PeerWire.ACK -> PeerWire.json(frame).let { j ->
-                        // p=1: only a file announcement arrived (groups); g: group traffic, not handled here.
-                        if (j.optInt("p", 0) != 1 && !j.has("g")) store.onAck(contactId, remoteId(j))
-                    }
+                    PeerWire.ACK -> onAck(PeerWire.json(frame))
                     PeerWire.READ -> PeerWire.json(frame).takeIf { !it.has("g") }?.let { store.onRead(contactId, PeerWire.ids(it)) }
                     PeerWire.FILE_OFFER -> PeerWire.json(frame).takeIf { !it.has("g") }?.let(::onFileOffer)
-                    PeerWire.FILE_REQUEST -> PeerWire.json(frame).takeIf { !it.has("g") }?.let { j ->
-                        if (uploads.size < MAX_UPLOAD_QUEUE) { uploads += remoteId(j); wake() }
+                    PeerWire.FILE_REQUEST -> PeerWire.json(frame).let { j ->
+                        if (uploads.size < MAX_UPLOAD_QUEUE) { uploads += remoteId(j) to groupIdOf(j); wake() }
                     }
                     PeerWire.FILE_HEADER -> onFileHeader(PeerWire.json(frame))
                     PeerWire.FILE_CHUNK -> onFileChunk(frame)
                     PeerWire.FILE_END -> onFileEnd()
-                    PeerWire.EDIT -> PeerWire.json(frame).takeIf { !it.has("g") }?.let { j ->
+                    PeerWire.EDIT -> PeerWire.json(frame).let { j ->
                         val body = j.getString("body")
-                        if (body.length > PeerWire.MAX_TEXT_CHARS) throw IOException("edit too long")
-                        store.incomingEdit(contactId, remoteId(j), body)
+                        if (body.isBlank() || body.length > PeerWire.MAX_TEXT_CHARS) throw IOException("bad edit")
+                        val gid = groupIdOf(j)
+                        if (gid != null) groups.incomingEdit(contactId, peerKey, gid, remoteId(j), body)
+                        else if (!peer.isGroupPeer) store.incomingEdit(contactId, remoteId(j), body)
                     }
-                    PeerWire.DELETE -> PeerWire.json(frame).takeIf { !it.has("g") }?.let { store.incomingDelete(contactId, remoteId(it)) }
-                    PeerWire.REACTION -> PeerWire.json(frame).takeIf { !it.has("g") }?.let { j ->
-                        store.incomingReaction(contactId, remoteId(j), PeerWire.reaction(j.optString("e")))
+                    PeerWire.DELETE -> PeerWire.json(frame).let { j ->
+                        val gid = groupIdOf(j)
+                        if (gid != null) groups.incomingDelete(contactId, peerKey, gid, remoteId(j))
+                        else if (!peer.isGroupPeer) store.incomingDelete(contactId, remoteId(j))
+                    }
+                    PeerWire.REACTION -> PeerWire.json(frame).let { j ->
+                        val uuid = remoteId(j)
+                        val emoji = PeerWire.reaction(j.optString("e"))
+                        val gid = groupIdOf(j)
+                        if (gid != null) groups.incomingReaction(contactId, peerKey, gid, uuid, emoji)
+                        else if (!peer.isGroupPeer) store.incomingReaction(contactId, uuid, emoji)
+                    }
+                    // Groups. Invites only from real contacts (checked in GroupStore).
+                    PeerWire.GROUP_INVITE -> if (groups.onInvite(contactId, PeerWire.json(frame))) _invites.tryEmit(contactId)
+                    PeerWire.GROUP_ROSTER -> { groups.onRoster(contactId, peerKey, PeerWire.json(frame)); work.trySend(Unit) }
+                    PeerWire.GROUP_LEAVE -> groups.onLeave(peerKey, PeerWire.json(frame))
+                    PeerWire.GROUP_KEY -> { groups.onGroupKey(peerKey, PeerWire.json(frame)); work.trySend(Unit) }
+                    PeerWire.GROUP_INFO -> groups.onInfo(peerKey, PeerWire.json(frame))
+                    PeerWire.GROUP_READ -> groups.onRead(contactId, PeerWire.json(frame))
+                    PeerWire.GROUP_HAVE -> if (++syncRequests <= MAX_SYNC_REQUESTS) {
+                        groups.onHave(peerKey, PeerWire.json(frame))?.let { reply ->
+                            relayNow += reply.send
+                            reply.want?.let { control += PeerWire.frame(PeerWire.GROUP_WANT, it) }
+                            wake()
+                        }
+                    }
+                    PeerWire.GROUP_WANT -> if (++syncRequests <= MAX_SYNC_REQUESTS) {
+                        relayNow += groups.onWant(peerKey, PeerWire.json(frame)); wake()
+                    }
+                    PeerWire.GROUP_DELEGATE -> if (++syncRequests <= MAX_SYNC_REQUESTS) {
+                        if (groups.onDelegate(contactId, peerKey, PeerWire.json(frame)) > 0) work.trySend(Unit)
                     }
                     PeerWire.BYE -> return
                     // Everything else (groups, calls, profile photos...) is not supported
@@ -328,13 +429,49 @@ class PeerNode(
         }
 
         private fun onText(j: JSONObject) {
-            if (j.has("g")) return // group message: the desktop account has no groups
             val uuid = remoteId(j)
             val body = j.getString("body")
             if (body.length > PeerWire.MAX_TEXT_CHARS) throw IOException("text too long")
-            val expire = j.optLong("x", 0).takeIf { it > 0 }
-            if (store.incomingText(contactId, uuid, body, expire, viewOnce = j.optInt("v", 0) == 1, replyTo = PeerWire.replyOf(j))) _incoming.tryEmit(contactId)
-            ack(uuid)
+            val gid = groupIdOf(j)
+            when {
+                gid != null -> groups.incomingText(contactId, peerKey, gid, uuid, body, PeerWire.replyOf(j), j)?.let(::onGroupIncoming)
+                // A group member who is not my contact can't write to me privately.
+                peer.isGroupPeer -> Unit
+                else -> {
+                    val expire = j.optLong("x", 0).takeIf { it > 0 }
+                    if (store.incomingText(contactId, uuid, body, expire, viewOnce = j.optInt("v", 0) == 1, replyTo = PeerWire.replyOf(j))) _incoming.tryEmit(contactId)
+                }
+            }
+            ack(uuid, gid)
+        }
+
+        /** A group message just saved: notification, and the chain links we lack asked for. */
+        private fun onGroupIncoming(inc: GroupIncoming) {
+            _incoming.tryEmit(inc.groupId)
+            groups.wantFrame(inc.groupId, inc.missing)?.let { control += PeerWire.frame(PeerWire.GROUP_WANT, it) }
+            wake()
+            work.trySend(Unit) // passing it on (tree) may need other connections
+        }
+
+        private fun onAck(j: JSONObject) {
+            val uuid = remoteId(j)
+            val gid = groupIdOf(j)
+            if (j.optInt("p", 0) == 1) {
+                // Only the announcement of a file still downloading: not "delivered" yet.
+                if (gid != null) groups.onRelayAck(contactId, peerKey, gid, uuid, notifyAuthor = false)
+                return
+            }
+            if (gid != null) {
+                groups.markDeliveryDelivered(contactId, gid, uuid)
+                // Someone else's message I passed to them: I tell its author.
+                groups.onRelayAck(contactId, peerKey, gid, uuid, notifyAuthor = true)
+            } else store.onAck(contactId, uuid)
+        }
+
+        /** Group id ("g"): null = 1:1; present but invalid = malicious peer, the session closes. */
+        private fun groupIdOf(j: JSONObject): ByteArray? {
+            if (!j.has("g")) return null
+            return runCatching { PeerWire.unb64(j.getString("g")) }.getOrNull()?.takeIf { it.size == GroupStore.GID_LEN } ?: throw IOException("bad group id")
         }
 
         /** Announced file: validated, name sanitized, MIME inferred locally (the sender's is not trusted). */
@@ -342,8 +479,10 @@ class PeerNode(
             val uuid = remoteId(j)
             val size = j.getLong("size").also { if (it < 0 || it > PeerWire.MAX_FILE_SIZE) throw IOException("file too large") }
             val sha: ByteArray = runCatching { PeerWire.unb64(j.getString("sha")) }.getOrNull()?.takeIf { it.size == 32 } ?: throw IOException("bad hash")
-            val name = PeerWire.fileName(j.getString("name"))
+            val rawName: String = j.getString("name")
+            val name = PeerWire.fileName(rawName)
             val mime = PeerWire.mimeFor(name)
+            val gid = groupIdOf(j)
         }
 
         private fun onFileOffer(j: JSONObject) {
@@ -351,6 +490,16 @@ class PeerNode(
             // Photos and voice notes download by themselves (opened only with the memory-safe
             // decoders), the rest on request.
             val auto = meta.mime in AUTO_MIME && meta.size <= AUTO_MAX && store.files.hasRoomFor(meta.size)
+            if (meta.gid != null) {
+                val res = groups.incomingFileOffer(
+                    contactId, peerKey, meta.gid, meta.uuid, meta.rawName, j.optString("mime"), meta.name, meta.mime,
+                    meta.size, meta.sha, auto, PeerWire.replyOf(j), j,
+                )
+                res?.first?.let(::onGroupIncoming)
+                ack(meta.uuid, meta.gid, partial = res?.second == true)
+                return
+            }
+            if (peer.isGroupPeer) { ack(meta.uuid); return }
             val result = store.incomingFileOffer(
                 contactId, meta.uuid, meta.name, meta.mime, meta.size, meta.sha,
                 caption = PeerWire.caption(j.optString("cap").takeIf { it.isNotEmpty() }),
@@ -364,7 +513,7 @@ class PeerNode(
         }
 
         private inner class Receiving(
-            val uuid: String, val slot: FileSlot?, val sealed: AttachmentStore.Sealed?, var out: java.io.OutputStream?,
+            val uuid: String, val gid: ByteArray?, val slot: FileSlot?, val sealed: AttachmentStore.Sealed?, var out: java.io.OutputStream?,
         ) {
             val digest: java.security.MessageDigest = java.security.MessageDigest.getInstance("SHA-256")
             var received = 0L
@@ -376,9 +525,13 @@ class PeerNode(
             requestedHere.remove(meta.uuid)
             // Only a file we asked for, with the size and hash it was announced with; anything
             // else is read and thrown away.
-            val slot = store.beginIncomingFile(contactId, meta.uuid, meta.size, meta.sha)?.takeIf { store.files.hasRoomFor(meta.size) }
+            val slot = when {
+                meta.gid != null -> groups.beginIncomingFile(contactId, meta.gid, meta.uuid, meta.size, meta.sha)
+                peer.isGroupPeer -> null
+                else -> store.beginIncomingFile(contactId, meta.uuid, meta.size, meta.sha)
+            }?.takeIf { store.files.hasRoomFor(meta.size) }
             val sealed = slot?.let { store.files.newSealed() }
-            receiving = Receiving(meta.uuid, slot, sealed, sealed?.let(store.files::openOutput))
+            receiving = Receiving(meta.uuid, meta.gid, slot, sealed, sealed?.let(store.files::openOutput))
         }
 
         private fun onFileChunk(frame: ByteArray) {
@@ -414,7 +567,7 @@ class PeerNode(
             }
             store.files.commit(sealed.ref)
             if (!store.completeIncomingFile(slot.messageId, sealed.ref, sealed.key)) store.files.delete(sealed.ref)
-            ack(f.uuid)
+            ack(f.uuid, f.gid)
         }
 
         /** Partial transfer when the session ends: dropped; still REQUESTED, so it is asked again next time. */
@@ -425,8 +578,11 @@ class PeerNode(
             f.sealed?.let { store.files.discard(it.ref) }
         }
 
-        private fun ack(uuid: String, partial: Boolean = false) =
-            ch.send(PeerWire.frame(PeerWire.ACK, JSONObject().put("id", uuid).apply { if (partial) put("p", 1) }))
+        private fun ack(uuid: String, gid: ByteArray? = null, partial: Boolean = false) =
+            ch.send(PeerWire.frame(PeerWire.ACK, JSONObject().put("id", uuid).apply {
+                gid?.let { put("g", PeerWire.b64(it)) }
+                if (partial) put("p", 1)
+            }))
 
         /** Remote ids must be canonical UUIDs: anything else is a malicious peer, the session closes. */
         private fun remoteId(j: JSONObject): String = j.getString("id").takeIf(PeerWire::isValidId) ?: throw IOException("bad id")
@@ -440,6 +596,7 @@ class PeerNode(
         private const val IDLE_TIMEOUT = 2 * 60_000L
         private const val ROUND_MS = 15_000L
         private const val MAX_UPLOAD_QUEUE = 64
+        private const val MAX_SYNC_REQUESTS = 50
         private val AUTO_MIME = setOf("image/jpeg", "image/png", "image/gif", "image/bmp", "audio/mp4")
         private const val AUTO_MAX = 16L * 1024 * 1024
     }

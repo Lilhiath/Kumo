@@ -82,3 +82,25 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
   marks only that note as unplayable. A watchdog stops playback if the decoder stalls for 5 s
   (residual risk: a decoder stuck in a loop keeps one CPU core busy until the app closes).
   Fuzzed with random, truncated and corrupted inputs (VoiceTest).
+
+## Groups (step 4f, as a member)
+- Same signed group protocol as the phones. The desktop joins only after "Accetta"; invites come
+  only from real contacts (max 50 pending), names are sanitized (no bidi/control characters).
+  Accepting sends my group identity (the account's hidden key, onion key, name) and my group
+  signing public key to the inviter only.
+- The group signing key is a separate Ed25519 key, created on first use and kept in the
+  encrypted vault (account.gsign), never in the database.
+- Member lists: the first one only from whoever invited me, after I accepted; later ones only
+  from an admin of the current list with a newer epoch. Members who are not my contacts become
+  hidden "group peers": reachable only for this group, never shown as chats, their 1:1 messages
+  ignored, removed when no group needs them.
+- Messages: delivered by a member and written by a member (never "by me"); a present but wrong
+  signature drops the message, and anything relayed by someone other than the author needs a
+  valid signature. Only verified messages are passed on, exactly as signed. Timestamps are never
+  in the future and never before the messages the author had seen. Tombstones for deletions are
+  bounded (500 per week per group). View-once media become a local notice, never downloaded.
+- Group files: only requested files, from the author, with the announced size and SHA-256, same
+  storage and decoding rules as 1:1 files. Uploads only to members who have the message.
+- Read receipts in groups follow the same opt-in switch. Leaving tells the others and stops all
+  queued traffic for the group; an invite to a group I left is not shown again.
+- Not yet on the desktop: creating groups, admin actions, polls (shown as plain text).

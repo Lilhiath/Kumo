@@ -115,7 +115,14 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
   - [x] 4e. Reactions (quick set, one per side), replies with quote, read receipts (off by
         default, opt-in in Info), voice notes played with a pure-Java AAC decoder (MP4 structure
         pre-checked, bounded, watchdog). Verified with the phone app on the emulator over Tor.
-  - [ ] 4f. Groups (the phones' signed group protocol), profile photos, voice recording.
+  - [x] 4f-1. Groups as a member (the phones' signed group protocol): invites (accept/decline),
+        member list trusted only from the inviter/admins, signed chain with a separate group
+        signing key, relayed messages only with a valid signature, tree relays, HAVE/WANT sync,
+        files, reactions, edits, deletes, mentions shown by name, leave/delete. Verified with the
+        phone app on the emulator over Tor (join, signed texts both ways, reply, reaction, leave).
+  - [ ] 4f-2. Profile photos, voice recording.
+  - [ ] 4f-3. Creating groups and admin actions on the desktop, group photo, poll voting,
+        PEER_REQUEST (members writing privately).
 - [ ] 5. Installers (MSI / DMG / DEB) and signing.
   - [x] Per-user MSI (built, not yet installed for a test) and portable ZIP (tried: unlock screen,
     data and Tor inside KumoData). ~165 MB: whole JRE included (includeAllModules), trim later.

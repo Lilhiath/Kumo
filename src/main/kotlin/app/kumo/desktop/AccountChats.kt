@@ -3,6 +3,8 @@ package app.kumo.desktop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Arrangement
@@ -106,7 +108,17 @@ fun AccountChats(
             notify(Notice(chat, name, "Nuovo messaggio"))
         }
     }
+    LaunchedEffect(service) {
+        service.node.invites.collect { from ->
+            val name = withContext(Dispatchers.IO) { store.contact(from)?.name } ?: return@collect
+            notify(Notice(from, name, "Invito a un gruppo"))
+        }
+    }
     LaunchedEffect(service) { notificationClicks.collect { lastNotified?.let { open = it } } }
+    val groupInvites by produceState<List<app.kumo.desktop.peer.GroupInvite>>(emptyList(), changes) {
+        value = withContext(Dispatchers.IO) { service.node.groups.invites() }
+    }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val unread = chats?.sumOf { it.unread } ?: 0
     LaunchedEffect(unread) { onUnread(unread) }
     DisposableEffect(Unit) { onDispose { onUnread(0) } }
@@ -134,6 +146,13 @@ fun AccountChats(
                 }
             }
             HorizontalDivider(color = Bar)
+            groupInvites.forEach { inv ->
+                GroupInviteRow(inv,
+                    onAccept = { scope.launch { withContext(Dispatchers.IO) { service.node.groups.acceptInvite(inv.id) }?.let { service.node.wake(it) } } },
+                    onDecline = { scope.launch { withContext(Dispatchers.IO) { service.node.groups.declineInvite(inv.id) }?.let { service.node.wake(it) } } },
+                )
+                HorizontalDivider(color = Bar)
+            }
             val list = chats
             when {
                 list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
@@ -187,6 +206,27 @@ fun AccountChats(
     )
 }
 
+/** A group invite from a contact: joining only sends my keys to the members; nothing is shared before "Accetta". */
+@Composable
+private fun GroupInviteRow(inv: app.kumo.desktop.peer.GroupInvite, onAccept: () -> Unit, onDecline: () -> Unit) {
+    Row(Modifier.fillMaxWidth().background(Bar.copy(alpha = 0.5f)).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("👥", fontSize = 20.sp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(inv.groupName, color = TextPrimary, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (inv.accepted) "Accettato: in attesa della lista dei membri…"
+                else "Invito da ${inv.fromName} · ${inv.members} membri",
+                color = TextSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (!inv.accepted) {
+            TextButton(onDecline) { Text("Rifiuta", color = TextSecondary) }
+            TextButton(onAccept) { Text("Accetta", color = Accent) }
+        } else TextButton(onDecline) { Text("Annulla", color = TextSecondary) }
+    }
+}
+
 @Composable
 private fun AccountChatRow(c: ChatSummary, selected: Boolean, online: Boolean, onClick: () -> Unit) {
     Row(
@@ -196,9 +236,10 @@ private fun AccountChatRow(c: ChatSummary, selected: Boolean, online: Boolean, o
     ) {
         Box(Modifier.size(44.dp)) {
             Box(Modifier.fillMaxSize().background(AccentDark, CircleShape), contentAlignment = Alignment.Center) {
-                Text(c.contact.name.take(1).uppercase(), color = TextPrimary, fontWeight = FontWeight.Bold)
+                if (c.contact.isGroup) Text("👥", fontSize = 20.sp)
+                else Text(c.contact.name.take(1).uppercase(), color = TextPrimary, fontWeight = FontWeight.Bold)
             }
-            if (online) Box(
+            if (online && !c.contact.isGroup) Box(
                 Modifier.align(Alignment.BottomEnd).size(13.dp).background(SurfaceColor, CircleShape).padding(2.dp).background(Online, CircleShape),
             )
         }
@@ -210,9 +251,10 @@ private fun AccountChatRow(c: ChatSummary, selected: Boolean, online: Boolean, o
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val preview = when {
-                    !c.contact.active -> "In attesa del primo collegamento…"
+                    !c.contact.isGroup && !c.contact.active -> "In attesa del primo collegamento…"
                     c.last == null -> ""
                     c.last.outgoing -> (ticks(c.last.state)?.let { "$it " } ?: "") + preview(c.last)
+                    c.last.senderName != null && c.last.kind != "NOTICE" -> c.last.senderName + ": " + preview(c.last)
                     else -> preview(c.last)
                 }
                 Text(preview, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
@@ -239,17 +281,37 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
     var viewing by remember(id) { mutableStateOf<ChatMessage?>(null) }
     var replying by remember(id) { mutableStateOf<ChatMessage?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val groups = service.node.groups
+    val isGroup = chat.contact.isGroup
+    val group by produceState<app.kumo.desktop.peer.GroupInfo?>(null, id, changes) {
+        value = if (isGroup) withContext(Dispatchers.IO) { groups.group(id) } else null
+    }
+    val names by produceState(emptyMap<String, String>(), id, changes) {
+        value = if (isGroup) withContext(Dispatchers.IO) { groups.mentionNames(id) } else emptyMap()
+    }
+    val groupReactions by produceState(emptyMap<Long, List<String>>(), id, changes) {
+        value = if (isGroup) withContext(Dispatchers.IO) { groups.reactions(id) } else emptyMap()
+    }
+    val canWrite = !isGroup || group?.isActive == true
+    var members by remember(id) { mutableStateOf(false) }
+    var leaving by remember(id) { mutableStateOf(false) }
     // Seen while in front of the user: disappearing messages start their countdown now (and,
     // only if the user opted in, a read receipt is sent).
     LaunchedEffect(id, focused, chat.unread) {
-        if (focused && chat.unread > 0) { withContext(Dispatchers.IO) { store.markSeen(id) }; service.node.wake(id) }
+        if (focused && chat.unread > 0) {
+            withContext(Dispatchers.IO) { if (isGroup) groups.markSeen(id) else store.markSeen(id) }
+            service.node.wake(id)
+        }
     }
     DisposableEffect(id) { onDispose { app.kumo.desktop.account.VoicePlayer.stop() } }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(chat.contact.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-                Text(
+                if (isGroup) Text(
+                    group?.let { g -> if (g.isActive) "${g.members.size} membri" else "Non fai più parte del gruppo" }.orEmpty(),
+                    color = TextSecondary, style = MaterialTheme.typography.labelSmall,
+                ) else Text(
                     when {
                         !chat.contact.active -> "In attesa del primo collegamento"
                         online -> "collegato"
@@ -258,8 +320,14 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                     color = if (online) Accent else TextSecondary, style = MaterialTheme.typography.labelSmall,
                 )
             }
-            TextButton({ safety = true }) { Text("Codice di sicurezza", color = Accent) }
-            TextButton({ deleting = true }) { Text("Elimina", color = TextSecondary) }
+            if (isGroup) {
+                TextButton({ members = true }, enabled = group != null) { Text("Membri", color = Accent) }
+                if (group?.isActive == true) TextButton({ leaving = true }) { Text("Esci dal gruppo", color = TextSecondary) }
+                else TextButton({ deleting = true }) { Text("Elimina", color = TextSecondary) }
+            } else {
+                TextButton({ safety = true }) { Text("Codice di sicurezza", color = Accent) }
+                TextButton({ deleting = true }) { Text("Elimina", color = TextSecondary) }
+            }
         }
         val list = messages
         val listState = rememberLazyListState()
@@ -273,9 +341,14 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                     items(list, key = { it.id }) { m ->
                         AccountBubble(
                             m, service, chat.contact.name, quoted = m.replyTo?.let { byUuid[it] ?: MISSING },
+                            names = names, others = if (isGroup) groupReactions[m.id].orEmpty() else listOfNotNull(m.peerReaction),
+                            canAct = canWrite,
                             onView = { viewing = it }, onReply = { replying = it },
                             onReact = { e ->
-                                scope.launch { withContext(Dispatchers.IO) { store.setReaction(m.id, e) }; service.node.wake(id) }
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { if (isGroup) groups.setReaction(m.id, e) else store.setReaction(m.id, e) }
+                                    service.node.wake(id)
+                                }
                             },
                         )
                     }
@@ -286,13 +359,17 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
         sendError?.let { Text(it, color = Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 20.dp, top = 4.dp)) }
         replying?.let { r ->
             Row(Modifier.fillMaxWidth().background(Bar).padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Quote(r, chat.contact.name, Modifier.weight(1f))
+                Quote(r, chat.contact.name, Modifier.weight(1f), names)
                 TextButton({ replying = null }) { Text("✕", color = TextSecondary) }
             }
         }
-        Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!canWrite) Text(
+            "Non fai più parte di questo gruppo: non puoi scrivere.", color = TextSecondary,
+            modifier = Modifier.fillMaxWidth().background(Bar).padding(16.dp),
+        ) else Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             val send = {
-                if (draft.isNotBlank() && store.sendText(id, draft, replying?.uuid)) { draft = ""; replying = null; service.node.wake(id) }
+                val ok = draft.isNotBlank() && (if (isGroup) groups.sendText(id, draft, replying?.uuid) else store.sendText(id, draft, replying?.uuid))
+                if (ok) { draft = ""; replying = null; service.node.wake(id) }
             }
             TextButton({
                 val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Invia un file", java.awt.FileDialog.LOAD)
@@ -300,7 +377,7 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                 val picked = dialog.files.firstOrNull()
                 if (picked != null) scope.launch {
                     sendError = withContext(Dispatchers.IO) {
-                        runCatching { app.kumo.desktop.account.AccountFiles.send(store, id, picked) }
+                        runCatching { app.kumo.desktop.account.AccountFiles.send(store, id, picked, groups.takeIf { isGroup }) }
                             .fold({ null }, { "Il file non è stato inviato (massimo 100 MB)." })
                     }
                     service.node.wake(id)
@@ -323,13 +400,55 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
     if (deleting) AlertDialog(
         onDismissRequest = { deleting = false },
         title = { Text("Eliminare ${chat.contact.name}?") },
-        text = { Text("La chat e i file spariscono da questo computer e il contatto non potrà più collegarsi (servirebbe un nuovo invito).") },
+        text = {
+            Text(
+                if (isGroup) "La chat del gruppo e i suoi file spariscono da questo computer."
+                else "La chat e i file spariscono da questo computer e il contatto non potrà più collegarsi (servirebbe un nuovo invito).",
+            )
+        },
         confirmButton = { TextButton({
             deleting = false
-            scope.launch { withContext(Dispatchers.IO) { store.deleteContact(id) } }
+            scope.launch { withContext(Dispatchers.IO) { if (isGroup) groups.deleteGroup(id) else store.deleteContact(id) } }
         }) { Text("Elimina", color = Danger) } },
         dismissButton = { TextButton({ deleting = false }) { Text("Annulla") } },
     )
+    if (leaving) AlertDialog(
+        onDismissRequest = { leaving = false },
+        title = { Text("Uscire da ${chat.contact.name}?") },
+        text = {
+            Text("Gli altri membri vengono avvisati e non riceverai più i messaggi del gruppo. La chat resta su questo computer finché non la elimini.")
+        },
+        confirmButton = { TextButton({
+            leaving = false
+            scope.launch { withContext(Dispatchers.IO) { groups.leave(id) }; service.node.wake(id) }
+        }) { Text("Esci", color = Danger) } },
+        dismissButton = { TextButton({ leaving = false }) { Text("Annulla") } },
+    )
+    if (members) group?.let { g ->
+        AlertDialog(
+            onDismissRequest = { members = false },
+            title = { Text(g.name) },
+            text = {
+                Column(Modifier.width(380.dp).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    g.members.forEach { mbr ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                if (mbr.isMe) "${service.identity.name} (tu)" else names[com.example.tuio.data.Mentions.id(mbr.key)] ?: mbr.name,
+                                color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                            )
+                            if (mbr.admin) Text("amministratore", color = Accent, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "I messaggi del gruppo sono firmati da chi li scrive: quelli inoltrati da un altro membro vengono accettati solo se la firma è valida.",
+                        color = TextSecondary, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            },
+            confirmButton = { TextButton({ members = false }) { Text("Chiudi") } },
+        )
+    }
     if (safety) AlertDialog(
         onDismissRequest = { safety = false },
         title = { Text("Codice di sicurezza con ${chat.contact.name}") },
@@ -349,19 +468,27 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
     )
 }
 
-private fun preview(m: ChatMessage) = m.file?.let { (if (it.mime == "audio/mp4") "🎤 " else "📎 ") + (it.caption ?: it.name) } ?: m.body
+private fun preview(m: ChatMessage, names: Map<String, String> = emptyMap()) =
+    m.file?.let { (if (it.mime == "audio/mp4") "🎤 " else "📎 ") + (it.caption ?: it.name) } ?: displayBody(m.body, names)
+
+/**
+ * Text as shown here: mention tokens become "@name" (unknown ones "@…"), and the phones' invisible
+ * poll markers are dropped (polls are shown as plain text; voting is not available on the desktop).
+ */
+private fun displayBody(body: String, names: Map<String, String>): String =
+    com.example.tuio.data.Mentions.plain(body) { names[it] ?: "…" }.replace("⁣", "").replace("⁤", "")
 
 /** Stand-in for a quoted message that is not (or no longer) on this computer. */
 private val MISSING = ChatMessage(-1, "", false, "NOTICE", "Messaggio non disponibile", 0, "", false, null)
 
 /** The quoted message of a reply: author and the start of its text. */
 @Composable
-private fun Quote(q: ChatMessage, contactName: String, modifier: Modifier = Modifier) {
+private fun Quote(q: ChatMessage, contactName: String, modifier: Modifier = Modifier, names: Map<String, String> = emptyMap()) {
     Row(modifier.background(ChatBackground.copy(alpha = 0.5f), RoundedCornerShape(6.dp))) {
         Box(Modifier.width(3.dp).height(38.dp).background(Accent))
         Column(Modifier.padding(horizontal = 8.dp, vertical = 3.dp)) {
-            if (q.id >= 0) Text(if (q.outgoing) "Tu" else contactName, color = Accent, style = MaterialTheme.typography.labelMedium, maxLines = 1)
-            Text(preview(q).lineSequence().firstOrNull().orEmpty().take(120), color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            if (q.id >= 0) Text(if (q.outgoing) "Tu" else q.senderName ?: contactName, color = Accent, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Text(preview(q, names).lineSequence().firstOrNull().orEmpty().take(120), color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -466,6 +593,7 @@ private fun PhotoViewer(service: AccountService, m: ChatMessage, onClose: () -> 
 @Composable
 private fun AccountBubble(
     m: ChatMessage, service: AccountService, contactName: String, quoted: ChatMessage?,
+    names: Map<String, String>, others: List<String>, canAct: Boolean,
     onView: (ChatMessage) -> Unit, onReply: (ChatMessage) -> Unit, onReact: (String?) -> Unit,
 ) {
     if (m.kind == "NOTICE") {
@@ -479,7 +607,7 @@ private fun AccountBubble(
     val hovered by hover.collectIsHoveredAsState()
     // Reply and reactions appear next to the bubble under the mouse (always laid out: no jumps).
     val actions = @Composable {
-        Row(Modifier.padding(horizontal = 6.dp).alpha(if (hovered) 1f else 0f), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 6.dp).alpha(if (hovered && canAct) 1f else 0f), verticalAlignment = Alignment.CenterVertically) {
             app.kumo.desktop.peer.PeerWire.QUICK_REACTIONS.forEach { e ->
                 Text(e, fontSize = 16.sp, modifier = Modifier
                     .background(if (m.myReaction == e) AccentDark else Color.Transparent, CircleShape)
@@ -499,8 +627,11 @@ private fun AccountBubble(
             Modifier.widthIn(max = 560.dp).background(if (m.outgoing) AccentDark else Bar, RoundedCornerShape(12.dp))
                 .padding(horizontal = 12.dp, vertical = 7.dp),
         ) {
-            quoted?.let { Quote(it, contactName, Modifier.padding(bottom = 4.dp)) }
-            if (m.file != null) FileBody(m, service, onView) else Text(m.body, color = TextPrimary)
+            if (!m.outgoing) m.senderName?.let {
+                Text(it, color = Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+            quoted?.let { Quote(it, contactName, Modifier.padding(bottom = 4.dp), names) }
+            if (m.file != null) FileBody(m, service, onView) else Text(displayBody(m.body, names), color = TextPrimary)
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (m.expiresAt != null) Text("⏱  ", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
                 if (m.edited) Text("modificato  ", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
@@ -510,9 +641,9 @@ private fun AccountBubble(
                 }
             }
         }
-            val reactions = listOfNotNull(m.peerReaction, m.myReaction)
+            val reactions = others + listOfNotNull(m.myReaction)
             if (reactions.isNotEmpty()) Text(
-                reactions.joinToString(" "), fontSize = 15.sp,
+                reactions.groupingBy { it }.eachCount().entries.joinToString(" ") { (e, n) -> if (n > 1) "$e $n" else e }, fontSize = 15.sp,
                 modifier = Modifier.padding(horizontal = 8.dp).background(Bar, RoundedCornerShape(10.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
             )
         }

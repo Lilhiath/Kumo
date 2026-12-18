@@ -60,7 +60,38 @@ class PhoneInteropTest {
                 @Suppress("UNREACHABLE_CODE") error("")
             }
             step("contact connected: name='${contact.name}' pq=${contact.pq}")
-            if (System.getenv("KUMO_INTEROP_4E") == "1") {
+            if (System.getenv("KUMO_INTEROP_GROUPS") == "1") {
+                // Create a group on the phone with this contact and write in it.
+                val groups = service.node.groups
+                val inv = withTimeout(900_000) {
+                    while (true) { groups.invites().firstOrNull()?.let { return@withTimeout it }; delay(1_000) }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                step("group invite received: members=${inv.members}")
+                service.node.wake(groups.acceptInvite(inv.id))
+                val groupId = withTimeout(600_000) {
+                    while (true) { store.chats().firstOrNull { it.contact.isGroup }?.let { return@withTimeout it.contact.id }; delay(1_000) }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                val g = groups.group(groupId)!!
+                step("joined: state=${g.state} members=${g.members.size} signKeys=${g.members.count { it.signKey != null }}")
+                val first = withTimeout(900_000) {
+                    while (true) { store.messages(groupId).firstOrNull { !it.outgoing && it.kind == "TEXT" }?.let { return@withTimeout it }; delay(1_000) }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                step("group text received from '${first.senderName}'")
+                groups.setReaction(first.id, "👍")
+                groups.sendText(groupId, "ciao dal computer al gruppo", replyTo = first.uuid)
+                service.node.wake(groupId)
+                withTimeout(600_000) { while (store.messages(groupId).none { it.outgoing && it.state in setOf("DELIVERED", "READ") }) delay(1_000) }
+                step("group reply delivered (phone acked)")
+                withTimeout(900_000) { while (store.messages(groupId).count { !it.outgoing && it.kind == "TEXT" } < 2) delay(1_000) }
+                step("second group text received")
+                groups.leave(groupId)
+                service.node.wake(groupId)
+                withTimeout(300_000) { while (groups.outbox(contact.id).isNotEmpty()) delay(1_000) }
+                step("left the group")
+            } else if (System.getenv("KUMO_INTEROP_4E") == "1") {
                 // Reactions, replies, read receipts (opted in) and a voice note from the phone.
                 store.setReadReceipts(true)
                 store.sendText(contact.id, "reagisci e rispondi a questo")

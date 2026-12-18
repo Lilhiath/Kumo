@@ -21,6 +21,20 @@ object PeerWire {
     const val FILE_REQUEST: Byte = 9 // {id}
     const val REACTION: Byte = 10   // {id, e} (e = "": reaction removed)
     const val EDIT: Byte = 11       // {id, body}
+    // Groups (see GroupStore): the message types above with "g" = group id, plus these.
+    const val GROUP_INVITE: Byte = 12   // {g, n, c}
+    const val GROUP_JOIN: Byte = 13     // {g, k, o, n, sk}
+    const val GROUP_DECLINE: Byte = 14  // {g}
+    const val GROUP_ROSTER: Byte = 15   // {g, e, n, s, rm?, m: [{k, o, n, a, t, sk}]}
+    const val GROUP_LEAVE: Byte = 16    // {g}
+    const val GROUP_HAVE: Byte = 17     // {g, ids, hub, nt}
+    const val GROUP_WANT: Byte = 18     // {g, ids}
+    const val GROUP_KEY: Byte = 19      // {g, sk}
+    const val PEER_REQUEST: Byte = 20   // {n, gn}: not supported (ignored)
+    const val GROUP_SEEN: Byte = 22     // {g, id, k: [...]}
+    const val GROUP_READ: Byte = 23     // {g, ids}
+    const val GROUP_INFO: Byte = 28     // {g, n?, nt?, p?, pt?}
+    const val GROUP_DELEGATE: Byte = 34 // {g, d: [{id, k: [...]}]}
     const val DELETE: Byte = 36     // {id}
 
     /** Same limits as the phone (TuIoRepository.MAX_INCOMING_TEXT_CHARS, READ_BATCH). */

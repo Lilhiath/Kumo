@@ -25,6 +25,7 @@ val sharedFromAndroid = listOf(
     "com/example/tuio/crypto/Sha3.kt",
     "com/example/tuio/crypto/SafetyCode.kt",
     "com/example/tuio/link/LinkProtocol.kt",
+    "com/example/tuio/data/Mentions.kt",
 )
 val syncShared = tasks.register<Sync>("syncShared") {
     from("../app/src/main/java") { sharedFromAndroid.forEach { include(it) } }
