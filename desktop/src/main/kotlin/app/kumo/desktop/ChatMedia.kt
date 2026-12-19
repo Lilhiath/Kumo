@@ -180,5 +180,9 @@ fun humanSize(bytes: Long): String = when {
     bytes <= 0 -> ""
     bytes < 1024 -> "$bytes B"
     bytes < 1024 * 1024 -> "%.0f KB".format(bytes / 1024.0)
-    else -> "%.1f MB".format(bytes / (1024.0 * 1024))
+    bytes < 1024L * 1024 * 1024 -> "%.1f MB".format(bytes / (1024.0 * 1024))
+    else -> "%.1f GB".format(bytes / (1024.0 * 1024 * 1024))
 }
+
+/** As [humanSize], with "0 B" instead of nothing (totals). */
+fun sizeOf(bytes: Long): String = humanSize(bytes).ifEmpty { "0 B" }

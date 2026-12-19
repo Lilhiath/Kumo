@@ -385,7 +385,7 @@ private fun Attachment(m: MsgItem, chat: Long, session: PhoneSession, connected:
                         else CircularProgressIndicator(color = Accent, modifier = Modifier.size(28.dp))
                     }
                 }
-                if (m.text.isNotBlank()) Text(m.text, color = TextPrimary)
+                if (m.text.isNotBlank()) LinkText(m.text, color = TextPrimary)
             }
             LinkProtocol.K_VOICE -> {
                 val playing by VoicePlayer.playing.collectAsState()

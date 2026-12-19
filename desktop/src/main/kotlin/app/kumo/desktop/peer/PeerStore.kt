@@ -552,6 +552,66 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         }
     }
 
+    // ---------------------------------------------------------------- Storage
+
+    enum class FileKind(val where: String) {
+        ALL("1 = 1"),
+        PHOTOS("file_mime LIKE 'image/%'"),
+        VIDEOS("file_mime LIKE 'video/%'"),
+        VOICE("file_mime LIKE 'audio/%'"),
+        OTHER("file_mime NOT LIKE 'image/%' AND file_mime NOT LIKE 'video/%' AND file_mime NOT LIKE 'audio/%'"),
+    }
+
+    class ChatUsage(val contactId: Long, val name: String, val count: Int, val bytes: Long)
+
+    class Usage(val database: Long, val byKind: Map<FileKind, Pair<Int, Long>>, val perChat: List<ChatUsage>)
+
+    /** What the attachments kept here take, by kind and by chat (biggest first). */
+    fun usage(): Usage = db.tx { c ->
+        val base = "kind = 'FILE' AND file_ref IS NOT NULL"
+        val byKind = FileKind.entries.filter { it != FileKind.ALL }.associateWith { k ->
+            c.createStatement().use { s ->
+                s.executeQuery("SELECT COUNT(*), COALESCE(SUM(file_size), 0) FROM messages WHERE $base AND ${k.where}").use { r -> r.next(); r.getInt(1) to r.getLong(2) }
+            }
+        }
+        val perChat = c.createStatement().use { s ->
+            s.executeQuery(
+                "SELECT m.contact_id, k.name, COUNT(*), SUM(m.file_size) FROM messages m JOIN contacts k ON k.id = m.contact_id " +
+                    "WHERE m.kind = 'FILE' AND m.file_ref IS NOT NULL AND k.hidden = 0 GROUP BY m.contact_id ORDER BY SUM(m.file_size) DESC"
+            ).use { r -> buildList { while (r.next()) add(ChatUsage(r.getLong(1), r.getString(2), r.getInt(3), r.getLong(4))) } }
+        }
+        val dbBytes = c.createStatement().use { s ->
+            s.executeQuery("PRAGMA page_count").use { r -> r.next(); r.getLong(1) } *
+                s.executeQuery("PRAGMA page_size").use { r -> r.next(); r.getLong(1) }
+        }
+        Usage(dbBytes, byKind, perChat)
+    }
+
+    /**
+     * Frees space: the matching attachments are deleted (file and key); the messages stay, marked
+     * as removed, so chats and group chains keep their shape. "View once" photos and files still
+     * being sent or received are left alone. Returns how many and how many bytes.
+     */
+    fun deleteAttachments(kind: FileKind, olderThanMs: Long? = null, contactId: Long? = null, now: Long = System.currentTimeMillis()): Pair<Int, Long> {
+        val where = "kind = 'FILE' AND file_ref IS NOT NULL AND view_once = 0 AND file_state IN ('DONE', 'READY') " +
+            "AND state NOT IN ('QUEUED', 'SCHEDULED') AND ${kind.where}" +
+            (if (olderThanMs != null) " AND timestamp < ${now - olderThanMs}" else "") +
+            (if (contactId != null) " AND contact_id = $contactId" else "")
+        val result = db.tx { c ->
+            val rows = c.createStatement().use { s ->
+                s.executeQuery("SELECT id, file_ref, file_size FROM messages WHERE $where").use { r -> buildList { while (r.next()) add(Triple(r.getLong(1), r.getString(2), r.getLong(3))) } }
+            }
+            c.prepareStatement("UPDATE messages SET file_state = 'DELETED', file_ref = NULL, file_key = NULL WHERE id = ?").use { st ->
+                rows.forEach { st.setLong(1, it.first); st.addBatch() }
+                st.executeBatch()
+            }
+            rows
+        }
+        result.forEach { files.delete(it.second) }
+        if (result.isNotEmpty()) changed()
+        return result.size to result.sumOf { it.third }
+    }
+
     /** Frames waiting for [contactId] (type, JSON): for the tests. */
     internal fun outboxFor(contactId: Long): List<Pair<Byte, String>> = db.tx { c ->
         c.prepareStatement("SELECT type, payload FROM group_outbox WHERE peer_id = ? ORDER BY id").use {

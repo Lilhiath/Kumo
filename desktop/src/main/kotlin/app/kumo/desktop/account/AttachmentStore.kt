@@ -55,6 +55,11 @@ class AttachmentStore(dir: File) {
     /** Room for [size] more bytes, keeping a margin so the database never runs out of disk. */
     fun hasRoomFor(size: Long) = dir.usableSpace > size + MARGIN
 
+    /** Bytes on disk of all attachments (encrypted), and the free space on that disk. */
+    fun usedBytes(): Long = dir.listFiles()?.sumOf { it.length() } ?: 0L
+    fun freeBytes(): Long = dir.usableSpace
+    fun totalBytes(): Long = dir.totalSpace
+
     /** Leftovers of transfers interrupted by a crash. */
     fun cleanPartials() { dir.listFiles { f -> f.name.endsWith(".part") }?.forEach { it.delete() } }
 

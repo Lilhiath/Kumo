@@ -1003,6 +1003,7 @@ private fun FileBody(m: ChatMessage, service: AccountService, onView: (ChatMessa
             Column {
                 Text(f.name, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val status = when {
+                    f.state == "DELETED" -> humanSize(f.size) + " · eliminato per liberare spazio"
                     m.outgoing -> humanSize(f.size)
                     f.state == "REQUESTED" -> humanSize(f.size) + " · in arrivo…"
                     f.state == "FAILED" -> humanSize(f.size) + " · non riuscito"
@@ -1020,7 +1021,7 @@ private fun FileBody(m: ChatMessage, service: AccountService, onView: (ChatMessa
                 Text(if (playing == note) "⏹  Ferma" else "▶  Ascolta", color = Accent)
             }
         }
-        f.caption?.let { Text(it, color = TextPrimary, modifier = Modifier.padding(top = 4.dp)) }
+        f.caption?.let { LinkText(it, color = TextPrimary, modifier = Modifier.padding(top = 4.dp)) }
         Row {
             if (!m.outgoing && f.state in setOf("OFFERED", "FAILED")) TextButton({
                 scope.launch { withContext(Dispatchers.IO) { store.requestDownload(m.id) }; service.node.wake(store.contactOf(m.id)) }
@@ -1115,7 +1116,7 @@ private fun AccountBubble(
             when {
                 m.file != null -> FileBody(m, service, onView)
                 poll != null -> PollBody(poll, canAct, onVote)
-                else -> Text(displayBody(m.body, names), color = TextPrimary)
+                else -> LinkText(displayBody(m.body, names), color = TextPrimary)
             }
             if (m.viewOnce != 0) Text(
                 when {

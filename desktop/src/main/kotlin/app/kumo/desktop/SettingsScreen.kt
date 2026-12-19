@@ -99,6 +99,17 @@ fun SettingsScreen(
                 if (account != null) {
                     ProfileSection(account)
                     PrivacySection(account)
+                    var storage by remember { mutableStateOf(false) }
+                    Section("Spazio occupato") {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Quanto occupano messaggi e allegati dell'account su questo computer, e come liberare spazio.",
+                                color = TextSecondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f),
+                            )
+                            OutlinedButton({ storage = true }) { Text("Apri", color = Accent) }
+                        }
+                    }
+                    if (storage) StorageDialog(account) { storage = false }
                 }
                 if (phone != null) Section("Telefono collegato") {
                     Text(phone.name, color = TextPrimary, fontWeight = FontWeight.SemiBold)
