@@ -482,3 +482,41 @@ tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageT
         inputs.dir(res)
         freeArgs.addAll("--linux-package-deps", "libsecret-tools", "--resource-dir", res.asFile.absolutePath)
     }
+
+// MSI in Kumo's style: the WiX UI pictures (packaging/windows, made by tools/make-installer-images.ps1)
+// replace the default red WiX artwork. jpackage takes a main.wxs from --resource-dir: it is copied
+// from the packaging JDK's own jpackage (so it always matches that version) and gets only the two
+// WixVariable lines; if its layout changes the build stops instead of shipping a different setup.
+val msiResources = tasks.register("msiResources") {
+    val art = layout.projectDirectory.dir("packaging/windows")
+    val out = layout.buildDirectory.dir("msi-resources")
+    inputs.dir(art)
+    outputs.dir(out)
+    doLast {
+        val home = javaToolchains.launcherFor { languageVersion.set(jdk) }.get().metadata.installationPath.asFile
+        val dir = out.get().asFile.apply { deleteRecursively(); mkdirs() }
+        val tmp = File(temporaryDir, "jimage").apply { deleteRecursively() }
+        providers.exec {
+            commandLine(File(home, "bin/jimage.exe").absolutePath, "extract", "--dir", tmp.absolutePath,
+                "--include", "regex:.*/jdk/jpackage/internal/resources/main\\.wxs", File(home, "lib/modules").absolutePath)
+        }.result.get().assertNormalExitValue()
+        val original = tmp.walkTopDown().single { it.name == "main.wxs" }.readText()
+        val anchor = "<UIRef Id=\"JpUI\"/>"
+        check(original.contains(anchor)) { "jpackage's main.wxs changed (no $anchor): check the MSI customization" }
+        fun bmp(name: String) = art.file(name).asFile.absolutePath.replace('\\', '/')
+        dir.resolve("main.wxs").writeText(original.replace(anchor, anchor +
+            "\n    <WixVariable Id=\"WixUIBannerBmp\" Value=\"${bmp("banner.bmp")}\"/>" +
+            "\n    <WixVariable Id=\"WixUIDialogBmp\" Value=\"${bmp("dialog.bmp")}\"/>"))
+    }
+}
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>()
+    .matching { it.name.endsWith("Msi") }
+    .configureEach {
+        dependsOn(msiResources)
+        inputs.dir(layout.buildDirectory.dir("msi-resources"))
+        freeArgs.addAll(
+            "--resource-dir", layout.buildDirectory.dir("msi-resources").get().asFile.absolutePath,
+            // "Apps" in Windows Settings: link to the project site.
+            "--about-url", "https://kumo-messenger.netlify.app",
+        )
+    }
