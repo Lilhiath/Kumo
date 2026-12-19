@@ -49,6 +49,16 @@ class AccountService(
     private val _state = MutableStateFlow<AccountState>(AccountState.WaitingTor)
     val state: StateFlow<AccountState> = _state.asStateFlow()
 
+    private val _name = MutableStateFlow(identity.name)
+    /** The name contacts see (Settings can change it). */
+    val name: StateFlow<String> = _name.asStateFlow()
+
+    /** New name, saved; it travels in the handshake, so contacts get it at the next connection. */
+    fun rename(newName: String) {
+        identity.rename(newName)
+        _name.value = identity.name
+    }
+
     private var server: ServerSocket? = null
     private var job: Job? = null
     private var address: String? = null

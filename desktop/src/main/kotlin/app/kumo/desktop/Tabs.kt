@@ -77,10 +77,20 @@ fun StatusDot(color: Color, meaning: String, size: Int = 10) {
 /** One tab of the bar: a desktop account, the linked phone, or the "+" tab. */
 class TabEntry(val key: String, val label: String, val status: TabStatus?)
 
+/** The tabs, then (on the right) the pages that are not a tab: [actions]. */
 @Composable
-fun TabBar(tabs: List<TabEntry>, selected: String?, onSelect: (String) -> Unit) {
+fun TabBar(tabs: List<TabEntry>, selected: String?, onSelect: (String) -> Unit, actions: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().background(ChatBackground), verticalAlignment = Alignment.CenterVertically) {
+        TabRow(tabs, selected, onSelect, Modifier.weight(1f))
+        actions()
+        Spacer(Modifier.width(8.dp))
+    }
+}
+
+@Composable
+private fun TabRow(tabs: List<TabEntry>, selected: String?, onSelect: (String) -> Unit, modifier: Modifier) {
     Row(
-        Modifier.fillMaxWidth().background(ChatBackground).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+        modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         tabs.forEach { t ->
@@ -119,6 +129,7 @@ fun TabBar(tabs: List<TabEntry>, selected: String?, onSelect: (String) -> Unit) 
 fun AccountTab(
     tor: TorRuntime, slot: AccountSlot, shown: Boolean,
     notify: (Notice) -> Unit, notificationClicks: Flow<Unit>, onStatus: (TabStatus) -> Unit,
+    onService: (AccountService?) -> Unit,
 ) {
     // Keys and database are opened off the UI thread (SQLCipher key derivation, disk).
     val service by produceState<Result<AccountService>?>(null, slot) {
@@ -133,7 +144,7 @@ fun AccountTab(
     when (val r = service) {
         null -> if (shown) Box(Modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
         else -> r.fold(
-            onSuccess = { AccountRunning(it, ui, shown, notify, notificationClicks, onStatus) },
+            onSuccess = { AccountRunning(it, ui, shown, notify, notificationClicks, onStatus, onService) },
             onFailure = {
                 LaunchedEffect(Unit) { onStatus(TabStatus("Account", Danger, "Impossibile aprire l'account", 0)) }
                 // No "reset" here: the data may only be locked by another copy of Kumo or a wrong key.
@@ -147,17 +158,23 @@ fun AccountTab(
 private fun AccountRunning(
     service: AccountService, ui: AccountUi, shown: Boolean,
     notify: (Notice) -> Unit, notificationClicks: Flow<Unit>, onStatus: (TabStatus) -> Unit,
+    onService: (AccountService?) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     DisposableEffect(service) {
         service.start(scope)
-        onDispose { CoroutineScope(Dispatchers.IO).launch { service.stop() } }
+        onService(service)
+        onDispose {
+            onService(null)
+            CoroutineScope(Dispatchers.IO).launch { service.stop() }
+        }
     }
     var unread by remember { mutableStateOf(0) }
     AccountWatcher(service, ui, shown, notify, notificationClicks) { unread = it }
     val state by service.state.collectAsState()
     val (dot, meaning) = state.dot()
-    LaunchedEffect(dot, meaning, unread) { onStatus(TabStatus(service.identity.name, dot, meaning, unread)) }
+    val name by service.name.collectAsState()
+    LaunchedEffect(dot, meaning, unread, name) { onStatus(TabStatus(name, dot, meaning, unread)) }
     if (shown) AccountChats(service, ui)
 }
 

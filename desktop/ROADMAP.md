@@ -39,6 +39,10 @@ The first start asks for one. Since 2026-12 they no longer exclude each other: a
 desktop account and one linked phone, each in its own tab, both running at once (the tab in the
 background still receives and notifies); while one is missing, the "+" tab adds it. One account
 per computer on purpose (the user's decision, 2026-12-19). The Android app is unchanged.
+"Guida" and "Impostazioni" in the tab bar open full pages over the tabs: the guide is the phone's
+guide told for the computer (`GuideScreen.kt`, Italian); Settings has the account's profile (name,
+photo, onion address), privacy (read receipts, unused invites), the linked phone, Tor and bridges,
+what closing the window does, and information (privacy policy, licenses folder, versions).
 
 ### A. "Link my phone" (like WhatsApp Web)
 The phone stays the only real device; the PC is a remote screen of it.

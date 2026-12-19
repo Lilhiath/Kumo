@@ -29,4 +29,18 @@ class AccountSlotsTest {
         assertEquals("Primo", slots.current()!!.loadIdentity()!!.name)
         assertThrows(IllegalStateException::class.java) { slots.newSlot() }
     }
+
+    @Test
+    fun `a new name is saved, keys and address stay`() {
+        val dir = TestDirs.create("kumo-slots")
+        val vault = SecretVault(dir, MemoryGuard())
+        val id = DesktopIdentity.create(vault, "Primo")
+        val onion = id.onionAddress
+        id.rename("  Nuovo‮nome  ")
+        assertEquals("Nuovonome", id.name)
+        val again = DesktopIdentity.load(vault)!!
+        assertEquals("Nuovonome", again.name)
+        assertEquals(onion, again.onionAddress)
+        assertThrows(IllegalArgumentException::class.java) { id.rename("   ") }
+    }
 }

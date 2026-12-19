@@ -15,12 +15,27 @@ import com.google.crypto.tink.subtle.X25519
  * shared network is exactly what must not leak). Keys are sealed in the [SecretVault].
  */
 class DesktopIdentity private constructor(
-    val name: String,
+    name: String,
     private val noisePrivate: ByteArray,
     private val onionSeedBytes: ByteArray,
     val onionPublicKey: ByteArray,
     private val vault: SecretVault,
 ) {
+    /** The name contacts see: sent inside the encrypted channel at every connection. */
+    @Volatile var name: String = name
+        private set
+
+    /** A new name, from the next connection on (keys and address stay the same). */
+    @Synchronized
+    fun rename(newName: String) {
+        val clean = cleanName(newName)
+        require(clean.isNotEmpty())
+        val f = LinkProtocol.decode(checkNotNull(vault.read(FILE)) { "identity unreadable" }).toMutableMap()
+        f["name"] = clean
+        vault.write(FILE, LinkProtocol.encode(f))
+        name = clean
+    }
+
     /**
      * Ed25519 key that signs my group messages (as the phone's groupSigningPublicKey): any member
      * can relay them, nobody can alter or forge them. Created at first use, sealed in the vault.

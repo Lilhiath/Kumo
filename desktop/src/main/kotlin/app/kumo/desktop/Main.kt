@@ -19,6 +19,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import app.kumo.desktop.tor.BridgeSettings
@@ -142,6 +143,7 @@ fun main() {
                     notify = { n -> tray.sendNotification(Notification(n.title, n.text, Notification.Type.None)) },
                     notificationClicks = clicks,
                     onUnread = { unread = it },
+                    closePref = closePref,
                 )
             }
         }
@@ -166,7 +168,10 @@ object Keys {
 }
 
 @Composable
-fun App(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit) {
+fun App(
+    tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit,
+    closePref: ClosePreference,
+) {
     val pass = Keys.guard as? PassphraseGuard
     var unlocked by remember { mutableStateOf(pass?.unlocked ?: true) }
     val unlockScope = rememberCoroutineScope()
@@ -197,8 +202,11 @@ fun App(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> Unit, noti
         }
         return
     }
-    Tabs(tor, bridges, notify, notificationClicks, onUnread)
+    Tabs(tor, bridges, notify, notificationClicks, onUnread, closePref)
 }
+
+/** Full pages shown over the tabs (which keep running underneath). */
+private enum class Page { SETTINGS, GUIDE }
 
 private const val PHONE_TAB = "phone"
 private const val ACCOUNT_TAB = "account"
@@ -211,7 +219,10 @@ private const val ADD_TAB = "add"
  * choice, without tabs.
  */
 @Composable
-private fun Tabs(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit) {
+private fun Tabs(
+    tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit,
+    closePref: ClosePreference,
+) {
     val store = remember { LinkStore(Keys.vault) }
     val slots = remember { AccountSlots(AppDirs.data, Keys.vault) }
     var phone by remember { mutableStateOf(store.phone()) }
@@ -222,12 +233,14 @@ private fun Tabs(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> U
     // A click on a notification: to the tab that sent it, then to its chat.
     val tabClicks = remember { MutableSharedFlow<String>(extraBufferCapacity = 4) }
     var lastNotifiedTab by remember { mutableStateOf<String?>(null) }
+    var page by remember { mutableStateOf<Page?>(null) }
+    var accountService by remember { mutableStateOf<app.kumo.desktop.account.AccountService?>(null) }
 
     val keys = listOfNotNull(account?.let { ACCOUNT_TAB }, phone?.let { PHONE_TAB })
     val current = selected?.takeIf { it in keys || (it == ADD_TAB && keys.size == 1) } ?: keys.firstOrNull()
     val both by rememberUpdatedState(keys.size > 1)
     LaunchedEffect(Unit) {
-        notificationClicks.collect { lastNotifiedTab?.let { selected = it; choice = null; tabClicks.emit(it) } }
+        notificationClicks.collect { lastNotifiedTab?.let { selected = it; choice = null; page = null; tabClicks.emit(it) } }
     }
     val unread = keys.sumOf { statuses[it]?.unread ?: 0 }
     LaunchedEffect(unread) { onUnread(unread) }
@@ -245,22 +258,26 @@ private fun Tabs(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> U
                     else if (account == null) TabEntry(ADD_TAB, "+  Account su questo computer", null)
                     else null,
                 )
-            TabBar(tabs, current) { selected = it; choice = null }
+            TabBar(tabs, current.takeIf { page == null }, onSelect = { selected = it; choice = null; page = null }) {
+                TextButton({ page = Page.GUIDE }) { Text("Guida", color = if (page == Page.GUIDE) Accent else TextSecondary) }
+                TextButton({ page = Page.SETTINGS }) { Text("Impostazioni", color = if (page == Page.SETTINGS) Accent else TextSecondary) }
+            }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             account?.let { slot ->
                 key(slot) {
                     AccountTab(
-                        tor, slot, shown = current == ACCOUNT_TAB, notify = notifyFrom(ACCOUNT_TAB),
+                        tor, slot, shown = page == null && current == ACCOUNT_TAB, notify = notifyFrom(ACCOUNT_TAB),
                         notificationClicks = tabClicks.filter { it == ACCOUNT_TAB }.map { },
                         onStatus = { statuses[ACCOUNT_TAB] = it },
+                        onService = { accountService = it },
                     )
                 }
             }
             phone?.let { linked ->
                 key(linked) {
                     PhoneTab(
-                        tor, store, linked, shown = current == PHONE_TAB,
+                        tor, store, linked, shown = page == null && current == PHONE_TAB,
                         onUnlink = {
                             VoicePlayer.stop(); MediaCache.clear()
                             store.unlink(); phone = null; statuses.remove(PHONE_TAB); selected = null; choice = null
@@ -271,7 +288,15 @@ private fun Tabs(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> U
                     )
                 }
             }
-            if (current == null || current == ADD_TAB) {
+            when (page) {
+                Page.SETTINGS -> SettingsScreen(
+                    tor, bridges, accountService, phone, closePref,
+                    onGuide = { page = Page.GUIDE }, onClose = { page = null },
+                )
+                Page.GUIDE -> GuideScreen(onClose = { page = null })
+                null -> {}
+            }
+            if (page == null && (current == null || current == ADD_TAB)) {
                 // The "+" tab adds the one that is missing: straight to it.
                 val step = choice ?: when {
                     keys.isEmpty() -> null
@@ -290,7 +315,7 @@ private fun Tabs(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> U
                         onCreated = { slot -> account = slot; selected = ACCOUNT_TAB; choice = null },
                         onBack = back,
                     )
-                    null -> Welcome(onChoose = { choice = it })
+                    null -> Welcome(onChoose = { choice = it }, onGuide = { page = Page.GUIDE })
                 }
             }
         }
@@ -317,7 +342,7 @@ private fun KeyStoreError(store: String, onRetry: () -> Unit) {
 
 /** First start: link the phone or create the computer's account (the other one can be added later). */
 @Composable
-private fun Welcome(onChoose: (SetupChoice) -> Unit) {
+private fun Welcome(onChoose: (SetupChoice) -> Unit, onGuide: () -> Unit) {
     Column(Modifier.width(720.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Kumo", color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.displaySmall)
         Spacer(Modifier.height(8.dp))
@@ -345,6 +370,8 @@ private fun Welcome(onChoose: (SetupChoice) -> Unit) {
                 modifier = Modifier.weight(1f),
             ) { onChoose(SetupChoice.NEW_ACCOUNT) }
         }
+        Spacer(Modifier.height(16.dp))
+        TextButton(onGuide) { Text("Leggi la guida e sicurezza", color = Accent) }
     }
 }
 

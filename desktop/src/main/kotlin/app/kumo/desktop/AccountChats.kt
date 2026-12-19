@@ -144,7 +144,6 @@ fun AccountChats(service: AccountService, ui: AccountUi) {
     var open by ui::open
     var inviting by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
-    var info by remember { mutableStateOf(false) }
     var newGroup by remember { mutableStateOf(false) }
 
     val groupInvites by produceState<List<app.kumo.desktop.peer.GroupInvite>>(emptyList(), changes) {
@@ -162,11 +161,11 @@ fun AccountChats(service: AccountService, ui: AccountUi) {
                     val (dot, meaning) = state.dot()
                     StatusDot(dot, meaning)
                     Spacer(Modifier.width(10.dp))
+                    val name by service.name.collectAsState()
                     Text(
-                        service.identity.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        name, color = TextPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     )
-                    TextButton({ info = true }) { Text("Info", color = TextSecondary) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button({ inviting = true }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Invita") }
@@ -220,68 +219,6 @@ fun AccountChats(service: AccountService, ui: AccountUi) {
     if (inviting) InviteDialog(service) { inviting = false }
     if (newGroup) NewGroupDialog(service, onCreated = { id -> newGroup = false; open = id }) { newGroup = false }
     if (adding) AddInviteDialog(service, onAdded = { id -> adding = false; open = id }) { adding = false }
-    if (info) AlertDialog(
-        onDismissRequest = { info = false },
-        title = { Text("Questo account") },
-        text = {
-            Column {
-                Text("Indirizzo onion", color = TextSecondary, style = MaterialTheme.typography.labelMedium)
-                SelectionContainer { Text(service.identity.onionAddress, fontFamily = FontFamily.Monospace) }
-                Spacer(Modifier.height(12.dp))
-                Text("Chiavi e messaggi sono cifrati su disco. Il computer è raggiungibile solo attraverso Tor: il suo indirizzo IP non arriva mai ai contatti.", color = TextSecondary)
-                Spacer(Modifier.height(16.dp))
-                val infoScope = androidx.compose.runtime.rememberCoroutineScope()
-                val myPhoto by produceState<ImageBitmap?>(null, changes) {
-                    value = withContext(Dispatchers.IO) {
-                        store.myPhoto().second?.let(app.kumo.desktop.account.ProfilePhoto::toImage)?.toComposeImageBitmap()
-                    }
-                }
-                var photoError by remember { mutableStateOf<String?>(null) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(56.dp).clip(CircleShape).background(AccentDark), contentAlignment = Alignment.Center) {
-                        myPhoto?.let {
-                            androidx.compose.foundation.Image(it, "Foto profilo", contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                        } ?: Text(service.identity.name.take(1).uppercase(), color = TextPrimary, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Foto profilo", color = TextPrimary)
-                        Text("La vedono i tuoi contatti (non i membri dei gruppi che non conosci).", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
-                        photoError?.let { Text(it, color = Danger, style = MaterialTheme.typography.bodySmall) }
-                    }
-                    TextButton({
-                        val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Scegli una foto", java.awt.FileDialog.LOAD)
-                        dialog.isVisible = true
-                        val picked = dialog.files.firstOrNull()
-                        if (picked != null) infoScope.launch {
-                            val ok = withContext(Dispatchers.IO) {
-                                app.kumo.desktop.account.ProfilePhoto.fromFile(picked)?.let { store.setMyPhoto(it); true } ?: false
-                            }
-                            photoError = if (ok) null else "Non è un'immagine utilizzabile (JPEG, PNG, GIF o BMP)."
-                            if (ok) service.node.wakeAll()
-                        }
-                    }) { Text("Scegli…", color = Accent) }
-                    if (myPhoto != null) TextButton({
-                        infoScope.launch { withContext(Dispatchers.IO) { store.setMyPhoto(null) }; service.node.wakeAll() }
-                    }) { Text("Rimuovi", color = TextSecondary) }
-                }
-                Spacer(Modifier.height(16.dp))
-                val receipts by produceState<Boolean?>(null, changes) { value = withContext(Dispatchers.IO) { store.readReceipts() } }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Conferme di lettura", color = TextPrimary)
-                        Text("Se attive, i contatti vedono quando hai letto i loro messaggi. Spente di base.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
-                    }
-                    androidx.compose.material3.Switch(
-                        checked = receipts == true, enabled = receipts != null,
-                        onCheckedChange = { on -> infoScope.launch { withContext(Dispatchers.IO) { store.setReadReceipts(on) } } },
-                        colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Accent),
-                    )
-                }
-            }
-        },
-        confirmButton = { TextButton({ info = false }) { Text("Chiudi") } },
-    )
 }
 
 /** My contacts to choose from, at most [room] of them. */
