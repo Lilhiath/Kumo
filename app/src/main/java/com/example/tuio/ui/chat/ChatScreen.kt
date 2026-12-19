@@ -300,7 +300,7 @@ class ChatViewModel(
         // chat meanwhile, the send must continue, not silently disappear.
         withContext(NonCancellable) {
             runCatching { repository.sendFile(contactId, uri, replyTo, viewOnce, hd, caption, expireMs) }
-                .onFailure { android.util.Log.w("ChatViewModel", "Invio file non riuscito: ${it.javaClass.simpleName}: ${it.message}") }
+                .onFailure { android.util.Log.w("ChatViewModel", "Invio file non riuscito: ${it.javaClass.simpleName}") } // never the message: it can hold the file name
                 .onFailure { onError(if (it.message == "File troppo grande") R.string.chat_error_file_too_big else R.string.chat_error_file_read) }
         }
     }

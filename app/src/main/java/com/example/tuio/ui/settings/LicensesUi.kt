@@ -53,7 +53,7 @@ val OSS_COMPONENTS = listOf(
     OssComponent("tor-android", "tor-android", "The Guardian Project", "BSD 3-Clause", "tor-android.txt", "https://github.com/guardianproject/tor-android"),
     OssComponent("openssl", "OpenSSL 3.5 (in Tor)", "The OpenSSL Project Authors", "Apache 2.0", "apache-2.0.txt", "https://openssl-library.org"),
     OssComponent("libevent", "libevent 2.1 (in Tor)", "Niels Provos, Nick Mathewson", "BSD 3-Clause", "libevent.txt", "https://libevent.org"),
-    OssComponent("zstd", "Zstandard 1.5 (in Tor)", "Meta Platforms, Inc. and affiliates", "BSD 3-Clause", "zstd.txt", "https://facebook.github.io/zstd/"),
+    OssComponent("zstd", "Zstandard 1.6 (in Tor)", "Meta Platforms, Inc. and affiliates", "BSD 3-Clause", "zstd.txt", "https://facebook.github.io/zstd/"),
     OssComponent("zlib", "zlib 1.4 (in Tor)", "Jean-loup Gailly, Mark Adler", "zlib", "zlib.txt", "https://zlib.net"),
     OssComponent("jtorctl", "jtorctl", "Nick Mathewson, Roger Dingledine", "BSD 3-Clause", "jtorctl.txt", "https://github.com/guardianproject/jtorctl"),
     OssComponent("iptproxy", "IPtProxy", "Guardian Project", "MIT", "iptproxy.txt", "https://github.com/tladesignz/IPtProxy"),

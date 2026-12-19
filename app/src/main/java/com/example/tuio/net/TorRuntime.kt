@@ -89,7 +89,8 @@ class TorRuntime(private val context: Context) {
         val reply = control.addOnion(Onion.torKeyBlob(seed), mapOf(VIRTUAL_PORT to "127.0.0.1:$localPort"))
         val serviceId = reply[TorControlCommands.HS_ADDRESS]
         if (serviceId != null && "$serviceId.onion" != address) {
-            Log.e(TAG, "Indirizzo onion calcolato diverso da quello di Tor: $address / $serviceId")
+            // Never the addresses themselves in the log (they identify the account).
+            Log.e(TAG, "Indirizzo onion calcolato diverso da quello di Tor")
         }
         published += address
         address

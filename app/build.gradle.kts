@@ -155,9 +155,9 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.zxing.android.embedded)
 
-    // Serverless P2P network: embedded Tor (onion services) + control via jtorctl
+    // Serverless P2P network: embedded Tor (onion services) + control via jtorctl, which
+    // tor-android bundles since 0.4.9.18.1 (a separate jtorctl gives duplicate classes)
     implementation(libs.tor.android)
-    implementation(libs.jtorctl)
     // Tor bridges (obfs4 / Snowflake) for networks where Tor is blocked: off by default
     implementation(libs.iptproxy)
 

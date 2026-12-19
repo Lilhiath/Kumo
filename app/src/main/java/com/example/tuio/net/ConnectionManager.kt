@@ -435,7 +435,9 @@ class ConnectionManager(
                 try {
                     connectTo(contact)
                 } catch (e: Exception) {
-                    Log.w(TAG, "Connessione a ${contact.id} fallita: ${e.message}")
+                    // The message can hold the contact's IP address (direct connection): debug only.
+                    Log.w(TAG, "Connessione a ${contact.id} fallita: ${e.javaClass.simpleName}" +
+                        if (com.example.tuio.BuildConfig.DEBUG) ": ${e.message}" else "")
                     onConnectFailed()
                     scheduleRetry(contact.id)
                     // Was it a leader (hub or branch) for my group messages? Then the other members
@@ -645,8 +647,9 @@ class ConnectionManager(
         private val wakeSignal = Channel<Unit>(Channel.CONFLATED)
         /** Files the contact asked us to send (id, group), served by the writer. */
         private val uploadRequests = Channel<Pair<String, ByteArray?>>(Channel.UNLIMITED)
-        /** Downloads already requested on this connection (so the request is not repeated). */
-        private val requestedHere = mutableSetOf<String>()
+        /** Downloads already requested on this connection (so the request is not repeated).
+         *  The writer adds and the reader removes, on different threads: concurrent set. */
+        private val requestedHere: MutableSet<String> = ConcurrentHashMap.newKeySet()
         @Volatile private var lastActivity = System.currentTimeMillis()
         /** Last frame received (even empty): if silent too long the connection is dead. */
         @Volatile private var lastReceived = System.currentTimeMillis()
@@ -1090,7 +1093,9 @@ class ConnectionManager(
                         // session would always drop on the same message and everything after it
                         // would stay stuck.
                         if (e is IOException || e is kotlinx.coroutines.CancellationException) throw e
-                        Log.w(TAG, "Frame ${frame[0]} da $contactId ignorato: ${e.javaClass.simpleName}: ${e.message}")
+                        // JSON errors quote the received data (it can be message text): debug only.
+                        Log.w(TAG, "Frame ${frame[0]} da $contactId ignorato: ${e.javaClass.simpleName}" +
+                            if (com.example.tuio.BuildConfig.DEBUG) ": ${e.message}" else "")
                     }
                 }
             } catch (_: IOException) {
