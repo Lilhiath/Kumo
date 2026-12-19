@@ -10,8 +10,9 @@ import kotlin.test.assertTrue
 class AppIconTest {
     @Test
     fun `window icon is on the classpath and decodes`() {
+        // ImageIO, not Skia: Skia needs libGL, missing on headless build machines (Docker).
         val bytes = assertNotNull(javaClass.classLoader.getResourceAsStream("icons/kumo.png")).use { it.readBytes() }
-        val image = org.jetbrains.skia.Image.makeFromEncoded(bytes)
+        val image = assertNotNull(javax.imageio.ImageIO.read(bytes.inputStream()))
         assertEquals(512, image.width)
         assertEquals(512, image.height)
     }

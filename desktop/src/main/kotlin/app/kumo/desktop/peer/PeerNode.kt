@@ -330,8 +330,8 @@ class PeerNode(
             becameContact()
             return true
         }
-        /** Downloads already requested on this session. */
-        private val requestedHere = mutableSetOf<String>()
+        /** Downloads already requested on this session (writer adds, reader removes: concurrent set). */
+        private val requestedHere: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
         /** The file being received (one at a time, as the phone sends them). */
         private var receiving: Receiving? = null
 
@@ -625,7 +625,6 @@ class PeerNode(
         private fun onFileHeader(j: JSONObject) {
             if (receiving != null) throw IOException("transfer already in progress")
             val meta = Meta(j)
-            requestedHere.remove(meta.uuid)
             // Only a file we asked for, with the size and hash it was announced with; anything
             // else is read and thrown away.
             val slot = when {
@@ -658,6 +657,10 @@ class PeerNode(
         private fun onFileEnd() {
             val f = receiving ?: throw IOException("unexpected file end")
             receiving = null
+            // Only now: while the data was arriving the file was still "requested" in the store, and
+            // forgetting it at the header made the next round ask for the same file again (the
+            // phone sent it twice). After a failure the user can ask again on this session.
+            requestedHere.remove(f.uuid)
             val slot = f.slot ?: return
             val sealed = f.sealed ?: return
             val out = f.out ?: return
