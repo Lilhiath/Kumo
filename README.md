@@ -45,8 +45,8 @@ gpg --verify SHA256SUMS-desktop.txt.sig SHA256SUMS-desktop.txt
 sha256sum -c --ignore-missing SHA256SUMS-desktop.txt
 ```
 
-On a computer Kumo works in two ways. The first start asks for one; the **+** tab adds the
-other later, and each runs in its own tab at the same time:
+On a computer Kumo works in two ways, at most one of each. The first start asks for one; the
+**+** tab adds the other later, and both run at the same time, each in its own tab:
 
 - **Linked to your phone:** scan a QR code with the phone (*Settings → Linked computers*)
   and the computer shows and writes the phone's chats. The phone stays the only identity
@@ -54,9 +54,6 @@ other later, and each runs in its own tab at the same time:
 - **Its own account:** the computer becomes an independent Kumo, with its own identity,
   that works with the phone off. Contacts add it with an invite link. It always uses
   Invisible mode: it never connects directly, so it never reveals its IP address.
-  A computer can hold several accounts. Their addresses and keys are unrelated, but
-  they share one Tor and are online at the same times, so a contact of two of them could
-  guess they belong to the same person.
 
 Closing the window can quit Kumo or leave it running in the notification area, where
 messages keep arriving; Kumo asks the first time, and the tray icon's menu changes it.

@@ -50,12 +50,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.SharedFlow
 import app.kumo.desktop.link.Notice
 
-/**
- * A new desktop account: the name contacts will see, then the keys are created in a free slot.
- * [another] = this computer already has an account: the user is told what links the two.
- */
+/** The computer's own account: the name contacts will see, then the keys are created. */
 @Composable
-fun CreateAccountScreen(slots: AccountSlots, another: Boolean, onCreated: (AccountSlot) -> Unit, onBack: () -> Unit) {
+fun CreateAccountScreen(slots: AccountSlots, onCreated: (AccountSlot) -> Unit, onBack: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -69,15 +66,6 @@ fun CreateAccountScreen(slots: AccountSlots, another: Boolean, onCreated: (Accou
                 "solo attraverso Tor: l'indirizzo IP del computer non viene mai mostrato ai contatti.",
             color = TextSecondary,
         )
-        if (another) {
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Gli account di questo computer hanno indirizzi e chiavi diversi, ma sono online e offline " +
-                    "negli stessi momenti: chi è contatto di due tuoi account potrebbe intuire che sono della " +
-                    "stessa persona.",
-                color = TextSecondary, style = MaterialTheme.typography.bodySmall,
-            )
-        }
         Spacer(Modifier.height(24.dp))
         OutlinedTextField(
             value = name,

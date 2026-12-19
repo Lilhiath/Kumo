@@ -35,12 +35,10 @@ phone app reaches the desktop at the next build. Files that use Android APIs can
 
 ## Two modes, side by side
 
-The first start asks for one. Since 2026-12 they no longer exclude each other: every desktop
-account and the linked phone get a tab, all running at once (a tab in the background still
-receives and notifies); the "+" tab links the phone or adds an account. The first account keeps
-its files in the data folder; the others in `accounts/<n>/` (identity, `kumo.db`, `files/`),
-sealed with the same master key, the folder name in the associated data so files can't be
-moved between accounts (`AccountSlots`, `SecretVault.scoped`). The Android app is unchanged.
+The first start asks for one. Since 2026-12 they no longer exclude each other: at most one
+desktop account and one linked phone, each in its own tab, both running at once (the tab in the
+background still receives and notifies); while one is missing, the "+" tab adds it. One account
+per computer on purpose (the user's decision, 2026-12-19). The Android app is unchanged.
 
 ### A. "Link my phone" (like WhatsApp Web)
 The phone stays the only real device; the PC is a remote screen of it.

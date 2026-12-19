@@ -201,20 +201,21 @@ fun App(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> Unit, noti
 }
 
 private const val PHONE_TAB = "phone"
+private const val ACCOUNT_TAB = "account"
 private const val ADD_TAB = "add"
-private fun accountTab(slot: AccountSlot) = "account:" + slot.id
 
 /**
- * The desktop accounts and the linked phone, one tab each, all running at the same time (each
- * receives messages and notifies while another tab is in front). The "+" tab links the phone or
- * creates one more account. With nothing set up yet: the first choice, without tabs.
+ * The computer's own account and the linked phone (at most one of each), one tab each, both
+ * running at the same time (each receives messages and notifies while the other is in front).
+ * While one of the two is missing, the "+" tab adds it. With nothing set up yet: the first
+ * choice, without tabs.
  */
 @Composable
 private fun Tabs(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit) {
     val store = remember { LinkStore(Keys.vault) }
     val slots = remember { AccountSlots(AppDirs.data, Keys.vault) }
     var phone by remember { mutableStateOf(store.phone()) }
-    var accounts by remember { mutableStateOf(slots.list()) }
+    var account by remember { mutableStateOf(slots.current()) }
     var selected by remember { mutableStateOf<String?>(null) }
     var choice by remember { mutableStateOf<SetupChoice?>(null) }
     val statuses = remember { mutableStateMapOf<String, TabStatus>() }
@@ -222,9 +223,9 @@ private fun Tabs(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> U
     val tabClicks = remember { MutableSharedFlow<String>(extraBufferCapacity = 4) }
     var lastNotifiedTab by remember { mutableStateOf<String?>(null) }
 
-    val keys = accounts.map(::accountTab) + listOfNotNull(phone?.let { PHONE_TAB })
-    val current = selected?.takeIf { it in keys || it == ADD_TAB } ?: keys.firstOrNull()
-    val several by rememberUpdatedState(keys.size > 1)
+    val keys = listOfNotNull(account?.let { ACCOUNT_TAB }, phone?.let { PHONE_TAB })
+    val current = selected?.takeIf { it in keys || (it == ADD_TAB && keys.size == 1) } ?: keys.firstOrNull()
+    val both by rememberUpdatedState(keys.size > 1)
     LaunchedEffect(Unit) {
         notificationClicks.collect { lastNotifiedTab?.let { selected = it; choice = null; tabClicks.emit(it) } }
     }
@@ -232,25 +233,27 @@ private fun Tabs(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> U
     LaunchedEffect(unread) { onUnread(unread) }
     fun notifyFrom(key: String): (Notice) -> Unit = { n ->
         lastNotifiedTab = key
-        // With several tabs the notification says which one it is for.
-        val tab = statuses[key]?.name
-        notify(if (several && tab != null) Notice(n.chat, "${n.title} · $tab", n.text) else n)
+        // With both tabs the notification says whether it is the computer's account or the phone.
+        notify(if (both) Notice(n.chat, n.title + if (key == PHONE_TAB) " · telefono" else " · computer", n.text) else n)
     }
 
     Column(Modifier.fillMaxSize().background(SurfaceColor)) {
         if (keys.isNotEmpty()) {
             val tabs = keys.map { k -> TabEntry(k, statuses[k]?.name ?: "…", statuses[k]) } +
-                TabEntry(ADD_TAB, if (phone == null) "+  Collega telefono o nuovo account" else "+  Nuovo account", null)
+                listOfNotNull(
+                    if (phone == null) TabEntry(ADD_TAB, "+  Collega il telefono", null)
+                    else if (account == null) TabEntry(ADD_TAB, "+  Account su questo computer", null)
+                    else null,
+                )
             TabBar(tabs, current) { selected = it; choice = null }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            accounts.forEach { slot ->
-                key(slot.id) {
-                    val k = accountTab(slot)
+            account?.let { slot ->
+                key(slot) {
                     AccountTab(
-                        tor, slot, shown = current == k, notify = notifyFrom(k),
-                        notificationClicks = tabClicks.filter { it == k }.map { },
-                        onStatus = { statuses[k] = it },
+                        tor, slot, shown = current == ACCOUNT_TAB, notify = notifyFrom(ACCOUNT_TAB),
+                        notificationClicks = tabClicks.filter { it == ACCOUNT_TAB }.map { },
+                        onStatus = { statuses[ACCOUNT_TAB] = it },
                     )
                 }
             }
@@ -269,9 +272,13 @@ private fun Tabs(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> U
                 }
             }
             if (current == null || current == ADD_TAB) {
-                // With the phone linked, the "+" tab can only add an account: straight to it.
-                val step = choice ?: if (phone != null) SetupChoice.NEW_ACCOUNT else null
-                val back = { choice = null; if (phone != null) selected = null }
+                // The "+" tab adds the one that is missing: straight to it.
+                val step = choice ?: when {
+                    keys.isEmpty() -> null
+                    phone == null -> SetupChoice.LINK_PHONE
+                    else -> SetupChoice.NEW_ACCOUNT
+                }
+                val back = { choice = null; if (keys.isNotEmpty()) selected = null }
                 when (step) {
                     SetupChoice.LINK_PHONE -> PairScreen(
                         tor, store,
@@ -279,11 +286,11 @@ private fun Tabs(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> U
                         onBack = back,
                     )
                     SetupChoice.NEW_ACCOUNT -> CreateAccountScreen(
-                        slots, another = accounts.isNotEmpty(),
-                        onCreated = { slot -> accounts = slots.list(); selected = accountTab(slot); choice = null },
+                        slots,
+                        onCreated = { slot -> account = slot; selected = ACCOUNT_TAB; choice = null },
                         onBack = back,
                     )
-                    null -> Welcome(first = keys.isEmpty(), onChoose = { choice = it })
+                    null -> Welcome(onChoose = { choice = it })
                 }
             }
         }
@@ -308,15 +315,15 @@ private fun KeyStoreError(store: String, onRetry: () -> Unit) {
     }
 }
 
-/** [first] = nothing set up yet on this computer; otherwise it is the "+" tab (no phone linked yet). */
+/** First start: link the phone or create the computer's account (the other one can be added later). */
 @Composable
-private fun Welcome(first: Boolean, onChoose: (SetupChoice) -> Unit) {
+private fun Welcome(onChoose: (SetupChoice) -> Unit) {
     Column(Modifier.width(720.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(if (first) "Kumo" else "Aggiungi", color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.displaySmall)
+        Text("Kumo", color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.displaySmall)
         Spacer(Modifier.height(8.dp))
         Text(
-            if (first) "Messaggi cifrati da telefono a computer, senza server, attraverso Tor."
-            else "Il tuo telefono e gli account di questo computer funzionano insieme, ognuno nella sua scheda.",
+            "Messaggi cifrati da telefono a computer, senza server, attraverso Tor. Puoi avere entrambe le cose: " +
+                "l'altra si aggiunge dopo, dalla scheda +.",
             color = TextSecondary, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(40.dp))
