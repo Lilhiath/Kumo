@@ -103,6 +103,8 @@ fun AccountWatcher(
             if (inFront && ui.open == chat) return@collect
             val contact = withContext(Dispatchers.IO) { store.contact(chat) } ?: return@collect
             if (contact.muted) return@collect
+            // A hidden chat: no name, and a click doesn't open it.
+            if (contact.hidden) { notify(Notice(chat, "Kumo", "Nuovo messaggio")); return@collect }
             ui.lastNotified = chat
             notify(Notice(chat, contact.name, "Nuovo messaggio"))
         }
@@ -136,17 +138,31 @@ fun AccountState.dot(): Pair<Color, String> = when (this) {
 
 /** The desktop account: its own contacts and 1:1 chats, over Tor. */
 @Composable
-fun AccountChats(service: AccountService, ui: AccountUi) {
+fun AccountChats(service: AccountService, ui: AccountUi, lock: app.kumo.desktop.lock.AppLock) {
     val store = service.store
     val changes by store.changes.collectAsState()
+    val hiddenShown by lock.hiddenShown.collectAsState()
+    val pinSet by lock.pin.isSet.collectAsState()
     // The list and the archived chats: an archived chat can stay open while it is archived.
-    val all by produceState<List<ChatSummary>?>(null, changes) { value = withContext(Dispatchers.IO) { store.chats() + store.chats(archived = true) } }
+    // Hidden chats only after the Kumo PIN in the search (until Kumo locks).
+    val all by produceState<List<ChatSummary>?>(null, changes, hiddenShown) {
+        value = withContext(Dispatchers.IO) {
+            store.chats() + store.chats(archived = true) + if (hiddenShown) store.chats(hidden = true) else emptyList()
+        }
+    }
     var showArchived by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var starredOpen by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf<Long?>(null) }
-    val chats = all?.filter { it.contact.archived == showArchived }
-    val archivedCount = all?.count { it.contact.archived } ?: 0
+    val chats = all?.filter { if (hiddenShown) it.contact.hidden else !it.contact.hidden && it.contact.archived == showArchived }
+    val archivedCount = all?.count { it.contact.archived && !it.contact.hidden } ?: 0
+    // The Kumo PIN typed in the search shows the hidden chats (nothing tells that it was a PIN otherwise).
+    LaunchedEffect(query) {
+        val typed = query.trim()
+        if (!pinSet || !app.kumo.desktop.lock.KumoPin.isValid(typed)) return@LaunchedEffect
+        kotlinx.coroutines.delay(400)
+        if (lock.revealHidden(typed)) query = ""
+    }
     val connected by service.node.connected.collectAsState()
     val state by service.state.collectAsState()
     var open by ui::open
@@ -184,10 +200,11 @@ fun AccountChats(service: AccountService, ui: AccountUi) {
             }
             HorizontalDivider(color = Bar)
             if (query.trim().length >= 2) {
-                SearchResults(store, query, contactId = null, chats = all.orEmpty()) { m -> open = m.contactId; showArchived = all?.firstOrNull { it.contact.id == m.contactId }?.contact?.archived == true; query = "" }
+                SearchResults(store, query, contactId = null, chats = all.orEmpty(), includeHidden = hiddenShown) { m -> open = m.contactId; showArchived = all?.firstOrNull { it.contact.id == m.contactId }?.contact?.archived == true; query = "" }
                 return@Column
             }
-            if (showArchived) ListLink("←  Chat archiviate ($archivedCount)") { showArchived = false }
+            if (hiddenShown) ListLink("←  Chat nascoste (chiudi)") { lock.hideHidden() }
+            else if (showArchived) ListLink("←  Chat archiviate ($archivedCount)") { showArchived = false }
             else {
                 if (archivedCount > 0) ListLink("Archiviate ($archivedCount)") { showArchived = true }
                 ListLink("★  Messaggi importanti") { starredOpen = true }
@@ -220,7 +237,7 @@ fun AccountChats(service: AccountService, ui: AccountUi) {
                 }
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     items(list, key = { it.contact.id }) { c ->
-                        ChatRowMenu(service, c, onDetails = { details = c.contact.id }) {
+                        ChatRowMenu(service, c, canHide = pinSet, onDetails = { details = c.contact.id }) {
                             AccountChatRow(store, c, c.contact.id == open, c.contact.id in connected) { open = c.contact.id }
                         }
                     }
@@ -239,7 +256,7 @@ fun AccountChats(service: AccountService, ui: AccountUi) {
         }
     }
     details?.let { id -> ContactDetailsDialog(service, id, onDeleted = { if (open == id) open = null }) { details = null } }
-    if (starredOpen) StarredDialog(store, all.orEmpty(), onOpen = { m -> starredOpen = false; open = m.contactId }) { starredOpen = false }
+    if (starredOpen) StarredDialog(store, all.orEmpty(), hiddenShown, onOpen = { m -> starredOpen = false; open = m.contactId }) { starredOpen = false }
     if (inviting) InviteDialog(service) { inviting = false }
     if (newGroup) NewGroupDialog(service, onCreated = { id -> newGroup = false; open = id }) { newGroup = false }
     if (adding) AddInviteDialog(service, onAdded = { id -> adding = false; open = id }) { adding = false }

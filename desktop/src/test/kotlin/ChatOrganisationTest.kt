@@ -96,6 +96,28 @@ class ChatOrganisationTest {
     }
 
     @Test
+    fun `hidden chats leave the list, the search and the stars until shown`() {
+        val s = store()
+        val (id, _) = s.newContact("Franco")
+        s.receive(id, "segreto importante")
+        val m = s.search("segreto").single()
+        s.setStarred(m.id, true)
+        assertTrue(s.setPinned(id, true))
+        s.setHidden(id, true)
+        assertTrue(s.chats().none { it.contact.id == id })
+        assertTrue(s.chats(archived = true).none { it.contact.id == id })
+        assertEquals(listOf(id), s.chats(hidden = true).map { it.contact.id })
+        assertFalse("hiding unpins", s.contactAny(id)!!.pinned)
+        assertTrue(s.search("segreto").isEmpty())
+        assertEquals(1, s.search("segreto", includeHidden = true).size)
+        assertEquals(1, s.search("segreto", contactId = id).size)
+        assertTrue(s.starredMessages().isEmpty())
+        assertEquals(1, s.starredMessages(includeHidden = true).size)
+        s.unhideAll()
+        assertTrue(s.chats().any { it.contact.id == id })
+    }
+
+    @Test
     fun `search finds text in the right chat, wildcards are literal, stars are listed`() {
         val s = store()
         val (a, _) = s.newContact("Dario")

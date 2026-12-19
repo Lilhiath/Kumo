@@ -77,10 +77,12 @@ private fun messageText(m: ChatMessage): String =
 
 /** Messages containing [query]: in every chat, or only in [contactId]'s. Search runs on this computer only. */
 @Composable
-fun SearchResults(store: PeerStore, query: String, contactId: Long?, chats: List<ChatSummary>, onOpen: (ChatMessage) -> Unit) {
+fun SearchResults(
+    store: PeerStore, query: String, contactId: Long?, chats: List<ChatSummary>, includeHidden: Boolean = false, onOpen: (ChatMessage) -> Unit,
+) {
     val changes by store.changes.collectAsState()
-    val results by produceState<List<ChatMessage>?>(null, query, contactId, changes) {
-        value = withContext(Dispatchers.IO) { store.search(query, contactId) }
+    val results by produceState<List<ChatMessage>?>(null, query, contactId, changes, includeHidden) {
+        value = withContext(Dispatchers.IO) { store.search(query, contactId, includeHidden = includeHidden) }
     }
     val names = chats.associate { it.contact.id to it.contact.name }
     val list = results
@@ -111,9 +113,11 @@ private fun MessageRow(m: ChatMessage, chatName: String?, onClick: () -> Unit) {
 
 /** Starred messages of every chat (on this computer only). */
 @Composable
-fun StarredDialog(store: PeerStore, chats: List<ChatSummary>, onOpen: (ChatMessage) -> Unit, onClose: () -> Unit) {
+fun StarredDialog(store: PeerStore, chats: List<ChatSummary>, includeHidden: Boolean, onOpen: (ChatMessage) -> Unit, onClose: () -> Unit) {
     val changes by store.changes.collectAsState()
-    val starred by produceState<List<ChatMessage>?>(null, changes) { value = withContext(Dispatchers.IO) { store.starredMessages() } }
+    val starred by produceState<List<ChatMessage>?>(null, changes, includeHidden) {
+        value = withContext(Dispatchers.IO) { store.starredMessages(includeHidden) }
+    }
     val names = chats.associate { it.contact.id to it.contact.name }
     AlertDialog(
         onDismissRequest = onClose,
@@ -138,7 +142,7 @@ fun StarredDialog(store: PeerStore, chats: List<ChatSummary>, onOpen: (ChatMessa
 
 /** Right click on a chat: the same actions as a long press on the phone. */
 @Composable
-fun ChatRowMenu(service: AccountService, c: ChatSummary, onDetails: () -> Unit, content: @Composable () -> Unit) {
+fun ChatRowMenu(service: AccountService, c: ChatSummary, canHide: Boolean, onDetails: () -> Unit, content: @Composable () -> Unit) {
     val store = service.store
     val scope = rememberCoroutineScope()
     var muting by remember { mutableStateOf(false) }
@@ -148,10 +152,12 @@ fun ChatRowMenu(service: AccountService, c: ChatSummary, onDetails: () -> Unit, 
     fun io(block: () -> Unit) = scope.launch { withContext(Dispatchers.IO) { block() } }
     ContextMenuArea(items = {
         buildList {
-            if (!k.archived) add(ContextMenuItem(if (k.pinned) "Non fissare in cima" else "Fissa in cima") {
+            if (!k.archived && !k.hidden) add(ContextMenuItem(if (k.pinned) "Non fissare in cima" else "Fissa in cima") {
                 scope.launch { if (!withContext(Dispatchers.IO) { store.setPinned(k.id, !k.pinned) }) noRoom = true }
             })
             add(ContextMenuItem(if (k.archived) "Togli dall'archivio" else "Archivia") { io { store.setArchived(k.id, !k.archived) } })
+            // Hidden chats need the Kumo PIN (typed in the search to see them again).
+            if (canHide || k.hidden) add(ContextMenuItem(if (k.hidden) "Mostra di nuovo nell'elenco" else "Nascondi chat") { io { store.setHidden(k.id, !k.hidden) } })
             add(ContextMenuItem(if (k.muted) "Riattiva le notifiche" else "Silenzia…") { if (k.muted) io { store.setMuted(k.id, 0) } else muting = true })
             if (!k.isGroup) {
                 add(ContextMenuItem("Scheda del contatto") { onDetails() })

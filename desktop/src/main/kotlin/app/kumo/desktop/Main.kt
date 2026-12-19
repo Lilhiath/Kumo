@@ -23,6 +23,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import app.kumo.desktop.tor.BridgeSettings
+import app.kumo.desktop.lock.AppLock
+import app.kumo.desktop.lock.KumoPin
+import app.kumo.desktop.lock.Wipe
+import androidx.compose.runtime.collectAsState
 import app.kumo.desktop.tor.TorRuntime
 import kotlinx.coroutines.launch
 import app.kumo.desktop.link.LinkStore
@@ -67,9 +71,14 @@ import kotlinx.coroutines.flow.SharedFlow
 enum class SetupChoice { NEW_ACCOUNT, LINK_PHONE }
 
 fun main() {
+    // An "erase everything" of the anti-coercion PIN that couldn't delete every file: finished first.
+    Wipe.finishPending(AppDirs.data)
     val bridges = BridgeSettings(AppDirs.data) { Keys.vault }
     val tor = TorRuntime(AppDirs.data, bridges::plan)
-    Runtime.getRuntime().addShutdownHook(Thread { tor.stop() })
+    Runtime.getRuntime().addShutdownHook(Thread {
+        tor.stop()
+        if (Wipe.requested) Wipe.finishPending(AppDirs.data)
+    })
     application {
         LaunchedEffect(Unit) { tor.start() }
         val tray = rememberTrayState()
@@ -81,6 +90,14 @@ fun main() {
         var askClose by remember { mutableStateOf(false) }
         val closePref = remember { ClosePreference(AppDirs.data) }
         val quit = { tor.stop(); exitApplication() }
+        // Kumo's lock: created once the master key is open (see App).
+        var lock by remember { mutableStateOf<AppLock?>(null) }
+        val pinSet by (lock?.pin?.isSet ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
+        val decoy by (lock?.decoy ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
+        val locked by (lock?.locked ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
+        // The empty Kumo never shows a real count.
+        val shownUnread = if (decoy) 0 else unread
+        val hide = { visible = false; lock?.onWindowAway(hidden = true) }
         val show: () -> Unit = {
             visible = true
             frame?.let { w -> if (w.extendedState == Frame.ICONIFIED) w.extendedState = Frame.NORMAL; w.toFront(); w.requestFocus() }
@@ -90,7 +107,7 @@ fun main() {
         val canHide = isTraySupported
         Tray(
             icon = KumoIcon, state = tray,
-            tooltip = if (unread > 0) "Kumo · $unread non letti" else "Kumo",
+            tooltip = if (shownUnread > 0) "Kumo · $shownUnread non letti" else "Kumo",
             // A click on the icon or on a notification: back to the window, on the notified chat.
             onAction = {
                 show()
@@ -98,6 +115,7 @@ fun main() {
             },
             menu = {
                 Item("Apri Kumo", onClick = show)
+                if (pinSet) Item("Blocca Kumo", enabled = !locked, onClick = { lock?.lockNow() })
                 Separator()
                 CheckboxItem(
                     "Resta attivo quando chiudo la finestra",
@@ -112,23 +130,37 @@ fun main() {
             onCloseRequest = {
                 when {
                     !canHide -> quit()
-                    closePref.value == ClosePreference.Choice.BACKGROUND -> visible = false
+                    closePref.value == ClosePreference.Choice.BACKGROUND -> hide()
                     closePref.value == ClosePreference.Choice.QUIT -> quit()
                     else -> { show(); askClose = true }
                 }
             },
             visible = visible,
-            title = if (unread > 0) "Kumo ($unread)" else "Kumo",
+            title = if (shownUnread > 0) "Kumo ($shownUnread)" else "Kumo",
             icon = KumoIcon,
             state = rememberWindowState(size = DpSize(1000.dp, 700.dp)),
         ) {
-            LaunchedEffect(Unit) { frame = window; WindowChrome.apply(window) }
+            LaunchedEffect(Unit) {
+                frame = window; WindowChrome.apply(window)
+                // Minimized: the empty Kumo locks at once (the real one after the automatic-lock time).
+                window.addWindowStateListener { e -> if (e.newState and Frame.ICONIFIED != 0) lock?.onWindowAway(hidden = false) }
+                // Any use of the window counts as activity for the automatic lock.
+                java.awt.Toolkit.getDefaultToolkit().addAWTEventListener(
+                    { lock?.touched() },
+                    java.awt.AWTEvent.KEY_EVENT_MASK or java.awt.AWTEvent.MOUSE_EVENT_MASK or
+                        java.awt.AWTEvent.MOUSE_MOTION_EVENT_MASK or java.awt.AWTEvent.MOUSE_WHEEL_EVENT_MASK,
+                )
+            }
+            LaunchedEffect(lock) {
+                val l = lock ?: return@LaunchedEffect
+                while (true) { kotlinx.coroutines.delay(5_000); l.tick() }
+            }
             KumoTheme {
                 if (askClose) CloseDialog(
                     onBackground = { keep ->
                         askClose = false
                         if (keep) closePref.value = ClosePreference.Choice.BACKGROUND
-                        visible = false
+                        hide()
                         tray.sendNotification(Notification("Kumo è ancora attivo", "Lo trovi nell'area di notifica, vicino all'orologio.", Notification.Type.None))
                     },
                     onQuit = { keep ->
@@ -140,10 +172,27 @@ fun main() {
                 App(
                     tor, bridges,
                     // Name and, only if the phone shows previews, the text: as in the phone's notification.
-                    notify = { n -> tray.sendNotification(Notification(n.title, n.text, Notification.Type.None)) },
+                    notify = { n ->
+                        val l = lock
+                        when {
+                            // The empty Kumo: silent, as on the phone.
+                            l?.decoy?.value == true -> Unit
+                            // Locked: no name and no text over the lock.
+                            l?.locked?.value == true -> tray.sendNotification(Notification("Kumo", "Nuovo messaggio", Notification.Type.None))
+                            else -> tray.sendNotification(Notification(n.title, n.text, Notification.Type.None))
+                        }
+                    },
                     notificationClicks = clicks,
                     onUnread = { unread = it },
                     closePref = closePref,
+                    onLock = { l ->
+                        l.onWipe = {
+                            tor.stop()
+                            Wipe.now(AppDirs.data, Keys.vault)
+                            exitApplication()
+                        }
+                        lock = l
+                    },
                 )
             }
         }
@@ -170,7 +219,7 @@ object Keys {
 @Composable
 fun App(
     tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit,
-    closePref: ClosePreference,
+    closePref: ClosePreference, onLock: (AppLock) -> Unit,
 ) {
     val pass = Keys.guard as? PassphraseGuard
     var unlocked by remember { mutableStateOf(pass?.unlocked ?: true) }
@@ -202,7 +251,8 @@ fun App(
         }
         return
     }
-    Tabs(tor, bridges, notify, notificationClicks, onUnread, closePref)
+    val lock = remember { AppLock(KumoPin(Keys.vault)).also(onLock) }
+    Tabs(tor, bridges, notify, notificationClicks, onUnread, closePref, lock)
 }
 
 /** Full pages shown over the tabs (which keep running underneath). */
@@ -221,9 +271,14 @@ private const val ADD_TAB = "add"
 @Composable
 private fun Tabs(
     tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit,
-    closePref: ClosePreference,
+    closePref: ClosePreference, lock: AppLock,
 ) {
     val store = remember { LinkStore(Keys.vault) }
+    val locked by lock.locked.collectAsState()
+    val decoy by lock.decoy.collectAsState()
+    val pinSet by lock.pin.isSet.collectAsState()
+    // Only the real, unlocked Kumo draws chats.
+    val open = !locked && !decoy
     val slots = remember { AccountSlots(AppDirs.data, Keys.vault) }
     var phone by remember { mutableStateOf(store.phone()) }
     var account by remember { mutableStateOf(slots.current()) }
@@ -235,6 +290,8 @@ private fun Tabs(
     var lastNotifiedTab by remember { mutableStateOf<String?>(null) }
     var page by remember { mutableStateOf<Page?>(null) }
     var accountService by remember { mutableStateOf<app.kumo.desktop.account.AccountService?>(null) }
+    // Locking closes any page (Settings could show the account) and any chat stays behind the lock.
+    LaunchedEffect(locked) { if (locked) { page = null; choice = null } }
 
     val keys = listOfNotNull(account?.let { ACCOUNT_TAB }, phone?.let { PHONE_TAB })
     val current = selected?.takeIf { it in keys || (it == ADD_TAB && keys.size == 1) } ?: keys.firstOrNull()
@@ -251,7 +308,14 @@ private fun Tabs(
     }
 
     Column(Modifier.fillMaxSize().background(SurfaceColor)) {
-        if (keys.isNotEmpty()) {
+        if (!locked && decoy) {
+            TabBar(listOf(TabEntry("decoy", "Kumo", null)), "decoy".takeIf { page == null }, onSelect = { page = null }) {
+                TextButton({ page = Page.GUIDE }) { Text("Guida", color = if (page == Page.GUIDE) Accent else TextSecondary) }
+                TextButton({ page = Page.SETTINGS }) { Text("Impostazioni", color = if (page == Page.SETTINGS) Accent else TextSecondary) }
+                TextButton({ lock.lockNow() }) { Text("Blocca", color = TextSecondary) }
+            }
+        }
+        if (open && keys.isNotEmpty()) {
             val tabs = keys.map { k -> TabEntry(k, statuses[k]?.name ?: "…", statuses[k]) } +
                 listOfNotNull(
                     if (phone == null) TabEntry(ADD_TAB, "+  Collega il telefono", null)
@@ -261,13 +325,14 @@ private fun Tabs(
             TabBar(tabs, current.takeIf { page == null }, onSelect = { selected = it; choice = null; page = null }) {
                 TextButton({ page = Page.GUIDE }) { Text("Guida", color = if (page == Page.GUIDE) Accent else TextSecondary) }
                 TextButton({ page = Page.SETTINGS }) { Text("Impostazioni", color = if (page == Page.SETTINGS) Accent else TextSecondary) }
+                if (pinSet) TextButton({ lock.lockNow() }) { Text("Blocca", color = TextSecondary) }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             account?.let { slot ->
                 key(slot) {
                     AccountTab(
-                        tor, slot, shown = page == null && current == ACCOUNT_TAB, notify = notifyFrom(ACCOUNT_TAB),
+                        tor, slot, lock, shown = open && page == null && current == ACCOUNT_TAB, notify = notifyFrom(ACCOUNT_TAB),
                         notificationClicks = tabClicks.filter { it == ACCOUNT_TAB }.map { },
                         onStatus = { statuses[ACCOUNT_TAB] = it },
                         onService = { accountService = it },
@@ -277,7 +342,7 @@ private fun Tabs(
             phone?.let { linked ->
                 key(linked) {
                     PhoneTab(
-                        tor, store, linked, shown = page == null && current == PHONE_TAB,
+                        tor, store, linked, shown = open && page == null && current == PHONE_TAB,
                         onUnlink = {
                             VoicePlayer.stop(); MediaCache.clear()
                             store.unlink(); phone = null; statuses.remove(PHONE_TAB); selected = null; choice = null
@@ -288,15 +353,17 @@ private fun Tabs(
                     )
                 }
             }
-            when (page) {
+            if (locked) {
+                Box(Modifier.fillMaxSize().background(SurfaceColor), contentAlignment = Alignment.Center) { LockScreen(lock) }
+            } else when (page) {
                 Page.SETTINGS -> SettingsScreen(
-                    tor, bridges, accountService, phone, closePref,
+                    tor, bridges, accountService.takeIf { !decoy }, phone.takeIf { !decoy }, closePref, lock, restricted = decoy,
                     onGuide = { page = Page.GUIDE }, onClose = { page = null },
                 )
                 Page.GUIDE -> GuideScreen(onClose = { page = null })
-                null -> {}
+                null -> if (decoy) Box(Modifier.fillMaxSize().background(SurfaceColor), contentAlignment = Alignment.Center) { DecoyHome() }
             }
-            if (page == null && (current == null || current == ADD_TAB)) {
+            if (open && page == null && (current == null || current == ADD_TAB)) {
                 // The "+" tab adds the one that is missing: straight to it.
                 val step = choice ?: when {
                     keys.isEmpty() -> null

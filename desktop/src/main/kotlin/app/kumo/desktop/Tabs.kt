@@ -127,7 +127,7 @@ private fun TabRow(tabs: List<TabEntry>, selected: String?, onSelect: (String) -
  */
 @Composable
 fun AccountTab(
-    tor: TorRuntime, slot: AccountSlot, shown: Boolean,
+    tor: TorRuntime, slot: AccountSlot, lock: app.kumo.desktop.lock.AppLock, shown: Boolean,
     notify: (Notice) -> Unit, notificationClicks: Flow<Unit>, onStatus: (TabStatus) -> Unit,
     onService: (AccountService?) -> Unit,
 ) {
@@ -144,7 +144,7 @@ fun AccountTab(
     when (val r = service) {
         null -> if (shown) Box(Modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
         else -> r.fold(
-            onSuccess = { AccountRunning(it, ui, shown, notify, notificationClicks, onStatus, onService) },
+            onSuccess = { AccountRunning(it, ui, lock, shown, notify, notificationClicks, onStatus, onService) },
             onFailure = {
                 LaunchedEffect(Unit) { onStatus(TabStatus("Account", Danger, "Impossibile aprire l'account", 0)) }
                 // No "reset" here: the data may only be locked by another copy of Kumo or a wrong key.
@@ -156,7 +156,7 @@ fun AccountTab(
 
 @Composable
 private fun AccountRunning(
-    service: AccountService, ui: AccountUi, shown: Boolean,
+    service: AccountService, ui: AccountUi, lock: app.kumo.desktop.lock.AppLock, shown: Boolean,
     notify: (Notice) -> Unit, notificationClicks: Flow<Unit>, onStatus: (TabStatus) -> Unit,
     onService: (AccountService?) -> Unit,
 ) {
@@ -175,7 +175,7 @@ private fun AccountRunning(
     val (dot, meaning) = state.dot()
     val name by service.name.collectAsState()
     LaunchedEffect(dot, meaning, unread, name) { onStatus(TabStatus(name, dot, meaning, unread)) }
-    if (shown) AccountChats(service, ui)
+    if (shown) AccountChats(service, ui, lock)
 }
 
 /** The linked phone, its tab in front or not: the connection to the phone stays up. */

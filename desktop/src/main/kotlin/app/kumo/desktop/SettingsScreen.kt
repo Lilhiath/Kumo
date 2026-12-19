@@ -75,12 +75,27 @@ const val PRIVACY_URL = "https://kumo-messenger.netlify.app/privacy.html"
 @Composable
 fun SettingsScreen(
     tor: TorRuntime, bridges: BridgeSettings, account: AccountService?, phone: PhoneLink?,
-    closePref: ClosePreference, onGuide: () -> Unit, onClose: () -> Unit,
+    closePref: ClosePreference, lock: app.kumo.desktop.lock.AppLock, restricted: Boolean, onGuide: () -> Unit, onClose: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(SurfaceColor)) {
         PageHeader("Impostazioni", onClose)
         Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.width(680.dp).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // The empty Kumo of the anti-coercion PIN: nothing can be changed, nothing real is shown.
+                if (restricted) {
+                    AboutSection(tor, onGuide)
+                    return@Column
+                }
+                Section("Sicurezza") {
+                    var notice by remember { mutableStateOf<String?>(null) }
+                    val scope = rememberCoroutineScope()
+                    PinSettings(
+                        lock,
+                        onPinRemoved = { account?.let { a -> scope.launch(Dispatchers.IO) { a.store.unhideAll() } } },
+                        onDone = { notice = it },
+                    )
+                    notice?.let { Text(it, color = Online, style = MaterialTheme.typography.bodySmall) }
+                }
                 if (account != null) {
                     ProfileSection(account)
                     PrivacySection(account)

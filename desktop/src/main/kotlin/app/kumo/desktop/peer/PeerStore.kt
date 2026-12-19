@@ -32,6 +32,8 @@ data class Contact(
     val mutedUntil: Long = 0,
     /** Private notes about the contact: on this computer only, never sent. */
     val notes: String? = null,
+    /** Hidden chat: out of the list, search and notification names; shown only with the Kumo PIN. */
+    val hidden: Boolean = false,
 ) {
     val muted get() = mutedUntil > System.currentTimeMillis()
     val isGroup get() = kind == "GROUP"
@@ -210,10 +212,13 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         }
     }
 
-    /** The chat list: pinned first, then the latest; [archived] = the archived chats instead. */
-    fun chats(archived: Boolean = false): List<ChatSummary> = db.tx { c ->
-        val contacts = c.prepareStatement("SELECT * FROM contacts WHERE blocked = 0 AND kind != 'GROUP_PEER' AND archived = ?").use { s ->
-            s.setInt(1, if (archived) 1 else 0)
+    /**
+     * The chat list: pinned first, then the latest; [archived] = the archived chats instead;
+     * [hidden] = only the hidden chats (archived or not), shown after the Kumo PIN.
+     */
+    fun chats(archived: Boolean = false, hidden: Boolean = false): List<ChatSummary> = db.tx { c ->
+        val where = if (hidden) "hidden = 1" else "hidden = 0 AND archived = ${if (archived) 1 else 0}"
+        val contacts = c.prepareStatement("SELECT * FROM contacts WHERE blocked = 0 AND kind != 'GROUP_PEER' AND $where").use { s ->
             s.executeQuery().use { r -> buildList { while (r.next()) add(r.toContact()) } }
         }
         contacts.map { k ->
@@ -229,7 +234,15 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
 
     // ---------------------------------------------------------------- Chat organisation (local only)
 
-    fun archivedCount(): Int = count("SELECT COUNT(*) FROM contacts WHERE blocked = 0 AND kind != 'GROUP_PEER' AND archived = 1")
+    fun archivedCount(): Int = count("SELECT COUNT(*) FROM contacts WHERE blocked = 0 AND kind != 'GROUP_PEER' AND archived = 1 AND hidden = 0")
+
+    /** Hidden (needs the Kumo PIN to be seen again): also unpinned, as on the phone. */
+    fun setHidden(id: Long, on: Boolean) = update("UPDATE contacts SET hidden = ?, pinned = CASE WHEN ? = 1 THEN 0 ELSE pinned END WHERE id = ?") {
+        it.setInt(1, if (on) 1 else 0); it.setInt(2, if (on) 1 else 0); it.setLong(3, id)
+    }
+
+    /** All hidden chats back in the list (the Kumo PIN was removed). */
+    fun unhideAll() = update("UPDATE contacts SET hidden = 0 WHERE hidden = 1") { }
 
     /** Archiving also unpins (as on the phone). */
     fun setArchived(id: Long, on: Boolean) = update("UPDATE contacts SET archived = ?, pinned = CASE WHEN ? = 1 THEN 0 ELSE pinned END WHERE id = ?") {
@@ -244,7 +257,7 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
 
     /** At most [MAX_PINNED] chats pinned; false = there is no room. */
     fun setPinned(id: Long, on: Boolean): Boolean {
-        if (on && count("SELECT COUNT(*) FROM contacts WHERE pinned = 1 AND blocked = 0 AND archived = 0") >= MAX_PINNED) return false
+        if (on && count("SELECT COUNT(*) FROM contacts WHERE pinned = 1 AND blocked = 0 AND archived = 0 AND hidden = 0") >= MAX_PINNED) return false
         update("UPDATE contacts SET pinned = ?, archived = 0 WHERE id = ?") { it.setInt(1, if (on) 1 else 0); it.setLong(2, id) }
         return true
     }
@@ -292,10 +305,11 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
     }
 
     /** Starred messages of the chats in the list (blocked contacts' excluded), newest first. */
-    fun starredMessages(): List<ChatMessage> = db.tx { c ->
+    fun starredMessages(includeHidden: Boolean = false): List<ChatMessage> = db.tx { c ->
         c.createStatement().use { s ->
             s.executeQuery(
-                "SELECT m.* FROM messages m JOIN contacts k ON k.id = m.contact_id WHERE m.starred = 1 AND k.blocked = 0 ORDER BY m.timestamp DESC LIMIT 500"
+                "SELECT m.* FROM messages m JOIN contacts k ON k.id = m.contact_id WHERE m.starred = 1 AND k.blocked = 0 " +
+                    (if (includeHidden) "" else "AND k.hidden = 0 ") + "ORDER BY m.timestamp DESC LIMIT 500"
             ).use { r -> buildList { while (r.next()) add(r.toMessage()) } }
         }
     }
@@ -304,13 +318,14 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
      * Messages whose text (or file name / caption) contains [query], in every chat or in [contactId]'s.
      * Done in the encrypted database, on this computer only; case-insensitive for ASCII as SQLite's LIKE.
      */
-    fun search(query: String, contactId: Long? = null, limit: Int = 200): List<ChatMessage> {
+    fun search(query: String, contactId: Long? = null, limit: Int = 200, includeHidden: Boolean = false): List<ChatMessage> {
         val q = query.trim().take(100)
         if (q.length < 2) return emptyList()
         val pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         return db.tx { c ->
             c.prepareStatement(
                 "SELECT m.* FROM messages m JOIN contacts k ON k.id = m.contact_id WHERE k.blocked = 0 AND m.kind != 'NOTICE' " +
+                    (if (includeHidden || contactId != null) "" else "AND k.hidden = 0 ") +
                     "AND (m.body LIKE ? ESCAPE '\\' OR m.file_name LIKE ? ESCAPE '\\' OR m.caption LIKE ? ESCAPE '\\') " +
                     (if (contactId != null) "AND m.contact_id = ? " else "") + "ORDER BY m.timestamp DESC LIMIT ?"
             ).use {
@@ -639,7 +654,7 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         photoTs = if (getBytes("photo") != null) getLong("photo_ts") else 0L,
         verified = getString("verified") != "NONE", blocked = getInt("blocked") == 1,
         archived = getInt("archived") == 1, pinned = getInt("pinned") == 1,
-        mutedUntil = getLong("muted_until"), notes = getString("notes"),
+        mutedUntil = getLong("muted_until"), notes = getString("notes"), hidden = getInt("hidden") == 1,
     )
 
     /** One message by its row id. */

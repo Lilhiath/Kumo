@@ -158,6 +158,18 @@ val GUIDE_PAGES = listOf(
         ),
     ),
     GuidePage(
+        "PIN di Kumo e anti-coercizione",
+        "Un PIN solo per Kumo su questo computer, in Impostazioni → Sicurezza.",
+        listOf(
+            "Con il PIN, Kumo si blocca all'avvio, quando premi «Blocca», quando lo lasci nell'area di notifica e dopo il tempo che scegli senza usarlo. Da bloccato i messaggi continuano ad arrivare, ma le notifiche dicono solo «Nuovo messaggio».",
+            "Dopo 5 PIN sbagliati devi aspettare, sempre di più, anche se chiudi Kumo.",
+            "Il PIN anti-coercizione è un secondo PIN: se qualcuno ti costringe ad aprire Kumo, scrivi quello. Apre un Kumo vuoto (niente chat, nessuna notifica, impostazioni bloccate) oppure, se l'hai scelto, cancella tutto da questo computer. Sul disco non si vede se esiste.",
+            "Chat nascoste: clic destro su una chat → «Nascondi chat». Spariscono da elenco, ricerca e notifiche; per rivederle scrivi il PIN di Kumo nella ricerca delle chat.",
+        ),
+        warning = "«Cancella tutto» è definitivo: chat, contatti, file e chiavi di questo computer non si possono più recuperare.",
+        note = "Il PIN protegge da chi usa questo computer. Non è una seconda cifratura: un programma malevolo che gira con il tuo utente di Windows potrebbe comunque leggere i dati di Kumo. Contro questo serve tenere il computer pulito; la versione portatile, con la sua passphrase, è l'opzione più forte.",
+    ),
+    GuidePage(
         "Da sapere",
         "Senza server, alcune cose funzionano in modo diverso dalle app che conosci.",
         listOf(
