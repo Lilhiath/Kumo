@@ -1,0 +1,199 @@
+# Kumo desktop: threat model and security rules
+
+What the desktop app protects, against whom, and the rules every change must keep.
+Kept short on purpose: read it before touching storage, Tor, networking or the linked mode.
+
+## Assets
+- Identity keys (X25519 Noise key, Ed25519 onion seed) of the desktop account.
+- Device key of the linked mode and the link to the phone.
+- Messages, contacts, attachments.
+- Metadata: who talks to whom, when, from which IP.
+
+## Adversaries and what we do
+| Adversary | Defence |
+|---|---|
+| Network observer, ISP, company proxy | Everything over Tor; Noise IK + ML-KEM-768 (hybrid PQ) end to end. No direct connections: the desktop account is HIDDEN-only (the phone's FAST mode would show the IP). |
+| Someone copying the data folder (backup, stolen laptop disk, shared PC) | Every file sealed with AES-256-GCM (SecretVault), message DB with SQLCipher 4; master key held by the OS for this user (DPAPI / Keychain / libsecret) or, portable, by an Argon2id passphrase. |
+| Another user account on the same PC | OS key store is per user; files are owner-only where the OS supports it. |
+| Malicious contact (crafted images, files, names) | The PC never decodes media as a contact sent them in linked mode (phone re-encodes); names sanitized (no control chars, bounded length); every protocol field bounded. |
+| Malware running as the same user while Kumo is open | Out of scope (it can read memory and keystrokes). We only avoid making it easier: no plaintext on disk, secrets wiped from arrays when practical. |
+
+## Rules
+1. Nothing secret is written in clear: not keys, not messages, not attachments, not logs.
+   SQLite temp data stays in memory (temp_store=MEMORY); deleted rows are overwritten (secure_delete).
+2. Plaintext on disk only on an explicit user action ("Save...") to a place the user picks.
+3. Never log message contents, names, onion addresses of contacts or keys.
+4. Network only through Tor's SOCKS port; local listeners bind 127.0.0.1 only; Tor's control port is
+   127.0.0.1 with cookie authentication, and the onion seed is given to Tor only via ADD_ONION
+   (never persisted by Tor).
+5. Everything received is untrusted: bounded sizes, strict parsing, fail closed.
+6. New dependencies only when needed, from well-known projects; crypto from Tink / BouncyCastle /
+   SQLCipher, never home-made primitives.
+7. Changes to the shared protocol are made in the phone app (one implementation, see syncShared).
+
+## Peer protocol of the desktop account (step 4c)
+- Incoming: Noise IK responder on the loopback listener behind the onion. A key is accepted only if
+  it is a known, non-blocked contact or presents a one-time invite token (unused, < 48 h); anything
+  else gets no answer at all. At most 16 handshakes at once, 120 s each.
+- Outgoing: only to contacts' onions through SOCKS; hybrid post-quantum whenever the contact's
+  invite or an earlier handshake said it is supported, and never downgraded afterwards.
+- The hello never carries direct addresses ("d"); direct addresses sent by phones are ignored.
+- Remote ids must be canonical UUIDs (otherwise the session closes); texts and edits <= 16000
+  chars; read receipt batches <= 200; tombstones bounded (500 per contact per week).
+- "View once" texts are never stored (a local notice instead); disappearing texts are deleted
+  after their time, counted from when the chat is seen (as on the phone).
+- Delete-for-everyone removes the text (secure_delete overwrites it); an id deleted before it
+  arrives is kept out by a tombstone.
+- Not yet supported and ignored (as older phones do): groups, calls, reactions, profile photos.
+  Read receipts are never sent.
+
+## Files of the desktop account (step 4d)
+- Stored with Tink's streaming AEAD (AES-256-GCM-HKDF, 1 MiB authenticated segments), one random
+  key per file kept only in the SQLCipher database; on-disk names are random. Deleting the row
+  (contact deleted, delete-for-everyone, timer expired) also deletes the file, and without the key
+  any leftover copy is unreadable.
+- Incoming data is accepted only for a file we requested, with exactly the announced size and
+  SHA-256; anything else is discarded, a mismatch fails the file and closes the session. Max 100 MB,
+  free-space margin 200 MB, one transfer at a time per session.
+- File names sanitized (no separators, no leading dot, no control/bidi characters); the MIME type is
+  inferred locally from the extension, never taken from the sender.
+- Images are decoded only by Apache Commons Imaging (pure Java, memory-safe), never by native
+  decoders (Skia, libjpeg); header checked first (max 50 megapixels, 16 MB). Thumbnails live in
+  memory only. Only JPEG/PNG/GIF/BMP are auto-downloaded (<= 16 MB); other files on request.
+- "View once" files are never downloaded.
+- "Save..." writes through a .part file and, on Windows, adds the Mark of the Web
+  (Zone.Identifier, ZoneId=3) so SmartScreen and Office protections apply. Programs and scripts
+  (.exe, .ps1, .lnk, macro documents...) need an explicit confirmation.
+- Requests for files that are not ours in that chat get nothing.
+- Notifications show the contact's name only, never the text.
+
+## Reactions, replies, read receipts, voice notes (step 4e)
+- Read receipts are OFF by default (opt-in in Info). When on, only messages seen after that are
+  confirmed, never local notices (view once, deleted); turning them off drops the unsent ones.
+- Incoming reactions: max 16 chars, control characters close the session (as on the phone);
+  format characters other than the emoji joiner are dropped, so no bidi override reaches the
+  screen. We only send reactions from the quick set. Reply ids must be canonical UUIDs (else
+  ignored); a quote is shown only if that message is in the same chat on this computer.
+- Voice notes (AAC in MP4) are decoded only by pure-Java code (jcodec's demuxer and JAAD), never by
+  native codecs. Before parsing, every MP4 box must fit in its parent and every sample table must
+  hold the entries it declares (no multi-GB allocation from a few bytes); max 16 MB, depth 12,
+  4096 boxes, 64 KB frames, 8-96 kHz, 1-2 channels, 30 minutes. Decoded piece by piece straight to
+  the sound card (nothing on disk), on its own thread; any error, including OutOfMemoryError,
+  marks only that note as unplayable. A watchdog stops playback if the decoder stalls for 5 s
+  (residual risk: a decoder stuck in a loop keeps one CPU core busy until the app closes).
+  Fuzzed with random, truncated and corrupted inputs (VoiceTest).
+
+## Groups (step 4f, as a member)
+- Same signed group protocol as the phones. The desktop joins only after "Accetta"; invites come
+  only from real contacts (max 50 pending), names are sanitized (no bidi/control characters).
+  Accepting sends my group identity (the account's hidden key, onion key, name) and my group
+  signing public key to the inviter only.
+- The group signing key is a separate Ed25519 key, created on first use and kept in the
+  encrypted vault (account.gsign), never in the database.
+- Member lists: the first one only from whoever invited me, after I accepted; later ones only
+  from an admin of the current list with a newer epoch. Members who are not my contacts become
+  hidden "group peers": reachable only for this group, never shown as chats, their 1:1 messages
+  ignored, removed when no group needs them.
+- Messages: delivered by a member and written by a member (never "by me"); a present but wrong
+  signature drops the message, and anything relayed by someone other than the author needs a
+  valid signature. Only verified messages are passed on, exactly as signed. Timestamps are never
+  in the future and never before the messages the author had seen. Tombstones for deletions are
+  bounded (500 per week per group). View-once media become a local notice, never downloaded.
+- Group files: only requested files, from the author, with the announced size and SHA-256, same
+  storage and decoding rules as 1:1 files. Uploads only to members who have the message.
+- Read receipts in groups follow the same opt-in switch. Leaving tells the others and stops all
+  queued traffic for the group; an invite to a group I left is not shown again.
+
+## Polls and "let's add each other" (step 4f-3B)
+- A poll is a normal signed group text with the phones' invisible marker, so only its author can
+  write it and nobody can change question or options. Edits that touch a poll (or turn a text into
+  one) are dropped; a pasted text can't start with the marker (only the poll dialog creates polls).
+- Votes (POLL_VOTE) are accepted only directly from a member of an active group I share with them,
+  only for a poll in that group, at most 12 indexes read, invalid ones dropped, one vote per member
+  (single choice: one index). Only current members' votes are counted. Every member sees who voted
+  what, as on the phones; a newer vote of mine replaces the one still waiting to be sent.
+- A member who is not my contact can't write to me privately. We become contacts only if BOTH ask
+  (PEER_REQUEST); a private message or PEER_ACCEPT counts as their yes only if I had asked. Requests
+  are accepted only from hidden group peers sharing an active group with me (at most 4 frames per
+  session); the group shown is one of mine, never the name they send. A declined request is not
+  shown again for a week. The new contact is Invisible (Tor only) and unverified, with a notice
+  asking to compare the safety code.
+
+## Groups as an admin (step 4f-3A)
+- Groups created on the desktop start with me as the only admin (my group signing key) and at
+  most 20 members including pending invites. Only real, active, unblocked contacts can be
+  invited; never hidden group peers.
+- A GROUP_JOIN is accepted only from a contact with a pending invite for that group and only if
+  the identity key inside equals the key of the Noise session it arrived on, so nobody can join
+  in someone else's name. A decline only clears the pending invite. Cancelling an invite also
+  drops the invite still waiting in the outbox.
+- Every membership change (join, remove, promote, rename) bumps the epoch and sends the new
+  member list to every member; a removed member gets the list with the removal flag and all
+  traffic queued for them is dropped, and peers no longer needed are deleted.
+- Group name and photo (GROUP_INFO): accepted only from an admin of the current list and only if
+  newer, versions clamped to "now", at most 40 frames per session. The photo follows the profile
+  photo rules (36 KB, 4096 px, decoded by Commons Imaging and re-encoded by us; the length is
+  checked before decoding).
+
+## Profile photos and voice recording (step 4f-2)
+- Profile photos use the phones' PROFILE frame: exchanged only with real, active, unblocked
+  contacts (never hidden group peers), only if newer, versions clamped to "now", at most 8 frames
+  per session. A received photo must be at most 36 KB and 4096 px per side; it is decoded only by
+  Commons Imaging and re-encoded by us (256 px JPEG): the bytes kept and shown are never the
+  sender's. Mine is cropped and re-encoded the same way; ImageIO's disk cache is turned off, so no
+  image is written to a temporary file. Photos live in the encrypted database.
+- Voice recording opens the microphone only between the mic button and Send/Cancel (leaving the
+  chat cancels it), max 15 minutes. Audio is encoded to Opus in memory (Concentus, pure Java) in
+  an Ogg container written by our code, and goes straight into the encrypted store: no raw audio
+  or temporary file on disk.
+- Ogg Opus notes are played with the same rules as the phones' AAC notes (pure-Java decoder,
+  16 MB, 30 minutes): one logical stream, CRC checked on every page, packets at most 4 KB,
+  OpusHead with 1-2 channels and mapping family 0; anything else is an IOException. Fuzzed with
+  truncated, corrupted and random inputs (ProfileVoiceTest).
+
+## Tor bridges (step 5)
+- Off by default; "Bridge" in the status bar: Snowflake, Tor Browser's built-in obfs4, or custom
+  lines. Same choices and validation as the phone: only known transports (obfs4, snowflake,
+  webtunnel, meek_lite) or plain "IP:port fingerprint" bridges, printable ASCII, one per line, at
+  most 20, so a pasted line can't add other Tor options.
+- Fail-closed: once bridges are chosen Tor never starts without them. No valid line, lyrebird
+  missing, or custom bridges not readable (portable version still locked) = Tor stays off with
+  the reason shown; it never falls back to direct Tor.
+- Bridges are given to Tor over the control port after it starts with DisableNetwork 1: they are
+  never in the torrc on disk. The custom lines are sealed in the vault; only the mode is a plain
+  file (Tor needs it before the unlock). Tor itself remembers the bridge it used as entry guard in
+  its state file (data folder), as Tor Browser does.
+- lyrebird (the pluggable transports) comes from the Tor Project's Tor Expert Bundle: the build
+  downloads the bundle of the OS being built and checks it against a SHA-256 pinned in
+  build.gradle.kts, copied from the release's sha256sums file after verifying its GPG signature
+  (Tor Browser Developers, EF6E 286D DA85 EA2A 4BA7 DE68 4E2C 6E87 9329 8290); a mismatch stops
+  the build. Only lyrebird and its license are taken. To update: new version + new hashes, after
+  checking the signature again.
+- Tor is started from lyrebird's folder and runs it with a relative path, so spaces in the install
+  path are harmless (Tor splits that option on spaces). Verified: bootstrap through obfs4 (21 s)
+  and Snowflake (34 s), own onion reachable, nothing about bridges in the torrc (BridgesTest).
+
+## Staying reachable (Tor self-check, ported from the phone)
+- The account reaches its own onion through Tor, as a contact would: at startup, then every 30
+  minutes (3 after a failure); a contact who reached us in the last 30 minutes counts as proof,
+  so no probe. Two failures in a row: the onion service is republished (same address, new
+  introduction points) and Tor gets NEWNYM. Still unreachable after that: Tor's state file (guards)
+  is deleted at the next start, as the phone does; keys, contacts and messages are untouched, and
+  the network cache stays. Guards are not rotated for any other reason, to keep the exposure to
+  new entry relays as low as Tor's defaults. PathBiasDropGuards stays off (it made things worse on
+  the phone).
+- NEWNYM after 3 failed Tor connections (contacts or linked phone), at most once every 10 minutes.
+  It only affects new circuits and clears cached descriptors; open sessions are not touched.
+- Failures without a usable network (no routable interface, or Tor's network-liveness down) are
+  never counted, so being offline never republishes or rotates anything.
+- Network change / resume from sleep is detected locally (interfaces and wall clock every 20 s,
+  no traffic): retry backoffs are cleared, NEWNYM, self-check one minute later. Only a hash of
+  the interface addresses is kept in memory; nothing about the network is logged or stored.
+  Verified with real Tor: reachable, republish + NEWNYM, reachable again (AccountTorTest).
+
+## Smaller packages (runtime and native binaries)
+- The packaged Java runtime has only the 16 modules Kumo uses (no javac, JMX, RMI, HTTP
+  server, debugger agents, scripting): less code that could be abused on the user's machine.
+- The Tor and SQLCipher jars ship only this OS's native binaries; foreign ones are removed at
+  build time. Only entries under the libraries' native folders are dropped, and a signed jar
+  stops the build instead of being rewritten. The binaries kept are byte-for-byte the originals.

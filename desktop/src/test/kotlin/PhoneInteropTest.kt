@@ -1,0 +1,348 @@
+import app.kumo.desktop.KeyGuard
+import app.kumo.desktop.SecretVault
+import app.kumo.desktop.account.AccountService
+import app.kumo.desktop.account.AccountState
+import app.kumo.desktop.account.DesktopIdentity
+import app.kumo.desktop.account.MessageDb
+import app.kumo.desktop.peer.PeerInvite
+import app.kumo.desktop.tor.TorRuntime
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+/**
+ * Manual interoperability check with a real phone (opt-in: KUMO_INTEROP_DIR = a scratch folder).
+ * Writes invite.txt there; open it on the phone (am start -d kumo://i/...), accept, and send
+ * "ciao dal telefono". The desktop answers "ciao dal computer" and waits for the phone's ack.
+ * Progress goes to log.txt in the same folder (no message contents are logged by the app itself).
+ */
+class PhoneInteropTest {
+    private class MemoryGuard : KeyGuard {
+        var key: ByteArray? = null
+        override fun load() = key
+        override fun store(key: ByteArray) { this.key = key }
+        override fun delete() { key = null }
+        override val label = "test"
+    }
+
+    /**
+     * Mode A checks that need real data on the phone: this account (the phone's contact) sends a
+     * voice note (synthetic tone, never real audio) and 160 texts; then a second identity of this
+     * computer links as the phone's screen (paste pair.txt into the phone's debug field), opens the
+     * chat (150 + older), plays the voice note as PCM decoded by the phone, and gets a notification.
+     */
+    private suspend fun linkedMode(
+        service: AccountService, tor: TorRuntime, contact: app.kumo.desktop.peer.Contact, dir: File, out: File,
+        scope: CoroutineScope, step: (String) -> Unit,
+    ) = kotlinx.coroutines.coroutineScope {
+        val store = service.store
+        val w = app.kumo.desktop.account.OggOpus.Writer()
+        val frame = ShortArray(app.kumo.desktop.account.OggOpus.FRAME)
+        var n = 0L
+        repeat(4 * 50) {
+            for (i in frame.indices) frame[i] = (kotlin.math.sin(2 * Math.PI * 440 * n++ / 48_000) * 10_000).toInt().toShort()
+            w.frame(frame)
+        }
+        app.kumo.desktop.account.AccountFiles.sendVoice(store, contact.id, w.finish())
+        repeat(160) { store.sendText(contact.id, "messaggio ${it + 1}") }
+        service.node.wake(contact.id)
+        withTimeout(1_200_000) {
+            while (store.messages(contact.id).count { it.outgoing && it.state in setOf("DELIVERED", "READ") } < 161) delay(2_000)
+        }
+        step("voice note + 160 texts delivered to the phone")
+
+        val links = app.kumo.desktop.link.LinkStore(SecretVault(File(dir, "link").apply { mkdirs() }, MemoryGuard()))
+        val pairing = app.kumo.desktop.link.Pairing.start(tor, links)
+        File(out, "pair.txt").writeText(pairing.qr.encode())
+        step("pair.txt written")
+        val phone = try { withTimeout(900_000) { pairing.await() } } finally { pairing.close() }
+        step("paired with the phone")
+        val session = app.kumo.desktop.link.PhoneSession(tor, links, phone)
+        session.start(scope)
+        try {
+            withTimeout(600_000) { session.state.first { it is app.kumo.desktop.link.PhoneState.Connected } }
+            step("linked session connected")
+            val chats = session.chats
+            // The phone hides the preview of unread chats ("New message"): ours is the one with 161 unread.
+            fun ours(c: app.kumo.desktop.link.ChatItem) = !c.group && c.unread >= 150
+            val chat = withTimeoutOrNull(120_000) { chats.chats.first { l -> l?.any(::ours) == true }!!.first(::ours) }
+                ?: error("chat not in the list: ${chats.chats.value?.size} chats, previews=${chats.chats.value?.map { it.text.take(12) }}")
+            step("chat found in the phone's list: preview='${chat.text}', unread=${chat.unread}")
+            chats.open(chat.id)
+            // Messages of a contact added from a remote invite wait for approval on the phone, and
+            // the phone never serves those: the chat is empty here until they are accepted there.
+            val pending = withTimeout(120_000) { chats.messages.first { it != null }!! }
+            step("before approval: ${pending.size} messages served; accept the chat on the phone now")
+            check(pending.isEmpty()) { "pending messages served" }
+            // Accepting one message serves that one; "Always accept" releases the rest.
+            val first = withTimeout(900_000) { chats.messages.first { (it?.size ?: 0) >= com.example.tuio.link.LinkProtocol.MSG_WINDOW }!! }
+            step("opened: ${first.size} messages, more=${chats.more.value}")
+            check(first.size == com.example.tuio.link.LinkProtocol.MSG_WINDOW && chats.more.value) { "first window" }
+            chats.loadMore()
+            val all = withTimeout(120_000) { chats.messages.first { it != null && it.size > first.size }!! }
+            step("after 'load older': ${all.size} messages, more=${chats.more.value}, oldest text='${all.firstOrNull { it.kind == com.example.tuio.link.LinkProtocol.K_TEXT }?.text}'")
+            check(all.any { it.text == "messaggio 1" } && !chats.more.value) { "older messages" }
+            val voice = all.first { it.kind == com.example.tuio.link.LinkProtocol.K_VOICE }
+            val pcm = withTimeout(300_000) { chats.fetchBytes(voice.id, com.example.tuio.link.LinkProtocol.W_AUDIO, 16 shl 20) }
+                ?: error("voice note refused by the phone")
+            var peak = 0
+            for (i in 0 until pcm.size - 1 step 2) peak = maxOf(peak, kotlin.math.abs(((pcm[i + 1].toInt() shl 8) or (pcm[i].toInt() and 0xFF)).toShort().toInt()))
+            val seconds = pcm.size / (2.0 * com.example.tuio.link.LinkProtocol.PCM_RATE)
+            step("voice note as PCM from the phone: ${pcm.size} bytes, ${"%.2f".format(seconds)} s, peak=$peak")
+            check(seconds in 3.5..4.5 && peak > 3_000) { "voice PCM" }
+
+            chats.open(null)
+            // The phone doesn't notify a chat open on its own screen: leave it there, then create notify.go.
+            step("chat closed here; leave the chat on the phone, then create notify.go")
+            val go = File(out, "notify.go").apply { delete() }
+            withTimeout(900_000) { while (!go.exists()) delay(1_000) }
+            // Subscribed before the message is sent, so the notification can't be missed.
+            val notice = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                withTimeout(600_000) { chats.notices.first { it.chat == chat.id } }
+            }
+            store.sendText(contact.id, "notifica di prova")
+            service.node.wake(contact.id)
+            val got = notice.await()
+            step("notification from the phone: title='${got.title}' text='${got.text}'")
+        } finally {
+            session.stop()
+        }
+    }
+
+    @Test
+    fun `talks with a real phone`() = runBlocking {
+        val out = System.getenv("KUMO_INTEROP_DIR")?.let(::File)
+        assumeTrue(out != null)
+        out!!.mkdirs()
+        val log = File(out, "log.txt").apply { writeText("") }
+        fun step(s: String) = log.appendText("${System.currentTimeMillis() / 1000} $s\n")
+        val dir = TestDirs.create("kumo-interop")
+        val tor = TorRuntime(dir)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val vault = SecretVault(dir, MemoryGuard())
+            val service = AccountService(tor, DesktopIdentity.create(vault, "Computer"), MessageDb.open(dir, vault), app.kumo.desktop.account.AttachmentStore(dir))
+            service.start(scope)
+            tor.start()
+            withTimeout(300_000) { service.state.first { it == AccountState.Reachable } }
+            step("reachable")
+            val token = service.store.createInviteToken()
+            File(out, "invite.txt").writeText(PeerInvite(true, service.identity.noise.publicKey, token, service.identity.onionPublicKey, true).toText())
+            step("invite written")
+            val store = service.store
+            val contact = withTimeout(600_000) {
+                while (true) { store.chats().firstOrNull()?.let { return@withTimeout it.contact }; delay(1_000) }
+                @Suppress("UNREACHABLE_CODE") error("")
+            }
+            step("contact connected: name='${contact.name}' pq=${contact.pq}")
+            if (System.getenv("KUMO_INTEROP_LINKED") == "1") {
+                linkedMode(service, tor, contact, dir, out, scope, ::step)
+            } else if (System.getenv("KUMO_INTEROP_POLL") == "1") {
+                // The computer creates a group and a poll: vote on the phone, then send a poll from the phone.
+                val groups = service.node.groups
+                val groupId = groups.createGroup("Sondaggi", listOf(contact.id))
+                service.node.wakeAll()
+                step("group created, invite queued")
+                withTimeout(900_000) { while ((groups.group(groupId)?.members?.size ?: 0) < 2) delay(1_000) }
+                step("phone joined")
+                groups.sendPoll(groupId, "Dove ci vediamo?", listOf("Mare", "Montagna", "Lago"), multi = false)
+                service.node.wakeAll()
+                val mine = store.messages(groupId).last { it.outgoing }
+                step("poll sent")
+                withTimeout(900_000) { while ((groups.polls(groupId)[mine.id]?.totalVoters ?: 0) == 0) delay(1_000) }
+                val v = groups.polls(groupId)[mine.id]!!
+                step("phone voted: " + v.poll.options.indices.joinToString { i -> "${v.poll.options[i]}=${v.count(i)}" })
+                val theirs = withTimeout(900_000) {
+                    while (true) {
+                        store.messages(groupId).firstOrNull { !it.outgoing && it.id in groups.polls(groupId) }?.let { return@withTimeout it }
+                        delay(1_000)
+                    }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                val p = groups.polls(groupId)[theirs.id]!!.poll
+                step("poll from the phone: options=${p.options.size} multi=${p.multi}")
+                groups.vote(theirs.id, if (p.multi) listOf(0, 1) else listOf(1))
+                service.node.wakeAll()
+                withTimeout(300_000) { while (groups.outbox(contact.id).isNotEmpty()) delay(1_000) }
+                step("my vote sent")
+                delay(60_000) // time to look at the phone
+            } else if (System.getenv("KUMO_INTEROP_ADMIN") == "1") {
+                // The computer creates a group with a (generated) photo; accept the invite on the phone and write in it.
+                val groups = service.node.groups
+                val groupId = groups.createGroup("Dal computer", listOf(contact.id))
+                val img = java.awt.image.BufferedImage(400, 400, java.awt.image.BufferedImage.TYPE_INT_RGB)
+                img.createGraphics().apply { color = java.awt.Color(120, 60, 200); fillRect(0, 0, 400, 400); color = java.awt.Color.YELLOW; fillRect(100, 100, 200, 200); dispose() }
+                groups.setGroupPhoto(groupId, app.kumo.desktop.account.ProfilePhoto.compact(img))
+                service.node.wakeAll()
+                step("group created, invite queued")
+                withTimeout(900_000) { while ((groups.group(groupId)?.members?.size ?: 0) < 2) delay(1_000) }
+                step("phone joined: epoch=${groups.group(groupId)!!.epoch}")
+                val first = withTimeout(900_000) {
+                    while (true) { store.messages(groupId).firstOrNull { !it.outgoing && it.kind == "TEXT" }?.let { return@withTimeout it }; delay(1_000) }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                step("signed group text from '${first.senderName}'")
+                groups.sendText(groupId, "benvenuto nel gruppo del computer", replyTo = first.uuid)
+                groups.renameGroup(groupId, "Dal computer (rinominato)")
+                service.node.wakeAll()
+                withTimeout(600_000) { while (store.messages(groupId).none { it.outgoing && it.state in setOf("DELIVERED", "READ") }) delay(1_000) }
+                withTimeout(300_000) { while (groups.outbox(contact.id).isNotEmpty()) delay(1_000) }
+                step("reply delivered, rename sent")
+                delay(60_000) // time to look at the phone
+            } else if (System.getenv("KUMO_INTEROP_4F2") == "1") {
+                // Profile photo and a voice note from the computer (a synthetic tone: never real audio).
+                val img = java.awt.image.BufferedImage(512, 512, java.awt.image.BufferedImage.TYPE_INT_RGB)
+                img.createGraphics().apply {
+                    color = java.awt.Color(0, 168, 132); fillRect(0, 0, 512, 512)
+                    color = java.awt.Color.WHITE; fillOval(128, 128, 256, 256); dispose()
+                }
+                val src = File(dir, "avatar.png").also { javax.imageio.ImageIO.write(img, "png", it) }
+                store.setMyPhoto(app.kumo.desktop.account.ProfilePhoto.fromFile(src))
+                service.node.wakeAll()
+                val w = app.kumo.desktop.account.OggOpus.Writer()
+                val frame = ShortArray(app.kumo.desktop.account.OggOpus.FRAME)
+                var n = 0L
+                repeat(4 * 50) {
+                    for (i in frame.indices) frame[i] = (kotlin.math.sin(2 * Math.PI * 440 * n++ / 48_000) * 10_000).toInt().toShort()
+                    w.frame(frame)
+                }
+                app.kumo.desktop.account.AccountFiles.sendVoice(store, contact.id, w.finish())
+                service.node.wake(contact.id)
+                step("photo set, voice note offered")
+                withTimeout(900_000) {
+                    while (store.messages(contact.id).none { it.outgoing && it.file != null && it.state in setOf("DELIVERED", "READ") }) delay(1_000)
+                }
+                step("voice note delivered to the phone")
+                withTimeout(900_000) { while (store.messages(contact.id).none { it.outgoing && it.file != null && it.state == "READ" }) delay(1_000) }
+                step("voice note seen on the phone; waiting for the phone's photo")
+                withTimeout(900_000) { while (store.peerPhotoTs(contact.id) == 0L) delay(1_000) }
+                step("phone photo received: ${store.contactPhoto(contact.id)?.size} bytes")
+            } else if (System.getenv("KUMO_INTEROP_GROUPS") == "1") {
+                // Create a group on the phone with this contact and write in it.
+                val groups = service.node.groups
+                val inv = withTimeout(900_000) {
+                    while (true) { groups.invites().firstOrNull()?.let { return@withTimeout it }; delay(1_000) }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                step("group invite received: members=${inv.members}")
+                service.node.wake(groups.acceptInvite(inv.id))
+                val groupId = withTimeout(600_000) {
+                    while (true) { store.chats().firstOrNull { it.contact.isGroup }?.let { return@withTimeout it.contact.id }; delay(1_000) }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                val g = groups.group(groupId)!!
+                step("joined: state=${g.state} members=${g.members.size} signKeys=${g.members.count { it.signKey != null }}")
+                val first = withTimeout(900_000) {
+                    while (true) { store.messages(groupId).firstOrNull { !it.outgoing && it.kind == "TEXT" }?.let { return@withTimeout it }; delay(1_000) }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                step("group text received from '${first.senderName}'")
+                groups.setReaction(first.id, "👍")
+                groups.sendText(groupId, "ciao dal computer al gruppo", replyTo = first.uuid)
+                service.node.wake(groupId)
+                withTimeout(600_000) { while (store.messages(groupId).none { it.outgoing && it.state in setOf("DELIVERED", "READ") }) delay(1_000) }
+                step("group reply delivered (phone acked)")
+                withTimeout(900_000) { while (store.messages(groupId).count { !it.outgoing && it.kind == "TEXT" } < 2) delay(1_000) }
+                step("second group text received")
+                groups.leave(groupId)
+                service.node.wake(groupId)
+                withTimeout(300_000) { while (groups.outbox(contact.id).isNotEmpty()) delay(1_000) }
+                step("left the group")
+            } else if (System.getenv("KUMO_INTEROP_4E") == "1") {
+                // Reactions, replies, read receipts (opted in) and a voice note from the phone.
+                store.setReadReceipts(true)
+                store.sendText(contact.id, "reagisci e rispondi a questo")
+                service.node.wake(contact.id)
+                val mine = withTimeout(600_000) {
+                    while (true) { store.messages(contact.id).firstOrNull { it.outgoing && it.peerReaction != null }?.let { return@withTimeout it }; delay(1_000) }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                step("phone reacted: ${mine.peerReaction}")
+                val reply = withTimeout(600_000) {
+                    while (true) { store.messages(contact.id).firstOrNull { !it.outgoing && it.replyTo == mine.uuid }?.let { return@withTimeout it }; delay(1_000) }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                step("phone replied quoting our message")
+                store.setReaction(reply.id, "❤️")
+                store.sendText(contact.id, "risposta dal computer", replyTo = reply.uuid)
+                store.markSeen(contact.id)
+                service.node.wake(contact.id)
+                withTimeout(300_000) { while (store.pendingReactions(contact.id).isNotEmpty() || store.pendingReceipts(contact.id).isNotEmpty()) delay(1_000) }
+                step("reaction, reply and read receipt sent")
+                val voice = withTimeout(900_000) {
+                    while (true) {
+                        store.messages(contact.id).firstOrNull { !it.outgoing && it.file?.mime == "audio/mp4" && it.file?.state == "DONE" }?.let { return@withTimeout it }
+                        delay(1_000)
+                    }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                val f = voice.file!!
+                val bytes = store.files.openInput(f.ref!!, f.key!!).use { it.readBytes() }
+                var peak = 0
+                var rate = 0
+                val seconds = app.kumo.desktop.account.VoiceDecoder.decode(bytes) { fmt, pcm ->
+                    rate = fmt.sampleRate
+                    for (i in 0 until pcm.size - 1 step 2) peak = maxOf(peak, kotlin.math.abs(((pcm[i + 1].toInt() shl 8) or (pcm[i].toInt() and 0xFF)).toShort().toInt()))
+                    true
+                }
+                step("voice note received: name=${f.name} size=${f.size} seconds=${"%.1f".format(seconds)} rate=$rate peak=$peak")
+                File(out, "voice_note.m4a").writeBytes(bytes)
+            } else if (System.getenv("KUMO_INTEROP_FILES") == "1") {
+                // Files both ways: a photo from the computer, then one shared from the phone.
+                val img = java.awt.image.BufferedImage(800, 600, java.awt.image.BufferedImage.TYPE_INT_RGB)
+                img.createGraphics().apply { color = java.awt.Color(0, 168, 132); fillRect(0, 0, 400, 600); dispose() }
+                val src = File(dir, "dal_computer.jpg").also { javax.imageio.ImageIO.write(img, "jpg", it) }
+                app.kumo.desktop.account.AccountFiles.send(store, contact.id, src)
+                service.node.wake(contact.id)
+                step("photo offered to the phone")
+                withTimeout(900_000) {
+                    while (store.messages(contact.id).none { it.outgoing && it.file != null && it.state in setOf("DELIVERED", "READ") }) delay(1_000)
+                }
+                step("photo delivered to the phone")
+                val got = withTimeout(900_000) {
+                    while (true) {
+                        store.messages(contact.id).firstOrNull { !it.outgoing && it.file?.state == "DONE" }?.let { return@withTimeout it }
+                        store.messages(contact.id).firstOrNull { !it.outgoing && it.file?.state == "FAILED" }?.let { error("phone file FAILED") }
+                        delay(1_000)
+                    }
+                    @Suppress("UNREACHABLE_CODE") error("")
+                }
+                val decoded = app.kumo.desktop.account.AccountFiles.decodePhoto(store, got.file!!, 480)
+                step("photo from the phone received: mime=${got.file!!.mime} size=${got.file!!.size} decoded=${decoded?.let { "${it.width}x${it.height}" }}")
+            } else {
+                withTimeout(600_000) {
+                    while (store.messages(contact.id).none { !it.outgoing && it.body == "ciao dal telefono" }) delay(1_000)
+                }
+                step("received text from phone")
+                store.sendText(contact.id, "ciao dal computer")
+                service.node.wake(contact.id)
+                withTimeout(600_000) {
+                    while (store.messages(contact.id).none { it.outgoing && it.state in setOf("DELIVERED", "READ") }) delay(1_000)
+                }
+                step("reply delivered (phone acked)")
+                withTimeout(300_000) {
+                    while (store.messages(contact.id).none { it.outgoing && it.state == "READ" }) delay(1_000)
+                }
+                step("reply read on phone")
+            }
+            service.stop()
+            step("DONE")
+        } catch (e: Throwable) {
+            step("FAILED ${e.javaClass.simpleName}: ${e.message}")
+            throw e
+        } finally {
+            scope.cancel(); tor.stop(); dir.deleteRecursively()
+        }
+    }
+}

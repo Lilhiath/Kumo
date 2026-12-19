@@ -1,0 +1,217 @@
+package app.kumo.desktop.link
+
+import com.example.tuio.link.LinkProtocol
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.coroutines.resume
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
+
+/** A chat in the list, as the phone describes it. */
+data class ChatItem(
+    val id: Long, val name: String, val group: Boolean, val unread: Int, val pinned: Boolean,
+    val kind: String?, val text: String, val at: Long, val outgoing: Boolean, val state: String?, val sender: String?,
+    /** 1:1 chats: connected to the phone right now (null = not applicable: group or blocked), last seen. */
+    val online: Boolean? = null, val seen: Long? = null,
+)
+
+/** A message the phone notified. */
+class Notice(val chat: Long, val title: String, val text: String)
+
+/** A message of the open chat. */
+data class MsgItem(
+    val id: Long, val outgoing: Boolean, val kind: String, val text: String, val at: Long,
+    val state: String, val sender: String?, val edited: Boolean,
+    /** Attachments: size in bytes, on the phone (can be fetched), original may be saved, voice transcript. */
+    val size: Long = 0, val mime: String? = null, val media: Boolean = false, val save: Boolean = false,
+    val transcript: String? = null,
+)
+
+/** Receives an attachment from the phone, frame by frame (called on the session's thread). */
+interface Transfer {
+    fun begin(size: Long, mime: String, name: String) {}
+    fun data(bytes: ByteArray)
+    fun end()
+    fun fail()
+}
+
+/**
+ * Chats mirrored from the phone, in memory only (nothing is written on this computer). Fed by the
+ * session's frames; requests go out through [sendFrame] while connected.
+ */
+class LinkedChats {
+    private val _chats = MutableStateFlow<List<ChatItem>?>(null)
+    /** null = not received yet. */
+    val chats: StateFlow<List<ChatItem>?> = _chats.asStateFlow()
+
+    private val _openChat = MutableStateFlow<Long?>(null)
+    val openChat: StateFlow<Long?> = _openChat.asStateFlow()
+
+    private val _messages = MutableStateFlow<List<MsgItem>?>(null)
+    val messages: StateFlow<List<MsgItem>?> = _messages.asStateFlow()
+
+    private val _more = MutableStateFlow(false)
+    /** The phone has older messages than those shown. */
+    val more: StateFlow<Boolean> = _more.asStateFlow()
+
+    private val _errors = MutableStateFlow(0)
+    /** Incremented when the phone refuses a send. */
+    val errors: StateFlow<Int> = _errors.asStateFlow()
+
+    private val _notices = MutableSharedFlow<Notice>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    /** Messages the phone notified (shown as notifications on this computer). */
+    val notices: SharedFlow<Notice> = _notices.asSharedFlow()
+
+    @Volatile var sendFrame: ((Map<String, String>) -> Boolean)? = null
+
+    @Volatile private var limit = LinkProtocol.MSG_WINDOW
+    private val chatBuffer = ArrayList<ChatItem>()
+    private val msgBuffer = ArrayList<MsgItem>()
+    private val transfers = ConcurrentHashMap<String, Transfer>()
+    private val reqSeq = AtomicLong()
+
+    /** New session: ask again for everything we show. */
+    fun onConnected() {
+        request(mapOf("t" to LinkProtocol.T_SUB_CHATS))
+        _openChat.value?.let { openRequest(it) }
+    }
+
+    fun open(chat: Long?) {
+        if (_openChat.value == chat) return
+        _openChat.value = chat
+        _messages.value = null
+        _more.value = false
+        limit = LinkProtocol.MSG_WINDOW
+        if (chat != null) openRequest(chat) else request(mapOf("t" to LinkProtocol.T_OPEN, "chat" to ""))
+    }
+
+    /** Older messages of the open chat (one more window, up to the phone's maximum). */
+    fun loadMore() {
+        val chat = _openChat.value ?: return
+        if (!_more.value || limit >= LinkProtocol.MSG_MAX) return
+        limit = minOf(limit + LinkProtocol.MSG_WINDOW, LinkProtocol.MSG_MAX)
+        openRequest(chat)
+    }
+
+    private fun openRequest(chat: Long) =
+        request(mapOf("t" to LinkProtocol.T_OPEN, "chat" to chat.toString(), "limit" to limit.toString()))
+
+    fun sendText(text: String): Boolean {
+        val chat = _openChat.value ?: return false
+        val t = text.trim()
+        if (t.isEmpty()) return false
+        return request(mapOf("t" to LinkProtocol.T_SEND, "chat" to chat.toString(), "text" to t))
+    }
+
+    fun markSeen() {
+        val chat = _openChat.value ?: return
+        request(mapOf("t" to LinkProtocol.T_SEEN, "chat" to chat.toString()))
+    }
+
+    // ------------------------------------------------------------ Attachments
+
+    /** Asks the phone for an attachment of a message of the open chat; null = not sent ([t] failed). */
+    fun fetch(id: Long, what: String, t: Transfer): String? {
+        val chat = _openChat.value
+        val req = "r" + reqSeq.incrementAndGet()
+        transfers[req] = t
+        val sent = chat != null && request(mapOf(
+            "t" to LinkProtocol.T_GET, "req" to req, "chat" to chat.toString(), "id" to id.toString(), "what" to what,
+        ))
+        if (!sent) { transfers.remove(req); t.fail(); return null }
+        return req
+    }
+
+    fun cancel(req: String) {
+        if (transfers.remove(req) != null) request(mapOf("t" to LinkProtocol.T_CANCEL, "req" to req))
+    }
+
+    /** An attachment entirely in memory (at most [max] bytes); null = refused, too big or lost. */
+    suspend fun fetchBytes(id: Long, what: String, max: Int): ByteArray? = suspendCancellableCoroutine { cont ->
+        val done = AtomicBoolean()
+        fun finish(v: ByteArray?) { if (done.compareAndSet(false, true)) cont.resume(v) }
+        val buf = ByteArrayOutputStream()
+        var req: String? = null
+        req = fetch(id, what, object : Transfer {
+            override fun data(bytes: ByteArray) {
+                if (buf.size() + bytes.size > max) { req?.let(::cancel); finish(null) } else buf.write(bytes)
+            }
+            override fun end() = finish(buf.toByteArray())
+            override fun fail() = finish(null)
+        })
+        cont.invokeOnCancellation { req?.let(::cancel) }
+    }
+
+    private fun request(fields: Map<String, String>) = sendFrame?.invoke(fields) ?: false
+
+    /** A frame from the phone. */
+    fun onFrame(f: Map<String, String>) {
+        when (f["t"]) {
+            LinkProtocol.T_CHATS_BEGIN -> chatBuffer.clear()
+            LinkProtocol.T_CHAT -> chatItem(f)?.let(chatBuffer::add)
+            LinkProtocol.T_CHATS_END -> {
+                _chats.value = chatBuffer.toList()
+                // The open chat disappeared from the phone's list (deleted, hidden, archived).
+                val open = _openChat.value
+                if (open != null && chatBuffer.none { it.id == open }) open(null)
+            }
+            LinkProtocol.T_MSGS_BEGIN -> msgBuffer.clear()
+            LinkProtocol.T_MSG -> if (f["chat"]?.toLongOrNull() == _openChat.value) msgItem(f)?.let(msgBuffer::add)
+            LinkProtocol.T_MSGS_END -> if (f["chat"]?.toLongOrNull() == _openChat.value) {
+                _messages.value = msgBuffer.toList()
+                _more.value = f["more"] == "1"
+            }
+            LinkProtocol.T_NOTIFY -> {
+                val chat = f["chat"]?.toLongOrNull() ?: return
+                _notices.tryEmit(Notice(chat, f["title"].orEmpty().take(80), f["text"].orEmpty().take(200)))
+            }
+            LinkProtocol.T_DATA_BEGIN -> f["req"]?.let(transfers::get)?.begin(
+                f["size"]?.toLongOrNull() ?: -1, f["mime"].orEmpty(), f["name"].orEmpty(),
+            )
+            LinkProtocol.T_DATA -> {
+                val t = f["req"]?.let(transfers::get) ?: return
+                val bytes = runCatching { LinkProtocol.unb64(f["data"].orEmpty()) }.getOrNull()
+                if (bytes == null) { f["req"]?.let(::cancel); t.fail() } else t.data(bytes)
+            }
+            LinkProtocol.T_DATA_END -> f["req"]?.let(transfers::remove)?.end()
+            LinkProtocol.T_ERROR ->
+                if (f["what"] == LinkProtocol.T_GET) f["req"]?.let(transfers::remove)?.fail() else _errors.value++
+        }
+    }
+
+    /** Session lost: the last state stays visible (read-only) until the next connection. */
+    fun onDisconnected() {
+        chatBuffer.clear(); msgBuffer.clear()
+        val lost = transfers.values.toList()
+        transfers.clear()
+        lost.forEach { it.fail() }
+    }
+
+    private fun chatItem(f: Map<String, String>): ChatItem? {
+        val id = f["id"]?.toLongOrNull() ?: return null
+        return ChatItem(
+            id = id, name = f["name"].orEmpty(), group = f["group"] == "1", unread = f["unread"]?.toIntOrNull() ?: 0,
+            pinned = f["pinned"] == "1", kind = f["kind"], text = f["text"].orEmpty(), at = f["at"]?.toLongOrNull() ?: 0,
+            outgoing = f["out"] == "1", state = f["state"], sender = f["sender"],
+            online = f["online"]?.let { it == "1" }, seen = f["seen"]?.toLongOrNull(),
+        )
+    }
+
+    private fun msgItem(f: Map<String, String>): MsgItem? {
+        val id = f["id"]?.toLongOrNull() ?: return null
+        return MsgItem(
+            id = id, outgoing = f["out"] == "1", kind = f["kind"] ?: LinkProtocol.K_TEXT, text = f["text"].orEmpty(),
+            at = f["at"]?.toLongOrNull() ?: 0, state = f["state"].orEmpty(), sender = f["sender"], edited = f["edited"] == "1",
+            size = f["size"]?.toLongOrNull() ?: 0, mime = f["mime"], media = f["media"] == "1", save = f["save"] == "1",
+            transcript = f["transcript"],
+        )
+    }
+}

@@ -1,0 +1,652 @@
+package app.kumo.desktop.peer
+
+import app.kumo.desktop.account.MessageDb
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.security.SecureRandom
+import java.sql.Connection
+import java.sql.ResultSet
+import java.util.UUID
+
+data class Contact(
+    val id: Long,
+    val name: String,
+    val noiseKey: ByteArray,
+    val onionKey: ByteArray,
+    /** PENDING (added from their invite, never connected) or ACTIVE. */
+    val active: Boolean,
+    val inviteToken: ByteArray?,
+    val pq: Boolean,
+    val lastSeen: Long?,
+    /** CONTACT, GROUP (a group chat) or GROUP_PEER (a group member who is not my contact). */
+    val kind: String = "CONTACT",
+    /** Version of the contact's profile photo on this computer (0 = none): the UI's cache key. */
+    val photoTs: Long = 0,
+) {
+    val isGroup get() = kind == "GROUP"
+    val isGroupPeer get() = kind == "GROUP_PEER"
+}
+
+data class ChatMessage(
+    val id: Long,
+    val uuid: String,
+    val outgoing: Boolean,
+    /** TEXT, or NOTICE (local placeholder: never sent, never holding remote content). */
+    val kind: String,
+    val body: String,
+    val timestamp: Long,
+    val state: String,
+    val edited: Boolean,
+    val expiresAt: Long?,
+    val file: FileInfo? = null,
+    /** Id of the quoted message (a reply), if any. */
+    val replyTo: String? = null,
+    val myReaction: String? = null,
+    val peerReaction: String? = null,
+    /** Groups: the author (my name for them) and the other members' reactions. */
+    val senderName: String? = null,
+    val groupReactions: List<String> = emptyList(),
+)
+
+/** A reaction of ours still to send (emoji null = removed). */
+class PendingReaction(val messageId: Long, val uuid: String, val emoji: String?)
+
+/** A file message: what was announced, and where our encrypted copy is (if any). */
+data class FileInfo(
+    val name: String,
+    val mime: String,
+    val size: Long,
+    val sha: ByteArray,
+    /** OFFERED, REQUESTED, DONE, FAILED (incoming) or READY (ours). */
+    val state: String,
+    val ref: String?,
+    val key: ByteArray?,
+    val caption: String?,
+) {
+    val available get() = ref != null && key != null && (state == "DONE" || state == "READY")
+}
+
+/** An incoming file being received: the announced size and hash it must match. */
+class FileSlot(val messageId: Long, val size: Long, val sha: ByteArray)
+
+data class ChatSummary(val contact: Contact, val last: ChatMessage?, val unread: Int)
+
+/**
+ * Contacts, invites and messages of the desktop account, on the encrypted [MessageDb].
+ *
+ * Everything coming from the network goes through [PeerWire] validation before reaching here,
+ * and is bound to SQL only as parameters.
+ */
+class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.AttachmentStore) {
+    private val random = SecureRandom()
+    private val _changes = MutableStateFlow(0L)
+    /** Bumped at every change, to refresh the screens. */
+    val changes: StateFlow<Long> = _changes.asStateFlow()
+    internal fun changed() { _changes.value++ }
+
+    // ---------------------------------------------------------------- Invites
+
+    /** One-time token, valid [validityMs] (48 h like the phone's remote invites). */
+    fun createInviteToken(validityMs: Long = INVITE_VALIDITY_MS): ByteArray = db.tx { c ->
+        val now = System.currentTimeMillis()
+        c.prepareStatement("DELETE FROM invites WHERE used = 0 AND expires_at <= ?").use { it.setLong(1, now); it.executeUpdate() }
+        val token = ByteArray(PeerInvite.TOKEN_LEN).also(random::nextBytes)
+        c.prepareStatement("INSERT INTO invites(token, created_at, expires_at) VALUES (?, ?, ?)").use {
+            it.setBytes(1, token); it.setLong(2, now); it.setLong(3, now + validityMs); it.executeUpdate()
+        }
+        token
+    }.also { changed() }
+
+    fun pendingInvites(): Int = db.tx { c ->
+        c.prepareStatement("SELECT COUNT(*) FROM invites WHERE used = 0 AND expires_at > ?").use {
+            it.setLong(1, System.currentTimeMillis()); it.executeQuery().use { r -> r.next(); r.getInt(1) }
+        }
+    }
+
+    /** Nobody can use the invites already handed out anymore. */
+    fun revokeInvites() = db.tx { c -> c.createStatement().use { it.executeUpdate("DELETE FROM invites WHERE used = 0") } }.also { changed() }
+
+    /**
+     * Incoming handshake: known contact (not blocked) → its id. Unknown key with a valid,
+     * unused, unexpired invite token → new contact (token consumed). Anything else → null.
+     */
+    fun authorizePeer(noiseKey: ByteArray, hello: Hello): Long? = db.tx { c ->
+        // Known contact, or a member of one of my groups (they connect for the group).
+        findByKey(c, noiseKey)?.let { (id, blocked) -> return@tx id.takeIf { !blocked } }
+        val token = hello.token ?: return@tx null
+        val onion = hello.onionKey ?: return@tx null
+        val now = System.currentTimeMillis()
+        val inviteId = c.prepareStatement("SELECT id FROM invites WHERE token = ? AND used = 0 AND expires_at > ?").use {
+            it.setBytes(1, token); it.setLong(2, now)
+            it.executeQuery().use { r -> if (r.next()) r.getLong(1) else null }
+        } ?: return@tx null
+        c.prepareStatement("UPDATE invites SET used = 1 WHERE id = ?").use { it.setLong(1, inviteId); it.executeUpdate() }
+        c.prepareStatement(
+            "INSERT INTO contacts(name, noise_key, onion_key, pq, created_at, status) VALUES (?, ?, ?, ?, ?, 'ACTIVE')",
+            java.sql.Statement.RETURN_GENERATED_KEYS,
+        ).use {
+            it.setString(1, hello.name.ifBlank { "Kumo" }); it.setBytes(2, noiseKey); it.setBytes(3, onion)
+            it.setInt(4, if (hello.postQuantum) 1 else 0); it.setLong(5, now); it.executeUpdate()
+            it.generatedKeys.use { k -> k.next(); k.getLong(1) }
+        }
+    }.also { if (it != null) changed() }
+
+    /** Adds the contact from THEIR invite: pending until our first connection with the token. */
+    fun addFromInvite(invite: PeerInvite, name: String): Long = db.tx { c ->
+        val clean = PeerWire.displayText(name, 40).ifBlank { "Kumo" }
+        val existing = findByKey(c, invite.publicKey)?.first
+        if (existing != null) {
+            // A group member I now add as a real contact becomes one.
+            c.prepareStatement("UPDATE contacts SET name = ?, onion_key = ?, invite_token = ?, pq = MAX(pq, ?), kind = 'CONTACT' WHERE id = ?").use {
+                it.setString(1, clean); it.setBytes(2, invite.onionKey); it.setBytes(3, invite.token)
+                it.setInt(4, if (invite.postQuantum) 1 else 0); it.setLong(5, existing); it.executeUpdate()
+            }
+            existing
+        } else {
+            c.prepareStatement(
+                "INSERT INTO contacts(name, noise_key, onion_key, pq, created_at, status, invite_token) VALUES (?, ?, ?, ?, ?, 'PENDING', ?)",
+                java.sql.Statement.RETURN_GENERATED_KEYS,
+            ).use {
+                it.setString(1, clean); it.setBytes(2, invite.publicKey); it.setBytes(3, invite.onionKey)
+                it.setInt(4, if (invite.postQuantum) 1 else 0); it.setLong(5, System.currentTimeMillis()); it.setBytes(6, invite.token)
+                it.executeUpdate()
+                it.generatedKeys.use { k -> k.next(); k.getLong(1) }
+            }
+        }
+    }.also { changed() }
+
+    /**
+     * Handshake done: contact active, token consumed. Post-quantum support is remembered for good
+     * (never reset by a later classic handshake: that would allow a downgrade).
+     */
+    fun onHandshake(contactId: Long, postQuantum: Boolean) = db.tx { c ->
+        c.prepareStatement("UPDATE contacts SET status = 'ACTIVE', invite_token = NULL, last_seen = ?, pq = MAX(pq, ?) WHERE id = ?").use {
+            it.setLong(1, System.currentTimeMillis()); it.setInt(2, if (postQuantum) 1 else 0); it.setLong(3, contactId); it.executeUpdate()
+        }
+    }.also { changed() }
+
+    private fun findByKey(c: Connection, key: ByteArray): Pair<Long, Boolean>? =
+        c.prepareStatement("SELECT id, blocked FROM contacts WHERE noise_key = ? AND kind != 'GROUP'").use {
+            it.setBytes(1, key); it.executeQuery().use { r -> if (r.next()) r.getLong(1) to (r.getInt(2) == 1) else null }
+        }
+
+    // ---------------------------------------------------------------- Contacts
+
+    fun contact(id: Long): Contact? = db.tx { c ->
+        c.prepareStatement("SELECT * FROM contacts WHERE id = ? AND blocked = 0").use {
+            it.setLong(1, id); it.executeQuery().use { r -> if (r.next()) r.toContact() else null }
+        }
+    }
+
+    /** Contacts to connect to: never connected yet, or with messages waiting to be sent. */
+    fun contactsToReach(): List<Contact> = db.tx { c ->
+        c.createStatement().use { s ->
+            s.executeQuery(
+                "SELECT * FROM contacts WHERE blocked = 0 AND kind != 'GROUP' AND (status = 'PENDING' " +
+                    "OR id IN (SELECT contact_id FROM messages WHERE state = 'QUEUED' OR file_state = 'REQUESTED' OR reaction_sync = 1 OR read_sent = 1) " +
+                    // Groups: members with something for them, or authors of files we asked for.
+                    // My new profile photo, for real contacts who have not heard of it yet.
+                    "OR (kind = 'CONTACT' AND status = 'ACTIVE' AND profile_push = 1) " +
+                    "OR id IN (SELECT peer_id FROM group_outbox) " +
+                    "OR id IN (SELECT peer_id FROM group_deliveries WHERE state = 'QUEUED') " +
+                    "OR id IN (SELECT peer_id FROM group_relays WHERE state = 'QUEUED') " +
+                    "OR id IN (SELECT sender_id FROM messages WHERE sender_id IS NOT NULL AND kind = 'FILE' AND file_state = 'REQUESTED'))"
+            ).use { r -> buildList { while (r.next()) add(r.toContact()) } }
+        }
+    }
+
+    fun chats(): List<ChatSummary> = db.tx { c ->
+        val contacts = c.createStatement().use { s ->
+            s.executeQuery("SELECT * FROM contacts WHERE blocked = 0 AND kind != 'GROUP_PEER'").use { r -> buildList { while (r.next()) add(r.toContact()) } }
+        }
+        contacts.map { k ->
+            val last = c.prepareStatement("SELECT * FROM messages WHERE contact_id = ? ORDER BY timestamp DESC, id DESC LIMIT 1").use {
+                it.setLong(1, k.id); it.executeQuery().use { r -> if (r.next()) r.toMessage() else null }
+            }
+            val unread = c.prepareStatement("SELECT COUNT(*) FROM messages WHERE contact_id = ? AND outgoing = 0 AND state = 'RECEIVED'").use {
+                it.setLong(1, k.id); it.executeQuery().use { r -> r.next(); r.getInt(1) }
+            }
+            ChatSummary(k, last, unread)
+        }.sortedByDescending { it.last?.timestamp ?: 0 }
+    }
+
+    /**
+     * Deletes the contact, its chat and files. Its key is forgotten: it can no longer connect
+     * (only a new invite would let it in again).
+     */
+    fun deleteContact(id: Long) {
+        val refs = db.tx { c ->
+            val refs = fileRefs(c, "contact_id = ?") { it.setLong(1, id) }
+            c.prepareStatement("DELETE FROM contacts WHERE id = ?").use { it.setLong(1, id); it.executeUpdate() }
+            refs
+        }
+        refs.forEach(files::delete)
+        changed()
+    }
+
+    // ---------------------------------------------------------------- Messages
+
+    fun messages(contactId: Long, limit: Int = 500): List<ChatMessage> = db.tx { c ->
+        c.prepareStatement("SELECT * FROM (SELECT * FROM messages WHERE contact_id = ? ORDER BY timestamp DESC, id DESC LIMIT ?) ORDER BY timestamp, id").use {
+            it.setLong(1, contactId); it.setInt(2, limit)
+            it.executeQuery().use { r -> buildList { while (r.next()) add(r.toMessage()) } }
+        }
+    }
+
+    /** [replyTo]: id of a message of this chat being answered (ignored if it is not there). */
+    fun sendText(contactId: Long, text: String, replyTo: String? = null): Boolean {
+        val body = text.trim().take(PeerWire.MAX_TEXT_CHARS)
+        if (body.isEmpty()) return false
+        val quoted = replyTo?.takeIf { PeerWire.isValidId(it) && exists(contactId, it) }
+        insert(contactId, UUID.randomUUID().toString(), outgoing = true, kind = "TEXT", body = body, state = "QUEUED", replyTo = quoted)
+        changed()
+        return true
+    }
+
+    private fun exists(contactId: Long, uuid: String): Boolean = db.tx { c ->
+        c.prepareStatement("SELECT 1 FROM messages WHERE contact_id = ? AND uuid = ? AND kind != 'NOTICE'").use {
+            it.setLong(1, contactId); it.setString(2, uuid); it.executeQuery().use { r -> r.next() }
+        }
+    }
+
+    // ---------------------------------------------------------------- Reactions
+
+    /** Our reaction to a message (null = removed), sent at the next connection. */
+    fun setReaction(messageId: Long, emoji: String?) {
+        val e = emoji?.takeIf { it in PeerWire.QUICK_REACTIONS }
+        db.tx { c ->
+            c.prepareStatement("UPDATE messages SET my_reaction = ?, reaction_sync = 1 WHERE id = ? AND kind != 'NOTICE'").use {
+                it.setString(1, e); it.setLong(2, messageId); it.executeUpdate()
+            }
+        }
+        changed()
+    }
+
+    fun pendingReactions(contactId: Long): List<PendingReaction> = db.tx { c ->
+        c.prepareStatement("SELECT id, uuid, my_reaction FROM messages WHERE contact_id = ? AND reaction_sync = 1 LIMIT 200").use {
+            it.setLong(1, contactId)
+            it.executeQuery().use { r -> buildList { while (r.next()) add(PendingReaction(r.getLong(1), r.getString(2), r.getString(3))) } }
+        }
+    }
+
+    /** Sent. If the user changed it in the meantime, it stays to be sent. */
+    fun markReactionSent(r: PendingReaction) = db.tx { c ->
+        c.prepareStatement("UPDATE messages SET reaction_sync = 0 WHERE id = ? AND COALESCE(my_reaction, '') = ?").use {
+            it.setLong(1, r.messageId); it.setString(2, r.emoji.orEmpty()); it.executeUpdate()
+        }
+    }
+
+    /** The contact's reaction (one per message, the last one wins; null = removed). */
+    fun incomingReaction(contactId: Long, uuid: String, emoji: String?) {
+        val n = db.tx { c ->
+            c.prepareStatement("UPDATE messages SET peer_reaction = ? WHERE contact_id = ? AND uuid = ? AND kind != 'NOTICE'").use {
+                it.setString(1, emoji); it.setLong(2, contactId); it.setString(3, uuid); it.executeUpdate()
+            }
+        }
+        if (n > 0) changed()
+    }
+
+    // ---------------------------------------------------------------- Read receipts
+
+    /** Off by default: the contact learns that a message was read only if the user opts in. */
+    fun readReceipts(): Boolean = setting("read_receipts") == "1"
+
+    /** Turning them off also drops the receipts not sent yet; turning them on never sends old ones. */
+    fun setReadReceipts(on: Boolean) {
+        db.tx { c ->
+            c.prepareStatement("INSERT OR REPLACE INTO settings(key, value) VALUES ('read_receipts', ?)").use { it.setString(1, if (on) "1" else "0"); it.executeUpdate() }
+            if (!on) c.createStatement().use { it.executeUpdate("UPDATE messages SET read_sent = 0 WHERE read_sent = 1") }
+        }
+        changed()
+    }
+
+    fun pendingReceipts(contactId: Long): List<String> = db.tx { c ->
+        c.prepareStatement("SELECT uuid FROM messages WHERE contact_id = ? AND outgoing = 0 AND read_sent = 1 LIMIT ${PeerWire.READ_BATCH}").use {
+            it.setLong(1, contactId); it.executeQuery().use { r -> buildList { while (r.next()) add(r.getString(1)) } }
+        }
+    }
+
+    fun markReceiptsSent(contactId: Long, uuids: List<String>) = db.tx { c ->
+        c.prepareStatement("UPDATE messages SET read_sent = 2 WHERE contact_id = ? AND uuid = ? AND read_sent = 1").use { st ->
+            for (u in uuids) { st.setLong(1, contactId); st.setString(2, u); st.addBatch() }
+            st.executeBatch()
+        }
+    }
+
+    // ---------------------------------------------------------------- Profile photos
+
+    /** My photo as sent to contacts: version (0 = never set) and JPEG (null = removed). */
+    fun myPhoto(): Pair<Long, ByteArray?> =
+        (setting("my_photo_ts")?.toLongOrNull() ?: 0L) to setting("my_photo")?.takeIf { it.isNotEmpty() }?.let { PeerWire.unb64(it) }
+
+    /** New photo ([jpeg] already compacted by ProfilePhoto) or null to remove it; every contact is told. */
+    fun setMyPhoto(jpeg: ByteArray?) {
+        require(jpeg == null || jpeg.size <= PeerWire.MAX_PHOTO_BYTES)
+        db.tx { c ->
+            val ts = maxOf(System.currentTimeMillis(), (setting(c, "my_photo_ts")?.toLongOrNull() ?: 0L) + 1)
+            for ((k, v) in listOf("my_photo" to (jpeg?.let(PeerWire::b64) ?: ""), "my_photo_ts" to ts.toString())) {
+                c.prepareStatement("INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)").use { it.setString(1, k); it.setString(2, v); it.executeUpdate() }
+            }
+            c.createStatement().use { it.executeUpdate("UPDATE contacts SET profile_push = 1 WHERE kind = 'CONTACT' AND status = 'ACTIVE' AND blocked = 0") }
+        }
+        changed()
+    }
+
+    fun profilePush(contactId: Long): Boolean = db.tx { c ->
+        c.prepareStatement("SELECT profile_push FROM contacts WHERE id = ?").use { it.setLong(1, contactId); it.executeQuery().use { r -> r.next() && r.getInt(1) == 1 } }
+    }
+
+    fun profilePushDone(contactId: Long) = db.tx { c ->
+        c.prepareStatement("UPDATE contacts SET profile_push = 0 WHERE id = ?").use { it.setLong(1, contactId); it.executeUpdate() }
+    }
+
+    /** Version of the contact's photo I have (what I tell them in {h}). */
+    fun peerPhotoTs(contactId: Long): Long = db.tx { c ->
+        c.prepareStatement("SELECT photo_ts FROM contacts WHERE id = ?").use { it.setLong(1, contactId); it.executeQuery().use { r -> if (r.next()) r.getLong(1) else 0L } }
+    }
+
+    /**
+     * The contact's photo ([image] already decoded and re-encoded by ProfilePhoto, null = removed).
+     * Only from real, active, unblocked contacts, only if newer; versions are never in the future.
+     */
+    fun incomingPhoto(contactId: Long, ts: Long, image: ByteArray?): Boolean {
+        val t = ts.coerceAtMost(System.currentTimeMillis())
+        val ok = db.tx { c ->
+            c.prepareStatement(
+                "UPDATE contacts SET photo = ?, photo_ts = ? WHERE id = ? AND kind = 'CONTACT' AND status = 'ACTIVE' AND blocked = 0 AND photo_ts < ?"
+            ).use { it.setBytes(1, image); it.setLong(2, t); it.setLong(3, contactId); it.setLong(4, t); it.executeUpdate() > 0 }
+        }
+        if (ok) changed()
+        return ok
+    }
+
+    fun contactPhoto(contactId: Long): ByteArray? = db.tx { c ->
+        // A contact's photo, or a group's (set by its admins); never a hidden group peer's.
+        c.prepareStatement("SELECT photo FROM contacts WHERE id = ? AND kind IN ('CONTACT', 'GROUP')").use { it.setLong(1, contactId); it.executeQuery().use { r -> if (r.next()) r.getBytes(1) else null } }
+    }
+
+    private fun setting(c: Connection, key: String): String? =
+        c.prepareStatement("SELECT value FROM settings WHERE key = ?").use {
+            it.setString(1, key); it.executeQuery().use { r -> if (r.next()) r.getString(1) else null }
+        }
+
+    private fun setting(key: String): String? = db.tx { c ->
+        c.prepareStatement("SELECT value FROM settings WHERE key = ?").use {
+            it.setString(1, key); it.executeQuery().use { r -> if (r.next()) r.getString(1) else null }
+        }
+    }
+
+    fun queued(contactId: Long): List<ChatMessage> = db.tx { c ->
+        c.prepareStatement("SELECT * FROM messages WHERE contact_id = ? AND outgoing = 1 AND state = 'QUEUED' ORDER BY timestamp, id").use {
+            it.setLong(1, contactId); it.executeQuery().use { r -> buildList { while (r.next()) add(r.toMessage()) } }
+        }
+    }
+
+    fun setState(id: Long, state: String) = db.tx { c ->
+        c.prepareStatement("UPDATE messages SET state = ? WHERE id = ?").use { it.setString(1, state); it.setLong(2, id); it.executeUpdate() }
+    }.also { changed() }
+
+    /** Session dropped before the acknowledgement: sent again next time (the receiver drops duplicates). */
+    fun requeueUnconfirmed(contactId: Long) = db.tx { c ->
+        c.prepareStatement("UPDATE messages SET state = 'QUEUED' WHERE contact_id = ? AND outgoing = 1 AND state = 'SENT'").use {
+            it.setLong(1, contactId); it.executeUpdate()
+        }
+    }
+
+    fun onAck(contactId: Long, uuid: String) = updateOutgoing(contactId, listOf(uuid), "DELIVERED", "('QUEUED', 'SENT')")
+    fun onRead(contactId: Long, uuids: List<String>) = updateOutgoing(contactId, uuids, "READ", "('QUEUED', 'SENT', 'DELIVERED')")
+
+    private fun updateOutgoing(contactId: Long, uuids: List<String>, state: String, from: String) {
+        if (uuids.isEmpty()) return
+        db.tx { c ->
+            c.prepareStatement("UPDATE messages SET state = ? WHERE contact_id = ? AND uuid = ? AND outgoing = 1 AND state IN $from").use { st ->
+                for (u in uuids) { st.setString(1, state); st.setLong(2, contactId); st.setString(3, u); st.addBatch() }
+                st.executeBatch()
+            }
+        }
+        changed()
+    }
+
+    /**
+     * A received text. Disappearing ones keep their duration: the countdown starts when the
+     * user opens the chat, as on the phone. "View once" texts are NOT stored: a placeholder only.
+     * Returns false if it was a duplicate or deleted by the author before arriving.
+     */
+    fun incomingText(contactId: Long, uuid: String, body: String, expireMs: Long?, viewOnce: Boolean, replyTo: String? = null): Boolean {
+        val inserted = if (viewOnce) {
+            insert(contactId, uuid, outgoing = false, kind = "NOTICE", body = NOTICE_VIEW_ONCE, state = "RECEIVED")
+        } else {
+            insert(contactId, uuid, outgoing = false, kind = "TEXT", body = body, state = "RECEIVED",
+                expireMs = expireMs?.takeIf { it in PeerWire.MIN_DISAPPEAR_MS..PeerWire.MAX_DISAPPEAR_MS }, replyTo = replyTo)
+        }
+        if (inserted) changed()
+        return inserted
+    }
+
+    fun incomingEdit(contactId: Long, uuid: String, body: String) = db.tx { c ->
+        c.prepareStatement("UPDATE messages SET body = ?, edited = 1 WHERE contact_id = ? AND uuid = ? AND outgoing = 0 AND kind = 'TEXT'").use {
+            it.setString(1, body); it.setLong(2, contactId); it.setString(3, uuid); it.executeUpdate()
+        }
+    }.also { changed() }
+
+    /**
+     * The author deleted one of THEIR messages for everyone: removed (secure_delete overwrites
+     * it) and a notice left. If it has not arrived yet, a bounded tombstone keeps it out.
+     */
+    fun incomingDelete(contactId: Long, uuid: String) = db.tx { c ->
+        val refs = fileRefs(c, "contact_id = ? AND uuid = ? AND outgoing = 0") { it.setLong(1, contactId); it.setString(2, uuid) }
+        val n = c.prepareStatement(
+            "UPDATE messages SET kind = 'NOTICE', body = ?, edited = 0, expire_ms = NULL, expires_at = NULL, reply_to = NULL, " +
+                "my_reaction = NULL, peer_reaction = NULL, reaction_sync = 0, " +
+                "file_name = NULL, file_mime = NULL, file_size = NULL, file_sha = NULL, file_ref = NULL, file_key = NULL, file_state = NULL, caption = NULL " +
+                "WHERE contact_id = ? AND uuid = ? AND outgoing = 0"
+        ).use {
+            it.setString(1, NOTICE_DELETED); it.setLong(2, contactId); it.setString(3, uuid); it.executeUpdate()
+        }
+        refs.forEach(files::delete)
+        if (n == 0) {
+            val now = System.currentTimeMillis()
+            val recent = c.prepareStatement("SELECT COUNT(*) FROM tombstones WHERE contact_id = ? AND created_at > ?").use {
+                it.setLong(1, contactId); it.setLong(2, now - TOMBSTONE_KEEP_MS); it.executeQuery().use { r -> r.next(); r.getInt(1) }
+            }
+            if (recent < MAX_TOMBSTONES) c.prepareStatement("INSERT OR IGNORE INTO tombstones(contact_id, uuid, created_at) VALUES (?, ?, ?)").use {
+                it.setLong(1, contactId); it.setString(2, uuid); it.setLong(3, now); it.executeUpdate()
+            }
+        }
+    }.also { changed() }
+
+    /** Chat open: received messages seen, disappearing ones start their countdown. */
+    fun markSeen(contactId: Long) {
+        val receipts = readReceipts()
+        val n = db.tx { c ->
+            val now = System.currentTimeMillis()
+            // Read receipts only if opted in, never for local notices (view once, deleted).
+            // (Group messages have their own receipts: GroupStore.markSeen.)
+            if (receipts) c.prepareStatement("UPDATE messages SET read_sent = 1 WHERE contact_id = ? AND outgoing = 0 AND state = 'RECEIVED' AND kind != 'NOTICE' AND read_sent = 0 AND sender_id IS NULL").use {
+                it.setLong(1, contactId); it.executeUpdate()
+            }
+            c.prepareStatement("UPDATE messages SET expires_at = ? + expire_ms WHERE contact_id = ? AND outgoing = 0 AND expire_ms IS NOT NULL AND expires_at IS NULL").use {
+                it.setLong(1, now); it.setLong(2, contactId); it.executeUpdate()
+            }
+            c.prepareStatement("UPDATE messages SET state = 'SEEN' WHERE contact_id = ? AND outgoing = 0 AND state = 'RECEIVED'").use {
+                it.setLong(1, contactId); it.executeUpdate()
+            }
+        }
+        if (n > 0) changed()
+    }
+
+    /** Disappearing messages whose time is up, and old tombstones. */
+    fun purgeExpired() {
+        val n = db.tx { c ->
+            val now = System.currentTimeMillis()
+            c.prepareStatement("DELETE FROM tombstones WHERE created_at < ?").use { it.setLong(1, now - TOMBSTONE_KEEP_MS); it.executeUpdate() }
+            fileRefs(c, "expires_at IS NOT NULL AND expires_at <= ?") { it.setLong(1, now) }.forEach(files::delete)
+            c.prepareStatement("DELETE FROM messages WHERE expires_at IS NOT NULL AND expires_at <= ?").use { it.setLong(1, now); it.executeUpdate() }
+        }
+        if (n > 0) changed()
+    }
+
+    fun unreadTotal(): Int = db.tx { c ->
+        c.createStatement().use { s -> s.executeQuery("SELECT COUNT(*) FROM messages WHERE outgoing = 0 AND state = 'RECEIVED'").use { it.next(); it.getInt(1) } }
+    }
+
+    private fun insert(
+        contactId: Long, uuid: String, outgoing: Boolean, kind: String, body: String, state: String, expireMs: Long? = null,
+        replyTo: String? = null,
+    ): Boolean = db.tx { c ->
+        if (!outgoing) {
+            val tomb = c.prepareStatement("SELECT 1 FROM tombstones WHERE contact_id = ? AND uuid = ?").use {
+                it.setLong(1, contactId); it.setString(2, uuid); it.executeQuery().use { r -> r.next() }
+            }
+            if (tomb) return@tx false
+        }
+        // (files are inserted by incomingFileOffer / sendFile)
+        c.prepareStatement(
+            "INSERT OR IGNORE INTO messages(uuid, contact_id, outgoing, kind, body, timestamp, state, expire_ms, reply_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        ).use {
+            it.setString(1, uuid); it.setLong(2, contactId); it.setInt(3, if (outgoing) 1 else 0); it.setString(4, kind)
+            it.setString(5, body); it.setLong(6, System.currentTimeMillis()); it.setString(7, state)
+            if (expireMs != null) it.setLong(8, expireMs) else it.setNull(8, java.sql.Types.INTEGER)
+            it.setString(9, replyTo?.takeIf(PeerWire::isValidId))
+            it.executeUpdate() > 0
+        }
+    }
+
+    private fun ResultSet.toContact() = Contact(
+        id = getLong("id"), name = getString("name"), noiseKey = getBytes("noise_key"), onionKey = getBytes("onion_key"),
+        active = getString("status") == "ACTIVE", inviteToken = getBytes("invite_token"), pq = getInt("pq") == 1,
+        lastSeen = getLong("last_seen").takeIf { !wasNull() }, kind = getString("kind"),
+        photoTs = if (getBytes("photo") != null) getLong("photo_ts") else 0L,
+    )
+
+    /** One message by its row id. */
+    internal fun message(id: Long): ChatMessage? = db.tx { c ->
+        c.prepareStatement("SELECT * FROM messages WHERE id = ?").use { it.setLong(1, id); it.executeQuery().use { r -> if (r.next()) r.toMessage() else null } }
+    }
+
+    private fun ResultSet.toMessage() = ChatMessage(
+        id = getLong("id"), uuid = getString("uuid"), outgoing = getInt("outgoing") == 1, kind = getString("kind"),
+        body = getString("body"), timestamp = getLong("timestamp"), state = getString("state"), edited = getInt("edited") == 1,
+        expiresAt = getLong("expires_at").takeIf { !wasNull() },
+        replyTo = getString("reply_to"), myReaction = getString("my_reaction"), peerReaction = getString("peer_reaction"),
+        senderName = getString("sender_name"),
+        file = if (getString("kind") != "FILE") null else FileInfo(
+            name = getString("file_name"), mime = getString("file_mime"), size = getLong("file_size"), sha = getBytes("file_sha"),
+            state = getString("file_state"), ref = getString("file_ref"), key = getBytes("file_key"), caption = getString("caption"),
+        ),
+    )
+
+    // ---------------------------------------------------------------- Files
+
+    /**
+     * A file announced by the contact. Name and MIME are already sanitized / inferred locally.
+     * "View once" files are never downloaded or stored (a local notice instead). Returns null if
+     * it was a duplicate, else whether it is downloaded automatically.
+     */
+    fun incomingFileOffer(
+        contactId: Long, uuid: String, name: String, mime: String, size: Long, sha: ByteArray,
+        caption: String?, expireMs: Long?, viewOnce: Boolean, auto: Boolean, replyTo: String? = null,
+    ): Boolean? {
+        if (viewOnce) return if (insert(contactId, uuid, false, "NOTICE", NOTICE_VIEW_ONCE, "RECEIVED")) { changed(); false } else null
+        val ok = db.tx { c ->
+            if (isTombstoned(c, contactId, uuid)) return@tx false
+            c.prepareStatement(
+                "INSERT OR IGNORE INTO messages(uuid, contact_id, outgoing, kind, body, timestamp, state, expire_ms, file_name, file_mime, file_size, file_sha, file_state, caption, reply_to) " +
+                    "VALUES (?, ?, 0, 'FILE', '', ?, 'RECEIVED', ?, ?, ?, ?, ?, ?, ?, ?)"
+            ).use {
+                it.setString(1, uuid); it.setLong(2, contactId); it.setLong(3, System.currentTimeMillis())
+                val x = expireMs?.takeIf { e -> e in PeerWire.MIN_DISAPPEAR_MS..PeerWire.MAX_DISAPPEAR_MS }
+                if (x != null) it.setLong(4, x) else it.setNull(4, java.sql.Types.INTEGER)
+                it.setString(5, name); it.setString(6, mime); it.setLong(7, size); it.setBytes(8, sha)
+                it.setString(9, if (auto) "REQUESTED" else "OFFERED"); it.setString(10, caption)
+                it.setString(11, replyTo?.takeIf(PeerWire::isValidId))
+                it.executeUpdate() > 0
+            }
+        }
+        if (!ok) return null
+        changed()
+        return auto
+    }
+
+    fun contactOf(messageId: Long): Long? = db.tx { c ->
+        c.prepareStatement("SELECT contact_id FROM messages WHERE id = ?").use {
+            it.setLong(1, messageId); it.executeQuery().use { r -> if (r.next()) r.getLong(1) else null }
+        }
+    }
+
+    /** The user asked to download (or retry) an announced file. */
+    fun requestDownload(messageId: Long) = db.tx { c ->
+        c.prepareStatement("UPDATE messages SET file_state = 'REQUESTED' WHERE id = ? AND outgoing = 0 AND kind = 'FILE' AND file_state IN ('OFFERED', 'FAILED')").use {
+            it.setLong(1, messageId); it.executeUpdate()
+        }
+    }.also { changed() }
+
+    fun downloadRequests(contactId: Long): List<String> = db.tx { c ->
+        c.prepareStatement("SELECT uuid FROM messages WHERE contact_id = ? AND outgoing = 0 AND kind = 'FILE' AND file_state = 'REQUESTED'").use {
+            it.setLong(1, contactId); it.executeQuery().use { r -> buildList { while (r.next()) add(r.getString(1)) } }
+        }
+    }
+
+    /** Data is accepted only for a file we requested, with the size and hash it was announced with. */
+    fun beginIncomingFile(contactId: Long, uuid: String, size: Long, sha: ByteArray): FileSlot? = db.tx { c ->
+        c.prepareStatement("SELECT id, file_size, file_sha FROM messages WHERE contact_id = ? AND uuid = ? AND outgoing = 0 AND kind = 'FILE' AND file_state = 'REQUESTED'").use {
+            it.setLong(1, contactId); it.setString(2, uuid)
+            it.executeQuery().use { r ->
+                if (!r.next()) return@tx null
+                val slot = FileSlot(r.getLong(1), r.getLong(2), r.getBytes(3))
+                slot.takeIf { s -> s.size == size && java.security.MessageDigest.isEqual(s.sha, sha) }
+            }
+        }
+    }
+
+    fun completeIncomingFile(messageId: Long, ref: String, key: ByteArray) = db.tx { c ->
+        c.prepareStatement("UPDATE messages SET file_state = 'DONE', file_ref = ?, file_key = ? WHERE id = ? AND file_state = 'REQUESTED'").use {
+            it.setString(1, ref); it.setBytes(2, key); it.setLong(3, messageId); it.executeUpdate() > 0
+        }
+    }.also { changed() }
+
+    fun failIncomingFile(messageId: Long) = db.tx { c ->
+        c.prepareStatement("UPDATE messages SET file_state = 'FAILED' WHERE id = ? AND file_state = 'REQUESTED'").use { it.setLong(1, messageId); it.executeUpdate() }
+    }.also { changed() }
+
+    /** One of our files, already encrypted in the AttachmentStore, queued for its announcement. */
+    fun sendFile(contactId: Long, ref: String, key: ByteArray, name: String, mime: String, size: Long, sha: ByteArray) {
+        db.tx { c ->
+            c.prepareStatement(
+                "INSERT INTO messages(uuid, contact_id, outgoing, kind, body, timestamp, state, file_name, file_mime, file_size, file_sha, file_ref, file_key, file_state) " +
+                    "VALUES (?, ?, 1, 'FILE', '', ?, 'QUEUED', ?, ?, ?, ?, ?, ?, 'READY')"
+            ).use {
+                it.setString(1, UUID.randomUUID().toString()); it.setLong(2, contactId); it.setLong(3, System.currentTimeMillis())
+                it.setString(4, name); it.setString(5, mime); it.setLong(6, size); it.setBytes(7, sha); it.setString(8, ref); it.setBytes(9, key)
+                it.executeUpdate()
+            }
+        }
+        changed()
+    }
+
+    /** Our file the contact asked for (only ours, only in this chat). */
+    fun outgoingFile(contactId: Long, uuid: String): ChatMessage? = db.tx { c ->
+        c.prepareStatement("SELECT * FROM messages WHERE contact_id = ? AND uuid = ? AND outgoing = 1 AND kind = 'FILE' AND file_state = 'READY'").use {
+            it.setLong(1, contactId); it.setString(2, uuid); it.executeQuery().use { r -> if (r.next()) r.toMessage() else null }
+        }
+    }
+
+    private fun fileRefs(c: Connection, where: String, bind: (java.sql.PreparedStatement) -> Unit): List<String> =
+        c.prepareStatement("SELECT file_ref FROM messages WHERE file_ref IS NOT NULL AND $where").use {
+            bind(it); it.executeQuery().use { r -> buildList { while (r.next()) add(r.getString(1)) } }
+        }
+
+    private fun isTombstoned(c: Connection, contactId: Long, uuid: String) =
+        c.prepareStatement("SELECT 1 FROM tombstones WHERE contact_id = ? AND uuid = ?").use {
+            it.setLong(1, contactId); it.setString(2, uuid); it.executeQuery().use { r -> r.next() }
+        }
+
+    companion object {
+        const val INVITE_VALIDITY_MS = 48L * 60 * 60 * 1000
+        private const val TOMBSTONE_KEEP_MS = 7L * 24 * 60 * 60 * 1000
+        private const val MAX_TOMBSTONES = 500
+        const val NOTICE_VIEW_ONCE = "Messaggio \"visualizza una volta\": non si apre sul computer, che non lo conserva."
+        const val NOTICE_DELETED = "Messaggio eliminato"
+    }
+}

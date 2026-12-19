@@ -1,0 +1,39 @@
+Kumo for computers - native components
+============================================================
+
+Besides the Java libraries listed in THIRD_PARTY_NOTICES.txt, this package contains the
+following programs and native libraries. Full license texts are in the licenses folder.
+
+Tor {{TOR_VERSION}}
+    The Tor Project, Inc. - BSD-3-Clause - licenses/tor-LICENSE.txt
+    Source: https://gitlab.torproject.org/tpo/core/tor
+    Built and packaged for Java by kmp-tor-resource (Apache-2.0,
+    https://github.com/05nelsonm/kmp-tor-resource), with these libraries linked in:
+      OpenSSL   Apache-2.0              licenses/openssl-LICENSE.txt
+      libevent  BSD-3-Clause            licenses/libevent-LICENSE.txt
+      zlib      zlib License            licenses/zlib-LICENSE.txt
+    Tor's GeoIP files are derived from the IPFire Location Database (CC BY-SA 4.0,
+    https://location.ipfire.org).
+
+lyrebird (Tor bridges: obfs4, Snowflake, webtunnel, meek), from the Tor Expert Bundle
+    The Tor Project and contributors; the license texts of lyrebird and of the Go packages
+    it is built from: licenses/lyrebird-LICENSE.txt
+    Source: https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird
+
+Java runtime (the runtime folder): {{JAVA_RUNTIME}}
+    GNU General Public License version 2 with the Classpath Exception; the notices of each
+    module are in runtime/legal. Reduced with jlink to the modules Kumo uses, otherwise
+    unmodified.
+    Source: {{JAVA_SOURCE}}
+
+Skia and Skiko (graphics of the user interface)
+    Google Inc. and JetBrains - BSD-3-Clause (Skia, licenses/skia-LICENSE.txt) and Apache-2.0
+    (Skiko). Skia is built with further open-source libraries listed in its third_party
+    folder: https://github.com/JetBrains/skia-pack and https://skia.org
+
+SQLite with encryption (inside sqlite-jdbc)
+    SQLite is in the public domain; the encryption extension is SQLite3 Multiple Ciphers
+    (MIT, https://github.com/utelle/SQLite3MultipleCiphers). sqlite-jdbc: Apache-2.0.
+
+Libraries under Apache-2.0 that don't carry the license text: licenses/Apache-2.0.txt.
+BSD-style licenses of protobuf, jtorctl, Concentus and JCodec: licenses/*-LICENSE.txt.

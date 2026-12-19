@@ -1,0 +1,405 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.net.URI
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+plugins {
+    kotlin("jvm") version "2.4.21"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
+    id("org.jetbrains.compose") version "1.13.0"
+}
+
+group = "app.kumo"
+version = "0.1.0"
+
+// Java 21: Gradle runs on Android Studio's JBR 25, but packaging needs a JDK with jpackage (that
+// JBR has none): a JetBrains Runtime / any JDK 21 found by Gradle (e.g. ~/.jdks/jbr-21) is used to
+// compile, run and bundle into the installers and the portable ZIP.
+val jdk = JavaLanguageVersion.of(21)
+kotlin { jvmToolchain(21) }
+
+// Pure-JVM code shared with the Android app (Noise handshake, ML-KEM), copied at build time from
+// ../app so there is ONE implementation: a protocol change in the phone app reaches the desktop
+// at the next build. Only files with no Android imports can be listed here.
+val sharedFromAndroid = listOf(
+    "com/example/tuio/crypto/Noise.kt",
+    "com/example/tuio/crypto/MlKem.kt",
+    "com/example/tuio/crypto/Onion.kt",
+    "com/example/tuio/crypto/Sha3.kt",
+    "com/example/tuio/crypto/SafetyCode.kt",
+    "com/example/tuio/link/LinkProtocol.kt",
+    "com/example/tuio/data/Mentions.kt",
+)
+val syncShared = tasks.register<Sync>("syncShared") {
+    from("../app/src/main/java") { sharedFromAndroid.forEach { include(it) } }
+    into(layout.buildDirectory.dir("shared-src"))
+}
+sourceSets.main { kotlin.srcDir(syncShared) }
+
+dependencies {
+    implementation(compose.desktop.currentOs)
+    implementation(compose.material3)
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
+    // Same crypto libraries as the phone app.
+    implementation("com.google.crypto.tink:tink:1.24.0")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+    // Tor for Windows / Linux / Mac, compiled and packaged by the kmp-tor project, driven by the
+    // same control library as the phone app (jtorctl).
+    implementation("io.matthewnelson.kmp-tor:resource-exec-tor:409.5.0")
+    implementation("info.guardianproject:jtorctl:0.4.5.7")
+    // QR shown to the phone when linking (same encoder as the phone app).
+    implementation("com.google.zxing:core:3.5.4")
+    // Windows DPAPI for the master key of the local files (see SecretVault).
+    implementation("net.java.dev.jna:jna-platform:5.19.1")
+    // Message store of the desktop account: SQLite with SQLCipher encryption (as on the phone).
+    implementation("io.github.willena:sqlite-jdbc:3.53.4.0")
+    // JSON of the peer protocol frames (the phone uses Android's org.json: same library).
+    implementation("org.json:json:20250517")
+    // Images received by the desktop account are decoded ONLY with this pure-Java (memory-safe)
+    // decoder, never with the native ones (Skia, libjpeg): a crafted image can't corrupt memory.
+    implementation("org.apache.commons:commons-imaging:1.0.0-alpha6")
+    // Voice notes (AAC in MP4) are decoded ONLY with this pure-Java (memory-safe) code, never with
+    // native codecs; see account/VoicePlayer.kt for the limits.
+    implementation("org.jcodec:jcodec:0.2.5")
+    // Voice notes recorded here: Opus (pure-Java port of libopus) in Ogg, written by our own code.
+    // Its decoder plays them back (and Ogg Opus notes from others) with the same memory-safety rule.
+    implementation("io.github.jaredmdobson:concentus:1.0.2")
+    testImplementation(kotlin("test"))
+    testImplementation("junit:junit:4.13.2")
+}
+
+// Tor bridges: the pluggable-transport client lyrebird (obfs4, Snowflake, webtunnel, meek) from the
+// Tor Project's Tor Expert Bundle. The SHA-256 of each bundle is pinned here, copied from
+// sha256sums-signed-build.txt of the same release after checking its GPG signature (Tor Browser
+// Developers, EF6E 286D DA85 EA2A 4BA7 DE68 4E2C 6E87 9329 8290). A download that doesn't match
+// stops the build. Only the bundle of the OS being built is fetched (packages are built per OS).
+val torBundleVersion = "16.0.4"
+val torBundles = mapOf(
+    "windows-x64" to ("windows-x86_64" to "a604c095282582fb7a466a47c945715f0ea148cbe8bbfe71a070970c702dbbd9"),
+    "linux-x64" to ("linux-x86_64" to "a5ac5838df392c793e98170ff86b4de01d85e9ac11a6471e5c8b6b60c83fc6c7"),
+    "linux-arm64" to ("linux-aarch64" to "e0d3c391e5e94a9052e2a88c3d37548923b6f4a1b6011645d399a0ee7932ce98"),
+    "macos-x64" to ("macos-x86_64" to "ef8d2b4e251b4649816caccac4b1006c0b44aa1d61ee7f08f3e10bb7724a6fd0"),
+    "macos-arm64" to ("macos-aarch64" to "cad68d130daeaa24a10a6dd3c42174f5c20cbc0a91e84a9e0a88422fafebf0c8"),
+)
+val buildTarget: String = run {
+    val os = System.getProperty("os.name").lowercase()
+    val arch = if (System.getProperty("os.arch") in setOf("aarch64", "arm64")) "arm64" else "x64"
+    (if (os.startsWith("windows")) "windows" else if (os.contains("mac")) "macos" else "linux") + "-" + arch
+}
+val torBundle = torBundles.getValue(buildTarget)
+val torBundleFile = layout.buildDirectory.file("tor-bundle/tor-expert-bundle-${torBundle.first}-$torBundleVersion.tar.gz")
+val downloadTorBundle = tasks.register("downloadTorBundle") {
+    val target = torBundleFile
+    val sha = torBundle.second
+    val url = "https://dist.torproject.org/torbrowser/$torBundleVersion/tor-expert-bundle-${torBundle.first}-$torBundleVersion.tar.gz"
+    inputs.property("sha256", sha)
+    outputs.file(target)
+    doLast {
+        fun sha256(f: File): String {
+            val md = MessageDigest.getInstance("SHA-256")
+            f.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; md.update(b, 0, n) } }
+            return md.digest().joinToString("") { b -> "%02x".format(b) }
+        }
+        val f = target.get().asFile
+        if (f.isFile && sha256(f) == sha) return@doLast
+        f.parentFile.mkdirs()
+        val tmp = File(f.parentFile, f.name + ".part")
+        URI(url).toURL().openStream().use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+        val got = sha256(tmp)
+        if (got != sha) { tmp.delete(); throw GradleException("Tor Expert Bundle: SHA-256 $got does not match the pinned $sha") }
+        f.delete(); check(tmp.renameTo(f))
+    }
+}
+// Only lyrebird and its license text, flattened into the app resources of this OS.
+val extractTransports = tasks.register<Sync>("extractTransports") {
+    dependsOn(downloadTorBundle)
+    from(tarTree(resources.gzip(torBundleFile))) {
+        include("tor/pluggable_transports/lyrebird*", "docs/lyrebird.txt")
+        eachFile { relativePath = RelativePath(true, if (name == "lyrebird.txt") "lyrebird-LICENSE.txt" else name) }
+    }
+    includeEmptyDirs = false
+    into(layout.buildDirectory.dir("app-resources/$buildTarget"))
+}
+tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(extractTransports) }
+
+// Third-party notices shipped in every package (app resources, "common" = all OSes, so also in the
+// portable ZIP): legal/THIRD_PARTY_NOTICES.txt lists each library on the runtime classpath with
+// the license its POM declares (parent POMs followed), legal/libs/ holds the license and notice
+// files the jars carry, and legal/NATIVE_COMPONENTS.txt (hand-written) covers what has no POM:
+// Tor and its libraries, lyrebird, the Java runtime, Skia. legal/licenses/ has the full texts the
+// jars don't carry (committed, from upstream) plus those of Tor, OpenSSL, libevent, zlib and
+// lyrebird taken from the hash-pinned Tor Expert Bundle. Generated, so it follows the dependencies.
+val thirdPartyNotices = tasks.register("thirdPartyNotices") {
+    dependsOn(downloadTorBundle)
+    val runtime = configurations.runtimeClasspath.get()
+    val native = layout.projectDirectory.file("legal/NATIVE_COMPONENTS.txt")
+    val texts = layout.projectDirectory.dir("legal/licenses")
+    val jdkHome = javaToolchains.launcherFor { languageVersion.set(jdk) }.get().metadata.installationPath.asFile
+    val out = layout.buildDirectory.dir("app-resources/common/legal")
+    inputs.files(runtime)
+    inputs.file(native)
+    inputs.dir(texts)
+    inputs.file(torBundleFile)
+    outputs.dir(out)
+    doLast {
+        val dir = out.get().asFile
+        dir.deleteRecursively()
+        File(dir, "libs").mkdirs()
+        copy { from(texts); into(File(dir, "licenses")) }
+        copy {
+            from(tarTree(resources.gzip(torBundleFile))) {
+                include("docs/tor.txt", "docs/openssl.txt", "docs/libevent.txt", "docs/zlib.txt", "docs/lyrebird.txt")
+                eachFile { relativePath = RelativePath(true, name.substringBefore('.') + "-LICENSE.txt") }
+            }
+            includeEmptyDirs = false
+            into(File(dir, "licenses"))
+        }
+        val xml = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+        fun pom(g: String, m: String, v: String): org.w3c.dom.Element? = runCatching {
+            val f = configurations.detachedConfiguration(dependencies.create("$g:$m:$v@pom")).apply { isTransitive = false }.singleFile
+            xml.newDocumentBuilder().parse(f).documentElement
+        }.getOrNull()
+        fun child(e: org.w3c.dom.Element, name: String): org.w3c.dom.Element? {
+            val n = e.childNodes
+            for (i in 0 until n.length) { val c = n.item(i); if (c is org.w3c.dom.Element && c.tagName == name) return c }
+            return null
+        }
+        // Licenses of a POM, else of its parents (up to 5 levels).
+        fun licenses(g: String, m: String, v: String): List<String> {
+            var p = pom(g, m, v)
+            repeat(5) {
+                val root = p ?: return emptyList()
+                val ls = child(root, "licenses")?.getElementsByTagName("license")
+                if (ls != null && ls.length > 0) return (0 until ls.length).map { i ->
+                    val l = ls.item(i) as org.w3c.dom.Element
+                    listOfNotNull(child(l, "name")?.textContent?.trim(), child(l, "url")?.textContent?.trim()?.let { "<$it>" }).joinToString(" ")
+                }
+                val parent = child(root, "parent") ?: return emptyList()
+                p = pom(child(parent, "groupId")!!.textContent.trim(), child(parent, "artifactId")!!.textContent.trim(), child(parent, "version")!!.textContent.trim())
+            }
+            return emptyList()
+        }
+        val noticeFile = Regex("""(?i)^(META-INF/)?[^/]*(LICEN[CS]E|NOTICE|COPYING)[^/]*$""")
+        val sb = StringBuilder()
+        sb.append("Kumo for computers ${project.version} - third-party components\n")
+        sb.append("=".repeat(60)).append("\n\n")
+        sb.append("Java libraries included in this package, with the license each one declares.\n")
+        sb.append("The license and notice files they carry are in the libs folder next to this file.\n")
+        sb.append("Native components (Tor, lyrebird, the Java runtime, Skia): NATIVE_COMPONENTS.txt.\n\n")
+        var missing = 0
+        for (a in runtime.incoming.artifacts.artifacts.sortedBy { it.id.componentIdentifier.displayName }) {
+            val id = a.id.componentIdentifier as? ModuleComponentIdentifier ?: continue
+            val ls = licenses(id.group, id.module, id.version)
+            if (ls.isEmpty()) missing++
+            sb.append("${id.group}:${id.module}:${id.version}\n")
+            sb.append(if (ls.isEmpty()) "    (no license in the POM: see libs/)\n" else ls.joinToString("") { "    $it\n" })
+            ZipFile(a.file).use { z ->
+                for (e in z.entries()) {
+                    if (e.isDirectory || !noticeFile.matches(e.name)) continue
+                    val target = File(dir, "libs/${id.module}-${id.version}/${e.name.substringAfterLast('/')}")
+                    target.parentFile.mkdirs()
+                    z.getInputStream(e).use { i -> target.outputStream().use { o -> i.copyTo(o) } }
+                }
+            }
+        }
+        File(dir, "THIRD_PARTY_NOTICES.txt").writeText(sb.toString())
+        // Versions filled in from what is actually packaged: kmp-tor-resource 409.5.0 = Tor 0.4.9.5,
+        // the runtime from the release file of the JDK jlink runs on (differs per OS build).
+        val torRes = runtime.incoming.artifacts.artifacts.mapNotNull { it.id.componentIdentifier as? ModuleComponentIdentifier }
+            .first { it.module.startsWith("resource-lib-tor") }.version
+        val torVersion = torRes.split('.').let { p -> val m = p[0].toInt(); "0.${m / 100}.${m % 100}.${p[1]} (kmp-tor-resource $torRes)" }
+        val rel = File(jdkHome, "release").readLines().mapNotNull { l ->
+            l.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1].trim('"') }
+        }.toMap()
+        val implementor = rel["IMPLEMENTOR"] ?: "OpenJDK"
+        val runtimeVersion = rel["JAVA_RUNTIME_VERSION"] ?: rel["JAVA_VERSION"] ?: "?"
+        val source = when {
+            implementor.contains("JetBrains") -> "https://github.com/JetBrains/JetBrainsRuntime (tag jbr-release-${rel["JAVA_VERSION"]}${runtimeVersion.substringAfterLast('-')})"
+            implementor.contains("Adoptium") -> "https://github.com/adoptium/jdk21u (tag jdk-$runtimeVersion)"
+            else -> "the OpenJDK sources published by $implementor for version $runtimeVersion"
+        }
+        File(dir, "NATIVE_COMPONENTS.txt").writeText(native.asFile.readText()
+            .replace("{{TOR_VERSION}}", torVersion)
+            .replace("{{JAVA_RUNTIME}}", "$implementor, Java $runtimeVersion")
+            .replace("{{JAVA_SOURCE}}", source))
+        logger.lifecycle("Third-party notices: ${runtime.incoming.artifacts.artifacts.size} artifacts, $missing without a POM license")
+    }
+}
+tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(thirdPartyNotices) }
+// The Compose plugin doesn't track the prepared app resources as an input of the app image: a
+// changed notice or lyrebird left the package UP-TO-DATE with the old files. Declared here.
+tasks.matching { it.name == "createDistributableImpl" }.configureEach {
+    inputs.dir(layout.buildDirectory.dir("compose/tmp/prepareAppResources")).withPropertyName("kumoAppResources")
+}
+
+// The Tor and SQLCipher jars carry native binaries for every OS and CPU (~70 MB): each package
+// keeps only those of the OS being built. Less to download, and no foreign native code shipped.
+// Only entries under the native folders are dropped; a signed jar would stop the build (editing it
+// would break the signature) instead of being silently rewritten.
+abstract class StripForeignNatives : TransformAction<StripForeignNatives.Params> {
+    interface Params : TransformParameters {
+        /** Native folder prefix of a library -> the one subfolder to keep. */
+        @get:Input val keep: MapProperty<String, String>
+    }
+
+    @get:InputArtifact abstract val input: Provider<FileSystemLocation>
+
+    override fun transform(outputs: TransformOutputs) {
+        val jar = input.get().asFile
+        val keep = parameters.keep.get()
+        val names = ZipFile(jar).use { z -> z.entries().asSequence().map { it.name }.toList() }
+        if (names.none { n -> keep.keys.any { n.startsWith(it) } }) { outputs.file(input); return }
+        if (names.any { Regex("""META-INF/[^/]+\.(SF|RSA|DSA|EC)""").matches(it) }) throw GradleException("${jar.name} is signed: can't strip its natives")
+        val out = outputs.file(jar.nameWithoutExtension + "-stripped.jar")
+        var kept = 0
+        ZipFile(jar).use { z ->
+            ZipOutputStream(out.outputStream()).use { zo ->
+                for (e in z.entries()) {
+                    val prefix = keep.keys.firstOrNull { e.name.startsWith(it) }
+                    if (prefix != null && !e.isDirectory) {
+                        if (!e.name.startsWith(prefix + keep.getValue(prefix))) continue
+                        kept++
+                    }
+                    zo.putNextEntry(ZipEntry(e.name).apply { time = e.time })
+                    z.getInputStream(e).use { it.copyTo(zo) }
+                    zo.closeEntry()
+                }
+            }
+        }
+        if (kept == 0) throw GradleException("${jar.name}: no native binary left for this OS")
+    }
+}
+val nativeKeep: Map<String, String> = run {
+    val (tor, sqlite) = when (buildTarget) {
+        "windows-x64" -> "mingw/x86_64/" to "Windows/x86_64/"
+        "linux-x64" -> "linux-libc/x86_64/" to "Linux/x86_64/"
+        "linux-arm64" -> "linux-libc/aarch64/" to "Linux/aarch64/"
+        "macos-x64" -> "macos/x86_64/" to "Mac/x86_64/"
+        else -> "macos/aarch64/" to "Mac/aarch64/"
+    }
+    mapOf("io/matthewnelson/kmp/tor/resource/lib/tor/native/" to tor, "org/sqlite/native/" to sqlite)
+}
+val nativesStripped = Attribute.of("app.kumo.nativesStripped", Boolean::class.javaObjectType)
+dependencies {
+    attributesSchema { attribute(nativesStripped) }
+    artifactTypes.getByName("jar") { attributes.attribute(nativesStripped, false) }
+    registerTransform(StripForeignNatives::class) {
+        from.attribute(nativesStripped, false).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+        to.attribute(nativesStripped, true).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+        parameters { keep.set(nativeKeep) }
+    }
+}
+// Tests too: they prove the binaries of this OS are still there.
+configurations.runtimeClasspath { attributes.attribute(nativesStripped, true) }
+configurations.testRuntimeClasspath { attributes.attribute(nativesStripped, true) }
+
+val kumoModules = listOf(
+    "java.compiler", "java.instrument", "java.naming", "java.sql", "jdk.unsupported",
+    "jdk.localedata", "jdk.accessibility", "jdk.crypto.ec",
+)
+// Date and number formats only for the phone app's languages (all of jdk.localedata is +27 MB);
+// others fall back to the neutral format.
+val includeLocales = "--include-locales=it,en,de,fr,es,pt"
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask>().configureEach {
+    freeArgs.add(includeLocales)
+}
+
+// The packaged runtime has no java executable: this builds one with exactly the modules listed in
+// the package's runtime/release and runs the whole test suite on it, so a module missing at
+// runtime (loaded by reflection, invisible to jdeps) fails here and not on a user's computer.
+val trimmedRuntimeDir = layout.buildDirectory.dir("trimmed-runtime")
+val jlinkTrimmedRuntime = tasks.register("jlinkTrimmedRuntime") {
+    dependsOn("createDistributable")
+    val out = trimmedRuntimeDir
+    val dist = layout.buildDirectory.dir("compose/binaries/main/app")
+    val jdkHome = javaToolchains.launcherFor { languageVersion.set(jdk) }.get().metadata.installationPath.asFile
+    outputs.dir(out)
+    doLast {
+        val release = dist.get().asFile.walkTopDown().first { it.name == "release" && it.parentFile.name == "runtime" }
+        val mods = Regex("""MODULES="([^"]*)"""").find(release.readText())!!.groupValues[1].split(Regex("\\s+")).filter { it.isNotBlank() }
+        val target = out.get().asFile
+        target.deleteRecursively()
+        val jlink = File(jdkHome, "bin/jlink" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "")
+        val p = ProcessBuilder(jlink.absolutePath, "--add-modules", mods.joinToString(","), includeLocales, "--output", target.absolutePath)
+            .inheritIO().start()
+        check(p.waitFor() == 0) { "jlink failed" }
+        logger.lifecycle("Trimmed runtime: ${mods.size} modules")
+    }
+}
+tasks.register<Test>("testTrimmedRuntime") {
+    group = "verification"
+    dependsOn(jlinkTrimmedRuntime)
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    executable = trimmedRuntimeDir.get().file("bin/java" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "").asFile.absolutePath
+    javaLauncher.set(null as JavaLauncher?)
+}
+
+compose.desktop {
+    application {
+        mainClass = "app.kumo.desktop.MainKt"
+        javaHome = javaToolchains.launcherFor { languageVersion.set(jdk) }.get().metadata.installationPath.asFile.absolutePath
+        nativeDistributions {
+            targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
+            packageName = "Kumo"
+            packageVersion = "0.1.0"
+            // Only the Java modules Kumo uses (the plugin adds java.base/desktop/logging), not the
+            // whole JDK. From jdeps (suggestRuntimeModules) plus what jdeps can't see: localedata
+            // (dates in the user's language), accessibility (screen readers), crypto.ec (JCA EC).
+            // A new library may need more: run suggestRuntimeModules and the testTrimmedRuntime task.
+            modules(*kumoModules.toTypedArray())
+            // lyrebird for the bridges (see extractTransports); found at runtime through
+            // the compose.application.resources.dir system property.
+            appResourcesRootDir.set(layout.buildDirectory.dir("app-resources"))
+            windows {
+                // Installed for the current user only (%LOCALAPPDATA%): no admin rights needed.
+                perUserInstall = true
+                dirChooser = true
+                shortcut = true
+                menuGroup = "Kumo"
+                // Fixed: later MSIs upgrade this installation instead of adding a second one.
+                upgradeUuid = "3f6c2b1e-8d4a-4c7e-9b25-6a1d0e7f4c93"
+            }
+            linux {
+                packageName = "kumo"
+                shortcut = true
+                menuGroup = "Network"
+                appCategory = "net"
+            }
+        }
+    }
+}
+
+// Portable version: the same app, unpacked, with an empty KumoData folder next to Kumo.exe. Its
+// presence switches the app to portable mode (data in that folder, passphrase instead of the OS
+// key store): unzip anywhere, even without admin rights, or on a USB stick.
+val packagePortableZip = tasks.register<Zip>("packagePortableZip") {
+    group = "distribution"
+    dependsOn("createDistributable")
+    archiveFileName.set("Kumo-portable-${project.version}-${System.getProperty("os.name").substringBefore(' ').lowercase()}.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("portable"))
+    from(layout.buildDirectory.dir("compose/binaries/main/app"))
+    from(layout.projectDirectory.file("portable/LEGGIMI.txt")) { into("Kumo/KumoData") }
+}
+// Same portable app for Linux as .tar.gz: keeps the executable bits of bin/Kumo and lyrebird.
+val packagePortableTar = tasks.register<Tar>("packagePortableTar") {
+    group = "distribution"
+    dependsOn("createDistributable")
+    compression = Compression.GZIP
+    archiveFileName.set("Kumo-portable-${project.version}-${System.getProperty("os.name").substringBefore(' ').lowercase()}.tar.gz")
+    destinationDirectory.set(layout.buildDirectory.dir("portable"))
+    from(layout.buildDirectory.dir("compose/binaries/main/app"))
+    from(layout.projectDirectory.file("portable/LEGGIMI.txt")) { into("Kumo/KumoData") }
+}
+// .deb: the OS key store is reached through secret-tool (SecretVault), not a jpackage-detected
+// library, so the package declares it. packaging/linux replaces jpackage's postinst/prerm, whose
+// xdg-desktop-menu call failed the whole install on systems without a menu (servers, WSL).
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>()
+    .matching { it.name.endsWith("Deb") }
+    .configureEach {
+        val res = layout.projectDirectory.dir("packaging/linux")
+        inputs.dir(res)
+        freeArgs.addAll("--linux-package-deps", "libsecret-tools", "--resource-dir", res.asFile.absolutePath)
+    }
