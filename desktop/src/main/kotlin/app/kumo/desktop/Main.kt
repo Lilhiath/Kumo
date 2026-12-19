@@ -50,7 +50,14 @@ import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.rememberTrayState
 import app.kumo.desktop.link.Notice
-import app.kumo.desktop.account.DesktopIdentity
+import app.kumo.desktop.account.AccountSlot
+import app.kumo.desktop.account.AccountSlots
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.window.isTraySupported
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import java.awt.Frame
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -68,23 +75,67 @@ fun main() {
         val clicks = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
         var unread by remember { mutableStateOf(0) }
         var frame by remember { mutableStateOf<ComposeWindow?>(null) }
+        // Hidden = still running in the notification area: messages arrive, notifications show.
+        var visible by remember { mutableStateOf(true) }
+        var askClose by remember { mutableStateOf(false) }
+        val closePref = remember { ClosePreference(AppDirs.data) }
+        val quit = { tor.stop(); exitApplication() }
+        val show: () -> Unit = {
+            visible = true
+            frame?.let { w -> if (w.extendedState == Frame.ICONIFIED) w.extendedState = Frame.NORMAL; w.toFront(); w.requestFocus() }
+        }
+        // Without a notification area (some Linux desktops) the app could not be found again once
+        // hidden: there, closing the window always quits.
+        val canHide = isTraySupported
         Tray(
             icon = KumoIcon, state = tray,
             tooltip = if (unread > 0) "Kumo · $unread non letti" else "Kumo",
             // A click on the icon or on a notification: back to the window, on the notified chat.
             onAction = {
-                frame?.let { w -> if (w.extendedState == Frame.ICONIFIED) w.extendedState = Frame.NORMAL; w.toFront(); w.requestFocus() }
+                show()
                 clicks.tryEmit(Unit)
+            },
+            menu = {
+                Item("Apri Kumo", onClick = show)
+                Separator()
+                CheckboxItem(
+                    "Resta attivo quando chiudo la finestra",
+                    checked = closePref.value == ClosePreference.Choice.BACKGROUND,
+                    enabled = canHide,
+                ) { on -> closePref.value = if (on) ClosePreference.Choice.BACKGROUND else ClosePreference.Choice.QUIT }
+                Separator()
+                Item("Esci da Kumo", onClick = quit)
             },
         )
         Window(
-            onCloseRequest = { tor.stop(); exitApplication() },
+            onCloseRequest = {
+                when {
+                    !canHide -> quit()
+                    closePref.value == ClosePreference.Choice.BACKGROUND -> visible = false
+                    closePref.value == ClosePreference.Choice.QUIT -> quit()
+                    else -> { show(); askClose = true }
+                }
+            },
+            visible = visible,
             title = if (unread > 0) "Kumo ($unread)" else "Kumo",
             icon = KumoIcon,
             state = rememberWindowState(size = DpSize(1000.dp, 700.dp)),
         ) {
             LaunchedEffect(Unit) { frame = window; WindowChrome.apply(window) }
             KumoTheme {
+                if (askClose) CloseDialog(
+                    onBackground = { keep ->
+                        askClose = false
+                        if (keep) closePref.value = ClosePreference.Choice.BACKGROUND
+                        visible = false
+                        tray.sendNotification(Notification("Kumo è ancora attivo", "Lo trovi nell'area di notifica, vicino all'orologio.", Notification.Type.None))
+                    },
+                    onQuit = { keep ->
+                        if (keep) closePref.value = ClosePreference.Choice.QUIT
+                        quit()
+                    },
+                    onCancel = { askClose = false },
+                )
                 App(
                     tor, bridges,
                     // Name and, only if the phone shows previews, the text: as in the phone's notification.
@@ -146,31 +197,94 @@ fun App(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> Unit, noti
         }
         return
     }
+    Tabs(tor, bridges, notify, notificationClicks, onUnread)
+}
+
+private const val PHONE_TAB = "phone"
+private const val ADD_TAB = "add"
+private fun accountTab(slot: AccountSlot) = "account:" + slot.id
+
+/**
+ * The desktop accounts and the linked phone, one tab each, all running at the same time (each
+ * receives messages and notifies while another tab is in front). The "+" tab links the phone or
+ * creates one more account. With nothing set up yet: the first choice, without tabs.
+ */
+@Composable
+private fun Tabs(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit) {
     val store = remember { LinkStore(Keys.vault) }
+    val slots = remember { AccountSlots(AppDirs.data, Keys.vault) }
     var phone by remember { mutableStateOf(store.phone()) }
-    // The two modes exclude each other: a computer is either a phone's screen or its own account.
-    var hasAccount by remember { mutableStateOf(DesktopIdentity.exists(Keys.vault)) }
+    var accounts by remember { mutableStateOf(slots.list()) }
+    var selected by remember { mutableStateOf<String?>(null) }
     var choice by remember { mutableStateOf<SetupChoice?>(null) }
-    val scope = rememberCoroutineScope()
+    val statuses = remember { mutableStateMapOf<String, TabStatus>() }
+    // A click on a notification: to the tab that sent it, then to its chat.
+    val tabClicks = remember { MutableSharedFlow<String>(extraBufferCapacity = 4) }
+    var lastNotifiedTab by remember { mutableStateOf<String?>(null) }
+
+    val keys = accounts.map(::accountTab) + listOfNotNull(phone?.let { PHONE_TAB })
+    val current = selected?.takeIf { it in keys || it == ADD_TAB } ?: keys.firstOrNull()
+    val several by rememberUpdatedState(keys.size > 1)
+    LaunchedEffect(Unit) {
+        notificationClicks.collect { lastNotifiedTab?.let { selected = it; choice = null; tabClicks.emit(it) } }
+    }
+    val unread = keys.sumOf { statuses[it]?.unread ?: 0 }
+    LaunchedEffect(unread) { onUnread(unread) }
+    fun notifyFrom(key: String): (Notice) -> Unit = { n ->
+        lastNotifiedTab = key
+        // With several tabs the notification says which one it is for.
+        val tab = statuses[key]?.name
+        notify(if (several && tab != null) Notice(n.chat, "${n.title} · $tab", n.text) else n)
+    }
+
     Column(Modifier.fillMaxSize().background(SurfaceColor)) {
+        if (keys.isNotEmpty()) {
+            val tabs = keys.map { k -> TabEntry(k, statuses[k]?.name ?: "…", statuses[k]) } +
+                TabEntry(ADD_TAB, if (phone == null) "+  Collega telefono o nuovo account" else "+  Nuovo account", null)
+            TabBar(tabs, current) { selected = it; choice = null }
+        }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val linked = phone
-            when {
-                hasAccount -> AccountScreen(tor, notify, notificationClicks, onUnread)
-                linked != null -> {
-                    val session = remember(linked) { PhoneSession(tor, store, linked) }
-                    DisposableEffect(session) {
-                        session.start(scope)
-                        onDispose { session.stop() }
-                    }
-                    ChatsScreen(session, linked, onUnlink = {
-                        VoicePlayer.stop(); MediaCache.clear()
-                        store.unlink(); phone = null; choice = null
-                    }, notify = notify, notificationClicks = notificationClicks, onUnread = onUnread)
+            accounts.forEach { slot ->
+                key(slot.id) {
+                    val k = accountTab(slot)
+                    AccountTab(
+                        tor, slot, shown = current == k, notify = notifyFrom(k),
+                        notificationClicks = tabClicks.filter { it == k }.map { },
+                        onStatus = { statuses[k] = it },
+                    )
                 }
-                choice == SetupChoice.LINK_PHONE -> PairScreen(tor, store, onLinked = { phone = it }, onBack = { choice = null })
-                choice == SetupChoice.NEW_ACCOUNT -> CreateAccountScreen(onCreated = { hasAccount = true }, onBack = { choice = null })
-                else -> Welcome(onChoose = { choice = it })
+            }
+            phone?.let { linked ->
+                key(linked) {
+                    PhoneTab(
+                        tor, store, linked, shown = current == PHONE_TAB,
+                        onUnlink = {
+                            VoicePlayer.stop(); MediaCache.clear()
+                            store.unlink(); phone = null; statuses.remove(PHONE_TAB); selected = null; choice = null
+                        },
+                        notify = notifyFrom(PHONE_TAB),
+                        notificationClicks = tabClicks.filter { it == PHONE_TAB }.map { },
+                        onStatus = { statuses[PHONE_TAB] = it },
+                    )
+                }
+            }
+            if (current == null || current == ADD_TAB) {
+                // With the phone linked, the "+" tab can only add an account: straight to it.
+                val step = choice ?: if (phone != null) SetupChoice.NEW_ACCOUNT else null
+                val back = { choice = null; if (phone != null) selected = null }
+                when (step) {
+                    SetupChoice.LINK_PHONE -> PairScreen(
+                        tor, store,
+                        onLinked = { phone = it; selected = PHONE_TAB; choice = null },
+                        onBack = back,
+                    )
+                    SetupChoice.NEW_ACCOUNT -> CreateAccountScreen(
+                        slots, another = accounts.isNotEmpty(),
+                        onCreated = { slot -> accounts = slots.list(); selected = accountTab(slot); choice = null },
+                        onBack = back,
+                    )
+                    null -> Welcome(first = keys.isEmpty(), onChoose = { choice = it })
+                }
             }
         }
         TorStatusBar(tor, bridges)
@@ -194,13 +308,15 @@ private fun KeyStoreError(store: String, onRetry: () -> Unit) {
     }
 }
 
+/** [first] = nothing set up yet on this computer; otherwise it is the "+" tab (no phone linked yet). */
 @Composable
-private fun Welcome(onChoose: (SetupChoice) -> Unit) {
+private fun Welcome(first: Boolean, onChoose: (SetupChoice) -> Unit) {
     Column(Modifier.width(720.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Kumo", color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.displaySmall)
+        Text(if (first) "Kumo" else "Aggiungi", color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.displaySmall)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Messaggi cifrati da telefono a computer, senza server, attraverso Tor.",
+            if (first) "Messaggi cifrati da telefono a computer, senza server, attraverso Tor."
+            else "Il tuo telefono e gli account di questo computer funzionano insieme, ognuno nella sua scheda.",
             color = TextSecondary, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(40.dp))

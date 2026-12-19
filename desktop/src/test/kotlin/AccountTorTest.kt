@@ -70,4 +70,31 @@ class AccountTorTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun `two accounts on one Tor are both reachable`() = runBlocking {
+        assumeTrue(System.getenv("KUMO_TOR_TEST") == "1")
+        val dir = TestDirs.create("kumo-tor")
+        val tor = TorRuntime(dir)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val slots = app.kumo.desktop.account.AccountSlots(dir, SecretVault(dir, MemoryGuard()))
+            val services = listOf("Uno", "Due").map { name ->
+                val slot = slots.newSlot()
+                DesktopIdentity.create(slot.vault, name)
+                AccountService(tor, slot.loadIdentity()!!, slot.openDb(), slot.attachments())
+            }
+            check(services[0].identity.onionAddress != services[1].identity.onionAddress)
+            services.forEach { it.start(scope) }
+            tor.start()
+            withTimeout(420_000) {
+                services.forEach { s -> s.state.first { it == AccountState.Reachable } }
+            }
+            services.forEach { it.stop() }
+        } finally {
+            scope.cancel()
+            tor.stop()
+            dir.deleteRecursively()
+        }
+    }
 }

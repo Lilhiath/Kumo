@@ -33,7 +33,14 @@ today `crypto/Noise.kt` and `crypto/MlKem.kt`. One implementation of the protoco
 phone app reaches the desktop at the next build. Files that use Android APIs can't be shared as is
 (`KeyPair` has its own copy in `src/main/kotlin/com/example/tuio/crypto/KeyPair.kt`).
 
-## Two modes, chosen at the first start
+## Two modes, side by side
+
+The first start asks for one. Since 2026-12 they no longer exclude each other: every desktop
+account and the linked phone get a tab, all running at once (a tab in the background still
+receives and notifies); the "+" tab links the phone or adds an account. The first account keeps
+its files in the data folder; the others in `accounts/<n>/` (identity, `kumo.db`, `files/`),
+sealed with the same master key, the folder name in the associated data so files can't be
+moved between accounts (`AccountSlots`, `SecretVault.scoped`). The Android app is unchanged.
 
 ### A. "Link my phone" (like WhatsApp Web)
 The phone stays the only real device; the PC is a remote screen of it.
@@ -114,7 +121,7 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
       in the vault; SQLCipher 4 database (random raw key in the vault, secure_delete,
       temp_store=MEMORY); onion published with ADD_ONION towards a 127.0.0.1-only listener and
       checked end-to-end through Tor; setup screen (name, sanitized) and account home. The account
-      and linked mode exclude each other. Incoming connections are closed unread until 4c.
+      and linked mode excluded each other (until the tabs, see above). Incoming connections are closed unread until 4c.
   - [x] 4c. Invites (QR/link, one-time, 48 h) both ways and the phones' peer protocol (Noise IK +
         ML-KEM, same wire format); 1:1 text chats with delivery/read ticks, edits, delete for
         everyone, disappearing texts; safety code; name-only notifications. Verified end to end

@@ -150,14 +150,17 @@ object VoiceDecoder {
  * (and marks the note as unplayable) if the decoder stops making progress.
  */
 object VoicePlayer {
-    private val _playing = MutableStateFlow<Long?>(null)
-    /** The message being played, if any. */
-    val playing: StateFlow<Long?> = _playing.asStateFlow()
-    private val _failed = MutableStateFlow<Set<Long>>(emptySet())
-    /** Notes that could not be played (bad file, no audio device). */
-    val failed: StateFlow<Set<Long>> = _failed.asStateFlow()
+    /** A voice note of one account (message ids restart from 1 in every account). */
+    data class Note(val files: AttachmentStore, val messageId: Long)
 
-    private class Playback(val messageId: Long) {
+    private val _playing = MutableStateFlow<Note?>(null)
+    /** The note being played, if any. */
+    val playing: StateFlow<Note?> = _playing.asStateFlow()
+    private val _failed = MutableStateFlow<Set<Note>>(emptySet())
+    /** Notes that could not be played (bad file, no audio device). */
+    val failed: StateFlow<Set<Note>> = _failed.asStateFlow()
+
+    private class Playback(val note: Note) {
         @Volatile var stopped = false
         @Volatile var progress = System.currentTimeMillis()
         @Volatile var line: SourceDataLine? = null
@@ -166,12 +169,13 @@ object VoicePlayer {
     @Volatile private var current: Playback? = null
 
     fun toggle(files: AttachmentStore, messageId: Long, f: FileInfo) {
-        if (current?.messageId == messageId) { stop(); return }
+        val note = Note(files, messageId)
+        if (current?.note == note) { stop(); return }
         stop()
-        if (!f.available || f.size > VoiceDecoder.MAX_INPUT) { fail(messageId); return }
-        val p = Playback(messageId)
+        if (!f.available || f.size > VoiceDecoder.MAX_INPUT) { fail(note); return }
+        val p = Playback(note)
         current = p
-        _playing.value = messageId
+        _playing.value = note
         Thread.ofPlatform().daemon().name("kumo-voice").start { play(files, f, p) }
         Thread.ofVirtual().start { watch(p) }
     }
@@ -202,7 +206,7 @@ object VoicePlayer {
         } catch (_: Throwable) {
             // Malformed file, no audio device, or a decoder error (even OutOfMemoryError /
             // StackOverflowError): this note is marked as unplayable, nothing else is affected.
-            if (!p.stopped) fail(p.messageId)
+            if (!p.stopped) fail(p.note)
         } finally {
             bytes?.fill(0)
             runCatching { p.line?.close() }
@@ -214,13 +218,13 @@ object VoicePlayer {
         while (!p.stopped && current === p) {
             Thread.sleep(500)
             if (System.currentTimeMillis() - p.progress > STALL_MS && current === p) {
-                fail(p.messageId)
+                fail(p.note)
                 stop()
             }
         }
     }
 
-    private fun fail(messageId: Long) { _failed.value = _failed.value + messageId }
+    private fun fail(note: Note) { _failed.value = _failed.value + note }
 
     private const val STALL_MS = 5_000L
 }

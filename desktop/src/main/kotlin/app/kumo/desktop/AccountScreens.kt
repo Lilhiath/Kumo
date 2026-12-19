@@ -37,6 +37,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.kumo.desktop.account.AccountService
+import app.kumo.desktop.account.AccountSlot
+import app.kumo.desktop.account.AccountSlots
 import app.kumo.desktop.account.AccountState
 import app.kumo.desktop.account.DesktopIdentity
 import app.kumo.desktop.account.MessageDb
@@ -48,9 +50,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.SharedFlow
 import app.kumo.desktop.link.Notice
 
-/** First start in "new account" mode: the name contacts will see, then the keys are created. */
+/**
+ * A new desktop account: the name contacts will see, then the keys are created in a free slot.
+ * [another] = this computer already has an account: the user is told what links the two.
+ */
 @Composable
-fun CreateAccountScreen(onCreated: () -> Unit, onBack: () -> Unit) {
+fun CreateAccountScreen(slots: AccountSlots, another: Boolean, onCreated: (AccountSlot) -> Unit, onBack: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -64,6 +69,15 @@ fun CreateAccountScreen(onCreated: () -> Unit, onBack: () -> Unit) {
                 "solo attraverso Tor: l'indirizzo IP del computer non viene mai mostrato ai contatti.",
             color = TextSecondary,
         )
+        if (another) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Gli account di questo computer hanno indirizzi e chiavi diversi, ma sono online e offline " +
+                    "negli stessi momenti: chi è contatto di due tuoi account potrebbe intuire che sono della " +
+                    "stessa persona.",
+                color = TextSecondary, style = MaterialTheme.typography.bodySmall,
+            )
+        }
         Spacer(Modifier.height(24.dp))
         OutlinedTextField(
             value = name,
@@ -86,12 +100,14 @@ fun CreateAccountScreen(onCreated: () -> Unit, onBack: () -> Unit) {
                     scope.launch {
                         val result = withContext(Dispatchers.IO) {
                             runCatching {
-                                DesktopIdentity.create(Keys.vault, clean)
-                                MessageDb.open(AppDirs.data, Keys.vault).close()
+                                val slot = slots.newSlot()
+                                DesktopIdentity.create(slot.vault, clean)
+                                slot.openDb().close()
+                                slot
                             }
                         }
                         busy = false
-                        result.onSuccess { onCreated() }.onFailure { error = "Creazione non riuscita" }
+                        result.onSuccess { onCreated(it) }.onFailure { error = "Creazione non riuscita" }
                     }
                 },
                 enabled = clean.isNotEmpty() && !busy,
@@ -102,42 +118,3 @@ fun CreateAccountScreen(onCreated: () -> Unit, onBack: () -> Unit) {
     }
 }
 
-/** Home of the desktop account (chats and invites arrive with step 4c). */
-@Composable
-fun AccountScreen(tor: TorRuntime, notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit) {
-    // Keys and database are opened off the UI thread (SQLCipher key derivation, disk).
-    val service by produceState<Result<AccountService>?>(null) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val id = checkNotNull(DesktopIdentity.load(Keys.vault)) { "identity unreadable" }
-                AccountService(tor, id, MessageDb.open(AppDirs.data, Keys.vault), app.kumo.desktop.account.AttachmentStore(AppDirs.data))
-            }
-        }
-    }
-    when (val r = service) {
-        null -> CircularProgressIndicator(color = Accent)
-        else -> r.fold(
-            onSuccess = { AccountHome(it, notify, notificationClicks, onUnread) },
-            onFailure = {
-                // No "reset" here: the data may only be locked by another copy of Kumo or a wrong key.
-                Text(
-                    "Impossibile aprire l'account su questo computer. I dati non sono stati modificati.",
-                    color = Danger,
-                )
-            },
-        )
-    }
-}
-
-@Composable
-private fun AccountHome(
-    service: AccountService,
-    notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    DisposableEffect(service) {
-        service.start(scope)
-        onDispose { CoroutineScope(Dispatchers.IO).launch { service.stop() } }
-    }
-    AccountChats(service, notify, notificationClicks, onUnread)
-}

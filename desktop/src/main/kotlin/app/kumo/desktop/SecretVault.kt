@@ -18,11 +18,31 @@ import javax.crypto.spec.SecretKeySpec
  * on macOS, the Secret Service (libsecret) on Linux. Copying the Kumo folder to another computer
  * or another user account gives files that can't be read.
  */
-class SecretVault(private val dir: File, private val guard: KeyGuard = KeyGuard.forThisOs(dir)) {
+class SecretVault private constructor(
+    private val dir: File,
+    private val guard: KeyGuard,
+    /** Set for a [scoped] vault: the master key is always the root vault's. */
+    private val root: SecretVault?,
+    /** Part of the associated data: a file sealed for one account can't be passed off as another's. */
+    private val scope: String,
+) {
+    constructor(dir: File, guard: KeyGuard = KeyGuard.forThisOs(dir)) : this(dir, guard, null, "")
 
     @Volatile private var cached: ByteArray? = null
 
+    /**
+     * The same master key for the files in [relativeDir] (one more desktop account). Only the root
+     * vault ever creates or replaces the key, after looking at every account's files.
+     */
+    fun scoped(relativeDir: String): SecretVault {
+        require(root == null && SCOPE.matches(relativeDir)) { "bad scope" }
+        return SecretVault(File(dir, relativeDir), guard, this, "$relativeDir/")
+    }
+
     private val key: ByteArray
+        get() = root?.key ?: rootKey
+
+    private val rootKey: ByteArray
         // No key in the key store (first start, or a folder copied from another user/machine,
         // whose files are lost anyway): a new key takes its place. A key store that can't answer
         // NOW (keyring still locked at login, D-Bus not up, a DPAPI error) is different: the key
@@ -44,10 +64,14 @@ class SecretVault(private val dir: File, private val guard: KeyGuard = KeyGuard.
     /** Opens the master key now (creating it on a first start); throws [KeyStoreUnavailable] if it can't. */
     fun ensureKey() { key }
 
-    /** Files sealed with a master key are already here (so it must not be replaced). */
-    private fun hasSealedFiles(): Boolean = dir.listFiles()?.any { f ->
+    /** Files sealed with a master key are already here, or in another account's folder (so it must not be replaced). */
+    private fun hasSealedFiles(): Boolean {
+        val dirs = listOf(dir) + (File(dir, ACCOUNTS_DIR).listFiles { f -> f.isDirectory }?.toList() ?: emptyList())
+        return dirs.any { d -> d.listFiles()?.any(::isSealedFile) ?: false }
+    }
+
+    private fun isSealedFile(f: File) =
         f.isFile && f.length() >= MAGIC.size && runCatching { f.inputStream().use { it.readNBytes(MAGIC.size) } }.getOrNull()?.contentEquals(MAGIC) == true
-    } ?: false
 
     /** Plaintext of [name], or null if missing or unreadable (other machine/user, damaged). */
     fun read(name: String): ByteArray? {
@@ -79,15 +103,16 @@ class SecretVault(private val dir: File, private val guard: KeyGuard = KeyGuard.
 
     /** Forgets the master key too (nothing written with it can be read again). */
     fun destroy() {
+        check(root == null) { "only the root vault holds the key" }
         cached?.fill(0); cached = null
         guard.delete()
     }
 
     private fun isSealed(b: ByteArray) = b.size >= MAGIC.size + NONCE_LEN + 16 && b.copyOf(MAGIC.size).contentEquals(MAGIC)
-    private fun aad(name: String) = "kumo-desktop:$name".toByteArray()
+    private fun aad(name: String) = "kumo-desktop:$scope$name".toByteArray()
 
     private fun atomicWrite(file: File, bytes: ByteArray) {
-        dir.mkdirs()
+        if (!dir.isDirectory) { dir.mkdirs(); ownerOnlyDir(dir) }
         val tmp = File(dir, file.name + ".tmp")
         tmp.writeBytes(bytes)
         ownerOnly(tmp)
@@ -98,9 +123,16 @@ class SecretVault(private val dir: File, private val guard: KeyGuard = KeyGuard.
         private val MAGIC = "KV1".toByteArray()
         private const val NONCE_LEN = 12
         const val KEY_LEN = 32
+        /** Folder of the desktop accounts after the first one (accounts/2, accounts/3, ...). */
+        const val ACCOUNTS_DIR = "accounts"
+        private val SCOPE = Regex("^$ACCOUNTS_DIR/[0-9]{1,4}$")
 
         fun ownerOnly(f: File) {
             runCatching { Files.setPosixFilePermissions(f.toPath(), PosixFilePermissions.fromString("rw-------")) }
+        }
+
+        fun ownerOnlyDir(d: File) {
+            runCatching { Files.setPosixFilePermissions(d.toPath(), PosixFilePermissions.fromString("rwx------")) }
         }
 
         /**

@@ -100,10 +100,12 @@ class AccountService(
                 true -> { policy.onReachable(); _state.value = AccountState.Reachable }
                 null -> if (first) _state.value = AccountState.Error("Nessuna rete: indirizzo non verificato")
                 false -> when (policy.onUnreachable()) {
+                    // A new descriptor can take several minutes to reach the directories: after the
+                    // first probe that is still "checking", not an error (it turned the dot red
+                    // while everything was fine).
                     SelfCheckPolicy.Action.NONE ->
-                        _state.value = AccountState.Error(
-                            if (first) "Indirizzo pubblicato ma non ancora raggiungibile" else "Indirizzo non raggiungibile, nuova verifica a breve"
-                        )
+                        _state.value = if (first) AccountState.Checking
+                        else AccountState.Error("Indirizzo non raggiungibile, nuova verifica a breve")
                     SelfCheckPolicy.Action.REPUBLISH -> {
                         _state.value = AccountState.Publishing
                         runCatching {

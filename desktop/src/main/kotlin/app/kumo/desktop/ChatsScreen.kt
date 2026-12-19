@@ -11,7 +11,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontStyle
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberUpdatedState
@@ -83,14 +83,42 @@ internal val Waiting = Color(0xFFE0A030)
 internal val ReadBlue = Color(0xFF53BDEB)
 
 /**
- * Linked mode: the phone's chats on the left, the open conversation on the right. [notify] shows a
- * system notification; [notificationClicks] = the user clicked one (opens the last notified chat).
+ * Runs while the phone is linked, its tab shown or not. [notify] shows a system notification (not
+ * for the chat already in front of the user); [notificationClicks] = the user clicked one (opens
+ * the last notified chat).
  */
 @Composable
-fun ChatsScreen(
-    session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit,
-    notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit,
+fun PhoneWatcher(
+    session: PhoneSession, shown: Boolean,
+    notify: (Notice) -> Unit, notificationClicks: Flow<Unit>, onUnread: (Int) -> Unit,
 ) {
+    val chats by session.chats.chats.collectAsState()
+    val open by session.chats.openChat.collectAsState()
+    val focused = LocalWindowInfo.current.isWindowFocused
+    val inFront by rememberUpdatedState(focused && shown)
+    val openNow by rememberUpdatedState(open)
+    var lastNotified by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(session) {
+        session.chats.notices.collect { n ->
+            if (!(inFront && openNow == n.chat)) { lastNotified = n.chat; notify(n) }
+        }
+    }
+    LaunchedEffect(session) { notificationClicks.collect { lastNotified?.let(session.chats::open) } }
+    val unread = chats?.sumOf { it.unread } ?: 0
+    LaunchedEffect(unread) { onUnread(unread) }
+}
+
+/** Colour of the phone's dot, and what it means (shown on hover). */
+fun PhoneState.dot(phone: PhoneLink): Pair<Color, String> = when (this) {
+    is PhoneState.Connected -> Online to "Collegato a $phoneName"
+    PhoneState.Connecting -> Waiting to "Connessione a ${phone.name}…"
+    is PhoneState.Unreachable -> Waiting to "${phone.name} non raggiungibile, riprovo…"
+    PhoneState.Removed -> Danger to "${phone.name} ha rimosso questo computer"
+}
+
+/** Linked mode: the phone's chats on the left, the open conversation on the right. */
+@Composable
+fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
     val state by session.state.collectAsState()
     if (state == PhoneState.Removed) {
         LinkedScreen(session, phone, onUnlink)
@@ -98,20 +126,6 @@ fun ChatsScreen(
     }
     val chats by session.chats.chats.collectAsState()
     val open by session.chats.openChat.collectAsState()
-    val focused = LocalWindowInfo.current.isWindowFocused
-    val focusedNow by rememberUpdatedState(focused)
-    val openNow by rememberUpdatedState(open)
-    var lastNotified by remember { mutableStateOf<Long?>(null) }
-    // Not for the chat already in front of the user.
-    LaunchedEffect(session) {
-        session.chats.notices.collect { n ->
-            if (!(focusedNow && openNow == n.chat)) { lastNotified = n.chat; notify(n) }
-        }
-    }
-    LaunchedEffect(session) { notificationClicks.collect { lastNotified?.let(session.chats::open) } }
-    val unread = chats?.sumOf { it.unread } ?: 0
-    LaunchedEffect(unread) { onUnread(unread) }
-    DisposableEffect(Unit) { onDispose { onUnread(0) } }
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(360.dp).fillMaxHeight().background(SurfaceColor)) {
             PhoneHeader(state, phone, onUnlink)
@@ -147,15 +161,10 @@ fun ChatsScreen(
 private fun PhoneHeader(state: PhoneState, phone: PhoneLink, onUnlink: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        val (dot, text) = when (state) {
-            is PhoneState.Connected -> Online to state.phoneName
-            PhoneState.Connecting -> Waiting to "Connessione a ${phone.name}…"
-            is PhoneState.Unreachable -> Waiting to "${phone.name} non raggiungibile"
-            PhoneState.Removed -> Danger to phone.name
-        }
-        Box(Modifier.size(10.dp).background(dot, CircleShape))
+        val (dot, meaning) = state.dot(phone)
+        StatusDot(dot, meaning)
         Spacer(Modifier.width(10.dp))
-        Text(text, color = TextPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text((state as? PhoneState.Connected)?.phoneName ?: phone.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         TextButton({ confirm = true }) { Text("Scollega", color = TextSecondary) }
     }
     if (confirm) AlertDialog(

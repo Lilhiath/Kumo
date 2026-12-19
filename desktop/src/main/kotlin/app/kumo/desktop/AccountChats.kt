@@ -73,40 +73,36 @@ import app.kumo.desktop.peer.ChatSummary
 import app.kumo.desktop.peer.PeerInvite
 import com.example.tuio.crypto.SafetyCode
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 
-/** The desktop account: its own contacts and 1:1 chats, over Tor. */
+/** What the account's screen remembers while another tab is in front (the open chat). */
+class AccountUi {
+    var open by mutableStateOf<Long?>(null)
+    var lastNotified: Long? = null
+}
+
+/**
+ * Runs for every account, shown or not: notifications, unread count, clicks on a notification.
+ * Notifications carry the contact's name only, never the text (desktop notifications are visible
+ * on the screen and kept by the OS notification center).
+ */
 @Composable
-fun AccountChats(
-    service: AccountService,
-    notify: (Notice) -> Unit, notificationClicks: SharedFlow<Unit>, onUnread: (Int) -> Unit,
+fun AccountWatcher(
+    service: AccountService, ui: AccountUi, shown: Boolean,
+    notify: (Notice) -> Unit, notificationClicks: Flow<Unit>, onUnread: (Int) -> Unit,
 ) {
     val store = service.store
-    val changes by store.changes.collectAsState()
-    val chats by produceState<List<ChatSummary>?>(null, changes) { value = withContext(Dispatchers.IO) { store.chats() } }
-    val connected by service.node.connected.collectAsState()
-    val state by service.state.collectAsState()
-    var open by remember { mutableStateOf<Long?>(null) }
-    var inviting by remember { mutableStateOf(false) }
-    var adding by remember { mutableStateOf(false) }
-    var info by remember { mutableStateOf(false) }
-    var newGroup by remember { mutableStateOf(false) }
-
     val focused = LocalWindowInfo.current.isWindowFocused
-    val focusedNow by rememberUpdatedState(focused)
-    val openNow by rememberUpdatedState(open)
-    var lastNotified by remember { mutableStateOf<Long?>(null) }
-    // Notifications: the contact's name only, never the text (desktop notifications are visible
-    // on the screen and kept by the OS notification center).
+    val inFront by rememberUpdatedState(focused && shown)
     LaunchedEffect(service) {
         service.node.incoming.collect { chat ->
-            if (focusedNow && openNow == chat) return@collect
+            if (inFront && ui.open == chat) return@collect
             val name = withContext(Dispatchers.IO) { store.contact(chat)?.name } ?: return@collect
-            lastNotified = chat
+            ui.lastNotified = chat
             notify(Notice(chat, name, "Nuovo messaggio"))
         }
     }
@@ -122,7 +118,35 @@ fun AccountChats(
             notify(Notice(from, name, "Richiesta di contatto da un gruppo"))
         }
     }
-    LaunchedEffect(service) { notificationClicks.collect { lastNotified?.let { open = it } } }
+    LaunchedEffect(service) { notificationClicks.collect { ui.lastNotified?.let { ui.open = it } } }
+    val changes by store.changes.collectAsState()
+    val unread by produceState(0, changes) { value = withContext(Dispatchers.IO) { store.chats().sumOf { it.unread } } }
+    LaunchedEffect(unread) { onUnread(unread) }
+}
+
+/** Colour of the account's dot, and what it means (shown on hover, never as text in the header). */
+fun AccountState.dot(): Pair<Color, String> = when (this) {
+    AccountState.Reachable -> Online to "Raggiungibile attraverso Tor"
+    is AccountState.Error -> Danger to message
+    AccountState.WaitingTor -> Waiting to "In attesa di Tor"
+    AccountState.Publishing -> Waiting to "Pubblicazione dell'indirizzo"
+    AccountState.Checking -> Waiting to "Verifica che l'indirizzo sia raggiungibile"
+}
+
+/** The desktop account: its own contacts and 1:1 chats, over Tor. */
+@Composable
+fun AccountChats(service: AccountService, ui: AccountUi) {
+    val store = service.store
+    val changes by store.changes.collectAsState()
+    val chats by produceState<List<ChatSummary>?>(null, changes) { value = withContext(Dispatchers.IO) { store.chats() } }
+    val connected by service.node.connected.collectAsState()
+    val state by service.state.collectAsState()
+    var open by ui::open
+    var inviting by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf(false) }
+    var newGroup by remember { mutableStateOf(false) }
+
     val groupInvites by produceState<List<app.kumo.desktop.peer.GroupInvite>>(emptyList(), changes) {
         value = withContext(Dispatchers.IO) { service.node.groups.invites() }
     }
@@ -130,25 +154,18 @@ fun AccountChats(
         value = withContext(Dispatchers.IO) { service.node.groups.peerRequests() }
     }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val unread = chats?.sumOf { it.unread } ?: 0
-    LaunchedEffect(unread) { onUnread(unread) }
-    DisposableEffect(Unit) { onDispose { onUnread(0) } }
 
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(360.dp).fillMaxHeight().background(SurfaceColor)) {
             Column(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val (dot, text) = when (val s = state) {
-                        AccountState.Reachable -> Online to "Raggiungibile"
-                        is AccountState.Error -> Danger to s.message
-                        else -> Waiting to "Connessione a Tor…"
-                    }
-                    Box(Modifier.size(10.dp).background(dot, CircleShape))
+                    val (dot, meaning) = state.dot()
+                    StatusDot(dot, meaning)
                     Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(service.identity.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(text, color = TextSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                    }
+                    Text(
+                        service.identity.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                    )
                     TextButton({ info = true }) { Text("Info", color = TextSecondary) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -390,19 +407,22 @@ private fun PeerRequestRow(req: app.kumo.desktop.peer.GroupStore.PeerRequest, on
     }
 }
 
-/** Decoded profile photos, in memory only, keyed by contact and photo version. */
+/**
+ * Decoded profile photos, in memory only, keyed by account, contact and photo version (contact ids
+ * restart from 1 in every account: without the store, one account would show another's photos).
+ */
 private object Avatars {
-    private val cache = object : LinkedHashMap<Pair<Long, Long>, ImageBitmap>(32, 0.75f, true) {
-        override fun removeEldestEntry(e: MutableMap.MutableEntry<Pair<Long, Long>, ImageBitmap>) = size > 64
+    private val cache = object : LinkedHashMap<Triple<Any, Long, Long>, ImageBitmap>(32, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<Triple<Any, Long, Long>, ImageBitmap>) = size > 64
     }
-    @Synchronized fun get(k: Pair<Long, Long>) = cache[k]
-    @Synchronized fun put(k: Pair<Long, Long>, b: ImageBitmap) { cache[k] = b }
+    @Synchronized fun get(k: Triple<Any, Long, Long>) = cache[k]
+    @Synchronized fun put(k: Triple<Any, Long, Long>, b: ImageBitmap) { cache[k] = b }
 }
 
 /** The contact's photo if they shared one, else their initial (groups: 👥). */
 @Composable
 private fun ContactAvatar(store: app.kumo.desktop.peer.PeerStore, contact: app.kumo.desktop.peer.Contact, modifier: Modifier) {
-    val key = contact.id to contact.photoTs
+    val key = Triple<Any, Long, Long>(store, contact.id, contact.photoTs)
     val photo by produceState(Avatars.get(key), key) {
         value = Avatars.get(key) // a new version (or none) replaces the old picture at once
         if (value == null && contact.photoTs > 0) value = withContext(Dispatchers.IO) {
@@ -804,13 +824,13 @@ private fun Quote(q: ChatMessage, contactName: String, modifier: Modifier = Modi
     }
 }
 
-/** Thumbnails decoded with the memory-safe decoder, kept in memory only (never written to disk). */
+/** Thumbnails decoded with the memory-safe decoder, kept in memory only (never written to disk), keyed by account and message. */
 private object Thumbs {
-    private val cache = object : LinkedHashMap<Long, androidx.compose.ui.graphics.ImageBitmap>(64, 0.75f, true) {
-        override fun removeEldestEntry(e: MutableMap.MutableEntry<Long, androidx.compose.ui.graphics.ImageBitmap>) = size > 80
+    private val cache = object : LinkedHashMap<Pair<Any, Long>, androidx.compose.ui.graphics.ImageBitmap>(64, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<Pair<Any, Long>, androidx.compose.ui.graphics.ImageBitmap>) = size > 80
     }
-    @Synchronized fun get(id: Long) = cache[id]
-    @Synchronized fun put(id: Long, b: androidx.compose.ui.graphics.ImageBitmap) { cache[id] = b }
+    @Synchronized fun get(store: Any, id: Long) = cache[store to id]
+    @Synchronized fun put(store: Any, id: Long, b: androidx.compose.ui.graphics.ImageBitmap) { cache[store to id] = b }
 }
 
 @Composable
@@ -818,10 +838,10 @@ private fun FileBody(m: ChatMessage, service: AccountService, onView: (ChatMessa
     val f = m.file ?: return
     val store = service.store
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val thumb by produceState<ImageBitmap?>(Thumbs.get(m.id), m.id, f.state) {
+    val thumb by produceState<ImageBitmap?>(Thumbs.get(store, m.id), m.id, f.state) {
         if (value == null && f.available) value = withContext(Dispatchers.IO) {
             app.kumo.desktop.account.AccountFiles.decodePhoto(store, f, 480)?.toComposeImageBitmap()
-        }?.also { Thumbs.put(m.id, it) }
+        }?.also { Thumbs.put(store, m.id, it) }
     }
     var riskyConfirm by remember(m.id) { mutableStateOf(false) }
     var saveError by remember(m.id) { mutableStateOf<String?>(null) }
@@ -859,9 +879,10 @@ private fun FileBody(m: ChatMessage, service: AccountService, onView: (ChatMessa
         if (isVoice(f.mime) && f.available) {
             val playing by app.kumo.desktop.account.VoicePlayer.playing.collectAsState()
             val failed by app.kumo.desktop.account.VoicePlayer.failed.collectAsState()
-            if (m.id in failed) Text("Vocale non riproducibile su questo computer", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+            val note = app.kumo.desktop.account.VoicePlayer.Note(store.files, m.id)
+            if (note in failed) Text("Vocale non riproducibile su questo computer", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
             else TextButton({ app.kumo.desktop.account.VoicePlayer.toggle(store.files, m.id, f) }) {
-                Text(if (playing == m.id) "⏹  Ferma" else "▶  Ascolta", color = Accent)
+                Text(if (playing == note) "⏹  Ferma" else "▶  Ascolta", color = Accent)
             }
         }
         f.caption?.let { Text(it, color = TextPrimary, modifier = Modifier.padding(top = 4.dp)) }
