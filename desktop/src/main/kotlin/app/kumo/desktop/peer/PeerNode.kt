@@ -101,6 +101,18 @@ class PeerNode(
     @Volatile var lastInbound = 0L
         private set
 
+    /** A message was saved in [chat]: an archived chat comes back, and the screen may notify. */
+    private fun newMessage(chat: Long) {
+        runCatching { store.onIncoming(chat) }
+        _incoming.tryEmit(chat)
+    }
+
+    /** Blocked: its open session is closed at once (new ones are refused by PeerStore.authorizePeer). */
+    fun disconnect(contactId: Long) {
+        links.remove(contactId)?.close()
+        _connected.value = _connected.value - contactId
+    }
+
     /** Something for every contact (my profile photo changed): open sessions too. */
     fun wakeAll() {
         links.values.forEach { it.wake() }
@@ -542,7 +554,7 @@ class PeerNode(
                 !privateAllowed() -> Unit
                 else -> {
                     val expire = j.optLong("x", 0).takeIf { it > 0 }
-                    if (store.incomingText(contactId, uuid, body, expire, viewOnce = j.optInt("v", 0) == 1, replyTo = PeerWire.replyOf(j))) _incoming.tryEmit(contactId)
+                    if (store.incomingText(contactId, uuid, body, expire, viewOnce = j.optInt("v", 0) == 1, replyTo = PeerWire.replyOf(j))) newMessage(contactId)
                 }
             }
             ack(uuid, gid)
@@ -550,7 +562,7 @@ class PeerNode(
 
         /** A group message just saved: notification, and the chain links we lack asked for. */
         private fun onGroupIncoming(inc: GroupIncoming) {
-            _incoming.tryEmit(inc.groupId)
+            newMessage(inc.groupId)
             groups.wantFrame(inc.groupId, inc.missing)?.let { control += PeerWire.frame(PeerWire.GROUP_WANT, it) }
             wake()
             work.trySend(Unit) // passing it on (tree) may need other connections
@@ -609,7 +621,7 @@ class PeerNode(
                 expireMs = j.optLong("x", 0).takeIf { it > 0 }, viewOnce = j.optInt("v", 0) == 1, auto = auto,
                 replyTo = PeerWire.replyOf(j),
             )
-            if (result != null) _incoming.tryEmit(contactId)
+            if (result != null) newMessage(contactId)
             // Downloading automatically: "announcement received" only; the real ack when it is complete.
             ack(meta.uuid, partial = result == true)
             if (result == true) wake()

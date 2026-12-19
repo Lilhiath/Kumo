@@ -101,9 +101,10 @@ fun AccountWatcher(
     LaunchedEffect(service) {
         service.node.incoming.collect { chat ->
             if (inFront && ui.open == chat) return@collect
-            val name = withContext(Dispatchers.IO) { store.contact(chat)?.name } ?: return@collect
+            val contact = withContext(Dispatchers.IO) { store.contact(chat) } ?: return@collect
+            if (contact.muted) return@collect
             ui.lastNotified = chat
-            notify(Notice(chat, name, "Nuovo messaggio"))
+            notify(Notice(chat, contact.name, "Nuovo messaggio"))
         }
     }
     LaunchedEffect(service) {
@@ -138,7 +139,14 @@ fun AccountState.dot(): Pair<Color, String> = when (this) {
 fun AccountChats(service: AccountService, ui: AccountUi) {
     val store = service.store
     val changes by store.changes.collectAsState()
-    val chats by produceState<List<ChatSummary>?>(null, changes) { value = withContext(Dispatchers.IO) { store.chats() } }
+    // The list and the archived chats: an archived chat can stay open while it is archived.
+    val all by produceState<List<ChatSummary>?>(null, changes) { value = withContext(Dispatchers.IO) { store.chats() + store.chats(archived = true) } }
+    var showArchived by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var starredOpen by remember { mutableStateOf(false) }
+    var details by remember { mutableStateOf<Long?>(null) }
+    val chats = all?.filter { it.contact.archived == showArchived }
+    val archivedCount = all?.count { it.contact.archived } ?: 0
     val connected by service.node.connected.collectAsState()
     val state by service.state.collectAsState()
     var open by ui::open
@@ -172,8 +180,18 @@ fun AccountChats(service: AccountService, ui: AccountUi) {
                     TextButton({ adding = true }) { Text("Ho un invito", color = Accent) }
                     TextButton({ newGroup = true }) { Text("Nuovo gruppo", color = Accent) }
                 }
+                SearchField(query, "Cerca nelle chat") { query = it }
             }
             HorizontalDivider(color = Bar)
+            if (query.trim().length >= 2) {
+                SearchResults(store, query, contactId = null, chats = all.orEmpty()) { m -> open = m.contactId; showArchived = all?.firstOrNull { it.contact.id == m.contactId }?.contact?.archived == true; query = "" }
+                return@Column
+            }
+            if (showArchived) ListLink("←  Chat archiviate ($archivedCount)") { showArchived = false }
+            else {
+                if (archivedCount > 0) ListLink("Archiviate ($archivedCount)") { showArchived = true }
+                ListLink("★  Messaggi importanti") { starredOpen = true }
+            }
             groupInvites.forEach { inv ->
                 GroupInviteRow(inv,
                     onAccept = { scope.launch { withContext(Dispatchers.IO) { service.node.groups.acceptInvite(inv.id) }?.let { service.node.wake(it) } } },
@@ -201,21 +219,27 @@ fun AccountChats(service: AccountService, ui: AccountUi) {
                     Text("Nessun contatto. Usa \"Invita\" per mandare un invito, oppure \"Ho un invito\" per incollare quello che hai ricevuto.", color = TextSecondary)
                 }
                 else -> LazyColumn(Modifier.fillMaxSize()) {
-                    items(list, key = { it.contact.id }) { c -> AccountChatRow(store, c, c.contact.id == open, c.contact.id in connected) { open = c.contact.id } }
+                    items(list, key = { it.contact.id }) { c ->
+                        ChatRowMenu(service, c, onDetails = { details = c.contact.id }) {
+                            AccountChatRow(store, c, c.contact.id == open, c.contact.id in connected) { open = c.contact.id }
+                        }
+                    }
                 }
             }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(Bar))
         Box(Modifier.weight(1f).fillMaxHeight().background(ChatBackground)) {
-            val chat = chats?.firstOrNull { it.contact.id == open }
+            val chat = all?.firstOrNull { it.contact.id == open }
             if (chat == null) {
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Kumo", color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
                     Text("Messaggi cifrati da un capo all'altro, solo attraverso Tor.", color = TextSecondary)
                 }
-            } else AccountConversation(service, chat, chat.contact.id in connected, changes)
+            } else AccountConversation(service, chat, chat.contact.id in connected, changes, onDetails = { details = chat.contact.id })
         }
     }
+    details?.let { id -> ContactDetailsDialog(service, id, onDeleted = { if (open == id) open = null }) { details = null } }
+    if (starredOpen) StarredDialog(store, all.orEmpty(), onOpen = { m -> starredOpen = false; open = m.contactId }) { starredOpen = false }
     if (inviting) InviteDialog(service) { inviting = false }
     if (newGroup) NewGroupDialog(service, onCreated = { id -> newGroup = false; open = id }) { newGroup = false }
     if (adding) AddInviteDialog(service, onAdded = { id -> adding = false; open = id }) { adding = false }
@@ -395,6 +419,8 @@ private fun AccountChatRow(store: app.kumo.desktop.peer.PeerStore, c: ChatSummar
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(c.contact.name, color = TextPrimary, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (c.contact.muted) Text("🔕 ", fontSize = 12.sp)
+                if (c.contact.pinned) Text("📌 ", fontSize = 12.sp)
                 Text(shortTime(c.last?.timestamp ?: 0), color = if (c.unread > 0) Accent else TextSecondary, style = MaterialTheme.typography.labelSmall)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -417,13 +443,15 @@ private fun AccountChatRow(store: app.kumo.desktop.peer.PeerStore, c: ChatSummar
 }
 
 @Composable
-private fun AccountConversation(service: AccountService, chat: ChatSummary, online: Boolean, changes: Long) {
+private fun AccountConversation(service: AccountService, chat: ChatSummary, online: Boolean, changes: Long, onDetails: () -> Unit) {
     val store = service.store
     val id = chat.contact.id
     val messages by produceState<List<ChatMessage>?>(null, id, changes) { value = withContext(Dispatchers.IO) { store.messages(id) } }
     val focused = LocalWindowInfo.current.isWindowFocused
     var draft by remember(id) { mutableStateOf("") }
     var safety by remember(id) { mutableStateOf(false) }
+    var searching by remember(id) { mutableStateOf(false) }
+    var chatQuery by remember(id) { mutableStateOf("") }
     var deleting by remember(id) { mutableStateOf(false) }
     var sendError by remember(id) { mutableStateOf<String?>(null) }
     var viewing by remember(id) { mutableStateOf<ChatMessage?>(null) }
@@ -460,10 +488,14 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
     val recording by app.kumo.desktop.account.VoiceRecorder.state.collectAsState()
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            ContactAvatar(store, chat.contact, Modifier.size(40.dp))
+            ContactAvatar(store, chat.contact, Modifier.size(40.dp).clickable(onClick = onDetails))
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(chat.contact.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+            Column(Modifier.weight(1f).clickable(onClick = onDetails)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(chat.contact.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                    if (chat.contact.verified) Text("  ✓ verificato", color = Accent, style = MaterialTheme.typography.labelSmall)
+                    if (chat.contact.muted) Text("  🔕", fontSize = 12.sp)
+                }
                 if (isGroup) Text(
                     group?.let { g -> if (g.isActive) "${g.members.size} membri" else "Non fai più parte del gruppo" }.orEmpty(),
                     color = TextSecondary, style = MaterialTheme.typography.labelSmall,
@@ -477,20 +509,34 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                 )
             }
             if (isGroup) {
+                TextButton({ searching = !searching }) { Text("Cerca", color = TextSecondary) }
                 TextButton({ members = true }, enabled = group != null) { Text("Membri", color = Accent) }
                 if (group?.isActive == true) TextButton({ leaving = true }) { Text("Esci dal gruppo", color = TextSecondary) }
                 else TextButton({ deleting = true }) { Text("Elimina", color = TextSecondary) }
             } else {
+                TextButton({ searching = !searching }) { Text("Cerca", color = TextSecondary) }
                 TextButton({ safety = true }) { Text("Codice di sicurezza", color = Accent) }
-                TextButton({ deleting = true }) { Text("Elimina", color = TextSecondary) }
+                TextButton(onDetails) { Text("Scheda", color = TextSecondary) }
             }
+        }
+        if (searching) Box(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 20.dp, vertical = 4.dp)) {
+            SearchField(chatQuery, "Cerca in questa chat") { chatQuery = it }
         }
         val list = messages
         val listState = rememberLazyListState()
-        LaunchedEffect(list?.lastOrNull()?.id) { if (!list.isNullOrEmpty()) listState.scrollToItem(list.size) }
+        var jumpTo by remember(id) { mutableStateOf<Long?>(null) }
+        LaunchedEffect(list?.lastOrNull()?.id) { if (!list.isNullOrEmpty() && jumpTo == null) listState.scrollToItem(list.size) }
+        LaunchedEffect(jumpTo, list) {
+            val target = jumpTo ?: return@LaunchedEffect
+            val i = list?.indexOfFirst { it.id == target } ?: -1
+            if (i >= 0) listState.scrollToItem(i + 1)
+            jumpTo = null
+        }
         val byUuid = remember(list) { list?.associateBy { it.uuid } ?: emptyMap() }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (list == null) CircularProgressIndicator(color = Accent, modifier = Modifier.align(Alignment.Center))
+            if (searching && chatQuery.trim().length >= 2) {
+                SearchResults(store, chatQuery, contactId = id, chats = listOf(chat)) { m -> searching = false; chatQuery = ""; jumpTo = m.id }
+            } else if (list == null) CircularProgressIndicator(color = Accent, modifier = Modifier.align(Alignment.Center))
             else SelectionContainer {
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     item(key = "top") { Spacer(Modifier.height(8.dp)) }
@@ -503,6 +549,7 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                                 scope.launch { withContext(Dispatchers.IO) { groups.vote(m.id, choices) }; service.node.wake(id) }
                             },
                             onView = { viewing = it }, onReply = { replying = it },
+                            onStar = { scope.launch { withContext(Dispatchers.IO) { store.setStarred(m.id, !m.starred) } } },
                             onReact = { e ->
                                 scope.launch {
                                     withContext(Dispatchers.IO) { if (isGroup) groups.setReaction(m.id, e) else store.setReaction(m.id, e) }
@@ -729,7 +776,20 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                 )
             }
         },
-        confirmButton = { TextButton({ safety = false }) { Text("Chiudi") } },
+        confirmButton = {
+            if (chat.contact.verified) TextButton({ safety = false }) { Text("Chiudi") }
+            else TextButton({
+                safety = false
+                scope.launch { withContext(Dispatchers.IO) { store.setVerified(id, true) } }
+            }) { Text("Sono uguali", color = Accent) }
+        },
+        dismissButton = {
+            if (chat.contact.verified) TextButton({
+                safety = false
+                scope.launch { withContext(Dispatchers.IO) { store.setVerified(id, false) } }
+            }) { Text("Segna come non verificato", color = TextSecondary) }
+            else TextButton({ safety = false }) { Text("Chiudi") }
+        },
     )
 }
 
@@ -864,6 +924,7 @@ private fun AccountBubble(
     names: Map<String, String>, others: List<String>, canAct: Boolean,
     poll: app.kumo.desktop.peer.PollView?, onVote: (List<Int>) -> Unit,
     onView: (ChatMessage) -> Unit, onReply: (ChatMessage) -> Unit, onReact: (String?) -> Unit,
+    onStar: () -> Unit,
 ) {
     if (m.kind == "NOTICE") {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -884,6 +945,11 @@ private fun AccountBubble(
             }
             Text("↩", color = TextSecondary, fontSize = 18.sp, modifier = Modifier.clickable(enabled = hovered) { onReply(m) }.padding(horizontal = 6.dp))
         }
+        // Starring is local (never sent): also in chats where I can no longer write.
+        Text(
+            if (m.starred) "★" else "☆", color = if (m.starred) Accent else TextSecondary, fontSize = 18.sp,
+            modifier = Modifier.alpha(if (hovered || m.starred) 1f else 0f).clickable(enabled = hovered) { onStar() }.padding(horizontal = 4.dp),
+        )
     }
     Row(
         Modifier.fillMaxWidth().hoverable(hover),

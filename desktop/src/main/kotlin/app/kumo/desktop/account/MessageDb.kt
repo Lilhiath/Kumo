@@ -35,7 +35,7 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
     companion object {
         const val FILE = "kumo.db"
         private const val KEY_FILE = "db.key"
-        private const val VERSION = 8
+        private const val VERSION = 9
 
         /** Opens (or creates) the account's database in [dir], with its key from [vault]. */
         fun open(dir: File, vault: SecretVault): MessageDb {
@@ -72,6 +72,23 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
         if (schemaVersion < 6) migrateV6()
         if (schemaVersion < 7) migrateV7()
         if (schemaVersion < 8) migrateV8()
+        if (schemaVersion < 9) migrateV9()
+    }
+
+    /**
+     * Chat organisation, local only as on the phone (never sent): archived chats (back in the list
+     * when a message arrives), up to 4 pinned at the top, muted until a time (Long.MAX = always),
+     * private notes about a contact, starred messages.
+     */
+    private fun migrateV9() = tx { c ->
+        c.createStatement().use { s ->
+            s.execute("ALTER TABLE contacts ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
+            s.execute("ALTER TABLE contacts ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
+            s.execute("ALTER TABLE contacts ADD COLUMN muted_until INTEGER NOT NULL DEFAULT 0")
+            s.execute("ALTER TABLE contacts ADD COLUMN notes TEXT")
+            s.execute("ALTER TABLE messages ADD COLUMN starred INTEGER NOT NULL DEFAULT 0")
+            s.execute("PRAGMA user_version = 9")
+        }
     }
 
     /**

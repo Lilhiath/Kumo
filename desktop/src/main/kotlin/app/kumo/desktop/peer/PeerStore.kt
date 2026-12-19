@@ -23,7 +23,17 @@ data class Contact(
     val kind: String = "CONTACT",
     /** Version of the contact's profile photo on this computer (0 = none): the UI's cache key. */
     val photoTs: Long = 0,
+    /** Safety code compared ("they match"): as the phone's SAFETY_CODE verification. */
+    val verified: Boolean = false,
+    val blocked: Boolean = false,
+    val archived: Boolean = false,
+    val pinned: Boolean = false,
+    /** Notifications off until then (Long.MAX_VALUE = always); 0 = on. */
+    val mutedUntil: Long = 0,
+    /** Private notes about the contact: on this computer only, never sent. */
+    val notes: String? = null,
 ) {
+    val muted get() = mutedUntil > System.currentTimeMillis()
     val isGroup get() = kind == "GROUP"
     val isGroupPeer get() = kind == "GROUP_PEER"
 }
@@ -47,6 +57,10 @@ data class ChatMessage(
     /** Groups: the author (my name for them) and the other members' reactions. */
     val senderName: String? = null,
     val groupReactions: List<String> = emptyList(),
+    /** Starred ("important"): on this computer only. */
+    val starred: Boolean = false,
+    /** Search results: the chat it belongs to. */
+    val contactId: Long = 0,
 )
 
 /** A reaction of ours still to send (emoji null = removed). */
@@ -196,9 +210,11 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         }
     }
 
-    fun chats(): List<ChatSummary> = db.tx { c ->
-        val contacts = c.createStatement().use { s ->
-            s.executeQuery("SELECT * FROM contacts WHERE blocked = 0 AND kind != 'GROUP_PEER'").use { r -> buildList { while (r.next()) add(r.toContact()) } }
+    /** The chat list: pinned first, then the latest; [archived] = the archived chats instead. */
+    fun chats(archived: Boolean = false): List<ChatSummary> = db.tx { c ->
+        val contacts = c.prepareStatement("SELECT * FROM contacts WHERE blocked = 0 AND kind != 'GROUP_PEER' AND archived = ?").use { s ->
+            s.setInt(1, if (archived) 1 else 0)
+            s.executeQuery().use { r -> buildList { while (r.next()) add(r.toContact()) } }
         }
         contacts.map { k ->
             val last = c.prepareStatement("SELECT * FROM messages WHERE contact_id = ? ORDER BY timestamp DESC, id DESC LIMIT 1").use {
@@ -208,7 +224,110 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
                 it.setLong(1, k.id); it.executeQuery().use { r -> r.next(); r.getInt(1) }
             }
             ChatSummary(k, last, unread)
-        }.sortedByDescending { it.last?.timestamp ?: 0 }
+        }.sortedWith(compareByDescending<ChatSummary> { it.contact.pinned }.thenByDescending { it.last?.timestamp ?: it.contact.lastSeen ?: 0L })
+    }
+
+    // ---------------------------------------------------------------- Chat organisation (local only)
+
+    fun archivedCount(): Int = count("SELECT COUNT(*) FROM contacts WHERE blocked = 0 AND kind != 'GROUP_PEER' AND archived = 1")
+
+    /** Archiving also unpins (as on the phone). */
+    fun setArchived(id: Long, on: Boolean) = update("UPDATE contacts SET archived = ?, pinned = CASE WHEN ? = 1 THEN 0 ELSE pinned END WHERE id = ?") {
+        it.setInt(1, if (on) 1 else 0); it.setInt(2, if (on) 1 else 0); it.setLong(3, id)
+    }
+
+    /** A message arrived: an archived chat comes back to the list by itself. */
+    fun onIncoming(id: Long) {
+        val n = db.tx { c -> c.prepareStatement("UPDATE contacts SET archived = 0 WHERE id = ? AND archived = 1").use { it.setLong(1, id); it.executeUpdate() } }
+        if (n > 0) changed()
+    }
+
+    /** At most [MAX_PINNED] chats pinned; false = there is no room. */
+    fun setPinned(id: Long, on: Boolean): Boolean {
+        if (on && count("SELECT COUNT(*) FROM contacts WHERE pinned = 1 AND blocked = 0 AND archived = 0") >= MAX_PINNED) return false
+        update("UPDATE contacts SET pinned = ?, archived = 0 WHERE id = ?") { it.setInt(1, if (on) 1 else 0); it.setLong(2, id) }
+        return true
+    }
+
+    /** Notifications off until [until] (Long.MAX_VALUE = always, 0 = back on). */
+    fun setMuted(id: Long, until: Long) = update("UPDATE contacts SET muted_until = ? WHERE id = ?") { it.setLong(1, until); it.setLong(2, id) }
+
+    /** The name I see for the contact (they keep theirs: the name is never sent). */
+    fun rename(id: Long, name: String) {
+        val clean = PeerWire.displayText(name, 40).trim()
+        require(clean.isNotEmpty())
+        update("UPDATE contacts SET name = ? WHERE id = ? AND kind = 'CONTACT'") { it.setString(1, clean); it.setLong(2, id) }
+    }
+
+    fun setNotes(id: Long, notes: String?) = update("UPDATE contacts SET notes = ? WHERE id = ?") {
+        val clean = notes?.take(MAX_NOTES)?.takeIf { n -> n.isNotBlank() }
+        if (clean != null) it.setString(1, clean) else it.setNull(1, java.sql.Types.VARCHAR)
+        it.setLong(2, id)
+    }
+
+    /** "They match" after comparing the safety code (or back to not verified). */
+    fun setVerified(id: Long, on: Boolean) = update("UPDATE contacts SET verified = ? WHERE id = ? AND kind = 'CONTACT'") {
+        it.setString(1, if (on) "SAFETY_CODE" else "NONE"); it.setLong(2, id)
+    }
+
+    /**
+     * Blocked: the contact can no longer connect (its handshakes are refused before anything is
+     * answered), nothing is sent to it and it is not told. The chat stays, hidden, until unblocked.
+     */
+    fun setBlocked(id: Long, on: Boolean) = update("UPDATE contacts SET blocked = ?, pinned = 0 WHERE id = ? AND kind = 'CONTACT'") {
+        it.setInt(1, if (on) 1 else 0); it.setLong(2, id)
+    }
+
+    fun blockedContacts(): List<Contact> = db.tx { c ->
+        c.createStatement().use { s -> s.executeQuery("SELECT * FROM contacts WHERE blocked = 1 ORDER BY name").use { r -> buildList { while (r.next()) add(r.toContact()) } } }
+    }
+
+    /** Any contact or group, blocked or not (the contact details screen). */
+    fun contactAny(id: Long): Contact? = db.tx { c ->
+        c.prepareStatement("SELECT * FROM contacts WHERE id = ?").use { it.setLong(1, id); it.executeQuery().use { r -> if (r.next()) r.toContact() else null } }
+    }
+
+    fun setStarred(messageId: Long, on: Boolean) = update("UPDATE messages SET starred = ? WHERE id = ? AND kind != 'NOTICE'") {
+        it.setInt(1, if (on) 1 else 0); it.setLong(2, messageId)
+    }
+
+    /** Starred messages of the chats in the list (blocked contacts' excluded), newest first. */
+    fun starredMessages(): List<ChatMessage> = db.tx { c ->
+        c.createStatement().use { s ->
+            s.executeQuery(
+                "SELECT m.* FROM messages m JOIN contacts k ON k.id = m.contact_id WHERE m.starred = 1 AND k.blocked = 0 ORDER BY m.timestamp DESC LIMIT 500"
+            ).use { r -> buildList { while (r.next()) add(r.toMessage()) } }
+        }
+    }
+
+    /**
+     * Messages whose text (or file name / caption) contains [query], in every chat or in [contactId]'s.
+     * Done in the encrypted database, on this computer only; case-insensitive for ASCII as SQLite's LIKE.
+     */
+    fun search(query: String, contactId: Long? = null, limit: Int = 200): List<ChatMessage> {
+        val q = query.trim().take(100)
+        if (q.length < 2) return emptyList()
+        val pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        return db.tx { c ->
+            c.prepareStatement(
+                "SELECT m.* FROM messages m JOIN contacts k ON k.id = m.contact_id WHERE k.blocked = 0 AND m.kind != 'NOTICE' " +
+                    "AND (m.body LIKE ? ESCAPE '\\' OR m.file_name LIKE ? ESCAPE '\\' OR m.caption LIKE ? ESCAPE '\\') " +
+                    (if (contactId != null) "AND m.contact_id = ? " else "") + "ORDER BY m.timestamp DESC LIMIT ?"
+            ).use {
+                it.setString(1, pattern); it.setString(2, pattern); it.setString(3, pattern)
+                var i = 4
+                if (contactId != null) it.setLong(i++, contactId)
+                it.setInt(i, limit)
+                it.executeQuery().use { r -> buildList { while (r.next()) add(r.toMessage()) } }
+            }
+        }
+    }
+
+    private fun count(sql: String): Int = db.tx { c -> c.createStatement().use { s -> s.executeQuery(sql).use { it.next(); it.getInt(1) } } }
+
+    private fun update(sql: String, bind: (java.sql.PreparedStatement) -> Unit) {
+        db.tx { c -> c.prepareStatement(sql).use { bind(it); it.executeUpdate() } }
+        changed()
     }
 
     /**
@@ -518,6 +637,9 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         active = getString("status") == "ACTIVE", inviteToken = getBytes("invite_token"), pq = getInt("pq") == 1,
         lastSeen = getLong("last_seen").takeIf { !wasNull() }, kind = getString("kind"),
         photoTs = if (getBytes("photo") != null) getLong("photo_ts") else 0L,
+        verified = getString("verified") != "NONE", blocked = getInt("blocked") == 1,
+        archived = getInt("archived") == 1, pinned = getInt("pinned") == 1,
+        mutedUntil = getLong("muted_until"), notes = getString("notes"),
     )
 
     /** One message by its row id. */
@@ -531,6 +653,7 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         expiresAt = getLong("expires_at").takeIf { !wasNull() },
         replyTo = getString("reply_to"), myReaction = getString("my_reaction"), peerReaction = getString("peer_reaction"),
         senderName = getString("sender_name"),
+        starred = getInt("starred") == 1, contactId = getLong("contact_id"),
         file = if (getString("kind") != "FILE") null else FileInfo(
             name = getString("file_name"), mime = getString("file_mime"), size = getLong("file_size"), sha = getBytes("file_sha"),
             state = getString("file_state"), ref = getString("file_ref"), key = getBytes("file_key"), caption = getString("caption"),
@@ -644,6 +767,9 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
 
     companion object {
         const val INVITE_VALIDITY_MS = 48L * 60 * 60 * 1000
+        /** As the phone: up to 4 chats pinned at the top. */
+        const val MAX_PINNED = 4
+        const val MAX_NOTES = 2000
         private const val TOMBSTONE_KEEP_MS = 7L * 24 * 60 * 60 * 1000
         private const val MAX_TOMBSTONES = 500
         const val NOTICE_VIEW_ONCE = "Messaggio \"visualizza una volta\": non si apre sul computer, che non lo conserva."

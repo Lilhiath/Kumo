@@ -240,6 +240,10 @@ private fun PrivacySection(service: AccountService) {
         Spacer(Modifier.height(12.dp))
         HorizontalDivider(color = SurfaceColor)
         Spacer(Modifier.height(12.dp))
+        BlockedUsers(service)
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider(color = SurfaceColor)
+        Spacer(Modifier.height(12.dp))
         val pending by produceState(0, changes) { value = withContext(Dispatchers.IO) { store.pendingInvites() } }
         var confirm by remember { mutableStateOf(false) }
         Row(verticalAlignment = Alignment.CenterVertically) {
