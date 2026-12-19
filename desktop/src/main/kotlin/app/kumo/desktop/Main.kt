@@ -133,6 +133,19 @@ fun App(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> Unit, noti
         }
         return
     }
+    // The key store must answer before anything is read: if it can't now, nothing is created
+    // or replaced (see SecretVault), and the user can retry once the keyring is unlocked.
+    var keyAttempt by remember { mutableStateOf(0) }
+    val keyError = remember(keyAttempt) { runCatching { Keys.vault.ensureKey() }.exceptionOrNull() }
+    if (keyError != null) {
+        Column(Modifier.fillMaxSize().background(SurfaceColor)) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                KeyStoreError(Keys.guard.label) { keyAttempt++ }
+            }
+            TorStatusBar(tor, bridges)
+        }
+        return
+    }
     val store = remember { LinkStore(Keys.vault) }
     var phone by remember { mutableStateOf(store.phone()) }
     // The two modes exclude each other: a computer is either a phone's screen or its own account.
@@ -161,6 +174,23 @@ fun App(tor: TorRuntime, bridges: BridgeSettings, notify: (Notice) -> Unit, noti
             }
         }
         TorStatusBar(tor, bridges)
+    }
+}
+
+/** The master key exists but the system key store didn't give it: nothing was touched. */
+@Composable
+private fun KeyStoreError(store: String, onRetry: () -> Unit) {
+    Column(Modifier.width(560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Chiave di Kumo non disponibile", color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "Il portachiavi del sistema ($store) non ha risposto. I tuoi dati sono al sicuro e non " +
+                "sono stati modificati. Sblocca il portachiavi (per esempio accedendo di nuovo alla " +
+                "sessione) e riprova.",
+            color = TextSecondary, textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(24.dp))
+        Button(onRetry, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Riprova") }
     }
 }
 

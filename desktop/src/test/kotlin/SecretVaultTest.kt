@@ -52,6 +52,38 @@ class SecretVaultTest {
     }
 
     @Test
+    fun `a key store that can't answer now never gets its key replaced`() {
+        val dir = tempDir()
+        val guard = MemoryGuard()
+        SecretVault(dir, guard).write("identity", "chiavi".toByteArray())
+        val original = guard.key!!.copyOf()
+        // Keyring locked at login, D-Bus not up yet, DPAPI error...
+        val failing = object : KeyGuard by guard {
+            var fail = true
+            override fun load(): ByteArray? = if (fail) throw java.io.IOException("locked") else guard.load()
+        }
+        val vault = SecretVault(dir, failing)
+        assertThrows(app.kumo.desktop.KeyStoreUnavailable::class.java) { vault.ensureKey() }
+        assertNull(vault.read("identity"))
+        assertThrows(app.kumo.desktop.KeyStoreUnavailable::class.java) { vault.write("other", byteArrayOf(1)) }
+        assertArrayEquals(original, guard.key)
+        // Unlocked: the same vault opens with the same key, data intact.
+        failing.fail = false
+        assertArrayEquals("chiavi".toByteArray(), vault.read("identity"))
+    }
+
+    @Test
+    fun `first start with a key store that fails creates the key (nothing to lose)`() {
+        val dir = tempDir()
+        val guard = MemoryGuard()
+        val failing = object : KeyGuard by guard {
+            override fun load(): ByteArray? = throw java.io.IOException("no D-Bus")
+        }
+        SecretVault(dir, failing).write("a", byteArrayOf(1))
+        assertEquals(SecretVault.KEY_LEN, guard.key?.size)
+    }
+
+    @Test
     fun `plaintext link files from older builds are sealed on first read`() {
         val dir = tempDir()
         val guard = MemoryGuard()
@@ -81,7 +113,7 @@ class SecretVaultTest {
         val blob = file.readBytes()
         // Locked: the vault can't read, and can't replace the key with a new one.
         assertNull(SecretVault(dir, wrong).read("phone.link"))
-        assertThrows(IllegalStateException::class.java) { SecretVault(dir, wrong).write("x", byteArrayOf(1)) }
+        assertThrows(app.kumo.desktop.KeyStoreUnavailable::class.java) { SecretVault(dir, wrong).write("x", byteArrayOf(1)) }
         assertArrayEquals(blob, file.readBytes())
 
         val right = PassphraseGuard(file)

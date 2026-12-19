@@ -3,6 +3,7 @@ package app.kumo.desktop
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.SecureRandom
 import java.util.HexFormat
@@ -22,12 +23,31 @@ class SecretVault(private val dir: File, private val guard: KeyGuard = KeyGuard.
     @Volatile private var cached: ByteArray? = null
 
     private val key: ByteArray
-        // A key protected for another user/machine can't be opened: the files it sealed are lost
-        // anyway, so a new key takes its place (store failures still throw: nothing is written).
-        @Synchronized get() = cached ?: (runCatching { guard.load() }.getOrNull() ?: ByteArray(KEY_LEN).also {
-            SecureRandom().nextBytes(it)
-            guard.store(it)
-        }).also { cached = it }
+        // No key in the key store (first start, or a folder copied from another user/machine,
+        // whose files are lost anyway): a new key takes its place. A key store that can't answer
+        // NOW (keyring still locked at login, D-Bus not up, a DPAPI error) is different: the key
+        // may well be there, and replacing it would make every sealed file unreadable for good.
+        // Then nothing is created and the error goes up (the app shows it and offers to retry).
+        @Synchronized get() = cached ?: run {
+            val loaded = try {
+                guard.load()
+            } catch (e: Exception) {
+                if (hasSealedFiles()) throw KeyStoreUnavailable(guard.label, e)
+                null
+            }
+            (loaded ?: ByteArray(KEY_LEN).also {
+                SecureRandom().nextBytes(it)
+                guard.store(it)
+            }).also { cached = it }
+        }
+
+    /** Opens the master key now (creating it on a first start); throws [KeyStoreUnavailable] if it can't. */
+    fun ensureKey() { key }
+
+    /** Files sealed with a master key are already here (so it must not be replaced). */
+    private fun hasSealedFiles(): Boolean = dir.listFiles()?.any { f ->
+        f.isFile && f.length() >= MAGIC.size && runCatching { f.inputStream().use { it.readNBytes(MAGIC.size) } }.getOrNull()?.contentEquals(MAGIC) == true
+    } ?: false
 
     /** Plaintext of [name], or null if missing or unreadable (other machine/user, damaged). */
     fun read(name: String): ByteArray? {
@@ -71,7 +91,7 @@ class SecretVault(private val dir: File, private val guard: KeyGuard = KeyGuard.
         val tmp = File(dir, file.name + ".tmp")
         tmp.writeBytes(bytes)
         ownerOnly(tmp)
-        if (!tmp.renameTo(file)) { file.delete(); if (!tmp.renameTo(file)) throw IOException("cannot write ${file.name}") }
+        replace(tmp, file)
     }
 
     companion object {
@@ -82,11 +102,28 @@ class SecretVault(private val dir: File, private val guard: KeyGuard = KeyGuard.
         fun ownerOnly(f: File) {
             runCatching { Files.setPosixFilePermissions(f.toPath(), PosixFilePermissions.fromString("rw-------")) }
         }
+
+        /**
+         * Puts [tmp] in place of [target] in one step: at any moment the old or the new file is
+         * there, never neither (a crash between "delete" and "rename" used to lose the file, and
+         * for the key files that meant losing everything).
+         */
+        fun replace(tmp: File, target: File) {
+            try {
+                Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
     }
 }
 
+/** The key store holds a key but can't give it now: nothing was created or replaced. */
+class KeyStoreUnavailable(val store: String, cause: Throwable) : IOException("$store: ${cause.message}", cause)
+
 /** Keeps the master key protected by the operating system, for the current user only. */
 interface KeyGuard {
+    /** The key; null only if there is certainly none. Throws if the store can't be read now. */
     fun load(): ByteArray?
     fun store(key: ByteArray)
     fun delete()
@@ -171,7 +208,7 @@ class PassphraseGuard(private val file: File) : KeyGuard {
         val tmp = File(file.parentFile, file.name + ".tmp")
         tmp.writeBytes(out)
         SecretVault.ownerOnly(tmp)
-        if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+        SecretVault.replace(tmp, file)
         this.key = key.copyOf()
     }
 
@@ -209,7 +246,7 @@ class DpapiGuard(private val file: File) : KeyGuard {
         val blob = com.sun.jna.platform.win32.Crypt32Util.cryptProtectData(key, ENTROPY, UI_FORBIDDEN, "Kumo", null)
         val tmp = File(file.parentFile, file.name + ".tmp")
         tmp.writeBytes(blob)
-        if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+        SecretVault.replace(tmp, file)
     }
     override fun delete() { file.delete() }
 
@@ -243,8 +280,18 @@ class MacKeychainGuard : KeyGuard {
  */
 class SecretToolGuard(private val account: String = ACCOUNT) : KeyGuard {
     override val label = "Secret Service (libsecret)"
-    override fun load(): ByteArray? = run("secret-tool", "lookup", "service", SERVICE, "account", account)
-        ?.trim()?.takeIf { it.length == SecretVault.KEY_LEN * 2 }?.let { HexFormat.of().parseHex(it) }
+    override fun load(): ByteArray? {
+        // secret-tool exits 1 in silence when there is no such secret; with a message when the
+        // keyring is locked, D-Bus or the service is missing: then the key may exist, so throw.
+        val r = exec("secret-tool", "lookup", "service", SERVICE, "account", account)
+        if (r.code != 0) {
+            if (r.code == 1 && r.err.isBlank() && r.out.isBlank()) return null
+            throw IOException(r.err.trim().take(200).ifBlank { "secret-tool exit ${r.code}" })
+        }
+        val hex = r.out.trim()
+        if (hex.length != SecretVault.KEY_LEN * 2) throw IOException("unexpected key format")
+        return HexFormat.of().parseHex(hex)
+    }
     override fun store(key: ByteArray) {
         run("secret-tool", "store", "--label=Kumo", "service", SERVICE, "account", account, stdin = HexFormat.of().formatHex(key))
             ?: throw IOException("Secret Service non disponibile: installa gnome-keyring o libsecret-tools")
@@ -256,9 +303,20 @@ private const val SERVICE = "app.kumo.desktop"
 private const val ACCOUNT = "master-key"
 
 /** Runs a system tool; its output, or null if it failed or is missing. */
-private fun run(vararg cmd: String, stdin: String? = null): String? = runCatching {
+private fun run(vararg cmd: String, stdin: String? = null): String? =
+    runCatching { exec(*cmd, stdin = stdin) }.getOrNull()?.takeIf { it.code == 0 }?.out
+
+private class ExecResult(val code: Int, val out: String, val err: String)
+
+/** Runs a system tool (throws if it can't start, e.g. not installed). */
+private fun exec(vararg cmd: String, stdin: String? = null): ExecResult {
     val p = ProcessBuilder(*cmd).redirectErrorStream(false).start()
     p.outputStream.use { o -> stdin?.let { o.write(it.toByteArray()) } }
+    // stderr is small; read it on its own thread so neither pipe can fill up and block the tool.
+    var err = ""
+    val errReader = Thread { err = runCatching { p.errorStream.bufferedReader().readText() }.getOrDefault("") }.apply { isDaemon = true; start() }
     val out = p.inputStream.bufferedReader().readText()
-    if (p.waitFor() == 0) out else null
-}.getOrNull()
+    val code = p.waitFor()
+    errReader.join(2_000)
+    return ExecResult(code, out, err)
+}
