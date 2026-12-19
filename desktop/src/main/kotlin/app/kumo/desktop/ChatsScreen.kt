@@ -410,7 +410,7 @@ private fun Attachment(m: MsgItem, chat: Long, session: PhoneSession, connected:
                 }
                 m.transcript?.let { Text(it, color = TextSecondary, fontStyle = FontStyle.Italic) }
             }
-            else -> Text("📄 ${m.text}" + humanSize(m.size).let { if (it.isEmpty()) "" else "  ·  $it" }, color = TextPrimary)
+            else -> Text("📄 ${Saves.displayName(m)}" + humanSize(m.size).let { if (it.isEmpty()) "" else "  ·  $it" }, color = TextPrimary)
         }
         if (m.media && m.save) SaveRow(m, chats, connected)
     }
@@ -421,12 +421,20 @@ private fun SaveRow(m: MsgItem, chats: app.kumo.desktop.link.LinkedChats, connec
     val progress by Saves.progress.collectAsState()
     val failed by Saves.failed.collectAsState()
     val p = progress[m.id]
+    var riskyConfirm by remember(m.id) { mutableStateOf(false) }
+    if (riskyConfirm) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { riskyConfirm = false },
+        title = { Text("File eseguibile") },
+        text = { Text("\"${Saves.displayName(m)}\" è un programma o uno script: se lo apri può controllare questo computer. Salvalo solo se sai esattamente che cos'è e lo aspettavi.") },
+        confirmButton = { TextButton({ riskyConfirm = false; Saves.save(chats, m) }) { Text("Salva comunque", color = Danger) } },
+        dismissButton = { TextButton({ riskyConfirm = false }) { Text("Annulla") } },
+    )
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (p != null) {
             LinearProgressIndicator(progress = { p }, color = Accent, modifier = Modifier.width(140.dp))
             Text("  Salvataggio…", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
         } else {
-            OutlinedButton({ Saves.save(chats, m) }, enabled = connected) {
+            OutlinedButton({ if (Saves.isRisky(m)) riskyConfirm = true else Saves.save(chats, m) }, enabled = connected) {
                 Text(if (m.kind == LinkProtocol.K_VIDEO) "Salva il video…" else "Salva…", color = TextPrimary)
             }
             if (m.kind != LinkProtocol.K_FILE && m.size > 0) Text("  ${humanSize(m.size)}", color = TextSecondary, style = MaterialTheme.typography.labelSmall)

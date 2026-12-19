@@ -70,9 +70,11 @@ object PeerWire {
             .filterNot { Character.getType(it).let { t -> t == Character.CONTROL.toInt() || t == Character.FORMAT.toInt() } }
             .trim().take(max)
 
-    /** Safe file name (as the phone's Sanitize.fileName): no path separators, no leading dot. */
-    fun fileName(name: String): String =
-        displayText(name, 120).replace(Regex("""[\\/:*?"<>|]"""), "_").trimStart('.').ifBlank { "file" }
+    /**
+     * Safe file name (as the phone's Sanitize.fileName, plus the desktop's rules: no trailing dots
+     * or spaces, no Windows device names; see SafeFiles).
+     */
+    fun fileName(name: String): String = app.kumo.desktop.SafeFiles.name(displayText(name, 120))
 
     /** MIME type inferred locally from the extension: the one declared by the sender is never trusted. */
     fun mimeFor(fileName: String): String = MIME[fileName.substringAfterLast('.', "").lowercase()] ?: "application/octet-stream"

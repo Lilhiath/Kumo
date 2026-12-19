@@ -84,69 +84,30 @@ object AccountFiles {
     }
 
     /** Programs and scripts: saving them gets an explicit warning. */
-    fun isRisky(name: String) = name.substringAfterLast('.', "").lowercase() in RISKY
+    fun isRisky(name: String) = app.kumo.desktop.SafeFiles.isRisky(name)
 
     /**
      * "Save...": decrypts to [target] (through a .part file, renamed only when complete and
      * authenticated). On Windows the file is marked as downloaded from the Internet (Mark of the
-     * Web), so SmartScreen and Office open it with their protections.
+     * Web) before it gets its name, so SmartScreen and Office open it with their protections.
      */
     fun export(store: PeerStore, f: FileInfo, target: File) {
         check(f.available)
         val part = File(target.parentFile, target.name + ".part")
         try {
             store.files.openInput(f.ref!!, f.key!!).use { input -> part.outputStream().use { input.copyTo(it) } }
-            if (target.exists()) target.delete()
-            check(part.renameTo(target)) { "not saved" }
+            app.kumo.desktop.SafeFiles.markDownloaded(part)
+            java.nio.file.Files.move(part.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         } catch (e: Exception) {
             part.delete()
             throw e
         }
-        if (WINDOWS) runCatching { writeStream(target, "Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n".toByteArray()) }
-    }
-
-    private val WINDOWS = System.getProperty("os.name").startsWith("Windows")
-
-    /** NTFS alternate data stream (java.io refuses ':' in paths): through the Win32 API. */
-    private fun writeStream(file: File, stream: String, data: ByteArray) {
-        val k = com.sun.jna.platform.win32.Kernel32.INSTANCE
-        val h = k.CreateFile(
-            file.absolutePath + ":" + stream, com.sun.jna.platform.win32.WinNT.GENERIC_WRITE, 0, null,
-            com.sun.jna.platform.win32.WinNT.CREATE_ALWAYS, com.sun.jna.platform.win32.WinNT.FILE_ATTRIBUTE_NORMAL, null,
-        )
-        check(h != com.sun.jna.platform.win32.WinBase.INVALID_HANDLE_VALUE) { "stream not created" }
-        try {
-            val written = com.sun.jna.ptr.IntByReference()
-            check(k.WriteFile(h, data, data.size, written, null) && written.value == data.size)
-        } finally {
-            k.CloseHandle(h)
-        }
     }
 
     /** Reads an NTFS alternate data stream (null if missing); for checks and tests. */
-    internal fun readStream(file: File, stream: String): String? {
-        if (!WINDOWS) return null
-        val k = com.sun.jna.platform.win32.Kernel32.INSTANCE
-        val h = k.CreateFile(
-            file.absolutePath + ":" + stream, com.sun.jna.platform.win32.WinNT.GENERIC_READ, 0, null,
-            com.sun.jna.platform.win32.WinNT.OPEN_EXISTING, com.sun.jna.platform.win32.WinNT.FILE_ATTRIBUTE_NORMAL, null,
-        )
-        if (h == com.sun.jna.platform.win32.WinBase.INVALID_HANDLE_VALUE) return null
-        try {
-            val buf = ByteArray(4096); val read = com.sun.jna.ptr.IntByReference()
-            k.ReadFile(h, buf, buf.size, read, null)
-            return String(buf, 0, read.value)
-        } finally {
-            k.CloseHandle(h)
-        }
-    }
+    internal fun readStream(file: File, stream: String): String? = app.kumo.desktop.SafeFiles.readStream(file, stream)
 
     private val DECODABLE = setOf("image/jpeg", "image/png", "image/gif", "image/bmp")
     private const val MAX_DECODE_BYTES = 16L * 1024 * 1024
     private const val MAX_PIXELS = 50_000_000L
-    private val RISKY = setOf(
-        "exe", "msi", "bat", "cmd", "com", "scr", "pif", "ps1", "psm1", "vbs", "vbe", "js", "jse", "wsf", "wsh", "hta",
-        "lnk", "jar", "dll", "cpl", "reg", "inf", "msc", "application", "appref-ms", "iso", "img", "vhd", "vhdx",
-        "sh", "app", "command", "pkg", "dmg", "deb", "rpm", "appimage", "docm", "xlsm", "pptm",
-    )
 }

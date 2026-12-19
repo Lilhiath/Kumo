@@ -127,6 +127,8 @@ object Saves {
             if (done) return
             done = true
             runCatching { out.close() }
+            // Marked as downloaded before it gets its name (Windows), as in the desktop account.
+            if (ok) SafeFiles.markDownloaded(part)
             val moved = ok && runCatching {
                 Files.move(part.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }.isSuccess
@@ -146,6 +148,12 @@ object Saves {
         })
     }
 
+    /** A program or script: the UI asks for a confirmation before [save]. */
+    fun isRisky(m: MsgItem): Boolean = m.kind == LinkProtocol.K_FILE && SafeFiles.isRisky(defaultName(m))
+
+    /** The name shown for a file from the phone (the sender chose it): safe to display. */
+    fun displayName(m: MsgItem): String = defaultName(m)
+
     private fun defaultName(m: MsgItem): String {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(Date(m.at))
         val raw = when (m.kind) {
@@ -155,8 +163,8 @@ object Saves {
             LinkProtocol.K_VOICE -> "Kumo_vocale_$stamp${ext(m.mime, "m4a")}"
             else -> "Kumo_$stamp"
         }
-        // The name comes from a contact: no path separators, reserved or control characters.
-        return raw.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim().trimStart('.').take(150).ifBlank { "Kumo_$stamp" }
+        // The name comes from a contact: no path parts, bidi tricks, trailing dots or device names.
+        return SafeFiles.name(raw, fallback = "Kumo_$stamp")
     }
 
     private fun ext(mime: String?, fallback: String) = "." + when (mime?.lowercase()) {
