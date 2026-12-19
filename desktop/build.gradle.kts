@@ -38,6 +38,9 @@ val syncShared = tasks.register<Sync>("syncShared") {
 }
 sourceSets.main { kotlin.srcDir(syncShared) }
 
+// The phone app's icon (made by tools/make-icons.ps1): window and tray icon from the classpath.
+tasks.processResources { from(layout.projectDirectory.file("icons/kumo.png")) { into("icons") } }
+
 dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
@@ -355,6 +358,7 @@ compose.desktop {
             appResourcesRootDir.set(layout.buildDirectory.dir("app-resources"))
             windows {
                 // Installed for the current user only (%LOCALAPPDATA%): no admin rights needed.
+                iconFile.set(layout.projectDirectory.file("icons/kumo.ico"))
                 perUserInstall = true
                 dirChooser = true
                 shortcut = true
@@ -364,6 +368,7 @@ compose.desktop {
             }
             linux {
                 packageName = "kumo"
+                iconFile.set(layout.projectDirectory.file("icons/kumo.png"))
                 // The project's contact address (not a personal one): shown as the .deb Maintainer.
                 debMaintainer = "kumo.app@protonmail.com"
                 shortcut = true

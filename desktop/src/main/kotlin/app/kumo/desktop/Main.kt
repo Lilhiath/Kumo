@@ -42,9 +42,10 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import androidx.compose.ui.awt.ComposeWindow
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.rememberTrayState
@@ -68,7 +69,7 @@ fun main() {
         var unread by remember { mutableStateOf(0) }
         var frame by remember { mutableStateOf<ComposeWindow?>(null) }
         Tray(
-            icon = KumoTrayIcon, state = tray,
+            icon = KumoIcon, state = tray,
             tooltip = if (unread > 0) "Kumo · $unread non letti" else "Kumo",
             // A click on the icon or on a notification: back to the window, on the notified chat.
             onAction = {
@@ -79,6 +80,7 @@ fun main() {
         Window(
             onCloseRequest = { tor.stop(); exitApplication() },
             title = if (unread > 0) "Kumo ($unread)" else "Kumo",
+            icon = KumoIcon,
             state = rememberWindowState(size = DpSize(1000.dp, 700.dp)),
         ) {
             LaunchedEffect(Unit) { frame = window; WindowChrome.apply(window) }
@@ -95,13 +97,11 @@ fun main() {
     }
 }
 
-/** Tray icon: the Kumo green dot. */
-private object KumoTrayIcon : Painter() {
-    override val intrinsicSize = Size(64f, 64f)
-    override fun DrawScope.onDraw() {
-        drawCircle(Accent)
-        drawCircle(SurfaceColor, radius = size.minDimension * 0.18f)
-    }
+/** The phone app's icon (icons/kumo.png, from tools/make-icons.ps1): window, taskbar and tray. */
+private val KumoIcon: Painter by lazy {
+    val bytes = checkNotNull(Thread.currentThread().contextClassLoader.getResourceAsStream("icons/kumo.png")) { "icon missing" }
+        .use { it.readBytes() }
+    BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap(), filterQuality = FilterQuality.High)
 }
 
 /**
