@@ -44,7 +44,7 @@ class AccountStoreTest {
         val dir = tempDir()
         val vault = SecretVault(dir, MemoryGuard())
         MessageDb.open(dir, vault).use { db ->
-            assertEquals(10, db.schemaVersion)
+            assertEquals(11, db.schemaVersion)
             db.tx { c ->
                 c.prepareStatement("INSERT INTO contacts(name, noise_key, onion_key, created_at) VALUES (?,?,?,?)").use {
                     it.setString(1, "Contatto segreto"); it.setBytes(2, ByteArray(32) { 1 }); it.setBytes(3, ByteArray(32) { 2 })

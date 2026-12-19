@@ -76,7 +76,12 @@ class PeerNode(
             tor.networkChanges.collect { nextAttempt.clear(); failures.clear(); work.trySend(Unit) }
         }
         jobs += scope.launch(Dispatchers.IO) {
-            while (isActive) { runCatching { store.purgeExpired() }; delay(30_000) }
+            while (isActive) {
+                runCatching { store.purgeExpired() }
+                // Scheduled messages whose time has come go out.
+                runCatching { store.releaseDueScheduled() }.getOrNull()?.forEach(::wake)
+                delay(15_000)
+            }
         }
     }
 
@@ -409,9 +414,22 @@ class PeerNode(
             for (m in store.queued(contactId)) {
                 if (!isOpen) break
                 val f = m.file
-                if (f != null) ch.send(PeerWire.frame(PeerWire.FILE_OFFER, fileMeta(m.uuid, f)))
-                else ch.send(PeerWire.frame(PeerWire.TEXT, JSONObject().put("id", m.uuid).put("body", m.body).apply { m.replyTo?.let { put("r", it) } }))
+                if (f != null) ch.send(PeerWire.frame(PeerWire.FILE_OFFER, fileMeta(m.uuid, f).withExtras(m)))
+                else ch.send(PeerWire.frame(PeerWire.TEXT, JSONObject().put("id", m.uuid).put("body", m.body).apply { m.replyTo?.let { put("r", it) } }.withExtras(m)))
                 store.setState(m.id, "SENT")
+                any = true
+            }
+            // My edits (after the queued messages: the original always arrives first).
+            for (e in store.pendingEdits(contactId)) {
+                if (!isOpen) break
+                ch.send(PeerWire.frame(PeerWire.EDIT, JSONObject().put("id", e.uuid).put("body", e.text)))
+                store.markEditSent(e)
+                any = true
+            }
+            // The message I pinned (or unpinned) at the top of our chat.
+            if (isOpen && !peer.isGroupPeer) store.pendingPin(contactId)?.let { pin ->
+                ch.send(PeerWire.frame(PeerWire.PIN, JSONObject().put("id", pin)))
+                store.markPinSent(contactId, pin)
                 any = true
             }
             for (r in store.pendingReactions(contactId)) {
@@ -440,6 +458,12 @@ class PeerNode(
                 any = true
             }
             return any
+        }
+
+        /** Timed (x) and "view once" (v, photos only): as the phone's withExtras. */
+        private fun JSONObject.withExtras(m: ChatMessage) = apply {
+            m.expireMs?.let { put("x", it) }
+            if (m.viewOnce == 1 && m.file != null) put("v", 1)
         }
 
         private fun fileMeta(uuid: String, f: FileInfo) = JSONObject().put("id", uuid).put("name", f.name).put("mime", f.mime)
@@ -491,6 +515,13 @@ class PeerNode(
                         val gid = groupIdOf(j)
                         if (gid != null) groups.incomingDelete(contactId, peerKey, gid, remoteId(j))
                         else if (!peer.isGroupPeer) store.incomingDelete(contactId, remoteId(j))
+                    }
+                    PeerWire.PIN -> PeerWire.json(frame).let { j ->
+                        // Groups' pins are not shown on the computer yet.
+                        if (!j.has("g") && privateAllowed()) store.incomingPin(contactId, j.optString("id").takeIf(PeerWire::isValidId))
+                    }
+                    PeerWire.VIEW_ONCE_OPENED -> PeerWire.json(frame).let { j ->
+                        if (!j.has("g")) j.optString("id").takeIf(PeerWire::isValidId)?.let { store.incomingViewOnceOpened(contactId, it) }
                     }
                     PeerWire.REACTION -> PeerWire.json(frame).let { j ->
                         val uuid = remoteId(j)

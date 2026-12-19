@@ -8,6 +8,7 @@ import java.security.SecureRandom
 import java.sql.Connection
 import java.sql.ResultSet
 import java.util.UUID
+import org.json.JSONObject
 
 data class Contact(
     val id: Long,
@@ -34,7 +35,13 @@ data class Contact(
     val notes: String? = null,
     /** Hidden chat: out of the list, search and notification names; shown only with the Kumo PIN. */
     val hidden: Boolean = false,
+    /** The message pinned at the top of the chat (by me or by them), if still there. */
+    val pinnedMsg: String? = null,
+    /** What I was writing and didn't send (kept in the encrypted database). */
+    val draft: String? = null,
 ) {
+    /** The Vault: my private notes, never sent to anyone. */
+    val isVault get() = kind == "VAULT"
     val muted get() = mutedUntil > System.currentTimeMillis()
     val isGroup get() = kind == "GROUP"
     val isGroupPeer get() = kind == "GROUP_PEER"
@@ -61,6 +68,12 @@ data class ChatMessage(
     val groupReactions: List<String> = emptyList(),
     /** Starred ("important"): on this computer only. */
     val starred: Boolean = false,
+    /** "View once" photo: 0 = no, 1 = not opened yet, 2 = opened by me, 3 = opened by them. */
+    val viewOnce: Int = 0,
+    /** Scheduled message (state SCHEDULED): when it goes out. */
+    val scheduledAt: Long? = null,
+    /** Timed message: how long it lasts once read. */
+    val expireMs: Long? = null,
     /** Search results: the chat it belongs to. */
     val contactId: Long = 0,
 )
@@ -199,8 +212,8 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
     fun contactsToReach(): List<Contact> = db.tx { c ->
         c.createStatement().use { s ->
             s.executeQuery(
-                "SELECT * FROM contacts WHERE blocked = 0 AND kind != 'GROUP' AND (status = 'PENDING' " +
-                    "OR id IN (SELECT contact_id FROM messages WHERE state = 'QUEUED' OR file_state = 'REQUESTED' OR reaction_sync = 1 OR read_sent = 1) " +
+                "SELECT * FROM contacts WHERE blocked = 0 AND kind NOT IN ('GROUP', 'VAULT') AND (status = 'PENDING' OR pin_sync = 1 " +
+                    "OR id IN (SELECT contact_id FROM messages WHERE state = 'QUEUED' OR file_state = 'REQUESTED' OR reaction_sync = 1 OR read_sent = 1 OR edit_sync = 1) " +
                     // Groups: members with something for them, or authors of files we asked for.
                     // My new profile photo, for real contacts who have not heard of it yet.
                     "OR (kind = 'CONTACT' AND status = 'ACTIVE' AND profile_push = 1) " +
@@ -218,11 +231,11 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
      */
     fun chats(archived: Boolean = false, hidden: Boolean = false): List<ChatSummary> = db.tx { c ->
         val where = if (hidden) "hidden = 1" else "hidden = 0 AND archived = ${if (archived) 1 else 0}"
-        val contacts = c.prepareStatement("SELECT * FROM contacts WHERE blocked = 0 AND kind != 'GROUP_PEER' AND $where").use { s ->
+        val contacts = c.prepareStatement("SELECT * FROM contacts WHERE blocked = 0 AND kind NOT IN ('GROUP_PEER', 'VAULT') AND $where").use { s ->
             s.executeQuery().use { r -> buildList { while (r.next()) add(r.toContact()) } }
         }
         contacts.map { k ->
-            val last = c.prepareStatement("SELECT * FROM messages WHERE contact_id = ? ORDER BY timestamp DESC, id DESC LIMIT 1").use {
+            val last = c.prepareStatement("SELECT * FROM messages WHERE contact_id = ? AND state != 'SCHEDULED' ORDER BY timestamp DESC, id DESC LIMIT 1").use {
                 it.setLong(1, k.id); it.executeQuery().use { r -> if (r.next()) r.toMessage() else null }
             }
             val unread = c.prepareStatement("SELECT COUNT(*) FROM messages WHERE contact_id = ? AND outgoing = 0 AND state = 'RECEIVED'").use {
@@ -324,7 +337,7 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         val pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         return db.tx { c ->
             c.prepareStatement(
-                "SELECT m.* FROM messages m JOIN contacts k ON k.id = m.contact_id WHERE k.blocked = 0 AND m.kind != 'NOTICE' " +
+                "SELECT m.* FROM messages m JOIN contacts k ON k.id = m.contact_id WHERE k.blocked = 0 AND m.kind != 'NOTICE' AND m.view_once = 0 " +
                     (if (includeHidden || contactId != null) "" else "AND k.hidden = 0 ") +
                     "AND (m.body LIKE ? ESCAPE '\\' OR m.file_name LIKE ? ESCAPE '\\' OR m.caption LIKE ? ESCAPE '\\') " +
                     (if (contactId != null) "AND m.contact_id = ? " else "") + "ORDER BY m.timestamp DESC LIMIT ?"
@@ -368,14 +381,240 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         }
     }
 
-    /** [replyTo]: id of a message of this chat being answered (ignored if it is not there). */
-    fun sendText(contactId: Long, text: String, replyTo: String? = null): Boolean {
+    /**
+     * [replyTo]: id of a message of this chat being answered (ignored if it is not there).
+     * [expireMs]: timed message (disappears that long after being read, on both sides).
+     * [scheduledAt]: goes out then (state SCHEDULED until [releaseDueScheduled]).
+     * In the Vault the note is simply kept (SAVED): nothing is ever sent.
+     */
+    fun sendText(contactId: Long, text: String, replyTo: String? = null, expireMs: Long? = null, scheduledAt: Long? = null): Boolean {
         val body = text.trim().take(PeerWire.MAX_TEXT_CHARS)
         if (body.isEmpty()) return false
+        val vault = isVault(contactId)
+        require(scheduledAt == null || scheduledAt <= System.currentTimeMillis() + MAX_SCHEDULE_AHEAD_MS)
         val quoted = replyTo?.takeIf { PeerWire.isValidId(it) && exists(contactId, it) }
-        insert(contactId, UUID.randomUUID().toString(), outgoing = true, kind = "TEXT", body = body, state = "QUEUED", replyTo = quoted)
+        insert(
+            contactId, UUID.randomUUID().toString(), outgoing = true, kind = "TEXT", body = body,
+            state = when { vault -> "SAVED"; scheduledAt != null -> "SCHEDULED"; else -> "QUEUED" },
+            expireMs = expireMs.takeUnless { vault }?.takeIf { it in PeerWire.MIN_DISAPPEAR_MS..PeerWire.MAX_DISAPPEAR_MS },
+            replyTo = quoted, scheduledAt = scheduledAt.takeUnless { vault },
+        )
+        if (!vault) saveDraft(contactId, "")
         changed()
         return true
+    }
+
+    private fun isVault(contactId: Long): Boolean = db.tx { c ->
+        c.prepareStatement("SELECT 1 FROM contacts WHERE id = ? AND kind = 'VAULT'").use { it.setLong(1, contactId); it.executeQuery().use { r -> r.next() } }
+    }
+
+    // ---------------------------------------------------------------- Vault, drafts, scheduled, edit, delete, pin, view once
+
+    /** The Vault (created the first time): notes, photos and files that stay on this computer. */
+    fun vaultId(): Long = db.tx { c ->
+        c.createStatement().use { s -> s.executeQuery("SELECT id FROM contacts WHERE kind = 'VAULT' LIMIT 1").use { r -> if (r.next()) return@tx r.getLong(1) } }
+        c.prepareStatement(
+            // Random, unusable keys: nobody can connect "as the Vault".
+            "INSERT INTO contacts(name, noise_key, onion_key, pq, created_at, status, kind) VALUES ('Cassaforte', ?, ?, 0, ?, 'ACTIVE', 'VAULT')",
+            java.sql.Statement.RETURN_GENERATED_KEYS,
+        ).use {
+            it.setBytes(1, ByteArray(32).also(random::nextBytes)); it.setBytes(2, ByteArray(32)); it.setLong(3, System.currentTimeMillis())
+            it.executeUpdate(); it.generatedKeys.use { k -> k.next(); k.getLong(1) }
+        }
+    }
+
+    /** The Vault as a chat (for the conversation screen), if it was ever opened. */
+    fun vaultChat(): ChatSummary? {
+        val id = db.tx { c -> c.createStatement().use { s -> s.executeQuery("SELECT id FROM contacts WHERE kind = 'VAULT' LIMIT 1").use { r -> if (r.next()) r.getLong(1) else null } } }
+            ?: return null
+        return ChatSummary(contactAny(id)!!, messages(id, 1).lastOrNull(), 0)
+    }
+
+    /** Saves (blank = removes) what I was writing in this chat. */
+    fun saveDraft(contactId: Long, text: String) {
+        val value = text.take(PeerWire.MAX_TEXT_CHARS).takeIf { it.isNotBlank() }
+        val n = db.tx { c ->
+            c.prepareStatement("UPDATE contacts SET draft = ? WHERE id = ? AND COALESCE(draft, '') != COALESCE(?, '')").use {
+                it.setString(1, value); it.setLong(2, contactId); it.setString(3, value); it.executeUpdate()
+            }
+        }
+        if (n > 0) changed()
+    }
+
+    /** Scheduled messages whose time has come: queued now, dated now. Returns the chats to wake. */
+    fun releaseDueScheduled(now: Long = System.currentTimeMillis()): Set<Long> {
+        val due = db.tx { c ->
+            val ids = c.prepareStatement("SELECT id, contact_id FROM messages WHERE state = 'SCHEDULED' AND scheduled_at <= ?").use {
+                it.setLong(1, now); it.executeQuery().use { r -> buildList { while (r.next()) add(r.getLong(1) to r.getLong(2)) } }
+            }
+            ids.forEach { (id, _) -> release(c, id, now) }
+            ids.map { it.second }.toSet()
+        }
+        if (due.isNotEmpty()) changed()
+        return due
+    }
+
+    /** "Send now" on a scheduled message. */
+    fun sendScheduledNow(messageId: Long): Boolean {
+        val ok = db.tx { c -> release(c, messageId, System.currentTimeMillis()) }
+        if (ok) changed()
+        return ok
+    }
+
+    private fun release(c: Connection, id: Long, now: Long): Boolean =
+        c.prepareStatement("UPDATE messages SET state = 'QUEUED', timestamp = ?, scheduled_at = NULL WHERE id = ? AND state = 'SCHEDULED'").use {
+            it.setLong(1, now); it.setLong(2, id); it.executeUpdate() > 0
+        }
+
+    /**
+     * Edits one of my texts (or a file's caption). Not received by anyone yet (queued, scheduled,
+     * in the Vault): simply replaced. Otherwise the new text is sent at the next connection.
+     */
+    fun editMyMessage(messageId: Long, newText: String): Boolean {
+        val m = message(messageId)?.takeIf { it.outgoing && it.kind in setOf("TEXT", "FILE") && it.viewOnce == 0 } ?: return false
+        val caption = m.kind == "FILE"
+        val text = (if (caption) PeerWire.caption(newText) else newText.trim().take(PeerWire.MAX_TEXT_CHARS))
+            ?.takeIf { it.isNotEmpty() } ?: return false
+        if (text == (if (caption) m.file?.caption else m.body)) return false
+        val field = if (caption) "caption" else "body"
+        val silent = m.state in setOf("QUEUED", "SCHEDULED", "SAVED")
+        db.tx { c ->
+            // The state is checked again: the send may have started meanwhile.
+            val replaced = silent && c.prepareStatement("UPDATE messages SET $field = ? WHERE id = ? AND state = ?").use {
+                it.setString(1, text); it.setLong(2, messageId); it.setString(3, m.state); it.executeUpdate() > 0
+            }
+            if (!replaced) c.prepareStatement("UPDATE messages SET $field = ?, edited = 1, edit_sync = 1 WHERE id = ?").use {
+                it.setString(1, text); it.setLong(2, messageId); it.executeUpdate()
+            }
+        }
+        changed()
+        return true
+    }
+
+    class PendingEdit(val messageId: Long, val uuid: String, val text: String)
+
+    fun pendingEdits(contactId: Long): List<PendingEdit> = db.tx { c ->
+        c.prepareStatement(
+            "SELECT id, uuid, CASE WHEN kind = 'FILE' THEN caption ELSE body END FROM messages " +
+                "WHERE contact_id = ? AND outgoing = 1 AND edit_sync = 1 AND state NOT IN ('QUEUED', 'SCHEDULED') LIMIT 200"
+        ).use {
+            it.setLong(1, contactId)
+            it.executeQuery().use { r -> buildList { while (r.next()) r.getString(3)?.let { t -> add(PendingEdit(r.getLong(1), r.getString(2), t)) } } }
+        }
+    }
+
+    /** Sent. If the text changed again in the meantime, it stays to be sent. */
+    fun markEditSent(e: PendingEdit) = db.tx { c ->
+        c.prepareStatement("UPDATE messages SET edit_sync = 0 WHERE id = ? AND CASE WHEN kind = 'FILE' THEN caption ELSE body END = ?").use {
+            it.setLong(1, e.messageId); it.setString(2, e.text); it.executeUpdate()
+        }
+    }
+
+    /** Deleted from this computer only (a received one can't come back: tombstone). */
+    fun deleteForMe(messageId: Long) {
+        db.tx { c ->
+            val m = c.prepareStatement("SELECT contact_id, uuid, outgoing, file_ref FROM messages WHERE id = ?").use {
+                it.setLong(1, messageId); it.executeQuery().use { r -> if (r.next()) arrayOf<Any?>(r.getLong(1), r.getString(2), r.getInt(3), r.getString(4)) else null }
+            } ?: return@tx
+            if (m[2] == 0) c.prepareStatement("INSERT OR IGNORE INTO tombstones(contact_id, uuid, created_at) VALUES (?, ?, ?)").use {
+                it.setLong(1, m[0] as Long); it.setString(2, m[1] as String); it.setLong(3, System.currentTimeMillis()); it.executeUpdate()
+            }
+            c.prepareStatement("DELETE FROM messages WHERE id = ?").use { it.setLong(1, messageId); it.executeUpdate() }
+            files.delete(m[3] as String?)
+        }
+        changed()
+    }
+
+    /**
+     * One of my messages deleted for everyone (1:1). Still queued or scheduled: it never left, simply
+     * deleted. Otherwise the contact is told at the next connection and a notice stays here.
+     */
+    fun deleteForEveryone(messageId: Long): Boolean {
+        val m = message(messageId)?.takeIf { it.outgoing && it.kind != "NOTICE" } ?: return false
+        if (m.state in setOf("QUEUED", "SCHEDULED", "SAVED")) { deleteForMe(messageId); return true }
+        db.tx { c ->
+            enqueueControl(c, m.contactId, PeerWire.DELETE, JSONObject().put("id", m.uuid))
+            c.prepareStatement(
+                "UPDATE messages SET kind = 'NOTICE', body = ?, edited = 0, edit_sync = 0, expire_ms = NULL, expires_at = NULL, reply_to = NULL, " +
+                    "my_reaction = NULL, peer_reaction = NULL, reaction_sync = 0, starred = 0, view_once = 0, " +
+                    "file_name = NULL, file_mime = NULL, file_size = NULL, file_sha = NULL, file_ref = NULL, file_key = NULL, file_state = NULL, caption = NULL WHERE id = ?"
+            ).use { it.setString(1, NOTICE_I_DELETED); it.setLong(2, messageId); it.executeUpdate() }
+        }
+        files.delete(m.file?.ref)
+        changed()
+        return true
+    }
+
+    /** A frame for this contact at its next connection (the same outbox the groups use). */
+    private fun enqueueControl(c: Connection, contactId: Long, type: Byte, payload: JSONObject) {
+        c.prepareStatement("INSERT INTO group_outbox(peer_id, type, payload, created_at) VALUES (?, ?, ?, ?)").use {
+            it.setLong(1, contactId); it.setInt(2, type.toInt()); it.setString(3, payload.toString()); it.setLong(4, System.currentTimeMillis()); it.executeUpdate()
+        }
+    }
+
+    /** Frames waiting for [contactId] (type, JSON): for the tests. */
+    internal fun outboxFor(contactId: Long): List<Pair<Byte, String>> = db.tx { c ->
+        c.prepareStatement("SELECT type, payload FROM group_outbox WHERE peer_id = ? ORDER BY id").use {
+            it.setLong(1, contactId); it.executeQuery().use { r -> buildList { while (r.next()) add(r.getInt(1).toByte() to r.getString(2)) } }
+        }
+    }
+
+    /** Message pinned at the top of the chat ([uuid] null = removed): both sides see it. */
+    fun setPinnedMessage(contactId: Long, uuid: String?) {
+        if (uuid != null && !exists(contactId, uuid)) return
+        val vault = isVault(contactId)
+        update("UPDATE contacts SET pinned_msg = ?, pin_sync = ? WHERE id = ? AND kind IN ('CONTACT', 'VAULT')") {
+            it.setString(1, uuid); it.setInt(2, if (vault) 0 else 1); it.setLong(3, contactId)
+        }
+    }
+
+    /** My pin still to send: (uuid or "" = removed), or null. */
+    fun pendingPin(contactId: Long): String? = db.tx { c ->
+        c.prepareStatement("SELECT pinned_msg FROM contacts WHERE id = ? AND pin_sync = 1").use {
+            it.setLong(1, contactId); it.executeQuery().use { r -> if (r.next()) r.getString(1).orEmpty() else null }
+        }
+    }
+
+    fun markPinSent(contactId: Long, sent: String) = db.tx { c ->
+        c.prepareStatement("UPDATE contacts SET pin_sync = 0 WHERE id = ? AND COALESCE(pinned_msg, '') = ?").use {
+            it.setLong(1, contactId); it.setString(2, sent); it.executeUpdate()
+        }
+    }
+
+    /** The contact pinned (or unpinned) a message in our chat: only one of this chat. */
+    fun incomingPin(contactId: Long, uuid: String?) {
+        if (uuid != null && !exists(contactId, uuid)) return
+        update("UPDATE contacts SET pinned_msg = ?, pin_sync = 0 WHERE id = ? AND kind = 'CONTACT'") { it.setString(1, uuid); it.setLong(2, contactId) }
+    }
+
+    /**
+     * I opened (and closed) a "view once" photo: the file is deleted, the bubble stays as
+     * "opened". With read receipts on, the sender is told (their copy goes too).
+     */
+    fun markViewOnceOpened(messageId: Long) {
+        val m = message(messageId)?.takeIf { !it.outgoing && it.viewOnce == 1 } ?: return
+        val receipts = readReceipts()
+        db.tx { c ->
+            c.prepareStatement("UPDATE messages SET view_once = 2, file_ref = NULL, file_key = NULL, file_state = 'OPENED' WHERE id = ?").use {
+                it.setLong(1, messageId); it.executeUpdate()
+            }
+            if (receipts) enqueueControl(c, m.contactId, PeerWire.VIEW_ONCE_OPENED, JSONObject().put("id", m.uuid))
+        }
+        files.delete(m.file?.ref)
+        changed()
+    }
+
+    /** The contact opened my "view once": my encrypted copy is no longer needed. */
+    fun incomingViewOnceOpened(contactId: Long, uuid: String) {
+        val ref = db.tx { c ->
+            val row = c.prepareStatement("SELECT id, file_ref FROM messages WHERE contact_id = ? AND uuid = ? AND outgoing = 1 AND view_once = 1").use {
+                it.setLong(1, contactId); it.setString(2, uuid); it.executeQuery().use { r -> if (r.next()) r.getLong(1) to r.getString(2) else null }
+            } ?: return@tx null
+            c.prepareStatement("UPDATE messages SET view_once = 3, file_ref = NULL, file_key = NULL WHERE id = ?").use { it.setLong(1, row.first); it.executeUpdate() }
+            row.second ?: ""
+        } ?: return
+        files.delete(ref.ifEmpty { null })
+        changed()
     }
 
     private fun exists(contactId: Long, uuid: String): Boolean = db.tx { c ->
@@ -529,7 +768,20 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
     }
 
     fun onAck(contactId: Long, uuid: String) = updateOutgoing(contactId, listOf(uuid), "DELIVERED", "('QUEUED', 'SENT')")
-    fun onRead(contactId: Long, uuids: List<String>) = updateOutgoing(contactId, uuids, "READ", "('QUEUED', 'SENT', 'DELIVERED')")
+    fun onRead(contactId: Long, uuids: List<String>) {
+        updateOutgoing(contactId, uuids, "READ", "('QUEUED', 'SENT', 'DELIVERED')")
+        // My timed messages just read: my copy starts its countdown too (gone on both sides together).
+        if (uuids.isEmpty()) return
+        db.tx { c ->
+            c.prepareStatement(
+                "UPDATE messages SET expires_at = ? + expire_ms WHERE contact_id = ? AND uuid = ? AND outgoing = 1 AND expire_ms IS NOT NULL AND expires_at IS NULL"
+            ).use { st ->
+                val now = System.currentTimeMillis()
+                for (u in uuids) { st.setLong(1, now); st.setLong(2, contactId); st.setString(3, u); st.addBatch() }
+                st.executeBatch()
+            }
+        }
+    }
 
     private fun updateOutgoing(contactId: Long, uuids: List<String>, state: String, from: String) {
         if (uuids.isEmpty()) return
@@ -558,9 +810,15 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         return inserted
     }
 
+    /** The contact edited one of their texts, or a file's caption (as the phone sends it). */
     fun incomingEdit(contactId: Long, uuid: String, body: String) = db.tx { c ->
         c.prepareStatement("UPDATE messages SET body = ?, edited = 1 WHERE contact_id = ? AND uuid = ? AND outgoing = 0 AND kind = 'TEXT'").use {
             it.setString(1, body); it.setLong(2, contactId); it.setString(3, uuid); it.executeUpdate()
+        }
+        PeerWire.caption(body)?.let { cap ->
+            c.prepareStatement("UPDATE messages SET caption = ?, edited = 1 WHERE contact_id = ? AND uuid = ? AND outgoing = 0 AND kind = 'FILE' AND view_once = 0").use {
+                it.setString(1, cap); it.setLong(2, contactId); it.setString(3, uuid); it.executeUpdate()
+            }
         }
     }.also { changed() }
 
@@ -615,6 +873,15 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         val n = db.tx { c ->
             val now = System.currentTimeMillis()
             c.prepareStatement("DELETE FROM tombstones WHERE created_at < ?").use { it.setLong(1, now - TOMBSTONE_KEEP_MS); it.executeUpdate() }
+            // My timed messages whose read receipt never came (receipts off on their side): gone anyway after a while.
+            c.prepareStatement("UPDATE messages SET expires_at = ? WHERE outgoing = 1 AND expire_ms IS NOT NULL AND expires_at IS NULL AND state != 'SCHEDULED' AND timestamp < ?").use {
+                it.setLong(1, now); it.setLong(2, now - TIMED_SENDER_MAX_MS); it.executeUpdate()
+            }
+            // My "view once" never opened (or opened without telling me): my copy goes after a while.
+            fileRefs(c, "outgoing = 1 AND view_once = 1 AND timestamp < ?") { it.setLong(1, now - VIEW_ONCE_KEEP_MS) }.forEach(files::delete)
+            c.prepareStatement("UPDATE messages SET view_once = 2, file_ref = NULL, file_key = NULL WHERE outgoing = 1 AND view_once = 1 AND timestamp < ?").use {
+                it.setLong(1, now - VIEW_ONCE_KEEP_MS); it.executeUpdate()
+            }
             fileRefs(c, "expires_at IS NOT NULL AND expires_at <= ?") { it.setLong(1, now) }.forEach(files::delete)
             c.prepareStatement("DELETE FROM messages WHERE expires_at IS NOT NULL AND expires_at <= ?").use { it.setLong(1, now); it.executeUpdate() }
         }
@@ -627,7 +894,7 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
 
     private fun insert(
         contactId: Long, uuid: String, outgoing: Boolean, kind: String, body: String, state: String, expireMs: Long? = null,
-        replyTo: String? = null,
+        replyTo: String? = null, scheduledAt: Long? = null,
     ): Boolean = db.tx { c ->
         if (!outgoing) {
             val tomb = c.prepareStatement("SELECT 1 FROM tombstones WHERE contact_id = ? AND uuid = ?").use {
@@ -637,12 +904,14 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         }
         // (files are inserted by incomingFileOffer / sendFile)
         c.prepareStatement(
-            "INSERT OR IGNORE INTO messages(uuid, contact_id, outgoing, kind, body, timestamp, state, expire_ms, reply_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT OR IGNORE INTO messages(uuid, contact_id, outgoing, kind, body, timestamp, state, expire_ms, reply_to, scheduled_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         ).use {
             it.setString(1, uuid); it.setLong(2, contactId); it.setInt(3, if (outgoing) 1 else 0); it.setString(4, kind)
-            it.setString(5, body); it.setLong(6, System.currentTimeMillis()); it.setString(7, state)
+            // A scheduled message is dated when it goes out (it shows at its time meanwhile).
+            it.setString(5, body); it.setLong(6, scheduledAt ?: System.currentTimeMillis()); it.setString(7, state)
             if (expireMs != null) it.setLong(8, expireMs) else it.setNull(8, java.sql.Types.INTEGER)
             it.setString(9, replyTo?.takeIf(PeerWire::isValidId))
+            if (scheduledAt != null) it.setLong(10, scheduledAt) else it.setNull(10, java.sql.Types.INTEGER)
             it.executeUpdate() > 0
         }
     }
@@ -655,6 +924,7 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         verified = getString("verified") != "NONE", blocked = getInt("blocked") == 1,
         archived = getInt("archived") == 1, pinned = getInt("pinned") == 1,
         mutedUntil = getLong("muted_until"), notes = getString("notes"), hidden = getInt("hidden") == 1,
+        pinnedMsg = getString("pinned_msg"), draft = getString("draft"),
     )
 
     /** One message by its row id. */
@@ -669,6 +939,8 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         replyTo = getString("reply_to"), myReaction = getString("my_reaction"), peerReaction = getString("peer_reaction"),
         senderName = getString("sender_name"),
         starred = getInt("starred") == 1, contactId = getLong("contact_id"),
+        viewOnce = getInt("view_once"), scheduledAt = getLong("scheduled_at").takeIf { !wasNull() },
+        expireMs = getLong("expire_ms").takeIf { !wasNull() },
         file = if (getString("kind") != "FILE") null else FileInfo(
             name = getString("file_name"), mime = getString("file_mime"), size = getLong("file_size"), sha = getBytes("file_sha"),
             state = getString("file_state"), ref = getString("file_ref"), key = getBytes("file_key"), caption = getString("caption"),
@@ -686,12 +958,13 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         contactId: Long, uuid: String, name: String, mime: String, size: Long, sha: ByteArray,
         caption: String?, expireMs: Long?, viewOnce: Boolean, auto: Boolean, replyTo: String? = null,
     ): Boolean? {
-        if (viewOnce) return if (insert(contactId, uuid, false, "NOTICE", NOTICE_VIEW_ONCE, "RECEIVED")) { changed(); false } else null
+        // "View once": photos open here once (then deleted); videos can't be played on the computer.
+        if (viewOnce && !mime.startsWith("image/")) return if (insert(contactId, uuid, false, "NOTICE", NOTICE_VIEW_ONCE, "RECEIVED")) { changed(); false } else null
         val ok = db.tx { c ->
             if (isTombstoned(c, contactId, uuid)) return@tx false
             c.prepareStatement(
-                "INSERT OR IGNORE INTO messages(uuid, contact_id, outgoing, kind, body, timestamp, state, expire_ms, file_name, file_mime, file_size, file_sha, file_state, caption, reply_to) " +
-                    "VALUES (?, ?, 0, 'FILE', '', ?, 'RECEIVED', ?, ?, ?, ?, ?, ?, ?, ?)"
+                "INSERT OR IGNORE INTO messages(uuid, contact_id, outgoing, kind, body, timestamp, state, expire_ms, file_name, file_mime, file_size, file_sha, file_state, caption, reply_to, view_once) " +
+                    "VALUES (?, ?, 0, 'FILE', '', ?, 'RECEIVED', ?, ?, ?, ?, ?, ?, ?, ?, ${if (viewOnce) 1 else 0})"
             ).use {
                 it.setString(1, uuid); it.setLong(2, contactId); it.setLong(3, System.currentTimeMillis())
                 val x = expireMs?.takeIf { e -> e in PeerWire.MIN_DISAPPEAR_MS..PeerWire.MAX_DISAPPEAR_MS }
@@ -749,14 +1022,25 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
     }.also { changed() }
 
     /** One of our files, already encrypted in the AttachmentStore, queued for its announcement. */
-    fun sendFile(contactId: Long, ref: String, key: ByteArray, name: String, mime: String, size: Long, sha: ByteArray) {
+    fun sendFile(
+        contactId: Long, ref: String, key: ByteArray, name: String, mime: String, size: Long, sha: ByteArray,
+        caption: String? = null, expireMs: Long? = null, viewOnce: Boolean = false,
+    ) {
+        val vault = isVault(contactId)
+        // "View once" only for photos, as on the phone (and never in the Vault).
+        val once = viewOnce && !vault && mime.startsWith("image/")
         db.tx { c ->
             c.prepareStatement(
-                "INSERT INTO messages(uuid, contact_id, outgoing, kind, body, timestamp, state, file_name, file_mime, file_size, file_sha, file_ref, file_key, file_state) " +
-                    "VALUES (?, ?, 1, 'FILE', '', ?, 'QUEUED', ?, ?, ?, ?, ?, ?, 'READY')"
+                "INSERT INTO messages(uuid, contact_id, outgoing, kind, body, timestamp, state, file_name, file_mime, file_size, file_sha, file_ref, file_key, file_state, caption, expire_ms, view_once) " +
+                    "VALUES (?, ?, 1, 'FILE', '', ?, ?, ?, ?, ?, ?, ?, ?, 'READY', ?, ?, ?)"
             ).use {
                 it.setString(1, UUID.randomUUID().toString()); it.setLong(2, contactId); it.setLong(3, System.currentTimeMillis())
-                it.setString(4, name); it.setString(5, mime); it.setLong(6, size); it.setBytes(7, sha); it.setString(8, ref); it.setBytes(9, key)
+                it.setString(4, if (vault) "SAVED" else "QUEUED")
+                it.setString(5, name); it.setString(6, mime); it.setLong(7, size); it.setBytes(8, sha); it.setString(9, ref); it.setBytes(10, key)
+                it.setString(11, PeerWire.caption(caption))
+                val x = expireMs.takeUnless { vault }?.takeIf { e -> e in PeerWire.MIN_DISAPPEAR_MS..PeerWire.MAX_DISAPPEAR_MS }
+                if (x != null) it.setLong(12, x) else it.setNull(12, java.sql.Types.INTEGER)
+                it.setInt(13, if (once) 1 else 0)
                 it.executeUpdate()
             }
         }
@@ -787,7 +1071,12 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         const val MAX_NOTES = 2000
         private const val TOMBSTONE_KEEP_MS = 7L * 24 * 60 * 60 * 1000
         private const val MAX_TOMBSTONES = 500
-        const val NOTICE_VIEW_ONCE = "Messaggio \"visualizza una volta\": non si apre sul computer, che non lo conserva."
+        const val NOTICE_VIEW_ONCE = "Video \"visualizza una volta\": sul computer non si può aprire."
         const val NOTICE_DELETED = "Messaggio eliminato"
+        const val NOTICE_I_DELETED = "Hai eliminato questo messaggio"
+        /** Same values as the phone (TuIoRepository). */
+        const val TIMED_SENDER_MAX_MS = 30L * 24 * 60 * 60 * 1000
+        const val VIEW_ONCE_KEEP_MS = 14L * 24 * 60 * 60 * 1000
+        const val MAX_SCHEDULE_AHEAD_MS = 366L * 24 * 60 * 60 * 1000
     }
 }

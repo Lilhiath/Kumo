@@ -35,7 +35,7 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
     companion object {
         const val FILE = "kumo.db"
         private const val KEY_FILE = "db.key"
-        private const val VERSION = 10
+        private const val VERSION = 11
 
         /** Opens (or creates) the account's database in [dir], with its key from [vault]. */
         fun open(dir: File, vault: SecretVault): MessageDb {
@@ -74,6 +74,24 @@ class MessageDb private constructor(private val conn: Connection) : AutoCloseabl
         if (schemaVersion < 8) migrateV8()
         if (schemaVersion < 9) migrateV9()
         if (schemaVersion < 10) migrateV10()
+        if (schemaVersion < 11) migrateV11()
+    }
+
+    /**
+     * Message features as on the phone: "view once" (1 = not opened yet, 2 = opened by me,
+     * 3 = opened by them), my edits still to send, scheduled messages (state SCHEDULED until
+     * scheduled_at), the chat's draft and its pinned message (pin_sync = mine still to send).
+     */
+    private fun migrateV11() = tx { c ->
+        c.createStatement().use { s ->
+            s.execute("ALTER TABLE messages ADD COLUMN view_once INTEGER NOT NULL DEFAULT 0")
+            s.execute("ALTER TABLE messages ADD COLUMN edit_sync INTEGER NOT NULL DEFAULT 0")
+            s.execute("ALTER TABLE messages ADD COLUMN scheduled_at INTEGER")
+            s.execute("ALTER TABLE contacts ADD COLUMN draft TEXT")
+            s.execute("ALTER TABLE contacts ADD COLUMN pinned_msg TEXT")
+            s.execute("ALTER TABLE contacts ADD COLUMN pin_sync INTEGER NOT NULL DEFAULT 0")
+            s.execute("PRAGMA user_version = 11")
+        }
     }
 
     /** Hidden chats (shown only after the Kumo PIN), as on the phone. */

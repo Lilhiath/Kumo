@@ -158,6 +158,18 @@ val GUIDE_PAGES = listOf(
         ),
     ),
     GuidePage(
+        "Messaggi e Cassaforte",
+        "Passa con il mouse su un messaggio e clicca ⋯ per le altre azioni.",
+        listOf(
+            "Modifica i tuoi messaggi o eliminali per tutti; fissane uno in alto nella chat; inoltralo a un'altra chat o alla Cassaforte.",
+            "⏱ accanto al campo di testo: i messaggi spariscono il tempo scelto dopo la lettura, da entrambe le parti. Dallo stesso menu puoi programmare l'invio a un'ora precisa (parte se Kumo è aperto, anche nell'area di notifica).",
+            "Foto «visualizza una volta»: si aprono una volta sola e poi spariscono; non si possono salvare né inoltrare.",
+            "Quello che stai scrivendo resta come bozza, anche se chiudi Kumo.",
+            "La Cassaforte (nell'elenco delle chat) è il tuo blocco note privato: testi, foto e file restano cifrati solo su questo computer e non vengono mai inviati.",
+        ),
+        note = "Nei gruppi, per ora, sul computer ci sono risposte, reazioni, sondaggi e file; timer, programmazione, modifica ed eliminazione per tutti si usano dal telefono.",
+    ),
+    GuidePage(
         "PIN di Kumo e anti-coercizione",
         "Un PIN solo per Kumo su questo computer, in Impostazioni → Sicurezza.",
         listOf(

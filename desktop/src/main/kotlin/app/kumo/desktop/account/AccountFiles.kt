@@ -15,19 +15,44 @@ object AccountFiles {
 
     /** Encrypts a file picked by the user into the store and queues its announcement. */
     /** [groups] given = [contactId] is a group chat: the file goes to its members, signed. */
-    fun send(store: PeerStore, contactId: Long, source: File, groups: app.kumo.desktop.peer.GroupStore? = null) {
+    fun send(
+        store: PeerStore, contactId: Long, source: File, groups: app.kumo.desktop.peer.GroupStore? = null,
+        options: SendOptions = SendOptions(),
+    ) {
         val size = source.length()
         require(source.isFile && size in 0..PeerWire.MAX_FILE_SIZE) { "file too large" }
-        import(store, contactId, PeerWire.fileName(source.name), groups) { source.inputStream() }
+        import(store, contactId, PeerWire.fileName(source.name), groups, options) { source.inputStream() }
+    }
+
+    /** Caption, timer and "view once" (1:1 and Vault only; groups send plain files for now). */
+    data class SendOptions(val caption: String? = null, val expireMs: Long? = null, val viewOnce: Boolean = false)
+
+    /**
+     * Forwards a message to another chat (or the Vault): a text as new text, a file as a new
+     * encrypted copy (new key) of the one here. "View once" photos are never forwarded.
+     */
+    fun forward(store: PeerStore, m: app.kumo.desktop.peer.ChatMessage, targetId: Long, groups: app.kumo.desktop.peer.GroupStore?) {
+        require(m.viewOnce == 0 && m.kind != "NOTICE")
+        val f = m.file
+        if (f == null) {
+            val ok = if (groups != null) groups.sendText(targetId, m.body) else store.sendText(targetId, m.body)
+            if (!ok) throw IOException("not sent")
+            return
+        }
+        require(f.available) { "file not here" }
+        import(store, targetId, f.name, groups, SendOptions(caption = f.caption)) { store.files.openInput(f.ref!!, f.key!!) }
     }
 
     /** A voice note recorded here: from memory straight into the encrypted store (never a plain file). */
     fun sendVoice(store: PeerStore, contactId: Long, ogg: ByteArray, groups: app.kumo.desktop.peer.GroupStore? = null) {
         val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss").format(java.util.Date())
-        import(store, contactId, "Vocale_$stamp.ogg", groups) { ogg.inputStream() }
+        import(store, contactId, "Vocale_$stamp.ogg", groups, SendOptions()) { ogg.inputStream() }
     }
 
-    private fun import(store: PeerStore, contactId: Long, name: String, groups: app.kumo.desktop.peer.GroupStore?, open: () -> java.io.InputStream) {
+    private fun import(
+        store: PeerStore, contactId: Long, name: String, groups: app.kumo.desktop.peer.GroupStore?, options: SendOptions,
+        open: () -> java.io.InputStream,
+    ) {
         val sealed = store.files.newSealed()
         val sha = MessageDigest.getInstance("SHA-256")
         try {
@@ -47,7 +72,10 @@ object AccountFiles {
             store.files.commit(sealed.ref)
             if (groups != null) {
                 if (!groups.sendFile(contactId, sealed.ref, sealed.key, name, PeerWire.mimeFor(name), copied, sha.digest())) throw IOException("not in the group")
-            } else store.sendFile(contactId, sealed.ref, sealed.key, name, PeerWire.mimeFor(name), copied, sha.digest())
+            } else store.sendFile(
+                contactId, sealed.ref, sealed.key, name, PeerWire.mimeFor(name), copied, sha.digest(),
+                caption = options.caption, expireMs = options.expireMs, viewOnce = options.viewOnce,
+            )
         } catch (e: Exception) {
             store.files.discard(sealed.ref); store.files.delete(sealed.ref)
             throw e
