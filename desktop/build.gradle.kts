@@ -364,6 +364,8 @@ compose.desktop {
             }
             linux {
                 packageName = "kumo"
+                // The project's contact address (not a personal one): shown as the .deb Maintainer.
+                debMaintainer = "kumo.app@protonmail.com"
                 shortcut = true
                 menuGroup = "Network"
                 appCategory = "net"

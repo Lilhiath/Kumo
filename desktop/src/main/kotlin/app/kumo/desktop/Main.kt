@@ -81,7 +81,7 @@ fun main() {
             title = if (unread > 0) "Kumo ($unread)" else "Kumo",
             state = rememberWindowState(size = DpSize(1000.dp, 700.dp)),
         ) {
-            LaunchedEffect(Unit) { frame = window }
+            LaunchedEffect(Unit) { frame = window; WindowChrome.apply(window) }
             KumoTheme {
                 App(
                     tor, bridges,
