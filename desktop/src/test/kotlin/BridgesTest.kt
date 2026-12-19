@@ -103,7 +103,7 @@ class BridgesTest {
 
     /**
      * Real Tor through the built-in bridges, opt-in (KUMO_BRIDGE_TEST=obfs4 or snowflake, minutes):
-     * needs lyrebird, e.g. KUMO_PT_DIR=build/app-resources/windows-x64 after `gradlew extractTransports`.
+     * tor and lyrebird come from the Tor Expert Bundle (extractTor, set up by Gradle for every test).
      */
     @Test
     fun `real Tor bootstraps through the built-in bridges and reaches an onion`() = runBlocking {

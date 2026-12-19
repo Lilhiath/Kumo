@@ -159,9 +159,9 @@ The `store/` folder contains the Google Play listing assets.
 
 Requirements: a JDK 17 or newer to run Gradle, and a **JDK 21 with `jpackage`** for the
 packages (Gradle's toolchain finds it; the JetBrains Runtime 21 is what ships inside the
-Windows packages). Tor comes from [kmp-tor](https://github.com/05nelsonm/kmp-tor); the
-bridge transport (lyrebird) and the native license texts come from the Tor Project's Tor
-Expert Bundle, downloaded at build time and checked against a pinned SHA-256.
+Windows packages). Tor, its GeoIP files, the bridge transport (lyrebird) and the native
+license texts come from the Tor Project's Tor Expert Bundle (the tor of Tor Browser),
+downloaded at build time and checked against a pinned SHA-256.
 
 ```sh
 cd desktop
@@ -205,7 +205,8 @@ licenses*) and are in [`app/src/main/assets/licenses/`](app/src/main/assets/lice
 
 Kumo for computers ships its own notices (`THIRD_PARTY_NOTICES.txt` and the license texts
 in the app's `legal` folder), generated at build time from the libraries it bundles:
-Compose Multiplatform and Skia, kmp-tor with Tor, OpenSSL, libevent, zlib and lyrebird,
+Compose Multiplatform and Skia, Tor (from the Tor Expert Bundle) with OpenSSL, libevent,
+zlib and lyrebird,
 JNA, and the Java runtime. The texts that are not inside the libraries are in
 [`desktop/legal/`](desktop/legal/).
 

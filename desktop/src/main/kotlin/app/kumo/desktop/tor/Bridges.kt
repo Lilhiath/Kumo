@@ -66,11 +66,7 @@ object Bridges {
     fun transportOf(line: String): String? = line.substringBefore(' ').takeIf { it in TRANSPORTS }
 
     /** lyrebird bundled with the app (null = not in this build: bridges with a transport can't work). */
-    fun lyrebird(): File? {
-        val dir = System.getProperty("compose.application.resources.dir") ?: System.getenv("KUMO_PT_DIR") ?: return null
-        val exe = if (System.getProperty("os.name").lowercase().startsWith("windows")) "lyrebird.exe" else "lyrebird"
-        return File(dir, exe).takeIf { it.isFile }
-    }
+    fun lyrebird(): File? = NativeTools.lyrebird()
 }
 
 /**

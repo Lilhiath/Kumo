@@ -56,7 +56,8 @@ encrypted file store), the peer protocol (PeerProtocol, ConnectionManager logic)
 
 - [x] 0. Project setup: Compose Desktop window, shared Noise + ML-KEM, test, local git.
 - [x] 1. Tor on desktop: start a bundled tor, SOCKS + onion service, status in the window.
-  tor from kmp-tor `resource-exec-tor` (Win/Linux/Mac binaries) run as a child process, driven
+  tor from the Tor Project's Tor Expert Bundle (hash-pinned, see build.gradle.kts; until
+  2026-12 it came from kmp-tor, whose Tor stopped at 0.4.9.5) run as a child process, driven
   with jtorctl like the phone; data in AppDirs.data (`%APPDATA%\Kumo`, `~/Library/Application
   Support/Kumo`, `~/.local/share/kumo`). TAKEOWNERSHIP: tor exits with the app, even if killed.
   OnionSelfCheck publishes a throwaway onion and reaches it via SOCKS at startup.

@@ -30,6 +30,11 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
 6. New dependencies only when needed, from well-known projects; crypto from Tink / BouncyCastle /
    SQLCipher, never home-made primitives.
 7. Changes to the shared protocol are made in the phone app (one implementation, see syncShared).
+8. A key store that can't answer (keyring locked, D-Bus down, DPAPI error) is an error, never
+   "no key": a new master key is created only when the store certainly has none and no sealed
+   file exists, otherwise every file would become unreadable. Key files are replaced atomically.
+9. Dependencies and bundled natives (Tor bundle, Java runtime) are checked for known CVEs before
+   every desktop release; the packaged runtime must have the latest Java security update.
 
 ## Peer protocol of the desktop account (step 4c)
 - Incoming: Noise IK responder on the loopback listener behind the onion. A key is accepted only if
@@ -61,9 +66,13 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
   decoders (Skia, libjpeg); header checked first (max 50 megapixels, 16 MB). Thumbnails live in
   memory only. Only JPEG/PNG/GIF/BMP are auto-downloaded (<= 16 MB); other files on request.
 - "View once" files are never downloaded.
-- "Save..." writes through a .part file and, on Windows, adds the Mark of the Web
-  (Zone.Identifier, ZoneId=3) so SmartScreen and Office protections apply. Programs and scripts
-  (.exe, .ps1, .lnk, macro documents...) need an explicit confirmation.
+- "Save..." (desktop account and linked mode alike, SafeFiles) writes through a .part file that
+  gets the Mark of the Web on Windows (Zone.Identifier, ZoneId=3) before it is renamed, so
+  SmartScreen and Office protections apply. Programs and scripts (.exe, .ps1, .lnk, .url, .chm,
+  .iso, macro documents, .sh, .desktop, .AppImage...) need an explicit confirmation. The name
+  check ignores trailing dots and spaces (Windows drops them); names lose control and bidi
+  characters, path characters, leading dots, and Windows device names (CON, NUL, COM1...)
+  get a prefix.
 - Requests for files that are not ours in that chat get nothing.
 - Notifications show the contact's name only, never the text.
 
@@ -163,12 +172,16 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
   never in the torrc on disk. The custom lines are sealed in the vault; only the mode is a plain
   file (Tor needs it before the unlock). Tor itself remembers the bridge it used as entry guard in
   its state file (data folder), as Tor Browser does.
-- lyrebird (the pluggable transports) comes from the Tor Project's Tor Expert Bundle: the build
-  downloads the bundle of the OS being built and checks it against a SHA-256 pinned in
-  build.gradle.kts, copied from the release's sha256sums file after verifying its GPG signature
-  (Tor Browser Developers, EF6E 286D DA85 EA2A 4BA7 DE68 4E2C 6E87 9329 8290); a mismatch stops
-  the build. Only lyrebird and its license are taken. To update: new version + new hashes, after
-  checking the signature again.
+- tor, its GeoIP files and lyrebird (the pluggable transports) come from the Tor Project's Tor
+  Expert Bundle, the same tor Tor Browser ships: the build downloads the bundle of the OS being
+  built and checks it against a SHA-256 pinned in build.gradle.kts, copied from the release's
+  sha256sums file after verifying its GPG signature (Tor Browser Developers,
+  EF6E 286D DA85 EA2A 4BA7 DE68 4E2C 6E87 9329 8290); a mismatch stops the build. Only tor, its
+  libraries (Linux), GeoIP, lyrebird and the license texts are taken. To update: new version +
+  new hashes, after checking the signature again. Bump it with every Tor Browser release that
+  fixes tor or OpenSSL (Tor security releases are announced on forum.torproject.org).
+- A data folder from an older version that still has kmp-tor's extracted tor (tor-bin) gets it
+  deleted at startup.
 - Tor is started from lyrebird's folder and runs it with a relative path, so spaces in the install
   path are harmless (Tor splits that option on spaces). Verified: bootstrap through obfs4 (21 s)
   and Snowflake (34 s), own onion reachable, nothing about bridges in the torrc (BridgesTest).
@@ -194,6 +207,6 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
 ## Smaller packages (runtime and native binaries)
 - The packaged Java runtime has only the 16 modules Kumo uses (no javac, JMX, RMI, HTTP
   server, debugger agents, scripting): less code that could be abused on the user's machine.
-- The Tor and SQLCipher jars ship only this OS's native binaries; foreign ones are removed at
+- The SQLCipher jar ships only this OS's native binaries; foreign ones are removed at
   build time. Only entries under the libraries' native folders are dropped, and a signed jar
   stops the build instead of being rewritten. The binaries kept are byte-for-byte the originals.

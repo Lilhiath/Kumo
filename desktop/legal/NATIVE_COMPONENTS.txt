@@ -4,18 +4,18 @@ Kumo for computers - native components
 Besides the Java libraries listed in THIRD_PARTY_NOTICES.txt, this package contains the
 following programs and native libraries. Full license texts are in the licenses folder.
 
-Tor {{TOR_VERSION}}
+Tor {{TOR_VERSION}}, from the Tor Expert Bundle {{TOR_BUNDLE}} (the tor of Tor Browser)
     The Tor Project, Inc. - BSD-3-Clause - licenses/tor-LICENSE.txt
-    Source: https://gitlab.torproject.org/tpo/core/tor
-    Built and packaged for Java by kmp-tor-resource (Apache-2.0,
-    https://github.com/05nelsonm/kmp-tor-resource), with these libraries linked in:
+    {{TOR_GPL}}    Source: https://gitlab.torproject.org/tpo/core/tor (tag tor-{{TOR_VERSION}})
+    Built by the Tor Project (https://gitlab.torproject.org/tpo/applications/tor-browser-build),
+    with these libraries: {{TOR_LIBS}}
       OpenSSL   Apache-2.0              licenses/openssl-LICENSE.txt
       libevent  BSD-3-Clause            licenses/libevent-LICENSE.txt
       zlib      zlib License            licenses/zlib-LICENSE.txt
     Tor's GeoIP files are derived from the IPFire Location Database (CC BY-SA 4.0,
     https://location.ipfire.org).
 
-lyrebird (Tor bridges: obfs4, Snowflake, webtunnel, meek), from the Tor Expert Bundle
+lyrebird (Tor bridges: obfs4, Snowflake, webtunnel, meek), from the same Tor Expert Bundle
     The Tor Project and contributors; the license texts of lyrebird and of the Go packages
     it is built from: licenses/lyrebird-LICENSE.txt
     Source: https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird

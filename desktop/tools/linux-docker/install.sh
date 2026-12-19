@@ -9,7 +9,9 @@ grep -E "kumo|xdg|rror" /tmp/apt.txt | grep -v -E "^(Selecting|Preparing|Unpacki
 dpkg -s kumo | grep -E "^(Status|Version|Depends)"
 apt-get install -y -qq --no-install-recommends xvfb xauth > /dev/null 2>&1
 useradd -m tester
+( sleep 30; echo "--- bundled tor running after 30 s ---"; ps -eo user,args | grep -c '^tester  */opt/kumo/lib/app/resources/tor ' ) &
 su tester -c "cd ~ && timeout 40 xvfb-run -a /opt/kumo/bin/Kumo > /tmp/kumo-out.txt 2>&1; echo \"kumo exit \$? (124 = still running after 40 s)\""
+wait
 echo "--- app output (tail) ---"
 tail -n 6 /tmp/kumo-out.txt
 echo "--- data folder ---"

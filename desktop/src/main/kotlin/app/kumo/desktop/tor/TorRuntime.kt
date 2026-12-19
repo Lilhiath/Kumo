@@ -1,8 +1,6 @@
 package app.kumo.desktop.tor
 
 import com.example.tuio.crypto.Onion
-import io.matthewnelson.kmp.tor.common.api.ResourceLoader
-import io.matthewnelson.kmp.tor.resource.exec.tor.ResourceLoaderTorExec
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -33,8 +31,8 @@ sealed interface TorState {
 }
 
 /**
- * Tor on the desktop: the tor executable bundled by kmp-tor (Windows, Linux, macOS) runs as a child
- * process with a private data directory, and is driven over its control port with jtorctl, like
+ * Tor on the desktop: the tor of the Tor Expert Bundle shipped with the app ([NativeTools]) runs as
+ * a child process with a private data directory, and is driven over its control port with jtorctl, like
  * TorService on the phone. Tor is told it is owned by this process (`__OwningControllerProcess` and
  * TAKEOWNERSHIP), so it exits with the app even if the app is killed.
  */
@@ -54,7 +52,8 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
     private val log = ArrayDeque<String>()
 
     private val dataDir get() = File(baseDir, "tor")
-    private val binDir get() = File(baseDir, "tor-bin")
+    /** Where earlier versions extracted kmp-tor's tor 0.4.9.5: removed, it must never run again. */
+    private val oldBinDir get() = File(baseDir, "tor-bin")
 
     /** Starts Tor (once) and waits for the first circuit. */
     suspend fun start() = mutex.withLock {
@@ -231,8 +230,10 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
         applyPendingStateReset()
         val portFile = File(dataDir, "control.port").apply { delete() }
         val cookieFile = File(dataDir, "control_auth_cookie")
-        val loader = ResourceLoaderTorExec.getOrCreate(binDir) as ResourceLoader.Tor.Exec
-        val geoip = loader.extract()
+        if (oldBinDir.exists()) oldBinDir.deleteRecursively()
+        val torExe = NativeTools.tor() ?: throw IOException("Manca il programma Tor in questa installazione")
+        val geoip = NativeTools.geoip()
+        val geoip6 = NativeTools.geoip6()
         val bridgeConf = mutableListOf<String>()
         var workDir = dataDir
         if (plan is BridgePlan.Use) {
@@ -263,24 +264,25 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
                     "ControlPortWriteToFile ${portFile.absolutePath.q()}",
                     "CookieAuthentication 1",
                     "CookieAuthFile ${cookieFile.absolutePath.q()}",
-                    "GeoIPFile ${geoip.geoip.absolutePath.q()}",
-                    "GeoIPv6File ${geoip.geoip6.absolutePath.q()}",
+                    // GeoIP only helps Tor pick and show relays by country; without it Tor still works.
+                    geoip?.let { "GeoIPFile ${it.absolutePath.q()}" },
+                    geoip6?.let { "GeoIPv6File ${it.absolutePath.q()}" },
                     "__OwningControllerProcess ${ProcessHandle.current().pid()}",
                     "AvoidDiskWrites 1",
                     "ClientOnly 1",
                     // No traffic until the controller has set the bridges (or confirmed none):
                     // they are given over the control port, so they are never written in this file.
                     "DisableNetwork 1",
-                ).joinToString("\n", postfix = "\n")
+                ).filterNotNull().joinToString("\n", postfix = "\n")
             )
         }
-        val p = loader.process(Binder) { tor, configureEnv ->
-            ProcessBuilder(tor.absolutePath, "-f", torrc.absolutePath)
-                .directory(workDir)
-                .redirectErrorStream(true)
-                .also { configureEnv(it.environment()) }
-                .start()
-        }
+        if (!torExe.canExecute()) torExe.setExecutable(true, true)
+        // "--defaults-torrc" pointing nowhere: no torrc of the system (/etc/tor/torrc...) is read.
+        val p = ProcessBuilder(torExe.absolutePath, "--defaults-torrc", File(dataDir, "torrc-defaults-none").absolutePath, "-f", torrc.absolutePath)
+            .directory(workDir)
+            .redirectErrorStream(true)
+            .also { NativeTools.configure(it.environment(), torExe) }
+            .start()
         process = p
         // Drains Tor's output (a full pipe would block it) keeping the last lines for errors.
         Thread({
@@ -313,9 +315,6 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
     private fun lastLog(): String = synchronized(log) { log.lastOrNull().orEmpty() }
 
     private fun String.q() = "\"" + replace("\\", "\\\\") + "\""
-
-    /** kmp-tor wants a binder from its runtime; a marker is enough to run the executable directly. */
-    private object Binder : ResourceLoader.RuntimeBinder
 
     companion object {
         const val VIRTUAL_PORT = 80
