@@ -1,7 +1,8 @@
 # Kumo desktop (Windows / Linux / Mac)
 
-Separate project, kept OUT of the Kumo GitHub repository (`/desktop/` in the parent `.gitignore`).
-It has its own git history, local only (no remote): never `git remote add` here.
+Separate Gradle project inside the Kumo repository (its own wrapper and build, not part of the
+Android build). It copies the phone's pure-JVM protocol code from `../app` (task `syncShared`), so
+it must stay next to `app/`.
 
 Build / run (from this folder, with Android Studio's JDK):
 

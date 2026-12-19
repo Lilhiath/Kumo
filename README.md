@@ -1,6 +1,6 @@
 # Kumo
 
-**A free, serverless messenger for Android, built on Tor onion services.**
+**A free, serverless messenger for Android and computers, built on Tor onion services.**
 
 Kumo has no servers and no accounts. Messages, photos, files, groups and calls go
 directly from phone to phone, end-to-end encrypted. No phone number, no email, no
@@ -37,7 +37,28 @@ A945 6B0C 08B9 EFA0 62C2  1418 63B4 8742 1617 7985
 ```
 
 The key is attached to each release and on [keys.openpgp.org](https://keys.openpgp.org).
-Check that the fingerprint matches this one before trusting a signature.
+Check that the fingerprint matches this one before trusting a signature:
+
+```sh
+gpg --import Kumo_release_signing_*.asc
+gpg --verify SHA256SUMS-desktop.txt.sig SHA256SUMS-desktop.txt
+sha256sum -c --ignore-missing SHA256SUMS-desktop.txt
+```
+
+On a computer Kumo works in one of two ways, chosen at the first start:
+
+- **Linked to your phone:** scan a QR code with the phone (*Settings → Linked computers*)
+  and the computer shows and writes the phone's chats. The phone stays the only identity
+  and must be online; you can unlink the computer from either side.
+- **Its own account:** the computer becomes an independent Kumo, with its own identity,
+  that works with the phone off. Contacts add it with an invite link. It always uses
+  Invisible mode: it never connects directly, so it never reveals its IP address.
+
+The installable versions keep the master key of the local files in the system key store
+(Windows DPAPI, the Secret Service keyring on Linux). The portable versions keep their data
+in the `KumoData` folder next to the app and protect it with a passphrase, so they can run
+from a USB stick. On Linux the `.deb` needs `secret-tool` (`libsecret-tools`, installed as a
+dependency) and a running keyring (GNOME Keyring, KWallet with Secret Service).
 
 ---
 
@@ -78,6 +99,10 @@ Please read this before relying on Kumo:
 - **Fast mode reveals your IP address to your contact.** Use Invisible mode when that
   matters.
 - **Tor means higher latency.** Voice calls in particular are worse than on mainstream apps.
+- **Kumo for computers is newer** than the phone app and less tested. A computer is only
+  as safe as the account and the system it runs on: anyone who can use your unlocked
+  session can read the chats it shows. Its own notes are in
+  [desktop/SECURITY.md](desktop/SECURITY.md).
 - **Background delivery** depends on Android's battery management. On some
   manufacturers you need to exclude Kumo from battery optimization.
 - **Crash reports.** The only thing that can ever leave the phone apart from your
@@ -86,6 +111,19 @@ Please read this before relying on Kumo:
   choose to after being asked.
 
 ## Building
+
+The repository holds two separate Gradle projects:
+
+| Folder | Contents |
+|---|---|
+| `app/` | the Android app (built from the repository root) |
+| `desktop/` | Kumo for computers, Compose Multiplatform (built from `desktop/`) |
+
+The computer app reuses the phone's pure-Kotlin protocol code (Noise, ML-KEM, onion
+addresses, safety codes, the link protocol): its `syncShared` task copies those files from
+`app/` at build time, so the two always speak the same protocol.
+
+### Android app
 
 Requirements:
 
@@ -117,6 +155,26 @@ Project layout (under `app/src/main/java/com/example/tuio/`):
 
 The `store/` folder contains the Google Play listing assets.
 
+### Kumo for computers
+
+Requirements: a JDK 17 or newer to run Gradle, and a **JDK 21 with `jpackage`** for the
+packages (Gradle's toolchain finds it; the JetBrains Runtime 21 is what ships inside the
+Windows packages). Tor comes from [kmp-tor](https://github.com/05nelsonm/kmp-tor); the
+bridge transport (lyrebird) and the native license texts come from the Tor Project's Tor
+Expert Bundle, downloaded at build time and checked against a pinned SHA-256.
+
+```sh
+cd desktop
+./gradlew run                  # open the app
+./gradlew test                 # tests
+./gradlew packageMsi packagePortableZip    # Windows: installer and portable .zip
+./gradlew packageDeb packagePortableTar    # Linux: .deb and portable .tar.gz
+```
+
+The Linux packages are built and checked in Docker with the scripts in
+[`desktop/tools/linux-docker/`](desktop/tools/linux-docker/) (build, real Tor, keyring,
+install on a clean Ubuntu). The UI of the computer app is in Italian for now.
+
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome. For larger changes, please open an
@@ -128,8 +186,8 @@ in [SECURITY.md](SECURITY.md), not in a public issue.
 
 ## License
 
-Kumo is free software, released under the **GNU General Public License v3.0**. See
-[LICENSE](LICENSE).
+Kumo is free software, released under the **GNU General Public License v3.0**, both the
+Android app and Kumo for computers. See [LICENSE](LICENSE).
 
 Kumo uses third-party components under their own licenses:
 
@@ -144,6 +202,12 @@ Kumo uses third-party components under their own licenses:
 
 The full license texts ship inside the app (*Settings → Legal notes → Open source
 licenses*) and are in [`app/src/main/assets/licenses/`](app/src/main/assets/licenses/).
+
+Kumo for computers ships its own notices (`THIRD_PARTY_NOTICES.txt` and the license texts
+in the app's `legal` folder), generated at build time from the libraries it bundles:
+Compose Multiplatform and Skia, kmp-tor with Tor, OpenSSL, libevent, zlib and lyrebird,
+JNA, and the Java runtime. The texts that are not inside the libraries are in
+[`desktop/legal/`](desktop/legal/).
 
 ### Name and logo
 
