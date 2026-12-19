@@ -51,8 +51,23 @@ class MainActivity : AppCompatActivity() {
         // Chats cannot be read by fake accessibility services (Android 14+).
         window.decorView.hideFromNonAccessibilityTools()
 
+        // The phone's Keystore can't protect a new key: Kumo doesn't start (no account with
+        // unprotected keys) and says that the phone is the problem, with what to try.
+        val keystoreBroken = runCatching { (application as TuIoApp).container.vault.open() }
+            .exceptionOrNull() is com.example.tuio.crypto.KeystoreUnavailableException
+
         setContent {
             TuIoTheme {
+                if (keystoreBroken) {
+                    com.example.tuio.ui.KeystoreErrorScreen(
+                        onRetry = { recreate() },
+                        onScreenLock = {
+                            runCatching { startActivity(Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)) }
+                                .onFailure { runCatching { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) } }
+                        },
+                    )
+                    return@TuIoTheme
+                }
                 // Incognito keyboard across the whole app: it neither learns nor stores what you type.
                 IncognitoKeyboard {
                     TuIoRoot(

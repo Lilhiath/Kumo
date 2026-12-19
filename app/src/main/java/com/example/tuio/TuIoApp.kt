@@ -76,7 +76,7 @@ class AppContainer(app: Application) {
         mime?.startsWith("video/") == true -> autoDownloadVideos.value
         else -> true
     }
-    val attachments = AttachmentStore(app)
+    val attachments = AttachmentStore(app, requireKeystore = { vault.usesKeystore })
     val notifier by lazy {
         Notifier(app).also { n ->
             n.showPreview = { notificationPreview.value }

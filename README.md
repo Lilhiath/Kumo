@@ -76,7 +76,8 @@ dependency) and a running keyring (GNOME Keyring, KWallet with Secret Service).
 - **Encryption:**
   - in transit: `Noise_IK_25519_ChaChaPoly_SHA256`, with fresh keys for every connection;
   - at rest: the database is encrypted with SQLCipher, attachments with Tink streaming
-    AEAD, and the keys are protected by the Android Keystore.
+    AEAD, and the keys are protected by the Android Keystore. On a phone whose Keystore
+    doesn't work, Kumo refuses to create an account rather than keep keys unprotected.
 - **Groups** of up to 20 people, without servers, with signed messages.
 - **Also:** voice calls (beta), disappearing and view-once messages, an encrypted local
   backup, and optional Tor bridges (obfs4 / Snowflake via

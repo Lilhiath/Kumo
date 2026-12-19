@@ -48,18 +48,27 @@ class ImportedFile(val uuid: String, val name: String, val mime: String, val siz
  * read. Plaintext files exist only, temporarily, when the user chooses to open them with another
  * app.
  */
-class AttachmentStore(private val context: Context) {
+class AttachmentStore(
+    private val context: Context,
+    /** False only on an old installation whose vault keyset is in clear (never locked out, see KeystoreKeysets). */
+    private val requireKeystore: () -> Boolean = { true },
+) {
 
     private val dir = File(context.filesDir, "attachments").apply { mkdirs() }
     private val viewDir get() = File(context.cacheDir, "view").apply { mkdirs() }
 
     private val aead: StreamingAead by lazy {
         StreamingAeadConfig.register()
-        AndroidKeysetManager.Builder()
-            .withSharedPref(context, "tuio_files_keyset", "tuio_keyset")
-            .withKeyTemplate(KeyTemplates.get("AES256_GCM_HKDF_4KB"))
-            .withMasterKeyUri("android-keystore://tuio_master_key")
-            .build()
+        val template = KeyTemplates.get("AES256_GCM_HKDF_4KB")
+        (if (requireKeystore()) {
+            com.example.tuio.crypto.KeystoreKeysets.build(context, "tuio_files_keyset", "tuio_keyset", template, "android-keystore://tuio_master_key")
+        } else {
+            AndroidKeysetManager.Builder()
+                .withSharedPref(context, "tuio_files_keyset", "tuio_keyset")
+                .withKeyTemplate(template)
+                .withMasterKeyUri("android-keystore://tuio_master_key")
+                .build()
+        })
             .keysetHandle
             .getPrimitive(RegistryConfiguration.get(), StreamingAead::class.java)
     }

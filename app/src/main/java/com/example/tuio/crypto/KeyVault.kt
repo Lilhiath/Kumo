@@ -22,16 +22,25 @@ class KeyVault(context: Context) {
 
     private val prefs = context.getSharedPreferences(SECRETS_PREFS, Context.MODE_PRIVATE)
 
-    private val aead: Aead by lazy {
+    // Retried at every access until it succeeds (a Kotlin lazy that throws is not cached).
+    private val manager: AndroidKeysetManager by lazy {
         AeadConfig.register()
-        AndroidKeysetManager.Builder()
-            .withSharedPref(context, KEYSET_NAME, KEYSET_PREFS)
-            .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
-            .withMasterKeyUri(MASTER_KEY_URI)
-            .build()
-            .keysetHandle
-            .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
+        KeystoreKeysets.build(context, KEYSET_NAME, KEYSET_PREFS, KeyTemplates.get("AES256_GCM"), MASTER_KEY_URI)
     }
+
+    private val aead: Aead by lazy {
+        manager.keysetHandle.getPrimitive(RegistryConfiguration.get(), Aead::class.java)
+    }
+
+    /**
+     * Opens (or, the first time, creates) the vault key. Throws [KeystoreUnavailableException] when
+     * this phone's Keystore can't protect a new key: Kumo then shows the error screen instead of
+     * creating an account whose keys would not be protected.
+     */
+    fun open() { aead }
+
+    /** False only for an installation whose keyset was written in clear by an older version. */
+    val usesKeystore: Boolean get() = manager.isUsingKeystore
 
     /**
      * Encrypts and stores [value]; the field name is used as associated data (AAD).
