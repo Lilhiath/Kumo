@@ -59,7 +59,9 @@ dependencies {
     // Message store of the desktop account: SQLite with SQLCipher encryption (as on the phone).
     implementation("io.github.willena:sqlite-jdbc:3.53.4.0")
     // JSON of the peer protocol frames (the phone uses Android's org.json: same library).
-    implementation("org.json:json:20250517")
+    // 20260719 or later: CVE-2026-59171 (CPU exhaustion parsing long numbers); Kumo parses JSON
+    // from the Noise handshake, before it knows who is on the other side.
+    implementation("org.json:json:20261213")
     // Images received by the desktop account are decoded ONLY with this pure-Java (memory-safe)
     // decoder, never with the native ones (Skia, libjpeg): a crafted image can't corrupt memory.
     implementation("org.apache.commons:commons-imaging:1.0.0-alpha6")
@@ -69,6 +71,12 @@ dependencies {
     // Voice notes recorded here: Opus (pure-Java port of libopus) in Ogg, written by our own code.
     // Its decoder plays them back (and Ogg Opus notes from others) with the same memory-safety rule.
     implementation("io.github.jaredmdobson:concentus:1.0.2")
+    // Security floors for libraries that come in transitively.
+    constraints {
+        // From commons-imaging: CVE-2025-48924 (commons-lang3 < 3.18), plus commons-io fixes.
+        implementation("org.apache.commons:commons-lang3:3.22.0") { because("CVE-2025-48924") }
+        implementation("commons-io:commons-io:2.22.0")
+    }
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
 }

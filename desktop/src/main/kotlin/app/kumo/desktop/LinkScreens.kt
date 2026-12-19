@@ -81,7 +81,8 @@ fun PairScreen(tor: TorRuntime, store: LinkStore, onLinked: (PhoneLink) -> Unit,
         val p = runCatching { Pairing.start(tor, store) }.getOrElse { error = it.message; return@LaunchedEffect }
         pairing = p
         // Development: the QR text on the console, to pair with an emulator (no camera on the screen).
-        if (System.getenv("KUMO_DEBUG") == "1") println("KUMO_QR " + p.qr.encode())
+        // Never in the installed app (its launcher sets jpackage.app-path): the QR holds the pairing secret.
+        if (System.getenv("KUMO_DEBUG") == "1" && System.getProperty("jpackage.app-path") == null) println("KUMO_QR " + p.qr.encode())
         runCatching { p.await() }
             .onSuccess { onLinked(it) }
             .onFailure { if (it !is kotlinx.coroutines.CancellationException) error = it.message }
