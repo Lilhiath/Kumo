@@ -41,6 +41,8 @@ class PhoneSession(private val tor: TorRuntime, private val store: LinkStore, pr
     val state: StateFlow<PhoneState> = _state.asStateFlow()
     /** The phone's chats, mirrored while connected. */
     val chats = LinkedChats()
+    /** HTTPS only through Tor: map previews of shared locations. */
+    val http = app.kumo.desktop.net.TorHttp { tor.socksPort.takeIf { it > 0 } }
     private var job: Job? = null
     @Volatile private var channel: SecureChannel? = null
 

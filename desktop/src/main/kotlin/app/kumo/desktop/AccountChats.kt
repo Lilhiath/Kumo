@@ -499,6 +499,7 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
     var viewing by remember(id) { mutableStateOf<ChatMessage?>(null) }
     var replying by remember(id) { mutableStateOf<ChatMessage?>(null) }
     var choosingWall by remember(id) { mutableStateOf(false) }
+    var locating by remember(id) { mutableStateOf(false) }
     var wallPhoto by remember(id) { mutableStateOf<ChatMessage?>(null) }
     val wallSpec by produceState("", id, changes) { value = withContext(Dispatchers.IO) { app.kumo.desktop.account.Wallpapers.forChat(store, id) } }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -712,6 +713,7 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                 sendingFile = dialog.files.firstOrNull()
             }) { Text("📎", fontSize = 20.sp) }
             if (isGroup) TextButton({ polling = true }) { Text("📊", fontSize = 20.sp) }
+            TextButton({ locating = true }) { Text("📍", fontSize = 20.sp) }
             if (oneToOne) Box {
                 TextButton({ timerMenu = true }) { Text("⏱", fontSize = 18.sp, color = if (timer != null) Accent else TextSecondary) }
                 androidx.compose.material3.DropdownMenu(timerMenu, { timerMenu = false }) {
@@ -768,6 +770,18 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
     }
     forwarding?.let { m -> ForwardDialog(service, m, from = id) { r -> forwarding = null; r?.let { info = it } } }
     if (choosingWall) WallpaperDialog(store, id) { choosingWall = false }
+    if (locating) LocationPicker(service.http, service.geocoder, onSend = { lat, lon, label ->
+        locating = false
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                if (isGroup) groups.sendLocation(id, lat, lon, label, replying?.uuid)
+                else app.kumo.desktop.peer.Locations.encode(lat, lon, label)?.let {
+                    store.sendText(id, it, replying?.uuid, expireMs = timer.takeIf { oneToOne })
+                } ?: false
+            }
+            if (ok) { replying = null; service.node.wake(id) } else sendError = "La posizione non è stata inviata."
+        }
+    }, onClose = { locating = false })
     wallPhoto?.let { m -> WallpaperDialog(store, id, fromPhoto = m) { wallPhoto = null } }
     sendingFile?.let { f ->
         FileSendDialog(f, options = oneToOne, onSend = { opts ->
@@ -947,7 +961,7 @@ private fun preview(m: ChatMessage, names: Map<String, String> = emptyMap()) =
  * poll markers are dropped (previews and quotes show a poll as "📊 question" plus its options).
  */
 private fun displayBody(body: String, names: Map<String, String>): String =
-    com.example.tuio.data.Mentions.plain(body) { names[it] ?: "…" }.replace("⁣", "").replace("⁤", "")
+    com.example.tuio.data.Mentions.plain(app.kumo.desktop.peer.Locations.plain(body)) { names[it] ?: "…" }.replace("⁣", "").replace("⁤", "").replace("⁡", "")
 
 private fun isVoice(mime: String) = mime == "audio/mp4" || mime == "audio/ogg"
 
@@ -1096,6 +1110,8 @@ private fun AccountBubble(
     pinned: Boolean = false, oneToOne: Boolean = false, vault: Boolean = false, onAction: (MessageAction) -> Unit = {},
 ) {
     var menu by remember(m.id) { mutableStateOf(false) }
+    val place = remember(m.body) { if (m.kind == "TEXT") app.kumo.desktop.peer.Locations.parse(m.body) else null }
+    var showPlace by remember(m.id) { mutableStateOf(false) }
     if (m.kind == "NOTICE") {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(m.body, color = TextSecondary, style = MaterialTheme.typography.labelSmall,
@@ -1145,8 +1161,10 @@ private fun AccountBubble(
             when {
                 m.file != null -> FileBody(m, service, onView)
                 poll != null -> PollBody(poll, canAct, onVote)
+                place != null -> LocationBody(place, service.http) { showPlace = true }
                 else -> LinkText(displayBody(m.body, names), color = TextPrimary)
             }
+            if (showPlace && place != null) LocationViewer(place, service.http) { showPlace = false }
             if (m.viewOnce != 0) Text(
                 when {
                     m.outgoing && m.viewOnce == 1 -> "Visualizza una volta · non ancora aperta"

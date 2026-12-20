@@ -76,7 +76,8 @@ fun MessageMenu(
         if (real && m.file == null) item("Copia il testo", MessageAction.COPY)()
         if (real && m.viewOnce == 0 && (m.file == null || m.file.available)) item("Inoltra…", MessageAction.FORWARD)()
         if (real && (oneToOne || vault) && m.state != "SCHEDULED") item(if (pinned) "Togli dall'alto" else "Fissa in alto", if (pinned) MessageAction.UNPIN else MessageAction.PIN)()
-        if (real && m.outgoing && (oneToOne || vault) && m.viewOnce == 0 && (m.file == null || m.file.caption != null || m.file.available))
+        if (real && m.outgoing && (oneToOne || vault) && m.viewOnce == 0 && (m.file == null || m.file.caption != null || m.file.available) &&
+            app.kumo.desktop.peer.Locations.parse(m.body) == null)
             item(if (m.file != null) "Modifica la didascalia" else "Modifica", MessageAction.EDIT)()
         if (m.state == "SCHEDULED") item("Invia ora", MessageAction.SEND_NOW)()
         if (real && m.viewOnce == 0 && m.file?.available == true && m.file.mime.startsWith("image/")) item("Usa come sfondo…", MessageAction.WALLPAPER)()

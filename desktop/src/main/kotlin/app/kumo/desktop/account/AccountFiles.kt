@@ -35,7 +35,13 @@ object AccountFiles {
         require(m.viewOnce == 0 && m.kind != "NOTICE")
         val f = m.file
         if (f == null) {
-            val ok = if (groups != null) groups.sendText(targetId, m.body) else store.sendText(targetId, m.body)
+            // A location stays a location (group texts drop the invisible markers of pasted text).
+            val place = app.kumo.desktop.peer.Locations.parse(m.body)
+            val ok = when {
+                groups != null && place != null -> groups.sendLocation(targetId, place.lat, place.lon, place.label)
+                groups != null -> groups.sendText(targetId, m.body)
+                else -> store.sendText(targetId, m.body)
+            }
             if (!ok) throw IOException("not sent")
             return
         }

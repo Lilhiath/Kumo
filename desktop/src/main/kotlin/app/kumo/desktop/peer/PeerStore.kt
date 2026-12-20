@@ -499,6 +499,7 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
      */
     fun editMyMessage(messageId: Long, newText: String): Boolean {
         val m = message(messageId)?.takeIf { it.outgoing && it.kind in setOf("TEXT", "FILE") && it.viewOnce == 0 } ?: return false
+        if (Locations.parse(m.body) != null || Locations.parse(newText) != null) return false
         val caption = m.kind == "FILE"
         val text = (if (caption) PeerWire.caption(newText) else newText.trim().take(PeerWire.MAX_TEXT_CHARS))
             ?.takeIf { it.isNotEmpty() } ?: return false
@@ -899,8 +900,11 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
 
     /** The contact edited one of their texts, or a file's caption (as the phone sends it). */
     fun incomingEdit(contactId: Long, uuid: String, body: String) = db.tx { c ->
-        c.prepareStatement("UPDATE messages SET body = ?, edited = 1 WHERE contact_id = ? AND uuid = ? AND outgoing = 0 AND kind = 'TEXT'").use {
-            it.setString(1, body); it.setLong(2, contactId); it.setString(3, uuid); it.executeUpdate()
+        // A location can't be edited, nor a text turned into one (the point is what was shared).
+        if (Locations.parse(body) == null) c.prepareStatement(
+            "UPDATE messages SET body = ?, edited = 1 WHERE contact_id = ? AND uuid = ? AND outgoing = 0 AND kind = 'TEXT' AND substr(body, 1, 2) != ?",
+        ).use {
+            it.setString(1, body); it.setLong(2, contactId); it.setString(3, uuid); it.setString(4, LOCATION_PREFIX); it.executeUpdate()
         }
         PeerWire.caption(body)?.let { cap ->
             c.prepareStatement("UPDATE messages SET caption = ?, edited = 1 WHERE contact_id = ? AND uuid = ? AND outgoing = 0 AND kind = 'FILE' AND view_once = 0").use {
@@ -1167,5 +1171,7 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         const val TIMED_SENDER_MAX_MS = 30L * 24 * 60 * 60 * 1000
         const val VIEW_ONCE_KEEP_MS = 14L * 24 * 60 * 60 * 1000
         const val MAX_SCHEDULE_AHEAD_MS = 366L * 24 * 60 * 60 * 1000
+        /** The invisible start of a location message (see [Locations]). */
+        private const val LOCATION_PREFIX = "⁣⁡"
     }
 }

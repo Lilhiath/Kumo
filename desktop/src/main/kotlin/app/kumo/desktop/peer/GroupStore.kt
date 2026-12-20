@@ -581,6 +581,10 @@ class GroupStore(private val db: MessageDb, private val store: PeerStore, privat
     fun sendPoll(groupId: Long, question: String, options: List<String>, multi: Boolean): Boolean =
         Polls.encode(question, options, multi)?.let { send(groupId, it, null, tokenize = false) } ?: false
 
+    /** A shared location (a signed text with the location marker: see [Locations]). */
+    fun sendLocation(groupId: Long, lat: Double, lon: Double, label: String, replyTo: String? = null): Boolean =
+        Locations.encode(lat, lon, label)?.let { send(groupId, it, replyTo, tokenize = false) } ?: false
+
     private fun send(groupId: Long, text: String, replyTo: String?, tokenize: Boolean): Boolean {
         // A pasted text can't pass itself off as a poll: polls are made only by sendPoll.
         val raw = if (tokenize) text.trim().trimStart('⁣', '⁤').take(PeerWire.MAX_TEXT_CHARS) else text.take(PeerWire.MAX_TEXT_CHARS)
@@ -1101,6 +1105,8 @@ class GroupStore(private val db: MessageDb, private val store: PeerStore, privat
             if (row[1] == "TEXT") {
                 // A poll can't be edited (nor a text turned into one): the votes refer to its options.
                 if (Polls.parse(row[2] as String) != null || Polls.parse(text) != null) return@tx
+                // Nor a location (the point is what was shared).
+                if (Locations.parse(row[2] as String) != null || Locations.parse(text) != null) return@tx
                 val meta = (row[3] as String?)?.let(::JSONObject)?.let { if (!it.has("ob")) it.put("ob", row[2] as String) else it }
                 c.prepareStatement("UPDATE messages SET body = ?, edited = 1, g_meta = ? WHERE id = ?").use {
                     it.setString(1, text); it.setString(2, meta?.toString()); it.setLong(3, id); it.executeUpdate()

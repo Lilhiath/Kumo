@@ -168,6 +168,7 @@ val GUIDE_PAGES = listOf(
             "Foto «visualizza una volta»: si aprono una volta sola e poi spariscono; non si possono salvare né inoltrare.",
             "Quello che stai scrivendo resta come bozza, anche se chiudi Kumo.",
             "La Cassaforte (nell'elenco delle chat) è il tuo blocco note privato: testi, foto e file restano cifrati solo su questo computer e non vengono mai inviati.",
+            "📍 accanto al campo di testo invia una posizione: cerca un indirizzo o sposta la mappa (sul computer non c'è il GPS). Mappa e ricerca arrivano da OpenStreetMap solo attraverso Tor e restano in memoria; la posizione arriva cifrata solo a chi è nella chat e non si può modificare.",
             "Sfondo (in alto nella chat): per quella chat o per tutte; dalle Impostazioni anche per l'elenco chat. Puoi usare un'immagine del computer o una foto della chat (⋯ > Usa come sfondo). Gli sfondi restano cifrati su questo computer e non vengono inviati.",
         ),
         note = "Nei gruppi, per ora, sul computer ci sono risposte, reazioni, sondaggi e file; timer, programmazione, modifica ed eliminazione per tutti si usano dal telefono.",

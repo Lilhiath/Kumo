@@ -238,3 +238,22 @@ decoded in pure Java for this reason; for video there is no usable pure-Java dec
 
 Limits: a decoder exploit still runs code inside the sandbox (it could show wrong frames or burn
 CPU until the window is closed); a sandbox escape needs a second, OS-level bug.
+
+## Shared locations and wallpapers
+
+- A location is a normal message (end-to-end encrypted, signed in groups) in the phone's format:
+  the same Locations.kt is compiled into both apps. It can't be edited, and an edit can't turn a
+  text into one (checked on send and on receipt).
+- The computer has no GPS: the user searches an address or moves the map. Map tiles
+  (tile.openstreetmap.org) and place search (nominatim.openstreetmap.org) go ONLY through Tor
+  (net/TorHttp.kt): the host name is handed to Tor unresolved (no local DNS lookup; a test checks
+  the SOCKS request carries the domain name), the TLS certificate and host name are checked, no
+  cookies, cache or Referer, an app-only User-Agent. Tor not ready = no request at all.
+- Tiles are kept only in memory (at most 300) and never written to disk. OSM policies followed:
+  2 tile connections kept open, search only on request, at most 1 Nominatim request per second,
+  attribution on every map. Responses are bounded (300 KB per tile, 512 KB per search).
+- "Apri su OpenStreetMap" goes through the usual link dialog, which warns that the browser does
+  not use Tor.
+- Wallpapers are local settings, never sent. A chosen image is decoded with the same limits as
+  photos, downscaled to 2400 px, re-encoded as JPEG and stored encrypted like an attachment; it
+  is deleted when replaced or when the contact is deleted. The original file is not touched.

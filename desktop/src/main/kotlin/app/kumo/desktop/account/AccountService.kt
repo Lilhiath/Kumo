@@ -45,6 +45,9 @@ class AccountService(
 ) {
     val store = app.kumo.desktop.peer.PeerStore(db, files.also { it.cleanPartials() })
     val node = app.kumo.desktop.peer.PeerNode(tor, identity, store)
+    /** HTTPS only through Tor, for map tiles and place search (shared locations). */
+    val http = app.kumo.desktop.net.TorHttp { tor.socksPort.takeIf { it > 0 } }
+    val geocoder = app.kumo.desktop.net.Geocoder(http)
 
     private val _state = MutableStateFlow<AccountState>(AccountState.WaitingTor)
     val state: StateFlow<AccountState> = _state.asStateFlow()

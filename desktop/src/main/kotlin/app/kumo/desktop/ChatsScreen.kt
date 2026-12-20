@@ -337,7 +337,11 @@ private fun Bubble(m: MsgItem, group: Boolean, chat: Long, session: PhoneSession
             if (group && !m.outgoing && m.sender != null) {
                 Text(m.sender, color = Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
             }
+            val place = remember(m.text) { if (m.kind == LinkProtocol.K_LOCATION) app.kumo.desktop.peer.parsePlainLocation(m.text) else null }
+            var showPlace by remember(m.id) { mutableStateOf(false) }
+            if (showPlace && place != null) LocationViewer(place, session.http) { showPlace = false }
             when {
+                place != null -> LocationBody(place, session.http) { showPlace = true }
                 !isAttachment(m.kind) -> Text(label(m.kind, m.text), color = TextPrimary)
                 else -> Attachment(m, chat, session, connected, onView)
             }
