@@ -133,6 +133,8 @@ val GUIDE_PAGES = listOf(
         listOf(
             "File fino a 100 MB: graffetta 📎 accanto al campo di testo. Le foto si vedono in anteprima, i vocali si ascoltano direttamente nella chat.",
             "Messaggi vocali: con il campo di testo vuoto clicca il microfono, parla, poi Invia o Annulla.",
+            "Video (MP4, MOV, 3GP): ▶ Guarda li riproduce dentro Kumo, anche quelli del telefono collegato e i video «visualizza una volta». Il video viene decifrato solo in memoria, mai scritto in chiaro sul disco.",
+            "I video li decodifica un piccolo programma separato (FFmpeg ridotto al minimo) chiuso in una sandbox: niente rete, niente accesso ai tuoi file, nessun altro programma. Se un video fatto apposta per attaccare lo mandasse in crash o ne prendesse il controllo, non troverebbe le chat né le chiavi. Su Linux serve bubblewrap (incluso come dipendenza nel pacchetto .deb); senza, i video si possono solo salvare.",
             "Nei gruppi, il pulsante 📊 crea un sondaggio.",
             "Foto profilo (facoltativa): Impostazioni → Profilo. La vedono solo i tuoi contatti; se la rimuovi sparisce anche da loro.",
         ),

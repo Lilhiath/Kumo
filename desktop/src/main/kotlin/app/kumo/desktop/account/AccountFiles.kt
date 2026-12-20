@@ -99,6 +99,13 @@ object AccountFiles {
         }.getOrNull()
     }
 
+    /** A received or sent video for the player: decrypted piece by piece in memory, never to a file. */
+    fun videoSource(store: PeerStore, f: FileInfo): app.kumo.desktop.media.MediaSource? {
+        if (!f.available) return null
+        val ref = f.ref!!; val key = f.key!!
+        return runCatching { app.kumo.desktop.media.ChannelSource { store.files.openSeekable(ref, key) } }.getOrNull()
+    }
+
     private fun scale(img: BufferedImage, maxSide: Int): BufferedImage {
         val s = minOf(1.0, maxSide.toDouble() / maxOf(img.width, img.height))
         val w = maxOf(1, (img.width * s).toInt()); val h = maxOf(1, (img.height * s).toInt())

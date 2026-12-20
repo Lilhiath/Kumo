@@ -20,7 +20,7 @@ lyrebird (Tor bridges: obfs4, Snowflake, webtunnel, meek), from the same Tor Exp
     it is built from: licenses/lyrebird-LICENSE.txt
     Source: https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird
 
-Java runtime (the runtime folder): {{JAVA_RUNTIME}}
+{{FFMPEG}}Java runtime (the runtime folder): {{JAVA_RUNTIME}}
     GNU General Public License version 2 with the Classpath Exception; the notices of each
     module are in runtime/legal. Reduced with jlink to the modules Kumo uses, otherwise
     unmodified.

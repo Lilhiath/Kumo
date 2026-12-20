@@ -3,7 +3,8 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends binutils fakeroot dpkg-dev libsecret-tools xz-utils > /dev/null
+# build-essential + nasm: FFmpeg is compiled from source (tools/ffmpeg/build.sh); bubblewrap: its sandbox, for the tests.
+apt-get install -y -qq --no-install-recommends binutils fakeroot dpkg-dev libsecret-tools xz-utils build-essential nasm bubblewrap > /dev/null
 cp -r /src /work
 cd /work/desktop
 sed -i 's/\r$//' gradlew && chmod +x gradlew

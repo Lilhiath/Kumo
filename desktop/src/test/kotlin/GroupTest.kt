@@ -597,8 +597,17 @@ class GroupTest {
             Socket(InetAddress.getLoopbackAddress(), server.localPort).use { s ->
                 s.soTimeout = 10_000
                 val ch = Noise.initiate(s, q.keys, a.identity.noise.publicKey, Hello("Q", q.onion, null, true).encode(), postQuantum = true).channel
+                // Frames of other types read while waiting are kept, not dropped: the node may
+                // send PROFILE before the ACK the test is waiting for.
+                val pending = ArrayDeque<ByteArray>()
                 fun next(type: Byte): JSONObject {
-                    while (true) { val f = ch.receive(); if (f.isNotEmpty() && f[0] == type) return PeerWire.json(f) }
+                    pending.firstOrNull { it[0] == type }?.let { pending.remove(it); return PeerWire.json(it) }
+                    while (true) {
+                        val f = ch.receive()
+                        if (f.isEmpty()) continue
+                        if (f[0] == type) return PeerWire.json(f)
+                        pending.addLast(f)
+                    }
                 }
                 fun writePrivately(text: String): String {
                     val id = UUID.randomUUID().toString()

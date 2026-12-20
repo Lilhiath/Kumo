@@ -734,11 +734,17 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
         }
     }
     viewing?.let { v ->
-        PhotoViewer(service, v) {
+        val close = {
             viewing = null
             // "View once": closed = gone (the file is deleted, the sender is told if receipts are on).
             if (v.viewOnce == 1 && !v.outgoing) scope.launch { withContext(Dispatchers.IO) { store.markViewOnceOpened(v.id) }; service.node.wake(id) }
         }
+        val f = v.file
+        if (f != null && isVideo(f.mime)) VideoViewer(
+            if (v.viewOnce != 0) "Video «visualizza una volta»" else f.name,
+            open = { withContext(Dispatchers.IO) { app.kumo.desktop.account.AccountFiles.videoSource(store, f) } },
+            onClose = close,
+        ) else PhotoViewer(service, v, close)
     }
     if (scheduling) ScheduleDialog(onPick = { at -> scheduling = false; sendAt(at) }, onClose = { scheduling = false })
     editing?.let { m ->
@@ -930,6 +936,9 @@ private fun displayBody(body: String, names: Map<String, String>): String =
 
 private fun isVoice(mime: String) = mime == "audio/mp4" || mime == "audio/ogg"
 
+/** Videos the sandboxed player can open (MP4 / MOV / 3GP containers). */
+private fun isVideo(mime: String) = mime == "video/mp4" || mime == "video/quicktime" || mime == "video/3gpp"
+
 /** Stand-in for a quoted message that is not (or no longer) on this computer. */
 private val MISSING = ChatMessage(-1, "", false, "NOTICE", "Messaggio non disponibile", 0, "", false, null)
 
@@ -962,14 +971,18 @@ private fun FileBody(m: ChatMessage, service: AccountService, onView: (ChatMessa
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // "View once": no thumbnail, no saving, no forwarding; opened once in the viewer, then gone.
     if (m.viewOnce != 0) {
+        val video = isVideo(f.mime)
+        val what = if (video) "🎬  Video" else "📷  Foto"
         when {
-            m.outgoing -> Text("📷  Foto «visualizza una volta»", color = TextPrimary)
-            m.viewOnce != 1 -> Text("📷  Foto «visualizza una volta»", color = TextSecondary)
-            f.available -> TextButton({ onView(m) }) { Text("📷  Apri la foto (una volta sola)", color = Accent) }
+            m.outgoing -> Text("$what «visualizza una volta»", color = TextPrimary)
+            m.viewOnce != 1 -> Text("$what «visualizza una volta»", color = TextSecondary)
+            f.available -> TextButton({ onView(m) }) {
+                Text(if (video) "🎬  Guarda il video (una volta sola)" else "📷  Apri la foto (una volta sola)", color = Accent)
+            }
             f.state in setOf("OFFERED", "FAILED") -> TextButton({
                 scope.launch { withContext(Dispatchers.IO) { store.requestDownload(m.id) }; service.node.wake(store.contactOf(m.id)) }
-            }) { Text("📷  Scarica la foto «visualizza una volta»", color = Accent) }
-            else -> Text("📷  Foto «visualizza una volta» · in arrivo…", color = TextSecondary)
+            }) { Text(if (video) "🎬  Scarica il video «visualizza una volta»" else "📷  Scarica la foto «visualizza una volta»", color = Accent) }
+            else -> Text("$what «visualizza una volta» · in arrivo…", color = TextSecondary)
         }
         return
     }
@@ -998,7 +1011,7 @@ private fun FileBody(m: ChatMessage, service: AccountService, onView: (ChatMessa
                 modifier = Modifier.widthIn(max = 320.dp).heightIn(max = 320.dp).clickable { onView(m) },
             )
         } else Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (isVoice(f.mime)) "🎤" else "📄", fontSize = 26.sp)
+            Text(if (isVoice(f.mime)) "🎤" else if (isVideo(f.mime)) "🎬" else "📄", fontSize = 26.sp)
             Spacer(Modifier.width(8.dp))
             Column {
                 Text(f.name, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -1026,6 +1039,7 @@ private fun FileBody(m: ChatMessage, service: AccountService, onView: (ChatMessa
             if (!m.outgoing && f.state in setOf("OFFERED", "FAILED")) TextButton({
                 scope.launch { withContext(Dispatchers.IO) { store.requestDownload(m.id) }; service.node.wake(store.contactOf(m.id)) }
             }) { Text(if (f.state == "FAILED") "Riprova" else "Scarica", color = Accent) }
+            if (f.available && isVideo(f.mime)) TextButton({ onView(m) }) { Text("▶  Guarda", color = Accent) }
             if (f.available) TextButton({ if (app.kumo.desktop.account.AccountFiles.isRisky(f.name)) riskyConfirm = true else save() }) {
                 Text("Salva…", color = Accent)
             }

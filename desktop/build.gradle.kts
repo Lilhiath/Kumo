@@ -124,6 +124,87 @@ val downloadTorBundle = tasks.register("downloadTorBundle") {
         f.delete(); check(tmp.renameTo(f))
     }
 }
+// FFmpeg, to play videos: built HERE from the official source tarball by tools/ffmpeg/build.sh with
+// only the MP4 demuxer and the decoders Kumo needs (no network, no files, no external libraries),
+// and always run in a sandbox (src/main/kotlin/app/kumo/desktop/media/Sandbox.kt). The tarball's
+// SHA-256 is pinned after checking its GPG signature (FFmpeg release signing key,
+// FCF9 86EA 15E6 E293 A564 4F10 B432 2F04 D676 58D8); a download that doesn't match stops the build.
+// Security fixes reach Kumo by bumping ffmpegVersion and the hash. Windows is cross-compiled in the
+// Debian image pinned below (Docker needed); Linux builds natively (gcc, make, nasm: the Linux
+// Docker build installs them). No decoder on macOS yet: videos can only be saved there.
+val ffmpegVersion = "9.1"
+val ffmpegSha = "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
+val ffmpegImage = "debian@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747"
+val ffmpegTarball = layout.buildDirectory.file("ffmpeg-src/ffmpeg-$ffmpegVersion.tar.xz")
+val downloadFfmpegSource = tasks.register("downloadFfmpegSource") {
+    val target = ffmpegTarball
+    val sha = ffmpegSha
+    val url = "https://ffmpeg.org/releases/ffmpeg-$ffmpegVersion.tar.xz"
+    inputs.property("sha256", sha)
+    outputs.file(target)
+    doLast {
+        fun sha256(f: File): String {
+            val md = MessageDigest.getInstance("SHA-256")
+            f.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; md.update(b, 0, n) } }
+            return md.digest().joinToString("") { b -> "%02x".format(b) }
+        }
+        val f = target.get().asFile
+        if (f.isFile && sha256(f) == sha) return@doLast
+        f.parentFile.mkdirs()
+        val tmp = File(f.parentFile, f.name + ".part")
+        URI(url).toURL().openStream().use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+        val got = sha256(tmp)
+        if (got != sha) { tmp.delete(); throw GradleException("FFmpeg source: SHA-256 $got does not match the pinned $sha") }
+        f.delete(); check(tmp.renameTo(f))
+    }
+}
+val ffmpegOut = layout.buildDirectory.dir("ffmpeg/$buildTarget")
+val buildFfmpeg = tasks.register("buildFfmpeg") {
+    dependsOn(downloadFfmpegSource)
+    val tools = layout.projectDirectory.dir("tools/ffmpeg")
+    val out = ffmpegOut
+    val tarball = ffmpegTarball
+    val image = ffmpegImage
+    val target = buildTarget
+    inputs.file(tarball)
+    inputs.dir(tools)
+    inputs.property("image", image)
+    inputs.property("target", target)
+    outputs.dir(out)
+    doLast {
+        // Rebuilt only when what goes into it changes (not when this script is edited, which makes
+        // Gradle rerun the task): the key of the last build is kept next to the program.
+        val key = MessageDigest.getInstance("SHA-256").run {
+            update("$ffmpegSha|$image|$target".toByteArray())
+            tools.asFile.listFiles()!!.sortedBy { it.name }.forEach { update(it.name.toByteArray()); update(it.readBytes()) }
+            digest().joinToString("") { b -> "%02x".format(b) }
+        }
+        val finalDir = out.get().asFile
+        val keyFile = File(finalDir, "build.key")
+        if (keyFile.isFile && keyFile.readText() == key) return@doLast
+        val src = tarball.get().asFile
+        if (target.startsWith("macos")) {
+            finalDir.deleteRecursively(); finalDir.mkdirs()
+            logger.warn("No FFmpeg build for $target: videos can only be saved"); return@doLast
+        }
+        // Built into a new folder: the previous program stays until the new one is complete.
+        val dir = File(finalDir.parentFile, finalDir.name + ".new").apply { deleteRecursively(); mkdirs() }
+        val cmd = if (target.startsWith("windows")) listOf(
+            "docker", "run", "--rm",
+            "-v", "${tools.asFile.absolutePath}:/tools:ro", "-v", "${src.parentFile.absolutePath}:/src:ro", "-v", "${dir.absolutePath}:/out",
+            image, "bash", "-c", "sed 's/\\r$//' /tools/docker.sh > /tmp/d.sh && bash /tmp/d.sh $target ${src.name}",
+        ) else listOf("bash", "-c", "sed 's/\\r$//' '${tools.file("build.sh").asFile.absolutePath}' > '$temporaryDir/build.sh' && bash '$temporaryDir/build.sh' $target '${src.absolutePath}' '${dir.absolutePath}'")
+        logger.lifecycle("Building FFmpeg $ffmpegVersion for $target (a few minutes, once)")
+        val p = ProcessBuilder(cmd).inheritIO().start()
+        if (p.waitFor() != 0) throw GradleException("FFmpeg build failed (Windows: is Docker running?)")
+        val exe = File(dir, if (target.startsWith("windows")) "ffmpeg.exe" else "ffmpeg")
+        if (!exe.isFile) throw GradleException("FFmpeg build produced no $exe")
+        File(dir, "build.key").writeText(key)
+        finalDir.deleteRecursively()
+        check(dir.renameTo(finalDir)) { "can't move $dir to $finalDir" }
+    }
+}
+
 // tor (with its shared libraries on Linux), its GeoIP files, lyrebird and lyrebird's license text,
 // flattened into the app resources of this OS: found at runtime through compose.application.resources.dir
 // (tests: the kumo.native.dir system property). Nothing else of the bundle is shipped.
@@ -141,6 +222,11 @@ val extractTor = tasks.register<Sync>("extractTor") {
             // can't fix the mode itself, and without it Tor never starts on Linux.
             if (name == "tor" || name == "lyrebird") permissions { unix("rwxr-xr-x") }
         }
+    }
+    // The video decoder (see buildFfmpeg), next to tor.
+    from(buildFfmpeg) {
+        include("ffmpeg", "ffmpeg.exe")
+        eachFile { if (name == "ffmpeg") permissions { unix("rwxr-xr-x") } }
     }
     includeEmptyDirs = false
     into(torNativeDir)
@@ -160,8 +246,10 @@ tasks.withType<Test>().configureEach {
 // jars don't carry (committed, from upstream) plus those of Tor, OpenSSL, libevent, zlib and
 // lyrebird taken from the hash-pinned Tor Expert Bundle. Generated, so it follows the dependencies.
 val thirdPartyNotices = tasks.register("thirdPartyNotices") {
-    dependsOn(downloadTorBundle, extractTor)
+    dependsOn(downloadTorBundle, extractTor, buildFfmpeg)
     val torDir = torNativeDir
+    val ffDir = ffmpegOut
+    inputs.dir(ffDir)
     val runtime = configurations.runtimeClasspath.get()
     val native = layout.projectDirectory.file("legal/NATIVE_COMPONENTS.txt")
     val texts = layout.projectDirectory.dir("legal/licenses")
@@ -185,6 +273,8 @@ val thirdPartyNotices = tasks.register("thirdPartyNotices") {
             includeEmptyDirs = false
             into(File(dir, "licenses"))
         }
+        copy { from(ffDir) { include("ffmpeg-LICENSE.md", "ffmpeg-COPYING.LGPLv2.1.txt") }; into(File(dir, "licenses")) }
+        val hasFfmpeg = File(ffDir.get().asFile, "ffmpeg-LICENSE.md").isFile
         val xml = javax.xml.parsers.DocumentBuilderFactory.newInstance()
         fun pom(g: String, m: String, v: String): org.w3c.dom.Element? = runCatching {
             val f = configurations.detachedConfiguration(dependencies.create("$g:$m:$v@pom")).apply { isTransitive = false }.singleFile
@@ -260,6 +350,15 @@ val thirdPartyNotices = tasks.register("thirdPartyNotices") {
             .replace("{{TOR_BUNDLE}}", torBundleVersion)
             .replace("{{TOR_LIBS}}", torLibs.ifEmpty { "see licenses" })
             .replace("{{TOR_GPL}}", if (torGpl) "This build of tor is covered by the GNU General Public License v3 (tor --version\n    says so): it is built with tor's GPL-licensed optional code enabled. Kumo is GPLv3 too.\n" else "")
+            .replace("{{FFMPEG}}", if (!hasFfmpeg) "" else
+                "FFmpeg $ffmpegVersion (video decoder, ffmpeg program; run only inside a sandbox)\n" +
+                "    The FFmpeg developers - LGPL 2.1 or later - licenses/ffmpeg-LICENSE.md,\n" +
+                "    licenses/ffmpeg-COPYING.LGPLv2.1.txt. Built by Kumo from the unmodified source code\n" +
+                "    https://ffmpeg.org/releases/ffmpeg-$ffmpegVersion.tar.xz (SHA-256 $ffmpegSha)\n" +
+                "    with the script tools/ffmpeg/build.sh of Kumo's source (only the MP4 demuxer, the H.264,\n" +
+                "    H.265, MPEG-4, AAC, Opus, MP3 and AMR decoders; no GPL or non-free parts; on Windows\n" +
+                "    the build configuration also turns off CommandLineToArgvW, nothing else).\n" +
+                "    Kumo's source: https://github.com/Lilhiath/Kumo\n\n")
             .replace("{{JAVA_RUNTIME}}", "$implementor, Java $runtimeVersion")
             .replace("{{JAVA_SOURCE}}", source))
         logger.lifecycle("Third-party notices: ${runtime.incoming.artifacts.artifacts.size} artifacts, $missing without a POM license")
@@ -296,9 +395,10 @@ tasks.matching { it.name == "createDistributableImpl" }.configureEach {
     doLast {
         if (System.getProperty("os.name").startsWith("Windows")) return@doLast
         val app = layout.buildDirectory.dir("compose/binaries/main/app").get().asFile
-        val progs = app.walkTopDown().filter { it.isFile && it.parentFile.name == "resources" && it.name in setOf("tor", "lyrebird") }.toList()
+        val names = setOf("tor", "lyrebird") + if (buildTarget.startsWith("linux")) setOf("ffmpeg") else emptySet()
+        val progs = app.walkTopDown().filter { it.isFile && it.parentFile.name == "resources" && it.name in names }.toList()
         progs.forEach { it.setExecutable(true, false) }
-        if (progs.size != 2 || progs.any { !it.canExecute() }) throw GradleException("tor/lyrebird missing or not executable in the app image: $progs")
+        if (progs.size != names.size || progs.any { !it.canExecute() }) throw GradleException("$names missing or not executable in the app image: $progs")
     }
 }
 tasks.matching { it.name in setOf("packageMsi", "packageDeb", "packagePortableZip", "packagePortableTar") }
@@ -466,21 +566,21 @@ val packagePortableTar = tasks.register<Tar>("packagePortableTar") {
     destinationDirectory.set(layout.buildDirectory.dir("portable"))
     from(layout.buildDirectory.dir("compose/binaries/main/app")) {
         // Explicit: the modes on disk don't always reach the archive (tor came out 644).
-        filesMatching(listOf("*/bin/*", "*/lib/app/resources/tor", "*/lib/app/resources/lyrebird", "*/lib/runtime/bin/*", "*/lib/runtime/lib/jspawnhelper")) {
+        filesMatching(listOf("*/bin/*", "*/lib/app/resources/tor", "*/lib/app/resources/lyrebird", "*/lib/app/resources/ffmpeg", "*/lib/runtime/bin/*", "*/lib/runtime/lib/jspawnhelper")) {
             permissions { unix("rwxr-xr-x") }
         }
     }
     from(layout.projectDirectory.file("portable/LEGGIMI.txt")) { into("Kumo/KumoData") }
 }
-// .deb: the OS key store is reached through secret-tool (SecretVault), not a jpackage-detected
-// library, so the package declares it. packaging/linux replaces jpackage's postinst/prerm, whose
+// .deb: the OS key store is reached through secret-tool (SecretVault), and the video decoder runs
+// in bubblewrap (media/Sandbox.kt): neither is a jpackage-detected library, so the package declares them. packaging/linux replaces jpackage's postinst/prerm, whose
 // xdg-desktop-menu call failed the whole install on systems without a menu (servers, WSL).
 tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>()
     .matching { it.name.endsWith("Deb") }
     .configureEach {
         val res = layout.projectDirectory.dir("packaging/linux")
         inputs.dir(res)
-        freeArgs.addAll("--linux-package-deps", "libsecret-tools", "--resource-dir", res.asFile.absolutePath)
+        freeArgs.addAll("--linux-package-deps", "libsecret-tools, bubblewrap", "--resource-dir", res.asFile.absolutePath)
     }
 
 // MSI in Kumo's style: the WiX UI pictures (packaging/windows, made by tools/make-installer-images.ps1)

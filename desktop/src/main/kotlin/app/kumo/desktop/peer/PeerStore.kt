@@ -1019,7 +1019,7 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         caption: String?, expireMs: Long?, viewOnce: Boolean, auto: Boolean, replyTo: String? = null,
     ): Boolean? {
         // "View once": photos open here once (then deleted); videos can't be played on the computer.
-        if (viewOnce && !mime.startsWith("image/")) return if (insert(contactId, uuid, false, "NOTICE", NOTICE_VIEW_ONCE, "RECEIVED")) { changed(); false } else null
+        if (viewOnce && !viewOnceOpenable(mime)) return if (insert(contactId, uuid, false, "NOTICE", NOTICE_VIEW_ONCE, "RECEIVED")) { changed(); false } else null
         val ok = db.tx { c ->
             if (isTombstoned(c, contactId, uuid)) return@tx false
             c.prepareStatement(
@@ -1088,7 +1088,7 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
     ) {
         val vault = isVault(contactId)
         // "View once" only for photos, as on the phone (and never in the Vault).
-        val once = viewOnce && !vault && mime.startsWith("image/")
+        val once = viewOnce && !vault && viewOnceOpenable(mime)
         db.tx { c ->
             c.prepareStatement(
                 "INSERT INTO messages(uuid, contact_id, outgoing, kind, body, timestamp, state, file_name, file_mime, file_size, file_sha, file_ref, file_key, file_state, caption, expire_ms, view_once) " +
@@ -1131,7 +1131,9 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         const val MAX_NOTES = 2000
         private const val TOMBSTONE_KEEP_MS = 7L * 24 * 60 * 60 * 1000
         private const val MAX_TOMBSTONES = 500
-        const val NOTICE_VIEW_ONCE = "Video \"visualizza una volta\": sul computer non si può aprire."
+        const val NOTICE_VIEW_ONCE = "Contenuto \"visualizza una volta\": sul computer non si può aprire."
+        /** "View once" files the computer can open: photos (pure-Java decoder) and videos (sandboxed player). */
+        fun viewOnceOpenable(mime: String) = mime.startsWith("image/") || mime in setOf("video/mp4", "video/quicktime", "video/3gpp")
         const val NOTICE_DELETED = "Messaggio eliminato"
         const val NOTICE_I_DELETED = "Hai eliminato questo messaggio"
         /** Same values as the phone (TuIoRepository). */

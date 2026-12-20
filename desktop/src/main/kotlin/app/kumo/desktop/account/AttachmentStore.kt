@@ -47,6 +47,10 @@ class AttachmentStore(dir: File) {
     fun openInput(ref: String, key: ByteArray): InputStream =
         aead(key).newDecryptingStream(file(ref).inputStream(), ref.toByteArray())
 
+    /** Random-access decrypting reader (videos): each 1 MiB segment is authenticated when read. */
+    fun openSeekable(ref: String, key: ByteArray): java.nio.channels.SeekableByteChannel =
+        aead(key).newSeekableDecryptingChannel(java.nio.file.Files.newByteChannel(file(ref).toPath()), ref.toByteArray())
+
     fun delete(ref: String?) {
         if (ref == null || !REF.matches(ref)) return
         file(ref).delete(); part(ref).delete()

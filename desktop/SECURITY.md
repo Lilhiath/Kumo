@@ -210,3 +210,31 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
 - The SQLCipher jar ships only this OS's native binaries; foreign ones are removed at
   build time. Only entries under the libraries' native folders are dropped, and a signed jar
   stops the build instead of being rewritten. The binaries kept are byte-for-byte the originals.
+
+## Videos (sandboxed decoder)
+
+Decoding video is the riskiest thing a messenger does with data from strangers: video codecs are
+large native C code, and crafted files are a classic exploit path. Photos and voice notes are
+decoded in pure Java for this reason; for video there is no usable pure-Java decoder, so:
+
+- The decoder is FFmpeg built by us from the official tarball (SHA-256 pinned in build.gradle.kts
+  after checking the GPG signature of the FFmpeg release key) with `--disable-everything` plus only
+  the MOV/MP4 demuxer, the H.264 / H.265 / MPEG-4 / AAC / Opus / MP3 / AMR decoders and the pipe
+  protocol (tools/ffmpeg/build.sh). No network, no file protocol, no devices, no external
+  libraries: much less code to attack than a full build. LGPL 2.1+.
+- It never runs inside Kumo. It is a separate process in a sandbox (media/Sandbox.kt):
+  Windows: AppContainer with no capabilities (no user files, no network, not even loopback), in a
+  Job Object (killed with Kumo, no child processes, 1.5 GB memory cap, no clipboard/desktop),
+  empty environment. Linux: bubblewrap with all namespaces unshared, an empty filesystem holding
+  only the static decoder, no capabilities. No sandbox available (macOS, Linux without bubblewrap)
+  = no playback: the video can only be saved.
+- The container is parsed first in Kotlin (media/Mp4.kt): box sizes checked, only ftyp, moov and
+  mdat passed on, the index moved first when it is at the end. The decoder gets the decrypted
+  stream on stdin and returns raw BGRA frames / 48 kHz PCM on stdout, at a size Kumo chooses.
+- The plaintext is never written to disk: attachments are read through Tink's seekable
+  decrypting channel (each 1 MiB segment authenticated), phone videos are kept in memory (up to
+  300 MB). Two decoder processes (picture, sound) each get their own reader.
+- "View once" videos are playable too; closing the player deletes them, as for photos.
+
+Limits: a decoder exploit still runs code inside the sandbox (it could show wrong frames or burn
+CPU until the window is closed); a sandbox escape needs a second, OS-level bug.

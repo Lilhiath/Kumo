@@ -125,13 +125,15 @@ class MessageFeaturesTest {
     }
 
     @Test
-    fun `view once photos are kept until opened, videos only as a notice`() {
+    fun `view once photos and videos are kept until opened, other files only as a notice`() {
         val id = contact()
         val sha = ByteArray(32)
         assertEquals(false, s.incomingFileOffer(id, UUID.randomUUID().toString(), "a.jpg", "image/jpeg", 10, sha, null, null, viewOnce = true, auto = false))
         val photo = s.messages(id).last()
         assertEquals(1, photo.viewOnce)
         s.incomingFileOffer(id, UUID.randomUUID().toString(), "v.mp4", "video/mp4", 10, sha, null, null, viewOnce = true, auto = false)
+        assertEquals(1, s.messages(id).last().viewOnce)
+        s.incomingFileOffer(id, UUID.randomUUID().toString(), "v.webm", "video/webm", 10, sha, null, null, viewOnce = true, auto = false)
         assertEquals("NOTICE", s.messages(id).last().kind)
         s.setReadReceipts(true)
         s.markViewOnceOpened(photo.id)

@@ -201,7 +201,7 @@ fun FileSendDialog(file: java.io.File, options: Boolean, onSend: (AccountFiles.S
     var timer by remember { mutableStateOf<Long?>(null) }
     var once by remember { mutableStateOf(false) }
     var timerMenu by remember { mutableStateOf(false) }
-    val photo = app.kumo.desktop.peer.PeerWire.mimeFor(file.name).startsWith("image/")
+    val photo = app.kumo.desktop.peer.PeerStore.viewOnceOpenable(app.kumo.desktop.peer.PeerWire.mimeFor(file.name))
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("Invia \"${file.name}\"") },

@@ -18,6 +18,9 @@ object NativeTools {
 
     fun lyrebird(): File? = dir()?.let { File(it, if (WINDOWS) "lyrebird.exe" else "lyrebird") }?.takeIf { it.isFile }
 
+    /** The minimal FFmpeg that decodes videos, always run in the sandbox (see media/Sandbox.kt). */
+    fun decoder(): File? = dir()?.let { File(it, if (WINDOWS) "ffmpeg.exe" else "ffmpeg") }?.takeIf { it.isFile }
+
     fun geoip(): File? = dir()?.let { File(it, "geoip") }?.takeIf { it.isFile }
     fun geoip6(): File? = dir()?.let { File(it, "geoip6") }?.takeIf { it.isFile }
 

@@ -283,7 +283,14 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
                     item(key = "bottom") { Spacer(Modifier.size(8.dp)) }
                 }
             }
-            viewing?.let { v -> Viewer(session, chat.id, v) { viewing = null } }
+            viewing?.let { v ->
+                if (v.kind == LinkProtocol.K_VIDEO) VideoViewer(
+                    Saves.displayName(v),
+                    // The original from the phone, in memory only (never a file here).
+                    open = { session.chats.fetchBytes(v.id, LinkProtocol.W_FILE, MAX_VIDEO_BYTES)?.let { app.kumo.desktop.media.BytesSource(it) } },
+                    onClose = { viewing = null },
+                ) else Viewer(session, chat.id, v) { viewing = null }
+            }
         }
         if (failed) Text(
             "Il telefono non ha accettato il messaggio.", color = Danger, style = MaterialTheme.typography.bodySmall,
@@ -345,6 +352,9 @@ private fun Bubble(m: MsgItem, group: Boolean, chat: Long, session: PhoneSession
     }
 }
 
+/** Videos from the phone are played from memory: larger ones can only be saved. */
+private const val MAX_VIDEO_BYTES = 300 shl 20
+
 private fun isAttachment(kind: String) = kind == LinkProtocol.K_PHOTO || kind == LinkProtocol.K_VIDEO ||
     kind == LinkProtocol.K_VOICE || kind == LinkProtocol.K_FILE
 
@@ -365,7 +375,7 @@ private fun Attachment(m: MsgItem, chat: Long, session: PhoneSession, connected:
                             missing = value == null
                         }
                     }
-                    val open: () -> Unit = { if (!video) onView(m) else if (m.save && connected) Saves.save(chats, m) }
+                    val open: () -> Unit = { if (!video || (connected && m.size in 1L..MAX_VIDEO_BYTES.toLong())) onView(m) else if (m.save && connected) Saves.save(chats, m) }
                     val shape = RoundedCornerShape(8.dp)
                     val image = img
                     if (image != null) Box(contentAlignment = Alignment.Center) {
