@@ -36,6 +36,12 @@ val sharedFromAndroid = listOf(
 )
 val syncShared = tasks.register<Sync>("syncShared") {
     from("../app/src/main/java") { sharedFromAndroid.forEach { include(it) } }
+    // The phone's line icons (pure Compose vectors): the same icons on both apps. Its Android
+    // Studio preview annotation is dropped (not available on the desktop).
+    from("../app/src/main/java") {
+        include("com/example/tuio/ui/components/KumoIcons.kt", "com/example/tuio/ui/components/BarIcons.kt")
+        filter { line -> if (line.trimStart().startsWith("@androidx.compose.ui.tooling.preview.Preview")) "" else line }
+    }
     into(layout.buildDirectory.dir("shared-src"))
 }
 sourceSets.main { kotlin.srcDir(syncShared) }

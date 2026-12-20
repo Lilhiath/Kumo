@@ -72,7 +72,7 @@ fun VideoViewer(title: String, open: suspend () -> MediaSource?, onClose: () -> 
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                TextButton(onClose) { Text("✕", color = Color.White) }
+                IconAction(DeskIcons.Close, "Chiudi", onClose, tint = Color.White)
             }
             val p = player
             val state = p?.state?.collectAsState()?.value
@@ -82,7 +82,7 @@ fun VideoViewer(title: String, open: suspend () -> MediaSource?, onClose: () -> 
                 when {
                     failed != null -> Text(failed, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(24.dp))
                     frame != null -> Image(frame, contentDescription = title, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(560.dp))
-                    state is VideoPlayback.Ready && !state.info.hasVideo -> Text("🔊 Solo audio", color = Color.White)
+                    state is VideoPlayback.Ready && !state.info.hasVideo -> IconLabel("🔊 Solo audio", color = Color.White, iconSize = 22.dp)
                     else -> CircularProgressIndicator(color = Accent, modifier = Modifier.size(36.dp))
                 }
             }
@@ -100,7 +100,7 @@ private fun Controls(p: VideoPlayback) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         TextButton({ p.toggle() }, enabled = state is VideoPlayback.Ready || state == VideoPlayback.Ended) {
-            Text(if (playing) "⏸" else "▶", color = Color.White, style = MaterialTheme.typography.titleLarge)
+            Ic(if (playing) DeskIcons.Pause else DeskIcons.Play, 24.dp, Color.White, contentDescription = if (playing) "Pausa" else "Riproduci")
         }
         Spacer(Modifier.width(4.dp))
         val shown = dragging ?: if (duration > 0) (pos.toFloat() / duration).coerceIn(0f, 1f) else 0f

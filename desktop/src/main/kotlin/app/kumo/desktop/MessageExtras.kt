@@ -37,6 +37,7 @@ import app.kumo.desktop.account.AccountFiles
 import app.kumo.desktop.account.AccountService
 import app.kumo.desktop.peer.ChatMessage
 import app.kumo.desktop.peer.ChatSummary
+import com.example.tuio.ui.components.KumoIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -61,7 +62,7 @@ fun timerLabel(ms: Long): String = when (ms) {
 
 fun dateTime(at: Long): String = SimpleDateFormat("EEE d MMM, HH:mm", java.util.Locale.ITALIAN).format(Date(at))
 
-/** What can be done with a message (the "⋯" next to it). */
+/** What can be done with a message (the "more" icon next to it). */
 enum class MessageAction { COPY, FORWARD, PIN, UNPIN, EDIT, SEND_NOW, DELETE_ME, DELETE_ALL, WALLPAPER }
 
 @Composable
@@ -71,7 +72,22 @@ fun MessageMenu(
 ) {
     DropdownMenu(expanded, onDismiss) {
         fun item(label: String, a: MessageAction, danger: Boolean = false) =
-            @Composable { DropdownMenuItem(text = { Text(label, color = if (danger) Danger else TextPrimary) }, onClick = { onDismiss(); onAction(a) }) }
+            @Composable {
+                val icon = when (a) {
+                    MessageAction.COPY -> KumoIcons.Copy
+                    MessageAction.FORWARD -> KumoIcons.Forward
+                    MessageAction.PIN, MessageAction.UNPIN -> KumoIcons.Pin
+                    MessageAction.EDIT -> KumoIcons.Edit
+                    MessageAction.SEND_NOW -> KumoIcons.Send
+                    MessageAction.WALLPAPER -> KumoIcons.Palette
+                    MessageAction.DELETE_ME, MessageAction.DELETE_ALL -> KumoIcons.Delete
+                }
+                DropdownMenuItem(
+                    text = { Text(label, color = if (danger) Danger else TextPrimary) },
+                    leadingIcon = { Ic(icon, 20.dp, if (danger) Danger else null) },
+                    onClick = { onDismiss(); onAction(a) },
+                )
+            }
         val real = m.kind != "NOTICE"
         if (real && m.file == null) item("Copia il testo", MessageAction.COPY)()
         if (real && m.viewOnce == 0 && (m.file == null || m.file.available)) item("Inoltra…", MessageAction.FORWARD)()
@@ -128,9 +144,9 @@ fun ForwardDialog(service: AccountService, m: ChatMessage, from: Long, onDone: (
                 val list = targets
                 if (list == null) Text("…", color = TextSecondary)
                 else list.forEach { t ->
-                    Text(
-                        (if (t.contact.isVault) "🔐  " else "") + t.contact.name,
-                        color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    IconLabel(
+                        (if (t.contact.isVault) "🔐 " else if (t.contact.isGroup) "👥 " else "") + t.contact.name,
+                        color = TextPrimary, maxLines = 1, iconTint = TextSecondary,
                         modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
                             busy = true
                             scope.launch {
@@ -213,7 +229,10 @@ fun FileSendDialog(file: java.io.File, options: Boolean, onSend: (AccountFiles.S
                 if (options) {
                     Spacer(Modifier.height(8.dp))
                     Box {
-                        TextButton({ timerMenu = true }) { Text("⏱  " + (timer?.let { "Sparisce dopo ${timerLabel(it)} dalla lettura" } ?: "Senza timer"), color = Accent) }
+                        TextButton({ timerMenu = true }) {
+                            Ic(KumoIcons.Timer, 16.dp, Accent); Spacer(Modifier.width(6.dp))
+                            Text(timer?.let { "Sparisce dopo ${timerLabel(it)} dalla lettura" } ?: "Senza timer", color = Accent)
+                        }
                         DropdownMenu(timerMenu, { timerMenu = false }) {
                             DropdownMenuItem(text = { Text("Senza timer") }, onClick = { timer = null; timerMenu = false })
                             TIMER_CHOICES.forEach { ms -> DropdownMenuItem(text = { Text(timerLabel(ms)) }, onClick = { timer = ms; timerMenu = false }) }
@@ -242,8 +261,8 @@ fun PinnedBar(text: String, onJump: () -> Unit, onUnpin: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("📌", color = Accent)
+        Ic(KumoIcons.Pin, 16.dp, Accent)
         Text(text, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-        TextButton(onUnpin) { Text("✕", color = TextSecondary) }
+        IconAction(DeskIcons.Close, "Togli dai fissati", onUnpin, tint = TextSecondary, size = 18.dp)
     }
 }

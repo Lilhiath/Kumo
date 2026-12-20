@@ -156,10 +156,10 @@ fun WallpaperDialog(store: PeerStore, contactId: Long?, home: Boolean = false, f
                         val f = d.files.firstOrNull()
                         if (f != null) choose { AccountFiles.decodeLocalImage(f, 2400)?.let { Wallpapers.Choice.Image(it) } }
                     }) {
-                        Box(Modifier.fillMaxSize().background(SurfaceColor), contentAlignment = Alignment.Center) { Text("🖼", style = MaterialTheme.typography.headlineMedium) }
+                        Box(Modifier.fillMaxSize().background(SurfaceColor), contentAlignment = Alignment.Center) { Ic(com.example.tuio.ui.components.KumoIcons.Gallery, 30.dp) }
                     }
                     if (contactId != null && !allChats && !home) Tile("Come le altre chat", selected = current == null, onClick = { choose { Wallpapers.Choice.SameAsOthers } }) {
-                        Box(Modifier.fillMaxSize().background(SurfaceColor), contentAlignment = Alignment.Center) { Text("↺", color = TextPrimary, style = MaterialTheme.typography.headlineMedium) }
+                        Box(Modifier.fillMaxSize().background(SurfaceColor), contentAlignment = Alignment.Center) { Ic(DeskIcons.Reset, 30.dp) }
                     }
                 }
                 Text(

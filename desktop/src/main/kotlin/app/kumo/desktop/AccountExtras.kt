@@ -58,7 +58,7 @@ fun SearchField(value: String, hint: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value, { onChange(it.take(100)) },
         placeholder = { Text(hint, color = TextSecondary) }, singleLine = true,
-        trailingIcon = { if (value.isNotEmpty()) TextButton({ onChange("") }) { Text("✕", color = TextSecondary) } },
+        trailingIcon = { if (value.isNotEmpty()) IconAction(DeskIcons.Close, "Cancella", { onChange("") }, tint = TextSecondary, size = 18.dp) },
         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = SurfaceColor),
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
     )
@@ -66,7 +66,15 @@ fun SearchField(value: String, hint: String, onChange: (String) -> Unit) {
 
 /** A line in the chat list that leads somewhere (archived chats, starred messages). */
 @Composable
-fun ListLink(text: String, onClick: () -> Unit) {
+fun ListLink(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onClick: () -> Unit) {
+    if (icon != null) return Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Ic(icon, 18.dp, Accent)
+        Spacer(Modifier.width(10.dp))
+        Text(text, color = Accent, style = MaterialTheme.typography.labelLarge)
+    }
     Text(
         text, color = Accent, style = MaterialTheme.typography.labelLarge,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp),
@@ -129,7 +137,7 @@ fun StarredDialog(store: PeerStore, chats: List<ChatSummary>, includeHidden: Boo
                 when {
                     list == null -> CircularProgressIndicator(color = Accent)
                     list.isEmpty() -> Text(
-                        "Nessun messaggio importante. Passa il mouse su un messaggio e clicca la stella ☆ per ritrovarlo qui. " +
+                        "Nessun messaggio importante. Passa il mouse su un messaggio e clicca l'icona a stella per ritrovarlo qui. " +
                             "Resta solo su questo computer.",
                         color = TextSecondary,
                     )
@@ -245,7 +253,7 @@ fun ContactDetailsDialog(service: AccountService, id: Long, onDeleted: () -> Uni
                     Text("Solo su questo computer: il contatto non lo vede e tiene il suo nome.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        if (k.verified) "✓ Verificato: avete confrontato il codice di sicurezza." else "Non verificato: confrontate il codice di sicurezza (pulsante in alto nella chat).",
+                        if (k.verified) "Verificato: avete confrontato il codice di sicurezza." else "Non verificato: confrontate il codice di sicurezza (icona dello scudo in alto nella chat).",
                         color = if (k.verified) Accent else TextSecondary,
                     )
                     Spacer(Modifier.height(12.dp))

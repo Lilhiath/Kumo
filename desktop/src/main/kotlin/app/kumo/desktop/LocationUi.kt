@@ -62,7 +62,11 @@ fun LocationBody(place: Locations.Place, http: TorHttp, onOpen: () -> Unit) {
         TileMap(state, http, Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(8.dp)), interactive = false) {
             drawPin(state.toScreen(place.lat, place.lon))
         }
-        Text("📍 " + place.label, color = TextPrimary, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+        androidx.compose.foundation.layout.Row(Modifier.padding(top = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Ic(com.example.tuio.ui.components.KumoIcons.Location, 18.dp)
+            androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+            Text(place.label, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+        }
         Text(place.coordinates, color = TextSecondary, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
     }
 }

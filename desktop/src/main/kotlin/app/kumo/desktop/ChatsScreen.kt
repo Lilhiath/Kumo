@@ -80,7 +80,6 @@ import java.util.Date
 
 internal val Online = Color(0xFF4CAF50)
 internal val Waiting = Color(0xFFE0A030)
-internal val ReadBlue = Color(0xFF53BDEB)
 
 /**
  * Runs while the phone is linked, its tab shown or not. [notify] shows a system notification (not
@@ -199,16 +198,12 @@ private fun ChatRow(c: ChatItem, selected: Boolean, onClick: () -> Unit) {
                 Text(shortTime(c.at), color = if (c.unread > 0) Accent else TextSecondary, style = MaterialTheme.typography.labelSmall)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val prefix = when {
-                    c.kind == null || c.kind == LinkProtocol.K_NOTE -> ""
-                    c.outgoing -> ticks(c.state)?.let { "$it " } ?: ""
-                    c.group && c.sender != null -> "${c.sender}: "
-                    else -> ""
-                }
-                Text(
-                    prefix + (c.kind?.let { label(it, c.text) } ?: ""),
-                    color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
+                val plain = c.kind == null || c.kind == LinkProtocol.K_NOTE
+                PreviewLine(
+                    c.kind?.let { label(it, c.text) } ?: "",
+                    state = c.state.takeIf { !plain && c.outgoing },
+                    prefix = if (!plain && !c.outgoing && c.group && c.sender != null) "${c.sender}: " else "",
+                    modifier = Modifier.weight(1f),
                 )
                 if (c.unread > 0) {
                     Box(Modifier.padding(start = 6.dp).background(Accent, CircleShape).padding(horizontal = 7.dp, vertical = 1.dp)) {
@@ -342,15 +337,13 @@ private fun Bubble(m: MsgItem, group: Boolean, chat: Long, session: PhoneSession
             if (showPlace && place != null) LocationViewer(place, session.http) { showPlace = false }
             when {
                 place != null -> LocationBody(place, session.http) { showPlace = true }
-                !isAttachment(m.kind) -> Text(label(m.kind, m.text), color = TextPrimary)
+                !isAttachment(m.kind) -> IconLabel(label(m.kind, m.text), color = TextPrimary)
                 else -> Attachment(m, chat, session, connected, onView)
             }
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (m.edited) Text("modificato  ", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
                 Text(time(m.at), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
-                if (m.outgoing) ticks(m.state)?.let {
-                    Text(" $it", color = if (m.state == "READ") ReadBlue else TextSecondary, style = MaterialTheme.typography.labelSmall)
-                }
+                if (m.outgoing) TickMark(m.state, 16.dp, Modifier.padding(start = 4.dp))
             }
         }
     }
@@ -370,7 +363,7 @@ private fun Attachment(m: MsgItem, chat: Long, session: PhoneSession, connected:
         when (m.kind) {
             LinkProtocol.K_PHOTO, LinkProtocol.K_VIDEO -> {
                 val video = m.kind == LinkProtocol.K_VIDEO
-                if (!m.media) Text(label(m.kind, "") + " · non ancora sul telefono", color = TextSecondary)
+                if (!m.media) IconLabel(label(m.kind, "") + " · non ancora sul telefono", color = TextSecondary)
                 else {
                     var missing by remember(m.id) { mutableStateOf(false) }
                     val img by produceState(MediaCache.get("$chat:${m.id}:${LinkProtocol.W_THUMB}"), m.id, connected) {
@@ -389,13 +382,14 @@ private fun Attachment(m: MsgItem, chat: Long, session: PhoneSession, connected:
                                 .aspectRatio((image.width.toFloat() / image.height).coerceIn(0.5f, 2.5f))
                                 .clip(shape).clickable(onClick = open),
                         )
-                        if (video) Text("▶", color = Color.White, style = MaterialTheme.typography.headlineMedium,
-                            modifier = Modifier.background(Color(0x99000000), CircleShape).padding(horizontal = 16.dp, vertical = 6.dp))
+                        if (video) Box(Modifier.size(52.dp).background(Color(0x99000000), CircleShape), contentAlignment = Alignment.Center) {
+                            Ic(DeskIcons.Play, 26.dp, Color.White, contentDescription = "Guarda")
+                        }
                     } else Box(
                         Modifier.size(300.dp, 180.dp).background(SurfaceColor, shape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (missing || !connected) Text(label(m.kind, ""), color = TextSecondary)
+                        if (missing || !connected) IconLabel(label(m.kind, ""), color = TextSecondary)
                         else CircularProgressIndicator(color = Accent, modifier = Modifier.size(28.dp))
                     }
                 }
@@ -420,9 +414,9 @@ private fun Attachment(m: MsgItem, chat: Long, session: PhoneSession, connected:
                             }
                         },
                         enabled = mine || (m.media && connected && !loading),
-                    ) { Text(if (mine) "■" else "▶", color = Accent, style = MaterialTheme.typography.titleLarge) }
+                    ) { Ic(if (mine) DeskIcons.Stop else DeskIcons.Play, 24.dp, Accent, contentDescription = if (mine) "Ferma" else "Ascolta") }
                     Column(Modifier.width(220.dp)) {
-                        Text("🎤 Messaggio vocale", color = TextPrimary)
+                        IconLabel("🎤 Messaggio vocale", color = TextPrimary)
                         when {
                             loading -> LinearProgressIndicator(color = Accent, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                             mine -> LinearProgressIndicator(progress = { progress }, color = Accent, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
@@ -433,7 +427,7 @@ private fun Attachment(m: MsgItem, chat: Long, session: PhoneSession, connected:
                 }
                 m.transcript?.let { Text(it, color = TextSecondary, fontStyle = FontStyle.Italic) }
             }
-            else -> Text("📄 ${Saves.displayName(m)}" + humanSize(m.size).let { if (it.isEmpty()) "" else "  ·  $it" }, color = TextPrimary)
+            else -> IconLabel("📄 ${Saves.displayName(m)}" + humanSize(m.size).let { if (it.isEmpty()) "" else "  ·  $it" }, color = TextPrimary)
         }
         if (m.media && m.save) SaveRow(m, chats, connected)
     }
@@ -523,15 +517,6 @@ private fun presence(c: ChatItem, now: Long): Pair<String, Boolean>? {
 }
 
 private fun String.prefixIfAny() = if (isBlank()) "" else " · $this"
-
-/** Same meaning as on the phone: one tick = sent or delivered, blue = read, clock = still queued. */
-internal fun ticks(state: String?): String? = when (state) {
-    "QUEUED", "SCHEDULED" -> "🕓"
-    "SENT", "DELIVERED" -> "✓"
-    "READ" -> "✓✓"
-    "FAILED" -> "!"
-    else -> null
-}
 
 internal fun time(at: Long) = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(at))
 

@@ -92,7 +92,7 @@ val GUIDE_PAGES = listOf(
         "Il codice di sicurezza",
         "Ogni chat ha un codice che è IDENTICO sui due dispositivi solo se nessuno ha manomesso le chiavi.",
         listOf(
-            "Aprendo la chat, tocca \"Codice di sicurezza\" in alto.",
+            "Aprendo la chat, clicca 🛡 in alto (Codice di sicurezza).",
             "Sentite il contatto come volete e confrontate il codice: deve essere uguale e nello stesso ordine.",
             "Se NON coincide, non scrivere nulla di importante: qualcuno potrebbe intercettarvi. Rifate il collegamento con un nuovo invito.",
         ),
@@ -169,7 +169,7 @@ val GUIDE_PAGES = listOf(
             "Quello che stai scrivendo resta come bozza, anche se chiudi Kumo.",
             "La Cassaforte (nell'elenco delle chat) è il tuo blocco note privato: testi, foto e file restano cifrati solo su questo computer e non vengono mai inviati.",
             "📍 accanto al campo di testo invia una posizione: cerca un indirizzo o sposta la mappa (sul computer non c'è il GPS). Mappa e ricerca arrivano da OpenStreetMap solo attraverso Tor e restano in memoria; la posizione arriva cifrata solo a chi è nella chat e non si può modificare.",
-            "Sfondo (in alto nella chat): per quella chat o per tutte; dalle Impostazioni anche per l'elenco chat. Puoi usare un'immagine del computer o una foto della chat (⋯ > Usa come sfondo). Gli sfondi restano cifrati su questo computer e non vengono inviati.",
+            "🎨 in alto nella chat sceglie lo sfondo, per quella chat o per tutte; dalle Impostazioni anche per l'elenco chat. Puoi usare un'immagine del computer o una foto della chat (⋯ > Usa come sfondo). Gli sfondi restano cifrati su questo computer e non vengono inviati.",
         ),
         note = "Nei gruppi, per ora, sul computer ci sono risposte, reazioni, sondaggi e file; timer, programmazione, modifica ed eliminazione per tutti si usano dal telefono.",
     ),
@@ -177,7 +177,7 @@ val GUIDE_PAGES = listOf(
         "Chiamate",
         "Chiamate vocali cifrate con i tuoi contatti, anche con chi usa Kumo sul telefono.",
         listOf(
-            "📞 Chiama, in alto in una chat, avvia la chiamata; quando ti chiamano compare un riquadro in alto con Rispondi e Rifiuta (e una notifica, se Kumo è nell'area di notifica).",
+            "📞 in alto in una chat avvia la chiamata; quando ti chiamano compare un riquadro in alto con Rispondi e Rifiuta (e una notifica, se Kumo è nell'area di notifica).",
             "La voce passa direttamente tra voi due attraverso Tor, cifrata come i messaggi: nessun server. Per questo può esserci un piccolo ritardo.",
             "Usa le cuffie: il computer non cancella l'eco, e senza cuffie l'altra persona potrebbe sentire la propria voce.",
             "Durante la chiamata puoi disattivare il microfono: l'altra persona riceve silenzio, non sa quando parli.",
@@ -237,16 +237,20 @@ fun GuideScreen(onClose: () -> Unit) {
                     p.points.forEach { point ->
                         Row(Modifier.padding(vertical = 6.dp)) {
                             Text("•", color = Accent, modifier = Modifier.width(20.dp))
-                            Text(point, color = TextSecondary)
+                            IconText(point, color = TextSecondary, style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                     p.warning?.let { Box(Modifier.padding(top = 16.dp)) { InfoBox(it, Danger) } }
                     p.note?.let { Box(Modifier.padding(top = 16.dp)) { InfoBox(it, TextSecondary) } }
                     Spacer(Modifier.height(24.dp))
                     Row {
-                        if (page > 0) TextButton({ page-- }) { Text("←  ${GUIDE_PAGES[page - 1].title}", color = Accent) }
+                        if (page > 0) TextButton({ page-- }) {
+                            Ic(DeskIcons.Back, 18.dp, Accent); Spacer(Modifier.width(8.dp)); Text(GUIDE_PAGES[page - 1].title, color = Accent)
+                        }
                         Spacer(Modifier.weight(1f))
-                        if (page < GUIDE_PAGES.lastIndex) TextButton({ page++ }) { Text("${GUIDE_PAGES[page + 1].title}  →", color = Accent) }
+                        if (page < GUIDE_PAGES.lastIndex) TextButton({ page++ }) {
+                            Text(GUIDE_PAGES[page + 1].title, color = Accent); Spacer(Modifier.width(8.dp)); Ic(DeskIcons.Next, 18.dp, Accent)
+                        }
                     }
                 }
             }

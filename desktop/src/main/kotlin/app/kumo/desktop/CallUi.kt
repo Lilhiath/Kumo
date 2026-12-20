@@ -1,7 +1,13 @@
 package app.kumo.desktop
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import com.example.tuio.ui.components.KumoIcons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -81,18 +87,21 @@ fun CallPanel(service: AccountService, visible: Boolean, hiddenShown: Boolean) {
             }
             problem?.let { Text(it, color = Danger, style = MaterialTheme.typography.bodySmall) }
             Spacer(Modifier.size(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(36.dp), verticalAlignment = Alignment.Top) {
                 when (state) {
                     is CallState.Incoming -> {
-                        Button({ calls.decline() }, colors = ButtonDefaults.buttonColors(containerColor = Danger)) { Text("Rifiuta") }
-                        Button({ calls.accept() }, colors = ButtonDefaults.buttonColors(containerColor = Online)) { Text("Rispondi") }
+                        CallButton(DeskIcons.HangUp, "Rifiuta", Danger) { calls.decline() }
+                        CallButton(KumoIcons.Phone, "Rispondi", Online) { calls.accept() }
                     }
-                    is CallState.Outgoing -> Button({ calls.hangUp() }, colors = ButtonDefaults.buttonColors(containerColor = Danger)) { Text("Annulla") }
+                    is CallState.Outgoing -> CallButton(DeskIcons.HangUp, "Annulla", Danger) { calls.hangUp() }
                     is CallState.Active -> {
-                        OutlinedButton({ calls.setMuted(!muted) }) {
-                            Text(if (muted) "🔇 Microfono spento" else "🎙 Microfono acceso", color = if (muted) Danger else TextPrimary)
-                        }
-                        Button({ calls.hangUp() }, colors = ButtonDefaults.buttonColors(containerColor = Danger)) { Text("Riattacca") }
+                        CallButton(
+                            if (muted) KumoIcons.MicOff else KumoIcons.Mic,
+                            if (muted) "Microfono spento" else "Microfono acceso",
+                            if (muted) TextPrimary.copy(alpha = 0.85f) else SurfaceColor,
+                            iconTint = if (muted) Bar else null,
+                        ) { calls.setMuted(!muted) }
+                        CallButton(DeskIcons.HangUp, "Riattacca", Danger) { calls.hangUp() }
                     }
                     else -> Unit
                 }
@@ -102,6 +111,18 @@ fun CallPanel(service: AccountService, visible: Boolean, hiddenShown: Boolean) {
                 color = TextSecondary, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 8.dp).width(380.dp),
             )
         }
+    }
+}
+
+/** A round call button with its label below, as on the phone's call screen. */
+@Composable
+private fun CallButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, color: Color, iconTint: Color? = Color.White, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(54.dp).clip(CircleShape).background(color).clickable(onClickLabel = label, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) { Ic(icon, 26.dp, iconTint, contentDescription = label) }
+        Text(label, color = TextSecondary, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 6.dp))
     }
 }
 

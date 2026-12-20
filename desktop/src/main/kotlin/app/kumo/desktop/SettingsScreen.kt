@@ -113,7 +113,7 @@ fun SettingsScreen(
                     var wall by remember { mutableStateOf<Boolean?>(null) }
                     Section("Sfondi") {
                         Text(
-                            "Lo sfondo di tutte le chat e dell'elenco chat. Una singola chat può averne uno suo (pulsante Sfondo nella chat).",
+                            "Lo sfondo di tutte le chat e dell'elenco chat. Una singola chat può averne uno suo (icona della tavolozza in alto nella chat).",
                             color = TextSecondary, style = MaterialTheme.typography.bodySmall,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -145,8 +145,8 @@ fun SettingsScreen(
 @Composable
 fun PageHeader(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onBack) { Text("←  Indietro", color = Accent) }
-        Spacer(Modifier.width(8.dp))
+        IconAction(DeskIcons.Back, "Indietro", onBack)
+        Spacer(Modifier.width(4.dp))
         Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
     }
 }
@@ -263,7 +263,7 @@ private fun PrivacySection(service: AccountService) {
         val receipts by produceState<Boolean?>(null, changes) { value = withContext(Dispatchers.IO) { store.readReceipts() } }
         SwitchRow(
             "Conferme di lettura",
-            "Se attive, i contatti vedono quando hai letto i loro messaggi (✓✓ blu). Spente di base; anche nei gruppi.",
+            "Se attive, i contatti vedono quando hai letto i loro messaggi (doppia spunta blu). Spente di base; anche nei gruppi.",
             checked = receipts == true, enabled = receipts != null,
         ) { on -> scope.launch { withContext(Dispatchers.IO) { store.setReadReceipts(on) } } }
         Spacer(Modifier.height(12.dp))
