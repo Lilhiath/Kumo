@@ -39,7 +39,11 @@ val syncShared = tasks.register<Sync>("syncShared") {
 sourceSets.main { kotlin.srcDir(syncShared) }
 
 // The phone app's icon (made by tools/make-icons.ps1): window and tray icon from the classpath.
-tasks.processResources { from(layout.projectDirectory.file("icons/kumo.png")) { into("icons") } }
+tasks.processResources {
+    from(layout.projectDirectory.file("icons/kumo.png")) { into("icons") }
+    // Kumo's wallpapers: the same files as the phone app, not duplicated in git.
+    from(layout.projectDirectory.dir("../app/src/main/res/drawable-nodpi")) { include("wall_*.webp"); into("wallpapers") }
+}
 
 dependencies {
     implementation(compose.desktop.currentOs)

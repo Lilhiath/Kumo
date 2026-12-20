@@ -62,7 +62,7 @@ fun timerLabel(ms: Long): String = when (ms) {
 fun dateTime(at: Long): String = SimpleDateFormat("EEE d MMM, HH:mm", java.util.Locale.ITALIAN).format(Date(at))
 
 /** What can be done with a message (the "⋯" next to it). */
-enum class MessageAction { COPY, FORWARD, PIN, UNPIN, EDIT, SEND_NOW, DELETE_ME, DELETE_ALL }
+enum class MessageAction { COPY, FORWARD, PIN, UNPIN, EDIT, SEND_NOW, DELETE_ME, DELETE_ALL, WALLPAPER }
 
 @Composable
 fun MessageMenu(
@@ -79,6 +79,7 @@ fun MessageMenu(
         if (real && m.outgoing && (oneToOne || vault) && m.viewOnce == 0 && (m.file == null || m.file.caption != null || m.file.available))
             item(if (m.file != null) "Modifica la didascalia" else "Modifica", MessageAction.EDIT)()
         if (m.state == "SCHEDULED") item("Invia ora", MessageAction.SEND_NOW)()
+        if (real && m.viewOnce == 0 && m.file?.available == true && m.file.mime.startsWith("image/")) item("Usa come sfondo…", MessageAction.WALLPAPER)()
         item(if (m.state == "SCHEDULED") "Annulla l'invio" else "Elimina per me", MessageAction.DELETE_ME, danger = true)()
         if (real && m.outgoing && oneToOne && m.state !in setOf("QUEUED", "SCHEDULED")) item("Elimina per tutti", MessageAction.DELETE_ALL, danger = true)()
     }

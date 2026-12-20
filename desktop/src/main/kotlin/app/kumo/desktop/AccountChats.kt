@@ -178,6 +178,9 @@ fun AccountChats(service: AccountService, ui: AccountUi, lock: app.kumo.desktop.
         value = withContext(Dispatchers.IO) { service.node.groups.peerRequests() }
     }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val homeWall by produceState("", changes) {
+        value = withContext(Dispatchers.IO) { app.kumo.desktop.account.Wallpapers.spec(store, app.kumo.desktop.account.Wallpapers.Slot.Home).orEmpty() }
+    }
 
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(360.dp).fillMaxHeight().background(SurfaceColor)) {
@@ -232,6 +235,9 @@ fun AccountChats(service: AccountService, ui: AccountUi, lock: app.kumo.desktop.
                 HorizontalDivider(color = Bar)
             }
             val list = chats
+            Box(Modifier.fillMaxSize()) {
+            // The chat list's wallpaper, darker: the names sit directly on it.
+            ChatBackdrop(store, homeWall, Modifier.matchParentSize(), dim = 0.45f, plain = SurfaceColor)
             when {
                 list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
                 list.isEmpty() -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -244,6 +250,7 @@ fun AccountChats(service: AccountService, ui: AccountUi, lock: app.kumo.desktop.
                         }
                     }
                 }
+            }
             }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(Bar))
@@ -491,6 +498,9 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
     var sendError by remember(id) { mutableStateOf<String?>(null) }
     var viewing by remember(id) { mutableStateOf<ChatMessage?>(null) }
     var replying by remember(id) { mutableStateOf<ChatMessage?>(null) }
+    var choosingWall by remember(id) { mutableStateOf(false) }
+    var wallPhoto by remember(id) { mutableStateOf<ChatMessage?>(null) }
+    val wallSpec by produceState("", id, changes) { value = withContext(Dispatchers.IO) { app.kumo.desktop.account.Wallpapers.forChat(store, id) } }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val groups = service.node.groups
     val isGroup = chat.contact.isGroup
@@ -566,6 +576,7 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                 TextButton({ safety = true }) { Text("Codice di sicurezza", color = Accent) }
                 TextButton(onDetails) { Text("Scheda", color = TextSecondary) }
             }
+            TextButton({ choosingWall = true }) { Text("Sfondo", color = TextSecondary) }
         }
         if (vault) Text(
             "La tua cassaforte: note, foto e file restano cifrati SOLO su questo computer e non vengono mai inviati a nessuno.",
@@ -594,6 +605,7 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
             )
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
+            ChatBackdrop(store, wallSpec, Modifier.matchParentSize())
             if (searching && chatQuery.trim().length >= 2) {
                 SearchResults(store, chatQuery, contactId = id, chats = listOf(chat)) { m -> searching = false; chatQuery = ""; jumpTo = m.id }
             } else if (list == null) CircularProgressIndicator(color = Accent, modifier = Modifier.align(Alignment.Center))
@@ -616,6 +628,7 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                                         .setContents(java.awt.datatransfer.StringSelection(displayBody(m.body, names)), null)
                                     MessageAction.FORWARD -> forwarding = m
                                     MessageAction.EDIT -> editing = m
+                                    MessageAction.WALLPAPER -> wallPhoto = m
                                     else -> scope.launch {
                                         withContext(Dispatchers.IO) {
                                             when (a) {
@@ -754,6 +767,8 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
         }, onClose = { editing = null })
     }
     forwarding?.let { m -> ForwardDialog(service, m, from = id) { r -> forwarding = null; r?.let { info = it } } }
+    if (choosingWall) WallpaperDialog(store, id) { choosingWall = false }
+    wallPhoto?.let { m -> WallpaperDialog(store, id, fromPhoto = m) { wallPhoto = null } }
     sendingFile?.let { f ->
         FileSendDialog(f, options = oneToOne, onSend = { opts ->
             sendingFile = null

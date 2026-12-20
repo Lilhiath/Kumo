@@ -366,10 +366,37 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         val refs = db.tx { c ->
             val refs = fileRefs(c, "contact_id = ?") { it.setLong(1, id) }
             c.prepareStatement("DELETE FROM contacts WHERE id = ?").use { it.setLong(1, id); it.executeUpdate() }
-            refs
+            // Its wallpaper (and the image, if it had one of its own) is no longer needed.
+            val wall = setting(c, "wall_chat_$id")
+            c.prepareStatement("DELETE FROM settings WHERE key = ?").use { it.setString(1, "wall_chat_$id"); it.executeUpdate() }
+            refs + listOfNotNull(wall?.takeIf { it.startsWith("i:") }?.split(':')?.getOrNull(1))
         }
         refs.forEach(files::delete)
         changed()
+    }
+
+    // ---------------------------------------------------------------- Plain settings (wallpapers)
+
+    /** A local setting (never sent): null if not set. */
+    fun localSetting(key: String): String? = setting(key)
+
+    /** Sets (or with null removes) local settings in one transaction. */
+    fun putLocalSettings(values: Map<String, String?>) {
+        db.tx { c ->
+            for ((k, v) in values) {
+                if (v == null) c.prepareStatement("DELETE FROM settings WHERE key = ?").use { it.setString(1, k); it.executeUpdate() }
+                else c.prepareStatement("INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)").use { it.setString(1, k); it.setString(2, v); it.executeUpdate() }
+            }
+        }
+        changed()
+    }
+
+    /** All local settings whose key starts with [prefix]. */
+    fun localSettings(prefix: String): Map<String, String> = db.tx { c ->
+        c.prepareStatement("SELECT key, value FROM settings WHERE substr(key, 1, ?) = ?").use {
+            it.setInt(1, prefix.length); it.setString(2, prefix)
+            it.executeQuery().use { r -> buildMap { while (r.next()) put(r.getString(1), r.getString(2)) } }
+        }
     }
 
     // ---------------------------------------------------------------- Messages

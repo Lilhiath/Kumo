@@ -106,6 +106,35 @@ object AccountFiles {
         return runCatching { app.kumo.desktop.media.ChannelSource { store.files.openSeekable(ref, key) } }.getOrNull()
     }
 
+    /**
+     * An image file of this computer (a wallpaper the user picks), decoded with the same pure-Java
+     * decoder and limits as received photos: the file may come from anywhere. Null if not decodable.
+     */
+    fun decodeLocalImage(file: File, maxSide: Int): BufferedImage? {
+        if (!file.isFile || file.length() > MAX_DECODE_BYTES) return null
+        return runCatching {
+            val bytes = file.readBytes()
+            val dim = Imaging.getImageSize(bytes)
+            if (dim.width <= 0 || dim.height <= 0 || dim.width.toLong() * dim.height > MAX_PIXELS) return null
+            scale(Imaging.getBufferedImage(bytes), maxSide)
+        }.getOrNull()
+    }
+
+    /** Re-encoded as JPEG by Java's own encoder: nothing of the original file survives. */
+    fun toJpeg(img: BufferedImage, quality: Float = 0.88f): ByteArray {
+        val rgb = BufferedImage(img.width, img.height, BufferedImage.TYPE_INT_RGB)
+        rgb.createGraphics().apply { drawImage(img, 0, 0, java.awt.Color.BLACK, null); dispose() }
+        val writer = javax.imageio.ImageIO.getImageWritersByFormatName("jpeg").next()
+        val out = java.io.ByteArrayOutputStream()
+        javax.imageio.ImageIO.createImageOutputStream(out).use { ios ->
+            writer.output = ios
+            val p = writer.defaultWriteParam.apply { compressionMode = javax.imageio.ImageWriteParam.MODE_EXPLICIT; compressionQuality = quality }
+            writer.write(null, javax.imageio.IIOImage(rgb, null, null), p)
+            writer.dispose()
+        }
+        return out.toByteArray()
+    }
+
     private fun scale(img: BufferedImage, maxSide: Int): BufferedImage {
         val s = minOf(1.0, maxSide.toDouble() / maxOf(img.width, img.height))
         val w = maxOf(1, (img.width * s).toInt()); val h = maxOf(1, (img.height * s).toInt())

@@ -110,6 +110,18 @@ fun SettingsScreen(
                         }
                     }
                     if (storage) StorageDialog(account) { storage = false }
+                    var wall by remember { mutableStateOf<Boolean?>(null) }
+                    Section("Sfondi") {
+                        Text(
+                            "Lo sfondo di tutte le chat e dell'elenco chat. Una singola chat può averne uno suo (pulsante Sfondo nella chat).",
+                            color = TextSecondary, style = MaterialTheme.typography.bodySmall,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton({ wall = false }) { Text("Sfondo delle chat", color = Accent) }
+                            OutlinedButton({ wall = true }) { Text("Sfondo dell'elenco chat", color = Accent) }
+                        }
+                    }
+                    wall?.let { home -> WallpaperDialog(account.store, contactId = null, home = home) { wall = null } }
                 }
                 if (phone != null) Section("Telefono collegato") {
                     Text(phone.name, color = TextPrimary, fontWeight = FontWeight.SemiBold)
