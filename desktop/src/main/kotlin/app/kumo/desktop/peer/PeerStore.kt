@@ -39,6 +39,8 @@ data class Contact(
     val pinnedMsg: String? = null,
     /** What I was writing and didn't send (kept in the encrypted database). */
     val draft: String? = null,
+    /** Calls with this contact switched off: their calls get "busy", no call button. */
+    val callsOff: Boolean = false,
 ) {
     /** The Vault: my private notes, never sent to anyone. */
     val isVault get() = kind == "VAULT"
@@ -275,6 +277,9 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         return true
     }
 
+    /** Calls with this contact off (their calls are answered "busy") or back on. */
+    fun setCallsOff(id: Long, off: Boolean) = update("UPDATE contacts SET calls_off = ? WHERE id = ?") { it.setInt(1, if (off) 1 else 0); it.setLong(2, id) }
+
     /** Notifications off until [until] (Long.MAX_VALUE = always, 0 = back on). */
     fun setMuted(id: Long, until: Long) = update("UPDATE contacts SET muted_until = ? WHERE id = ?") { it.setLong(1, until); it.setLong(2, id) }
 
@@ -429,6 +434,14 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         if (!vault) saveDraft(contactId, "")
         changed()
         return true
+    }
+
+    /** A call notice in the chat, local only ("📞 Chiamata · 2:31"); [missed] = unread, as a message. */
+    fun addCallNotice(contactId: Long, text: String, missed: Boolean) {
+        if (contact(contactId)?.kind != "CONTACT") return
+        insert(contactId, UUID.randomUUID().toString(), outgoing = !missed, kind = "NOTICE", body = text, state = if (missed) "RECEIVED" else "SAVED")
+        if (missed) onIncoming(contactId)
+        changed()
     }
 
     private fun isVault(contactId: Long): Boolean = db.tx { c ->
@@ -1015,7 +1028,7 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
         verified = getString("verified") != "NONE", blocked = getInt("blocked") == 1,
         archived = getInt("archived") == 1, pinned = getInt("pinned") == 1,
         mutedUntil = getLong("muted_until"), notes = getString("notes"), hidden = getInt("hidden") == 1,
-        pinnedMsg = getString("pinned_msg"), draft = getString("draft"),
+        pinnedMsg = getString("pinned_msg"), draft = getString("draft"), callsOff = getInt("calls_off") == 1,
     )
 
     /** One message by its row id. */

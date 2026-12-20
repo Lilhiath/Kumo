@@ -8,6 +8,7 @@ import app.kumo.desktop.tor.TorState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,12 +43,24 @@ class AccountService(
     val identity: DesktopIdentity,
     val db: MessageDb,
     files: AttachmentStore,
+    /** Microphone and speakers; tests pass a synthetic source instead. */
+    callMedia: app.kumo.desktop.call.CallMedia = app.kumo.desktop.call.CallMedia.SYSTEM,
 ) {
     val store = app.kumo.desktop.peer.PeerStore(db, files.also { it.cleanPartials() })
     val node = app.kumo.desktop.peer.PeerNode(tor, identity, store)
     /** HTTPS only through Tor, for map tiles and place search (shared locations). */
     val http = app.kumo.desktop.net.TorHttp { tor.socksPort.takeIf { it > 0 } }
     val geocoder = app.kumo.desktop.net.Geocoder(http)
+
+    /** The empty Kumo of the anti-coercion PIN is on screen (set by the window): calls don't ring. */
+    @Volatile var silenced: () -> Boolean = { false }
+    private val callScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Default)
+    /** 1:1 voice calls, interoperable with the phones. */
+    val calls = app.kumo.desktop.call.CallEngine(node.callTransport, object : app.kumo.desktop.call.CallHost {
+        override fun canCall(contactId: Long) = store.contact(contactId)?.let { it.kind == "CONTACT" && !it.callsOff } == true
+        override fun silenced() = silenced.invoke()
+        override fun callNotice(contactId: Long, text: String, missed: Boolean) = store.addCallNotice(contactId, text, missed)
+    }, callScope, callMedia).also { node.calls = it }
 
     private val _state = MutableStateFlow<AccountState>(AccountState.WaitingTor)
     val state: StateFlow<AccountState> = _state.asStateFlow()
@@ -159,6 +172,8 @@ class AccountService(
 
     suspend fun stop() {
         job?.cancel(); job = null
+        runCatching { calls.shutdown() }
+        callScope.cancel()
         node.stop()
         address?.let { runCatching { tor.unpublish(it) } }; address = null
         runCatching { server?.close() }; server = null

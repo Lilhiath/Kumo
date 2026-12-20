@@ -120,6 +120,48 @@ class PhoneInteropTest {
         }
     }
 
+    /**
+     * Voice calls with the phone, both directions: the computer calls (answer on the phone), then
+     * waits for a call from the phone (answered here). Only counters are logged, never audio.
+     */
+    private suspend fun callMode(service: AccountService, step: (String) -> Unit) {
+        val calls = service.calls
+        val contact = service.store.chats().first().contact
+        suspend fun hold(label: String) {
+            repeat(4) {
+                delay(5_000)
+                val s = calls.state.value
+                step("$label: state=${s::class.simpleName} codec=${(s as? app.kumo.desktop.call.CallState.Active)?.codec} in/decoded/peak=${calls.audioStats()}")
+                if (s !is app.kumo.desktop.call.CallState.Active) return
+            }
+        }
+        var answered = false
+        for (attempt in 1..3) {
+            step("computer calls the phone (attempt $attempt): answer on the phone")
+            calls.start(contact.id)
+            val s = withTimeout(180_000) { calls.state.first { it is app.kumo.desktop.call.CallState.Active || it is app.kumo.desktop.call.CallState.Ended } }
+            step("outgoing: $s")
+            if (s is app.kumo.desktop.call.CallState.Active) {
+                hold("computer->phone")
+                calls.hangUp()
+                answered = true
+                break
+            }
+            withTimeout(10_000) { calls.state.first { it == app.kumo.desktop.call.CallState.Idle } }
+            delay(5_000)
+        }
+        withTimeout(10_000) { calls.state.first { it == app.kumo.desktop.call.CallState.Idle } }
+        step("outgoing answered=$answered; now call the computer from the phone")
+        withTimeout(900_000) { calls.state.first { it is app.kumo.desktop.call.CallState.Incoming } }
+        step("incoming call from the phone: answering")
+        calls.accept()
+        withTimeout(30_000) { calls.state.first { it is app.kumo.desktop.call.CallState.Active } }
+        hold("phone->computer")
+        if (calls.state.value is app.kumo.desktop.call.CallState.Active) calls.hangUp()
+        withTimeout(10_000) { calls.state.first { it == app.kumo.desktop.call.CallState.Idle } }
+        step("notices: " + service.store.messages(contact.id).filter { it.kind == "NOTICE" }.joinToString { it.body })
+    }
+
     @Test
     fun `talks with a real phone`() = runBlocking {
         val out = System.getenv("KUMO_INTEROP_DIR")?.let(::File)
@@ -132,7 +174,13 @@ class PhoneInteropTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
             val vault = SecretVault(dir, MemoryGuard())
-            val service = AccountService(tor, DesktopIdentity.create(vault, "Computer"), MessageDb.open(dir, vault), app.kumo.desktop.account.AttachmentStore(dir))
+            // A synthetic tone instead of the microphone, nothing played: no real audio in tests.
+            var phase = 0L
+            val media = app.kumo.desktop.call.CallMedia(
+                source = { n -> ShortArray(n) { (kotlin.math.sin(2 * Math.PI * 440 * phase++ / 16_000) * 8000).toInt().toShort() } },
+                playback = false, tones = false,
+            )
+            val service = AccountService(tor, DesktopIdentity.create(vault, "Computer"), MessageDb.open(dir, vault), app.kumo.desktop.account.AttachmentStore(dir), media)
             service.start(scope)
             tor.start()
             withTimeout(300_000) { service.state.first { it == AccountState.Reachable } }
@@ -146,7 +194,9 @@ class PhoneInteropTest {
                 @Suppress("UNREACHABLE_CODE") error("")
             }
             step("contact connected: name='${contact.name}' pq=${contact.pq}")
-            if (System.getenv("KUMO_INTEROP_LINKED") == "1") {
+            if (System.getenv("KUMO_INTEROP_CALL") == "1") {
+                callMode(service, ::step)
+            } else if (System.getenv("KUMO_INTEROP_LINKED") == "1") {
                 linkedMode(service, tor, contact, dir, out, scope, ::step)
             } else if (System.getenv("KUMO_INTEROP_POLL") == "1") {
                 // The computer creates a group and a poll: vote on the phone, then send a poll from the phone.

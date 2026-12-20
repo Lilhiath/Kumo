@@ -174,6 +174,18 @@ val GUIDE_PAGES = listOf(
         note = "Nei gruppi, per ora, sul computer ci sono risposte, reazioni, sondaggi e file; timer, programmazione, modifica ed eliminazione per tutti si usano dal telefono.",
     ),
     GuidePage(
+        "Chiamate",
+        "Chiamate vocali cifrate con i tuoi contatti, anche con chi usa Kumo sul telefono.",
+        listOf(
+            "📞 Chiama, in alto in una chat, avvia la chiamata; quando ti chiamano compare un riquadro in alto con Rispondi e Rifiuta (e una notifica, se Kumo è nell'area di notifica).",
+            "La voce passa direttamente tra voi due attraverso Tor, cifrata come i messaggi: nessun server. Per questo può esserci un piccolo ritardo.",
+            "Usa le cuffie: il computer non cancella l'eco, e senza cuffie l'altra persona potrebbe sentire la propria voce.",
+            "Durante la chiamata puoi disattivare il microfono: l'altra persona riceve silenzio, non sa quando parli.",
+            "Se sei già in chiamata, chi chiama sente «occupato» e nella chat trovi «Chiamata persa». Lo stesso succede quando Kumo è aperto con il PIN anti-coercizione.",
+            "Per ora solo chiamate vocali tra due persone: niente video e niente chiamate di gruppo dal computer.",
+        ),
+    ),
+    GuidePage(
         "PIN di Kumo e anti-coercizione",
         "Un PIN solo per Kumo su questo computer, in Impostazioni → Sicurezza.",
         listOf(

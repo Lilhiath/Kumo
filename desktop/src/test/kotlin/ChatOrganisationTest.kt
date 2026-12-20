@@ -52,6 +52,27 @@ class ChatOrganisationTest {
     }
 
     @Test
+    fun `calls can be switched off per contact, call notices land in the chat`() {
+        val s = store()
+        val (id, _) = s.newContact("Carla")
+        assertFalse(s.contact(id)!!.callsOff)
+        s.setCallsOff(id, true)
+        assertTrue(s.contact(id)!!.callsOff)
+        s.setCallsOff(id, false)
+        assertFalse(s.contact(id)!!.callsOff)
+        // A missed call is an incoming notice (unread, brings an archived chat back); my own isn't.
+        s.setArchived(id, true)
+        s.addCallNotice(id, "📞 Chiamata persa", missed = true)
+        s.addCallNotice(id, "📞 Chiamata · 0:12", missed = false)
+        val notices = s.messages(id).filter { it.kind == "NOTICE" }
+        assertEquals(listOf(false, true), notices.map { it.outgoing })
+        assertTrue(s.chats().any { it.contact.id == id })
+        // Never for the Vault or groups.
+        val vault = s.chats().firstOrNull { it.contact.isVault }?.contact?.id
+        if (vault != null) { s.addCallNotice(vault, "x", missed = true); assertTrue(s.messages(vault).none { it.body == "x" }) }
+    }
+
+    @Test
     fun `archived chats leave the list and come back with a new message`() {
         val s = store()
         val (id, _) = s.newContact("Bruno")

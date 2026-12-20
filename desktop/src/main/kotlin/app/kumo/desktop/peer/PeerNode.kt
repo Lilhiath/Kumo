@@ -102,6 +102,25 @@ class PeerNode(
 
     private val wokenGroups = ConcurrentHashMap.newKeySet<Long>()
 
+    // ------------------------------------------------------------------ Calls
+
+    /** The call engine (set by the account): call frames go to it, voice on the fast path. */
+    @Volatile var calls: app.kumo.desktop.call.CallEngine? = null
+    /** Contacts to connect to now even with nothing to send (a call), until the given time. */
+    private val wanted = ConcurrentHashMap<Long, Long>()
+
+    val callTransport = object : app.kumo.desktop.call.CallTransport {
+        override fun sendCallFrame(contactId: Long, frame: ByteArray): Boolean =
+            links[contactId]?.takeIf { it.isOpen }?.sendNow(frame) ?: false
+        override fun isLinked(contactId: Long) = links[contactId]?.isOpen == true
+        override fun warmUp(contactId: Long) {
+            if (links[contactId]?.isOpen == true) return
+            wanted[contactId] = System.currentTimeMillis() + WANTED_MS
+            nextAttempt.remove(contactId); failures.remove(contactId)
+            work.trySend(Unit)
+        }
+    }
+
     /** Last authenticated contact that reached us through our onion (0 = none yet). */
     @Volatile var lastInbound = 0L
         private set
@@ -136,7 +155,10 @@ class PeerNode(
             }
             if (tor.socksPort > 0) {
                 val now = System.currentTimeMillis()
-                for (c in runCatching { store.contactsToReach() }.getOrDefault(emptyList())) {
+                wanted.entries.removeIf { it.value < now }
+                val urgent = wanted.keys.mapNotNull { id -> runCatching { store.contact(id) }.getOrNull()?.takeIf { it.kind == "CONTACT" } }
+                val toReach = runCatching { store.contactsToReach() }.getOrDefault(emptyList())
+                for (c in urgent + toReach.filter { r -> urgent.none { it.id == r.id } }) {
                     if (links[c.id]?.isOpen == true || c.id in connecting || (nextAttempt[c.id] ?: 0) > now) continue
                     if (!outgoingSlots.tryAcquire()) break
                     connecting += c.id
@@ -239,6 +261,7 @@ class PeerNode(
             link.close()
             links.remove(contactId, link)
             _connected.value = links.filterValues { it.isOpen }.keys
+            if (links[contactId]?.isOpen != true) calls?.onLinkClosed(contactId)
             runCatching { store.requeueUnconfirmed(contactId) }
             runCatching { groups.requeueUnconfirmed(contactId) }
             work.trySend(Unit)
@@ -253,6 +276,13 @@ class PeerNode(
         @Volatile private var lastPong = 0L
 
         fun wake() { wakeSignal.trySend(Unit) }
+
+        /** A call frame, sent right away from the caller's thread (the channel serializes writers). */
+        fun sendNow(frame: ByteArray): Boolean = runCatching {
+            ch.send(frame)
+            lastActivity = System.currentTimeMillis()
+            true
+        }.getOrElse { close(); false }
 
         fun close() {
             isOpen = false
@@ -478,6 +508,8 @@ class PeerNode(
                     if (n <= 0) break
                     ch.send(PeerWire.frame(PeerWire.FILE_CHUNK, buf.copyOf(n)))
                     lastActivity = System.currentTimeMillis()
+                    // In a call with this contact the voice comes first: the file goes on slowly.
+                    if (calls?.isActiveWith(contactId) == true) Thread.sleep(CALL_CHUNK_PAUSE_MS)
                 }
             }
             ch.send(PeerWire.frame(PeerWire.FILE_END))
@@ -566,6 +598,10 @@ class PeerNode(
                         if (groups.onDelegate(contactId, peerKey, PeerWire.json(frame)) > 0) work.trySend(Unit)
                     }
                     PeerWire.BYE -> return
+                    // Calls: 1:1 with real contacts only (not group members or groups).
+                    in app.kumo.desktop.call.CallWire.CALL_OFFER..app.kumo.desktop.call.CallWire.CALL_AUDIO,
+                    app.kumo.desktop.call.CallWire.CALL_VIDEO, app.kumo.desktop.call.CallWire.CALL_VIDEO_CTRL ->
+                        if (peer.kind == "CONTACT") calls?.onFrame(contactId, frame)
                     // Everything else (groups, calls, profile photos...) is not supported
                     // on the desktop account yet and is ignored, as older phone versions do.
                     else -> Unit
@@ -752,5 +788,8 @@ class PeerNode(
         private const val MAX_PROFILE_FRAMES = 8
         private const val MAX_INFO_FRAMES = 40
         private const val MAX_PEER_REQUEST_FRAMES = 4
+        /** How long a call keeps trying to open a session with the contact. */
+        private const val WANTED_MS = 90_000L
+        private const val CALL_CHUNK_PAUSE_MS = 150L
     }
 }

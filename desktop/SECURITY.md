@@ -257,3 +257,24 @@ CPU until the window is closed); a sandbox escape needs a second, OS-level bug.
 - Wallpapers are local settings, never sent. A chosen image is decoded with the same limits as
   photos, downscaled to 2400 px, re-encoded as JPEG and stored encrypted like an attachment; it
   is deleted when replaced or when the contact is deleted. The original file is not touched.
+
+## Voice calls
+
+- Same wire format as the phone (CALL_OFFER/RINGING/ACCEPT/END/AUDIO inside the Noise session of
+  the contact): voice is end-to-end encrypted like messages and goes only over the existing
+  peer link (Tor, or direct only if that contact's link already is). No server, no new port.
+- Only 1:1 contacts (kind CONTACT, not blocked, calls not switched off for them) can call;
+  others get "declined", and frames from group members or linked devices are ignored. Signals are handled one at a time, in order; audio for any call id
+  other than the active one is dropped.
+- Received voice is decoded in pure Java (Concentus Opus, or μ-law): no native decoder sees
+  network data. Packets are bounded (size, Opus sub-packets, decoded samples) and a malformed one
+  is dropped, never retried. The playout buffer is the phone's JitterBuffer, bounded in time.
+- Opus is constant bitrate and a muted microphone sends silence at the same pace, so packet
+  sizes and timing don't reveal when someone speaks.
+- The microphone is opened only while a call is active and closed when it ends. Audio is never
+  written to disk or logged; diagnostics are counters and levels only.
+- While locked, an incoming call notifies "Chiamata in arrivo" (title "Kumo" for hidden
+  contacts) and is answered after unlocking. With the duress PIN, calls are answered "busy" and
+  logged as missed, so nothing rings in front of the coercer.
+- No echo cancellation on the computer: the UI tells the user to use headphones.
+- Video is not offered by the computer (the phone falls back to voice only).

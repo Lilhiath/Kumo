@@ -573,6 +573,11 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
             } else if (vault) {
                 TextButton({ searching = !searching }) { Text("Cerca", color = TextSecondary) }
             } else {
+                val callState by service.calls.state.collectAsState()
+                if (chat.contact.kind == "CONTACT" && !chat.contact.callsOff) TextButton(
+                    { service.calls.start(id) },
+                    enabled = callState == app.kumo.desktop.call.CallState.Idle || callState is app.kumo.desktop.call.CallState.Ended,
+                ) { Text("📞 Chiama", color = Accent) }
                 TextButton({ searching = !searching }) { Text("Cerca", color = TextSecondary) }
                 TextButton({ safety = true }) { Text("Codice di sicurezza", color = Accent) }
                 TextButton(onDetails) { Text("Scheda", color = TextSecondary) }

@@ -171,6 +171,12 @@ private fun AccountRunning(
     }
     var unread by remember { mutableStateOf(0) }
     AccountWatcher(service, ui, shown, notify, notificationClicks) { unread = it }
+    CallWatcher(service, lock, notify)
+    val callLocked by lock.locked.collectAsState()
+    val callDecoy by lock.decoy.collectAsState()
+    val callHidden by lock.hiddenShown.collectAsState()
+    // Over any tab, never over the lock or the empty Kumo.
+    CallPanel(service, visible = !callLocked && !callDecoy, hiddenShown = callHidden)
     val state by service.state.collectAsState()
     val (dot, meaning) = state.dot()
     val name by service.name.collectAsState()

@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -267,6 +268,17 @@ fun ContactDetailsDialog(service: AccountService, id: Long, onDeleted: () -> Uni
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton({ if (k.muted) io { store.setMuted(k.id, 0) } else muting = true }) { Text(if (k.muted) "Riattiva notifiche" else "Silenzia…", color = Accent) }
                     OutlinedButton({ io { store.setArchived(k.id, !k.archived) } }) { Text(if (k.archived) "Togli dall'archivio" else "Archivia", color = Accent) }
+                }
+                if (k.kind == "CONTACT") {
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Chiamate con questo contatto", color = TextPrimary, modifier = Modifier.weight(1f))
+                        Switch(!k.callsOff, { on -> io { store.setCallsOff(k.id, !on) } })
+                    }
+                    Text(
+                        if (k.callsOff) "Spente: le sue chiamate vengono rifiutate (nella chat resta «Chiamata persa») e tu non puoi chiamarlo." else "Può chiamarti e puoi chiamarlo.",
+                        color = TextSecondary, style = MaterialTheme.typography.bodySmall,
+                    )
                 }
                 if (!k.isGroup) {
                     Spacer(Modifier.height(8.dp))

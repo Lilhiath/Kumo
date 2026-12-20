@@ -32,6 +32,7 @@ val sharedFromAndroid = listOf(
     "com/example/tuio/link/LinkProtocol.kt",
     "com/example/tuio/data/Mentions.kt",
     "com/example/tuio/data/Locations.kt",
+    "com/example/tuio/net/JitterBuffer.kt",
 )
 val syncShared = tasks.register<Sync>("syncShared") {
     from("../app/src/main/java") { sharedFromAndroid.forEach { include(it) } }
