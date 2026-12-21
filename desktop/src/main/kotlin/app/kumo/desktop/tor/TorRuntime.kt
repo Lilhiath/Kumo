@@ -38,7 +38,11 @@ sealed interface TorState {
  * TorService on the phone. Tor is told it is owned by this process (`__OwningControllerProcess` and
  * TAKEOWNERSHIP), so it exits with the app even if the app is killed.
  */
-class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePlan = { BridgePlan.Direct }) {
+class TorRuntime(
+    private val baseDir: File,
+    private val bridges: () -> BridgePlan = { BridgePlan.Direct },
+    private val proxy: () -> ProxyPlan = { ProxyPlan.None },
+) {
 
     private val _state = MutableStateFlow<TorState>(TorState.Off)
     val state: StateFlow<TorState> = _state.asStateFlow()
@@ -63,12 +67,15 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
         watchNetwork()
         _state.value = TorState.Starting(0, "Avvio di Tor")
         try {
-            val c = control ?: run {
-                // Bridges chosen but not usable now: Tor stays off (never silently direct).
+            val c = control ?: withContext(Dispatchers.IO) {
+                // Bridges or a proxy chosen but not usable now: Tor stays off (never silently
+                // direct). Read here, off the UI thread: the system proxy may need a lookup.
                 val plan = bridges()
                 if (plan is BridgePlan.Blocked) throw IOException(plan.reason)
-                withContext(Dispatchers.IO) { launch(plan) }.also { control = it }
-            }
+                val via = proxy()
+                if (via is ProxyPlan.Blocked) throw IOException(via.reason)
+                launch(plan, via)
+            }.also { control = it }
             while (true) {
                 val p = process
                 if (p == null || !p.isAlive) throw IOException("Tor si è chiuso: ${lastLog()}")
@@ -218,16 +225,23 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
     @Volatile var usingBridges: Boolean = false
         private set
 
+    /** The proxy the running Tor goes through (null = none), for the status bar and Settings. */
+    @Volatile var usingProxy: ProxyServer? = null
+        private set
+
+    private var relay: ProxyRelay? = null
+
     private fun stopLocked() {
         runCatching { control?.shutdownTor("SHUTDOWN") }
         control = null
         process?.let { p -> if (!p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly() }
         process = null
+        relay?.close(); relay = null
         socksPort = 0
         published.clear()
     }
 
-    private fun launch(plan: BridgePlan): TorControlConnection {
+    private fun launch(plan: BridgePlan, via: ProxyPlan = ProxyPlan.None): TorControlConnection {
         dataDir.mkdirs()
         applyPendingStateReset()
         val portFile = File(dataDir, "control.port").apply { delete() }
@@ -244,19 +258,35 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
             val lines = plan.lines.filter { l -> l.isNotBlank() && l.all { it.code in 0x21..0x7E || it == ' ' } }
             if (lines.isEmpty()) throw IOException(t("Nessun bridge valido"))
             bridgeConf += "UseBridges 1"
-            if (lines.any { Bridges.transportOf(it) != null }) {
+            // Only the transports these bridges use: Tor holds every bridge back until all its
+            // transport programs are up, and Snowflake refuses to run behind a proxy (it would be
+            // restarted forever, keeping meek or obfs4 waiting too).
+            val used = lines.mapNotNull { Bridges.transportOf(it) }.toSet()
+            if ("snowflake" in used && via is ProxyPlan.Use) throw IOException(t("Snowflake non passa da un proxy: con un proxy scegli tra i bridge meek o WebTunnel."))
+            if (used.isNotEmpty()) {
                 val pt = Bridges.lyrebird() ?: throw IOException(t("Manca il programma per i bridge (lyrebird) in questa installazione"))
                 if (!pt.canExecute()) pt.setExecutable(true, true)
                 // Tor splits this option on spaces: lyrebird is started from its own folder
                 // (Tor's working directory) with a relative path, so the install path may contain spaces.
                 workDir = pt.parentFile
                 val exec = if (pt.name.endsWith(".exe")) ".\\${pt.name}" else "./${pt.name}"
-                bridgeConf += "ClientTransportPlugin meek_lite,obfs4,webtunnel exec $exec"
-                bridgeConf += "ClientTransportPlugin snowflake exec $exec"
+                val others = used - "snowflake"
+                if (others.isNotEmpty()) bridgeConf += "ClientTransportPlugin ${others.sorted().joinToString(",")} exec $exec"
+                if ("snowflake" in used) bridgeConf += "ClientTransportPlugin snowflake exec $exec"
             }
             lines.forEach { bridgeConf += "Bridge $it" }
         }
         usingBridges = plan is BridgePlan.Use
+        // The proxy also goes over the control port only, never into the torrc. With a user name
+        // and password Tor gets the local relay instead (see ProxyRelay): the real password
+        // stays in this process.
+        relay?.close(); relay = null
+        val forTor = if (via is ProxyPlan.Use && via.user != null && via.server.type != ProxyType.SOCKS4) {
+            val r = ProxyRelay(via.server, via.user, via.password.orEmpty()).also { relay = it }
+            ProxyPlan.Use(r.local, r.localUser, r.localPassword)
+        } else via
+        bridgeConf += Proxies.torOptions(forTor, direct = plan !is BridgePlan.Use)
+        usingProxy = (via as? ProxyPlan.Use)?.server
         val torrc = File(dataDir, "torrc").apply {
             writeText(
                 listOf(
@@ -315,6 +345,9 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
     }
 
     private fun lastLog(): String = synchronized(log) { log.lastOrNull().orEmpty() }
+
+    /** Tor's last output lines (notice level: no addresses of contacts), for diagnostics and tests. */
+    internal fun recentLog(): List<String> = synchronized(log) { log.toList() }
 
     private fun String.q() = "\"" + replace("\\", "\\\\") + "\""
 

@@ -40,6 +40,7 @@ fun TorStatusBar(tor: TorRuntime, bridges: BridgeSettings, modifier: Modifier = 
     val scope = rememberCoroutineScope()
     var check by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf(false) }
+    var proxyEditing by remember { mutableStateOf(false) }
     LaunchedEffect(state == TorState.Online) {
         if (state != TorState.Online) { check = null; return@LaunchedEffect }
         if (check != null) return@LaunchedEffect
@@ -55,7 +56,8 @@ fun TorStatusBar(tor: TorRuntime, bridges: BridgeSettings, modifier: Modifier = 
         val (dot, text) = when (val s = state) {
             TorState.Off -> TextSecondary to t("Tor spento")
             is TorState.Starting -> Color(0xFFE0A030) to "Tor: ${s.progress}% · ${s.summary}"
-            TorState.Online -> Color(0xFF4CAF50) to ((if (tor.usingBridges) t("Tor connesso con bridge") else t("Tor connesso")) + (check?.let { " · $it" } ?: ""))
+            TorState.Online -> Color(0xFF4CAF50) to ((if (tor.usingBridges) t("Tor connesso con bridge") else t("Tor connesso")) +
+                (tor.usingProxy?.let { " · " + t("tramite proxy") } ?: "") + (check?.let { " · $it" } ?: ""))
             is TorState.Error -> Color(0xFFE05050) to "Tor: ${s.message}"
         }
         Box(Modifier.size(10.dp).background(dot, CircleShape))
@@ -66,8 +68,14 @@ fun TorStatusBar(tor: TorRuntime, bridges: BridgeSettings, modifier: Modifier = 
         if (state is TorState.Error || state == TorState.Off) {
             TextButton({ scope.launch { tor.start() } }) { Text(t("Riprova"), color = Accent) }
         }
+        TextButton({ proxyEditing = true }) { Text(t("Proxy"), color = Accent) }
         TextButton({ editing = true }) { Text(t("Bridge"), color = Accent) }
     }
+    if (proxyEditing) ProxyDialog(
+        bridges,
+        onSave = { mode, server, creds -> proxyEditing = false; saveProxy(scope, tor, bridges, mode, server, creds) },
+        onClose = { proxyEditing = false },
+    )
     if (editing) BridgesDialog(
         bridges,
         onSave = { mode, custom ->

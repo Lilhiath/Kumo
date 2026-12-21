@@ -1,4 +1,4 @@
 • Aggiornamento di sicurezza: Tor 0.4.9.18 (OpenSSL 3.5.10) e SQLCipher 4.22.0.
 • Se la protezione delle chiavi del telefono non funziona, Kumo te lo dice e spiega cosa provare, invece di salvare le chiavi senza protezione.
 • I registri non contengono più indirizzi o testi ricevuti.
-• Kumo sul computer 0.1.3: chiamate vocali, posizioni, sfondi, icone del telefono e 6 lingue.
+• Kumo sul computer 0.1.4: chiamate vocali, posizioni, sfondi, icone del telefono e 6 lingue.

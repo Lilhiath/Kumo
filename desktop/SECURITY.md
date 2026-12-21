@@ -41,7 +41,8 @@ Someone with the data folder (or the portable KumoData folder) but without the O
 reads no message, contact, name, file, key, PIN or custom bridge. They can see only:
 - that Kumo is used, the number, sizes and dates of the sealed files;
 - small plain settings: `window.close` (close-to-tray choice), `language`, `bridges.mode`
-  (none / Snowflake / obfs4 / custom, not the custom lines);
+  (none / Snowflake / obfs4 / meek / WebTunnel / custom, not the pasted lines), `proxy.conf`
+  (proxy mode, type, host and port: not the user name or password), `update-check`;
 - Tor's own folder `tor/`: guard and consensus state, torrc, control port and cookie (no onion key:
   it is given to Tor only in memory).
 Message notifications never carry a name or a text: always "Kumo" with "New message" (the
@@ -179,8 +180,9 @@ doesn't remove the data folder (it stays sealed).
   truncated, corrupted and random inputs (ProfileVoiceTest).
 
 ## Tor bridges (step 5)
-- Off by default; "Bridge" in the status bar: Snowflake, Tor Browser's built-in obfs4, or custom
-  lines. Same choices and validation as the phone: only known transports (obfs4, snowflake,
+- Off by default; "Bridge" in the status bar: Snowflake, Tor Browser's built-in obfs4 or meek
+  (meek_lite fronted through a CDN: HTTPS on port 443, for office networks), WebTunnel lines
+  pasted by the user (only webtunnel lines are kept), or custom lines. Same choices and validation as the phone: only known transports (obfs4, snowflake,
   webtunnel, meek_lite) or plain "IP:port fingerprint" bridges, printable ASCII, one per line, at
   most 20, so a pasted line can't add other Tor options.
 - Fail-closed: once bridges are chosen Tor never starts without them. No valid line, lyrebird
@@ -203,6 +205,42 @@ doesn't remove the data folder (it stays sealed).
 - Tor is started from lyrebird's folder and runs it with a relative path, so spaces in the install
   path are harmless (Tor splits that option on spaces). Verified: bootstrap through obfs4 (21 s)
   and Snowflake (34 s), own onion reachable, nothing about bridges in the torrc (BridgesTest).
+
+## Proxy in front of Tor (office networks)
+- Off by default; "Proxy" in the status bar and Settings: the system proxy (Windows: Internet
+  Settings ProxyServer read with reg.exe; with only an auto-config script, its first PROXY entry;
+  elsewhere https_proxy/http_proxy/all_proxy) or a manual one (HTTP CONNECT, SOCKS5, SOCKS4),
+  optional user name and password (Basic / SOCKS5 auth; NTLM and Kerberos are not supported by
+  Tor).
+- Tor gets it as HTTPSProxy / Socks5Proxy / Socks4Proxy over the control port, never in the
+  torrc, and passes it to lyrebird (TOR_PT_PROXY), so obfs4, meek and WebTunnel go through it.
+  Without bridges and with an HTTP proxy Tor is limited to port 443 (ReachableAddresses).
+- With a user name and password Tor gets a local relay instead (tor/ProxyRelay.kt, 127.0.0.1,
+  random 48-hex-digit credential checked in constant time, at most 64 tunnels): Tor writes the
+  proxy credentials unescaped into the URL it gives lyrebird, so a password with a space, '@',
+  ':', '/' or '%' broke the bridges (verified: lyrebird exits). The relay adds the real
+  credentials upstream (HTTP CONNECT Basic, or SOCKS5 RFC 1929), so they stay in Kumo's memory
+  and never reach Tor, lyrebird or their environment; other local programs can't use the relay
+  without the random credential. It only copies tunnel bytes, it never reads them.
+- The proxy sees only TLS/obfuscated connections to Tor relays or bridges (or the CDN for meek,
+  an ordinary website for WebTunnel): never what Kumo sends or to whom.
+- Fail-closed: a manual proxy that is invalid, or credentials sealed in a locked portable vault,
+  keep Tor off; Tor never goes around a chosen proxy (ProxyTest: with a proxy that refuses
+  everything Tor stays offline). The system mode with no proxy configured on the computer
+  connects directly, as the computer does.
+- Host, port and type are a plain file (the network sees them); user name and password are
+  sealed in the vault. The auto-config script, if any, is downloaded directly from where Windows
+  reads it (normally an intranet server), before Tor starts, with a generic User-Agent and
+  nothing about Kumo; it is only searched for a PROXY entry, no JavaScript is run.
+- Only the transports the chosen bridges use are registered with Tor: Tor holds every bridge back
+  until all its transport programs are up, and Snowflake refuses a proxy (lyrebird PROXY-ERROR),
+  so it was restarted forever and kept meek/obfs4 waiting. Snowflake with a proxy is refused with
+  a message instead.
+- Verified with real Tor through a local CONNECT proxy that allows only port 443 and asks for a
+  password with a space, '@', '/', '%' and ':': direct Tor 6 s, built-in obfs4 26 s (only the
+  443 bridges get through), built-in meek 89 s, every connection through the proxy (ProxyTest,
+  KUMO_PROXY_TEST=direct|meek|obfs4). WebTunnel uses the same lyrebird path; no built-in
+  WebTunnel bridge exists to test it automatically.
 
 ## Staying reachable (Tor self-check, ported from the phone)
 - The account reaches its own onion through Tor, as a contact would: at startup, then every 30

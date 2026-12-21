@@ -386,12 +386,6 @@ fr Arrêté
 de Aus
 pt Desligado
 
-Kumo usa solo Tor: nessuna connessione diretta, nessun server. Se la tua rete blocca Tor (un ufficio, alcuni Paesi), usa i bridge.
-en Kumo uses only Tor: no direct connections, no servers. If your network blocks Tor (an office, some countries), use bridges.
-es Kumo solo usa Tor: ninguna conexión directa, ningún servidor. Si tu red bloquea Tor (una oficina, algunos países), usa los puentes.
-fr Kumo n'utilise que Tor : aucune connexion directe, aucun serveur. Si votre réseau bloque Tor (un bureau, certains pays), utilisez les ponts.
-de Kumo nutzt nur Tor: keine direkten Verbindungen, keine Server. Wenn dein Netzwerk Tor blockiert (ein Büro, manche Länder), nutze Brücken.
-pt O Kumo usa só o Tor: nenhuma conexão direta, nenhum servidor. Se a sua rede bloqueia o Tor (um escritório, alguns países), use as pontes.
 
 Bridge: non usati
 en Bridges: not used
@@ -896,3 +890,269 @@ es Al iniciar y luego una vez al día, siempre a través de Tor: GitHub solo ve 
 fr Au démarrage puis une fois par jour, toujours via Tor : GitHub ne voit qu'une demande de la liste publique des versions, depuis Tor. Kumo ne télécharge et n'installe rien tout seul.
 de Beim Start und dann einmal am Tag, immer über Tor: GitHub sieht nur eine Anfrage nach der öffentlichen Versionsliste, von Tor aus. Kumo lädt und installiert nichts von selbst.
 pt Ao iniciar e depois uma vez por dia, sempre pelo Tor: o GitHub só vê um pedido da lista pública de versões, vindo do Tor. O Kumo não baixa nem instala nada sozinho.
+
+Kumo usa solo Tor: nessuna connessione diretta, nessun server. Se la tua rete blocca Tor (un ufficio, alcuni Paesi), usa i bridge; se si esce su Internet solo da un proxy, impostalo qui.
+en Kumo uses only Tor: no direct connections, no servers. If your network blocks Tor (an office, some countries), use bridges; if the only way to the internet is a proxy, set it here.
+es Kumo solo usa Tor: ninguna conexión directa, ningún servidor. Si tu red bloquea Tor (una oficina, algunos países), usa los puentes; si solo se sale a Internet a través de un proxy, configúralo aquí.
+fr Kumo n'utilise que Tor : aucune connexion directe, aucun serveur. Si votre réseau bloque Tor (un bureau, certains pays), utilisez les ponts ; si l'accès à Internet passe uniquement par un proxy, configurez-le ici.
+de Kumo nutzt nur Tor: keine direkten Verbindungen, keine Server. Wenn dein Netzwerk Tor blockiert (ein Büro, manche Länder), nutze Brücken; wenn es ins Internet nur über einen Proxy geht, richte ihn hier ein.
+pt O Kumo usa só o Tor: nenhuma conexão direta, nenhum servidor. Se a sua rede bloqueia o Tor (um escritório, alguns países), use as pontes; se a internet só é acessível por um proxy, configure-o aqui.
+
+Tramite il proxy {0}
+en Through the proxy {0}
+es A través del proxy {0}
+fr Via le proxy {0}
+de Über den Proxy {0}
+pt Pelo proxy {0}
+
+tramite proxy
+en through a proxy
+es a través de un proxy
+fr via un proxy
+de über einen Proxy
+pt por proxy
+
+Bridge: meek
+en Bridges: meek
+es Puentes: meek
+fr Ponts : meek
+de Brücken: meek
+pt Pontes: meek
+
+Bridge: WebTunnel
+en Bridges: WebTunnel
+es Puentes: WebTunnel
+fr Ponts : WebTunnel
+de Brücken: WebTunnel
+pt Pontes: WebTunnel
+
+Proxy: nessuno
+en Proxy: none
+es Proxy: ninguno
+fr Proxy : aucun
+de Proxy: keiner
+pt Proxy: nenhum
+
+Proxy: del sistema
+en Proxy: system
+es Proxy: del sistema
+fr Proxy : du système
+de Proxy: des Systems
+pt Proxy: do sistema
+
+Proxy: manuale
+en Proxy: manual
+es Proxy: manual
+fr Proxy : manuel
+de Proxy: manuell
+pt Proxy: manual
+
+Proxy
+en Proxy
+es Proxy
+fr Proxy
+de Proxy
+pt Proxy
+
+Se nella tua rete (per esempio in ufficio) si esce su Internet solo attraverso un proxy, Tor deve passare da lì. Il proxy vede solo una connessione cifrata verso Tor, non cosa scrivi né a chi.
+en If your network (at the office, for example) reaches the internet only through a proxy, Tor has to go through it. The proxy only sees an encrypted connection to Tor, not what you write or to whom.
+es Si en tu red (por ejemplo en la oficina) solo se sale a Internet a través de un proxy, Tor tiene que pasar por él. El proxy solo ve una conexión cifrada hacia Tor, no lo que escribes ni a quién.
+fr Si votre réseau (au bureau, par exemple) n'accède à Internet que par un proxy, Tor doit passer par lui. Le proxy ne voit qu'une connexion chiffrée vers Tor, ni ce que vous écrivez ni à qui.
+de Wenn dein Netzwerk (zum Beispiel im Büro) nur über einen Proxy ins Internet kommt, muss Tor darüber gehen. Der Proxy sieht nur eine verschlüsselte Verbindung zu Tor, nicht, was du schreibst oder an wen.
+pt Se na sua rede (no escritório, por exemplo) a internet só é acessível por um proxy, o Tor precisa passar por ele. O proxy só vê uma conexão criptografada com o Tor, não o que você escreve nem para quem.
+
+Nessun proxy
+en No proxy
+es Sin proxy
+fr Aucun proxy
+de Kein Proxy
+pt Nenhum proxy
+
+Tor si collega direttamente (o tramite i bridge).
+en Tor connects directly (or through bridges).
+es Tor se conecta directamente (o a través de los puentes).
+fr Tor se connecte directement (ou via les ponts).
+de Tor verbindet sich direkt (oder über Brücken).
+pt O Tor se conecta diretamente (ou pelas pontes).
+
+Proxy del sistema
+en System proxy
+es Proxy del sistema
+fr Proxy du système
+de System-Proxy
+pt Proxy do sistema
+
+Ricerca del proxy del sistema…
+en Looking for the system proxy…
+es Buscando el proxy del sistema…
+fr Recherche du proxy du système…
+de System-Proxy wird gesucht…
+pt Procurando o proxy do sistema…
+
+Trovato: {0}
+en Found: {0}
+es Encontrado: {0}
+fr Trouvé : {0}
+de Gefunden: {0}
+pt Encontrado: {0}
+
+Windows usa uno script di configurazione, ma non ci ho trovato un proxy: inseriscilo a mano.
+en Windows uses a configuration script, but no proxy could be found in it: enter it manually.
+es Windows usa un script de configuración, pero no se ha encontrado ningún proxy en él: introdúcelo a mano.
+fr Windows utilise un script de configuration, mais aucun proxy n'y a été trouvé : saisissez-le à la main.
+de Windows nutzt ein Konfigurationsskript, aber darin wurde kein Proxy gefunden: Gib ihn von Hand ein.
+pt O Windows usa um script de configuração, mas nenhum proxy foi encontrado nele: digite-o manualmente.
+
+Questo computer non usa un proxy adesso: Tor si collegherà direttamente.
+en This computer isn't using a proxy right now: Tor will connect directly.
+es Este ordenador no usa ningún proxy ahora: Tor se conectará directamente.
+fr Cet ordinateur n'utilise pas de proxy pour le moment : Tor se connectera directement.
+de Dieser Computer nutzt gerade keinen Proxy: Tor verbindet sich direkt.
+pt Este computador não está usando um proxy agora: o Tor vai se conectar diretamente.
+
+Proxy manuale
+en Manual proxy
+es Proxy manual
+fr Proxy manuel
+de Manueller Proxy
+pt Proxy manual
+
+Indirizzo e porta che ti dà il reparto IT (o che trovi nelle impostazioni proxy di Windows).
+en The address and port your IT department gives you (or that you find in Windows' proxy settings).
+es La dirección y el puerto que te da el departamento de TI (o que encuentras en la configuración de proxy de Windows).
+fr L'adresse et le port que vous donne le service informatique (ou que vous trouvez dans les paramètres de proxy de Windows).
+de Adresse und Port, die dir die IT-Abteilung gibt (oder die du in den Proxy-Einstellungen von Windows findest).
+pt O endereço e a porta que o departamento de TI te passa (ou que você encontra nas configurações de proxy do Windows).
+
+Indirizzo
+en Address
+es Dirección
+fr Adresse
+de Adresse
+pt Endereço
+
+Porta
+en Port
+es Puerto
+fr Port
+de Port
+pt Porta
+
+Sblocca Kumo per vedere o cambiare nome utente e password del proxy.
+en Unlock Kumo to see or change the proxy's user name and password.
+es Desbloquea Kumo para ver o cambiar el nombre de usuario y la contraseña del proxy.
+fr Déverrouillez Kumo pour voir ou modifier le nom d'utilisateur et le mot de passe du proxy.
+de Entsperre Kumo, um Benutzername und Passwort des Proxys zu sehen oder zu ändern.
+pt Desbloqueie o Kumo para ver ou mudar o nome de usuário e a senha do proxy.
+
+Nome utente e password, solo se il proxy li chiede:
+en User name and password, only if the proxy asks for them:
+es Nombre de usuario y contraseña, solo si el proxy los pide:
+fr Nom d'utilisateur et mot de passe, seulement si le proxy les demande :
+de Benutzername und Passwort, nur wenn der Proxy danach fragt:
+pt Nome de usuário e senha, só se o proxy pedir:
+
+Nome utente
+en User name
+es Nombre de usuario
+fr Nom d'utilisateur
+de Benutzername
+pt Nome de usuário
+
+Password
+en Password
+es Contraseña
+fr Mot de passe
+de Passwort
+pt Senha
+
+Usa solo lettere, numeri e simboli senza accenti; il nome utente non può contenere i due punti.
+en Use only letters, numbers and symbols without accents; the user name can't contain a colon.
+es Usa solo letras, números y símbolos sin acentos; el nombre de usuario no puede contener dos puntos.
+fr N'utilisez que des lettres, des chiffres et des symboles sans accents ; le nom d'utilisateur ne peut pas contenir de deux-points.
+de Verwende nur Buchstaben, Ziffern und Zeichen ohne Akzente; der Benutzername darf keinen Doppelpunkt enthalten.
+pt Use só letras, números e símbolos sem acentos; o nome de usuário não pode ter dois-pontos.
+
+Snowflake non passa da un proxy: con un proxy scegli tra i bridge meek o WebTunnel.
+en Snowflake doesn't work through a proxy: with a proxy, choose meek or WebTunnel bridges.
+es Snowflake no pasa por un proxy: con un proxy elige los puentes meek o WebTunnel.
+fr Snowflake ne passe pas par un proxy : avec un proxy, choisissez les ponts meek ou WebTunnel.
+de Snowflake funktioniert nicht über einen Proxy: Wähle mit einem Proxy die Brücken meek oder WebTunnel.
+pt O Snowflake não passa por um proxy: com um proxy, escolha as pontes meek ou WebTunnel.
+
+Funzionano i proxy senza password o con nome utente e password. I proxy che chiedono l'accesso di Windows (NTLM o Kerberos) non sono supportati da Tor. Con un proxy web Tor usa solo la porta 443; se resta bloccato, aggiungi i bridge meek o WebTunnel. Nome utente e password sono cifrati su questo computer e passano a Tor solo in memoria.
+en Proxies without a password or with a user name and password work. Proxies that ask for your Windows sign-in (NTLM or Kerberos) aren't supported by Tor. With a web proxy Tor uses only port 443; if it stays blocked, add meek or WebTunnel bridges. The user name and password are encrypted on this computer and reach Tor only in memory.
+es Funcionan los proxies sin contraseña o con nombre de usuario y contraseña. Tor no admite los proxies que piden el inicio de sesión de Windows (NTLM o Kerberos). Con un proxy web Tor solo usa el puerto 443; si sigue bloqueado, añade los puentes meek o WebTunnel. El nombre de usuario y la contraseña se cifran en este ordenador y llegan a Tor solo en memoria.
+fr Les proxys sans mot de passe ou avec nom d'utilisateur et mot de passe fonctionnent. Les proxys qui demandent la connexion Windows (NTLM ou Kerberos) ne sont pas pris en charge par Tor. Avec un proxy web, Tor n'utilise que le port 443 ; s'il reste bloqué, ajoutez les ponts meek ou WebTunnel. Le nom d'utilisateur et le mot de passe sont chiffrés sur cet ordinateur et ne sont transmis à Tor qu'en mémoire.
+de Proxys ohne Passwort oder mit Benutzername und Passwort funktionieren. Proxys, die die Windows-Anmeldung verlangen (NTLM oder Kerberos), unterstützt Tor nicht. Mit einem Web-Proxy nutzt Tor nur Port 443; bleibt es blockiert, nimm die Brücken meek oder WebTunnel dazu. Benutzername und Passwort sind auf diesem Computer verschlüsselt und gehen nur im Speicher an Tor.
+pt Funcionam proxies sem senha ou com nome de usuário e senha. O Tor não aceita proxies que pedem o login do Windows (NTLM ou Kerberos). Com um proxy web o Tor usa só a porta 443; se continuar bloqueado, adicione as pontes meek ou WebTunnel. O nome de usuário e a senha ficam criptografados neste computador e chegam ao Tor só na memória.
+
+Usa Kumo in ufficio solo se le regole della tua organizzazione lo permettono: nel dubbio chiedi al reparto IT.
+en Use Kumo at the office only if your organization's rules allow it: if in doubt, ask the IT department.
+es Usa Kumo en la oficina solo si las normas de tu organización lo permiten: si tienes dudas, pregunta al departamento de TI.
+fr N'utilisez Kumo au bureau que si les règles de votre organisation le permettent : en cas de doute, demandez au service informatique.
+de Nutze Kumo im Büro nur, wenn die Regeln deiner Organisation es erlauben: Frag im Zweifel die IT-Abteilung.
+pt Use o Kumo no escritório só se as regras da sua organização permitirem: na dúvida, pergunte ao departamento de TI.
+
+Sblocca Kumo per usare il proxy
+en Unlock Kumo to use the proxy
+es Desbloquea Kumo para usar el proxy
+fr Déverrouillez Kumo pour utiliser le proxy
+de Entsperre Kumo, um den Proxy zu nutzen
+pt Desbloqueie o Kumo para usar o proxy
+
+Proxy non valido: controlla indirizzo e porta
+en Invalid proxy: check the address and port
+es Proxy no válido: comprueba la dirección y el puerto
+fr Proxy non valide : vérifiez l'adresse et le port
+de Ungültiger Proxy: Prüfe Adresse und Port
+pt Proxy inválido: confira o endereço e a porta
+
+Nessun bridge WebTunnel valido
+en No valid WebTunnel bridges
+es Ningún puente WebTunnel válido
+fr Aucun pont WebTunnel valide
+de Keine gültigen WebTunnel-Brücken
+pt Nenhuma ponte WebTunnel válida
+
+Nessun bridge WebTunnel valido.
+en No valid WebTunnel bridges.
+es Ningún puente WebTunnel válido.
+fr Aucun pont WebTunnel valide.
+de Keine gültigen WebTunnel-Brücken.
+pt Nenhuma ponte WebTunnel válida.
+
+meek integrato
+en Built-in meek
+es meek integrado
+fr meek intégré
+de Integriertes meek
+pt meek integrado
+
+Sembra una normale visita a un sito web (HTTPS, porta 443): adatto alle reti aziendali e funziona anche attraverso un proxy. Lento.
+en Looks like an ordinary visit to a website (HTTPS, port 443): suited to company networks, and it works through a proxy too. Slow.
+es Parece una visita normal a un sitio web (HTTPS, puerto 443): adecuado para redes de empresa y funciona también a través de un proxy. Lento.
+fr Ressemble à une visite ordinaire d'un site web (HTTPS, port 443) : adapté aux réseaux d'entreprise, il fonctionne aussi via un proxy. Lent.
+de Sieht aus wie ein normaler Besuch einer Website (HTTPS, Port 443): geeignet für Firmennetzwerke und funktioniert auch über einen Proxy. Langsam.
+pt Parece uma visita normal a um site (HTTPS, porta 443): adequado a redes de empresa e funciona também por um proxy. Lento.
+
+WebTunnel
+en WebTunnel
+es WebTunnel
+fr WebTunnel
+de WebTunnel
+pt WebTunnel
+
+Ogni bridge è un sito web qualunque in HTTPS: difficile da riconoscere e bloccare, anche attraverso un proxy. Vanno chiesti e incollati qui.
+en Each bridge is an ordinary HTTPS website: hard to recognize and block, and it works through a proxy too. You ask for them and paste them here.
+es Cada puente es un sitio web cualquiera en HTTPS: difícil de reconocer y bloquear, también a través de un proxy. Hay que pedirlos y pegarlos aquí.
+fr Chaque pont est un site web ordinaire en HTTPS : difficile à reconnaître et à bloquer, même via un proxy. Il faut les demander et les coller ici.
+de Jede Brücke ist eine gewöhnliche HTTPS-Website: schwer zu erkennen und zu blockieren, auch über einen Proxy. Du musst sie anfordern und hier einfügen.
+pt Cada ponte é um site qualquer em HTTPS: difícil de reconhecer e bloquear, também por um proxy. É preciso pedi-las e colá-las aqui.
+
+Chiedili su bridges.torproject.org scegliendo WebTunnel, al bot Telegram @GetBridgesBot o scrivendo a bridges@torproject.org: anche dal telefono, se questo computer non arriva al sito.
+en Ask for them at bridges.torproject.org choosing WebTunnel, from the Telegram bot @GetBridgesBot or by writing to bridges@torproject.org: from your phone too, if this computer can't reach the site.
+es Pídelos en bridges.torproject.org eligiendo WebTunnel, al bot de Telegram @GetBridgesBot o escribiendo a bridges@torproject.org: también desde el teléfono, si este ordenador no llega al sitio.
+fr Demandez-les sur bridges.torproject.org en choisissant WebTunnel, au bot Telegram @GetBridgesBot ou en écrivant à bridges@torproject.org : depuis le téléphone aussi, si cet ordinateur n'accède pas au site.
+de Fordere sie auf bridges.torproject.org an (WebTunnel wählen), beim Telegram-Bot @GetBridgesBot oder per Mail an bridges@torproject.org: auch vom Handy aus, wenn dieser Computer die Seite nicht erreicht.
+pt Peça em bridges.torproject.org escolhendo WebTunnel, ao bot do Telegram @GetBridgesBot ou escrevendo para bridges@torproject.org: também pelo celular, se este computador não chegar ao site.

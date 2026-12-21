@@ -94,7 +94,7 @@ class BridgesTest {
     @Test
     fun `Tor with blocked bridges stays off, without starting`() = runBlocking {
         val dir = tempDir()
-        val tor = TorRuntime(dir) { BridgePlan.Blocked("bloccato") }
+        val tor = TorRuntime(dir, { BridgePlan.Blocked("bloccato") })
         tor.start()
         val s = tor.state.value
         assertTrue(s is TorState.Error && s.message == "bloccato")
@@ -111,7 +111,7 @@ class BridgesTest {
         assumeTrue(which != null)
         val lines = if (which == "snowflake") Bridges.BUILTIN_SNOWFLAKE else Bridges.BUILTIN_OBFS4
         val dir = tempDir()
-        val tor = TorRuntime(dir) { BridgePlan.Use(lines) }
+        val tor = TorRuntime(dir, { BridgePlan.Use(lines) })
         try {
             val started = System.currentTimeMillis()
             tor.start()

@@ -371,6 +371,7 @@ private fun NetworkSection(tor: TorRuntime, bridges: BridgeSettings) {
     val state by tor.state.collectAsState()
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
+    var proxyEditing by remember { mutableStateOf(false) }
     Section(t("Rete Tor")) {
         Text(
             when (val s = state) {
@@ -382,9 +383,12 @@ private fun NetworkSection(tor: TorRuntime, bridges: BridgeSettings) {
             color = TextPrimary,
         )
         Text(
-            t("Kumo usa solo Tor: nessuna connessione diretta, nessun server. Se la tua rete blocca Tor (un ufficio, alcuni Paesi), usa i bridge."),
+            t("Kumo usa solo Tor: nessuna connessione diretta, nessun server. Se la tua rete blocca Tor (un ufficio, alcuni Paesi), usa i bridge; se si esce su Internet solo da un proxy, impostalo qui."),
             color = TextSecondary, style = MaterialTheme.typography.bodySmall,
         )
+        tor.usingProxy?.takeIf { state == TorState.Online }?.let {
+            Text(t("Tramite il proxy {0}", it.label()), color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+        }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton({ editing = true }) {
@@ -394,6 +398,18 @@ private fun NetworkSection(tor: TorRuntime, bridges: BridgeSettings) {
                         BridgeMode.SNOWFLAKE -> t("Bridge: Snowflake")
                         BridgeMode.OBFS4 -> t("Bridge: obfs4")
                         BridgeMode.CUSTOM -> t("Bridge: personalizzati")
+                        BridgeMode.MEEK -> t("Bridge: meek")
+                        BridgeMode.WEBTUNNEL -> t("Bridge: WebTunnel")
+                    },
+                    color = Accent,
+                )
+            }
+            OutlinedButton({ proxyEditing = true }) {
+                Text(
+                    when (bridges.proxy.mode) {
+                        app.kumo.desktop.tor.ProxyMode.OFF -> t("Proxy: nessuno")
+                        app.kumo.desktop.tor.ProxyMode.SYSTEM -> t("Proxy: del sistema")
+                        app.kumo.desktop.tor.ProxyMode.MANUAL -> t("Proxy: manuale")
                     },
                     color = Accent,
                 )
@@ -411,6 +427,11 @@ private fun NetworkSection(tor: TorRuntime, bridges: BridgeSettings) {
             }
         },
         onClose = { editing = false },
+    )
+    if (proxyEditing) ProxyDialog(
+        bridges,
+        onSave = { mode, server, creds -> proxyEditing = false; saveProxy(scope, tor, bridges, mode, server, creds) },
+        onClose = { proxyEditing = false },
     )
 }
 

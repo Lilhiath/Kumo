@@ -11,7 +11,16 @@ import java.io.File
  * the traffic look like something else. Off by default: without blocking, direct Tor is faster.
  * Same choices and rules as the phone (com.example.tuio.net.Bridges).
  */
-enum class BridgeMode { OFF, SNOWFLAKE, OBFS4, CUSTOM }
+enum class BridgeMode {
+    OFF, SNOWFLAKE, OBFS4, CUSTOM,
+    /** Tor Browser's built-in meek: HTTPS to a big CDN, it looks like visiting a website. */
+    MEEK,
+    /** WebTunnel bridges pasted by the user: HTTPS to an ordinary-looking website. */
+    WEBTUNNEL;
+
+    /** Modes whose bridge lines the user pastes (sealed in the vault). */
+    val pasted: Boolean get() = this == CUSTOM || this == WEBTUNNEL
+}
 
 /** How Tor connects: directly, through these bridges, or not at all yet (and why). */
 sealed interface BridgePlan {
@@ -38,7 +47,20 @@ object Bridges {
         "obfs4 212.83.43.74:443 39562501228A4D5E27FCA4C0C81A01EE23AE3EE4 cert=PBwr+S8JTVZo6MPdHnkTwXJPILWADLqfMGoVvhZClMq/Urndyd42BwX9YFJHZnBB3H0XCw iat-mode=1",
     )
 
-    private const val SNOWFLAKE_TAIL = "url=https://1098762253.rsc.cdn77.org/ fronts=app.datapacket.com,www.datapacket.com " +
+    /**
+     * Tor Browser's built-in meek bridge (moat circumvention/builtin, 2026-12-21): lyrebird talks
+     * HTTPS to the CDN, which forwards to Tor's meek server. Slow, but to the network (and to a
+     * company proxy) it is a connection to an ordinary website on port 443.
+     */
+    val BUILTIN_MEEK = listOf(
+        "meek_lite 192.0.2.20:80 url=https://1603026938.rsc.cdn77.org front=www.phpmyadmin.net utls=HelloRandomizedALPN",
+    )
+
+    /** Where to ask for WebTunnel bridges (there are no built-in ones: each is a private website). */
+    const val WEBTUNNEL_URL = "https://bridges.torproject.org/bridges?transport=webtunnel"
+
+    // Fronts as in moat circumvention/builtin of 2026-12-21.
+    private const val SNOWFLAKE_TAIL = "url=https://1098762253.rsc.cdn77.org/ fronts=app.datapacket.com,cdn.kde.org,www.phpmyadmin.net " +
         "ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478," +
         "stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 " +
         "utls-imitate=hellorandomizedalpn"
@@ -64,6 +86,9 @@ object Bridges {
         }
         .distinct().take(MAX_LINES).toList()
 
+    /** Only the WebTunnel lines of a pasted text (see [parse]). */
+    fun webTunnel(text: String): List<String> = parse(text).filter { transportOf(it) == "webtunnel" }
+
     /** Transport of a line (null = plain bridge, no transport needed). */
     fun transportOf(line: String): String? = line.substringBefore(' ').takeIf { it in TRANSPORTS }
 
@@ -80,21 +105,32 @@ object Bridges {
 class BridgeSettings(private val dir: File, private val vault: () -> SecretVault) {
     private val modeFile get() = File(dir, "bridges.mode")
 
+    /** The proxy in front of Tor (see Proxy.kt): with the bridges, how Tor reaches the network. */
+    val proxy = ProxySettings(dir, vault)
+
     val mode: BridgeMode
         get() = runCatching { BridgeMode.valueOf(modeFile.readText().trim()) }.getOrDefault(BridgeMode.OFF)
 
     /** The custom lines as typed ("" = none; null = sealed but not readable now: vault locked). */
-    fun customText(): String? {
-        if (!File(dir, CUSTOM).exists()) return ""
-        return runCatching { vault().read(CUSTOM) }.getOrNull()?.toString(Charsets.UTF_8)
+    fun customText(): String? = pastedText(BridgeMode.CUSTOM)
+
+    /** The lines pasted for [mode] (CUSTOM or WEBTUNNEL), as [customText]. */
+    fun pastedText(mode: BridgeMode): String? {
+        val name = fileOf(mode) ?: return ""
+        if (!File(dir, name).exists()) return ""
+        return runCatching { vault().read(name) }.getOrNull()?.toString(Charsets.UTF_8)
     }
 
-    /** [custom] null = leave the sealed lines as they are (e.g. not readable while locked). */
-    fun save(mode: BridgeMode, custom: String?) {
+    /**
+     * [text]: the lines pasted for [mode] (CUSTOM or WEBTUNNEL; ignored for the others); null =
+     * leave the sealed lines as they are (e.g. not readable while locked).
+     */
+    fun save(mode: BridgeMode, text: String?) {
+        val name = fileOf(mode)
         when {
-            custom == null -> Unit
-            custom.isNotBlank() -> vault().write(CUSTOM, custom.trim().toByteArray())
-            else -> vault().delete(CUSTOM)
+            text == null || name == null -> Unit
+            text.isNotBlank() -> vault().write(name, text.trim().toByteArray())
+            else -> vault().delete(name)
         }
         dir.mkdirs()
         val tmp = File(dir, "bridges.mode.tmp")
@@ -108,14 +144,27 @@ class BridgeSettings(private val dir: File, private val vault: () -> SecretVault
         BridgeMode.OFF -> BridgePlan.Direct
         BridgeMode.SNOWFLAKE -> BridgePlan.Use(Bridges.BUILTIN_SNOWFLAKE)
         BridgeMode.OBFS4 -> BridgePlan.Use(Bridges.BUILTIN_OBFS4)
+        BridgeMode.MEEK -> BridgePlan.Use(Bridges.BUILTIN_MEEK)
         BridgeMode.CUSTOM -> when (val text = customText()) {
             null -> BridgePlan.Blocked(t("Sblocca Kumo per usare i bridge personalizzati"))
             else -> Bridges.parse(text).takeIf { it.isNotEmpty() }?.let { BridgePlan.Use(it) }
                 ?: BridgePlan.Blocked(t("Nessun bridge personalizzato valido"))
         }
+        BridgeMode.WEBTUNNEL -> when (val text = pastedText(BridgeMode.WEBTUNNEL)) {
+            null -> BridgePlan.Blocked(t("Sblocca Kumo per usare i bridge personalizzati"))
+            else -> Bridges.webTunnel(text).takeIf { it.isNotEmpty() }?.let { BridgePlan.Use(it) }
+                ?: BridgePlan.Blocked(t("Nessun bridge WebTunnel valido"))
+        }
+    }
+
+    private fun fileOf(mode: BridgeMode) = when (mode) {
+        BridgeMode.CUSTOM -> CUSTOM
+        BridgeMode.WEBTUNNEL -> WEBTUNNEL
+        else -> null
     }
 
     private companion object {
         const val CUSTOM = "bridges.custom"
+        const val WEBTUNNEL = "bridges.webtunnel"
     }
 }

@@ -77,7 +77,7 @@ fun main(args: Array<String>) {
     Wipe.finishPending(AppDirs.data)
     Lang.init(AppDirs.data)
     val bridges = BridgeSettings(AppDirs.data) { Keys.vault }
-    val tor = TorRuntime(AppDirs.data, bridges::plan)
+    val tor = TorRuntime(AppDirs.data, bridges::plan, { bridges.proxy.plan() })
     Runtime.getRuntime().addShutdownHook(Thread {
         tor.stop()
         if (Wipe.requested) Wipe.finishPending(AppDirs.data)

@@ -1,4 +1,4 @@
 • Security update: Tor 0.4.9.18 (OpenSSL 3.5.10) and SQLCipher 4.22.0.
 • If the phone can't protect Kumo's keys, Kumo tells you and explains what to try, instead of storing the keys unprotected.
 • Logs no longer contain addresses or received text.
-• Kumo for computer 0.1.3: voice calls, locations, wallpapers, the phone's icons and 6 languages.
+• Kumo for computer 0.1.4: voice calls, locations, wallpapers, the phone's icons and 6 languages.

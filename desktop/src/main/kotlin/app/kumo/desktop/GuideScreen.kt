@@ -112,7 +112,8 @@ val GUIDE_PAGES get() = listOf(
         t("Alcune reti (uffici, scuole, alcuni Paesi) bloccano Tor. I bridge lo aggirano."),
         listOf(
             t("Impostazioni → Rete Tor → Bridge, oppure il pulsante Bridge nella barra in basso."),
-            t("Snowflake e obfs4 sono già inclusi; puoi anche incollare bridge tuoi, per esempio da bridges.torproject.org."),
+            t("Snowflake, obfs4 e meek sono già inclusi; puoi anche incollare bridge tuoi (per esempio WebTunnel) da bridges.torproject.org."),
+            t("In ufficio, se si esce su Internet solo da un proxy: Impostazioni → Rete Tor → Proxy (quello del sistema o a mano), insieme a meek o WebTunnel."),
             t("Scelti i bridge, Kumo non si collega mai a Tor senza: se non funzionano, aspetta invece di passare in chiaro."),
         ),
         note = t("Usa i bridge solo se ti servono: senza, Tor si collega più in fretta."),
