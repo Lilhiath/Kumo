@@ -268,7 +268,7 @@ private fun PrivacySection(service: AccountService) {
         Spacer(Modifier.height(12.dp))
         Text(t("Notifiche"), color = TextPrimary)
         Text(
-            t("Mostrano solo il nome di chi ti ha scritto, mai il testo: le notifiche del computer restano sullo schermo e nel centro notifiche del sistema."),
+            t("Dicono solo «Kumo – Nuovo messaggio» (o «Chiamata in arrivo»), mai chi ti ha scritto né il testo: il sistema conserva le notifiche nella sua cronologia e altri programmi possono leggerle."),
             color = TextSecondary, style = MaterialTheme.typography.bodySmall,
         )
         Spacer(Modifier.height(12.dp))

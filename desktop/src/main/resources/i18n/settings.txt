@@ -308,12 +308,12 @@ fr Notifications
 de Benachrichtigungen
 pt Notificações
 
-Mostrano solo il nome di chi ti ha scritto, mai il testo: le notifiche del computer restano sullo schermo e nel centro notifiche del sistema.
-en They show only the name of who wrote to you, never the text: the computer's notifications stay on screen and in the system's notification centre.
-es Solo muestran el nombre de quien te ha escrito, nunca el texto: las notificaciones del ordenador se quedan en la pantalla y en el centro de notificaciones del sistema.
-fr Elles n'affichent que le nom de la personne qui vous a écrit, jamais le texte : les notifications de l'ordinateur restent à l'écran et dans le centre de notifications du système.
-de Sie zeigen nur den Namen der Person, die dir geschrieben hat, nie den Text: Benachrichtigungen des Computers bleiben auf dem Bildschirm und in der Mitteilungszentrale des Systems.
-pt Mostram só o nome de quem escreveu para você, nunca o texto: as notificações do computador ficam na tela e na central de notificações do sistema.
+Dicono solo «Kumo – Nuovo messaggio» (o «Chiamata in arrivo»), mai chi ti ha scritto né il testo: il sistema conserva le notifiche nella sua cronologia e altri programmi possono leggerle.
+en They only say "Kumo – New message" (or "Incoming call"), never who wrote to you or the text: the system keeps notifications in its history and other programs can read them.
+es Solo dicen «Kumo – Nuevo mensaje» (o «Llamada entrante»), nunca quién te ha escrito ni el texto: el sistema guarda las notificaciones en su historial y otros programas pueden leerlas.
+fr Elles disent seulement « Kumo – Nouveau message » (ou « Appel entrant »), jamais qui vous a écrit ni le texte : le système garde les notifications dans son historique et d'autres programmes peuvent les lire.
+de Sie sagen nur „Kumo – Neue Nachricht“ (oder „Eingehender Anruf“), nie, wer dir geschrieben hat, und nie den Text: Das System speichert Benachrichtigungen in seinem Verlauf und andere Programme können sie lesen.
+pt Dizem só "Kumo – Nova mensagem" (ou "Ligação recebida"), nunca quem escreveu para você nem o texto: o sistema guarda as notificações no histórico e outros programas podem lê-las.
 
 Inviti non ancora usati: {0}
 en Invitations not yet used: {0}
@@ -491,7 +491,7 @@ de Datenschutzerklärung
 pt Política de privacidade
 
 Licenze
-en Licences
+en Licenses
 es Licencias
 fr Licences
 de Lizenzen
@@ -660,7 +660,7 @@ pt na conversa com {0}
 
 Nessun allegato salvato.
 en No saved attachments.
-es Ningún adjunto guardado.
+es No hay adjuntos guardados.
 fr Aucune pièce jointe enregistrée.
 de Keine gespeicherten Anhänge.
 pt Nenhum anexo salvo.
@@ -715,7 +715,7 @@ de Alle Chats
 pt Todas as conversas
 
 Tinta unita
-en Solid colour
+en Solid color
 es Color liso
 fr Couleur unie
 de Einfarbig

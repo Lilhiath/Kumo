@@ -110,7 +110,7 @@ object Saves {
 
     fun save(chats: LinkedChats, m: MsgItem) {
         if (m.id in _progress.value) return
-        val dialog = FileDialog(null as Frame?, "Salva", FileDialog.SAVE).apply { file = defaultName(m) }
+        val dialog = FileDialog(null as Frame?, t("Salva"), FileDialog.SAVE).apply { file = defaultName(m) }
         dialog.isVisible = true
         val dir = dialog.directory ?: return
         val name = dialog.file ?: return

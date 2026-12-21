@@ -137,15 +137,15 @@ private fun endText(r: EndReason) = when (r) {
 
 /**
  * Calls of the account while it runs (any tab in front): the anti-coercion state, the
- * notification for an incoming call (name only, none for a hidden chat).
+ * notification for an incoming call ("Kumo" and "Incoming call", never the name).
  */
 @Composable
 fun CallWatcher(service: AccountService, lock: app.kumo.desktop.lock.AppLock, notify: (app.kumo.desktop.link.Notice) -> Unit) {
     LaunchedEffect(service) { service.silenced = { lock.decoy.value } }
     LaunchedEffect(service) {
         service.calls.rings.collect { id ->
-            val c = withContext(Dispatchers.IO) { service.store.contact(id) } ?: return@collect
-            notify(app.kumo.desktop.link.Notice(id, if (c.hidden) t("Kumo") else c.name, t("Chiamata in arrivo")))
+            withContext(Dispatchers.IO) { service.store.contact(id) } ?: return@collect
+            notify(app.kumo.desktop.link.Notice(id, t("Kumo"), t("Chiamata in arrivo"), call = true))
         }
     }
 }

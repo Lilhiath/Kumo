@@ -297,7 +297,7 @@ de Ein leeres Kumo öffnen (empfohlen)
 pt Abrir um Kumo vazio (recomendado)
 
 Kumo si apre senza chat, le notifiche tacciono e le impostazioni non si possono cambiare. Nascondi o riduci la finestra e sblocca con il PIN vero per ritrovare tutto.
-en Kumo opens with no chats, notifications stay silent and settings can't be changed. Hide or minimise the window and unlock with the real PIN to get everything back.
+en Kumo opens with no chats, notifications stay silent and settings can't be changed. Hide or minimize the window and unlock with the real PIN to get everything back.
 es Kumo se abre sin chats, las notificaciones callan y los ajustes no se pueden cambiar. Oculta o minimiza la ventana y desbloquea con el PIN verdadero para recuperarlo todo.
 fr Kumo s'ouvre sans discussions, les notifications se taisent et les paramètres ne peuvent pas être modifiés. Masquez ou réduisez la fenêtre et déverrouillez avec le vrai code pour tout retrouver.
 de Kumo öffnet sich ohne Chats, Benachrichtigungen schweigen und Einstellungen lassen sich nicht ändern. Blende das Fenster aus oder minimiere es und entsperre mit der echten PIN, um alles wiederzufinden.

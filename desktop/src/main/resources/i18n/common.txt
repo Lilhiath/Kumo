@@ -157,13 +157,6 @@ fr · téléphone
 de · Handy
 pt · celular
 
-· computer
-en · computer
-es · ordenador
-fr · ordinateur
-de · Computer
-pt · computador
-
 Guida
 en Guide
 es Guía

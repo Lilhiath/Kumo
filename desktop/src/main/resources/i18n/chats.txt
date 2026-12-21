@@ -135,7 +135,7 @@ pt Mensagens criptografadas de ponta a ponta, só via Tor.
 
 Nessun contatto da invitare.
 en No contacts to invite.
-es Ningún contacto para invitar.
+es No hay contactos para invitar.
 fr Aucun contact à inviter.
 de Keine Kontakte zum Einladen.
 pt Nenhum contato para convidar.
@@ -470,7 +470,7 @@ de Sprachnachricht aufnehmen
 pt Gravar uma mensagem de voz
 
 Video «visualizza una volta»
-en View-once video
+en Video · view once
 es Vídeo · ver una vez
 fr Vidéo · vue unique
 de Video · einmal ansehen
@@ -673,7 +673,7 @@ de Als nicht verifiziert markieren
 pt Marcar como não verificado
 
 Foto «visualizza una volta»
-en View-once photo
+en Photo · view once
 es Foto · ver una vez
 fr Photo · vue unique
 de Foto · einmal ansehen
@@ -708,7 +708,7 @@ de Foto
 pt Foto
 
 {0} «visualizza una volta»
-en View-once {0}
+en {0} · view once
 es {0} · ver una vez
 fr {0} · vue unique
 de {0} · einmal ansehen
@@ -743,7 +743,7 @@ de Einmal-ansehen-Foto herunterladen
 pt Baixar a foto de visualização única
 
 {0} «visualizza una volta» · in arrivo…
-en View-once {0} · arriving…
+en {0} · view once · arriving…
 es {0} · ver una vez · llegando…
 fr {0} · vue unique · en cours de réception…
 de {0} · einmal ansehen · wird empfangen…
@@ -926,7 +926,7 @@ pt Só uma resposta
 
 Nessun voto
 en No votes
-es Ningún voto
+es Sin votos
 fr Aucun vote
 de Keine Stimmen
 pt Nenhum voto
@@ -1171,7 +1171,7 @@ pt As conversas vão aparecer quando o celular estiver acessível.
 
 Nessuna chat
 en No chats
-es Ningún chat
+es No hay chats
 fr Aucune discussion
 de Keine Chats
 pt Nenhuma conversa

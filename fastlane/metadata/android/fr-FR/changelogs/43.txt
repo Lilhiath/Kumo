@@ -1,0 +1,4 @@
+• Mise à jour de sécurité : Tor 0.4.9.18 (OpenSSL 3.5.10) et SQLCipher 4.22.0.
+• Si le téléphone ne peut pas protéger les clés de Kumo, Kumo vous le dit et explique quoi essayer, au lieu de les enregistrer sans protection.
+• Les journaux ne contiennent plus d'adresses ni de textes reçus.
+• Kumo pour ordinateur 0.1.1 : appels vocaux, positions, fonds d'écran, les icônes du téléphone et 6 langues.

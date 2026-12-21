@@ -172,16 +172,13 @@ fun main() {
                 )
                 App(
                     tor, bridges,
-                    // Name and, only if the phone shows previews, the text: as in the phone's notification.
+                    // Never a name or a text: the system keeps notifications (history, other
+                    // programs can read them), so they only say that something arrived.
                     notify = { n ->
-                        val l = lock
-                        when {
-                            // The empty Kumo: silent, as on the phone.
-                            l?.decoy?.value == true -> Unit
-                            // Locked: no name and no text over the lock.
-                            l?.locked?.value == true -> tray.sendNotification(Notification(t("Kumo"), t("Nuovo messaggio"), Notification.Type.None))
-                            else -> tray.sendNotification(Notification(n.title, n.text, Notification.Type.None))
-                        }
+                        // The empty Kumo of the anti-coercion PIN: silent, as on the phone.
+                        if (lock?.decoy?.value != true) tray.sendNotification(
+                            Notification(t("Kumo"), if (n.call) t("Chiamata in arrivo") else t("Nuovo messaggio"), Notification.Type.None),
+                        )
                     },
                     notificationClicks = clicks,
                     onUnread = { unread = it },
@@ -296,7 +293,6 @@ private fun Tabs(
 
     val keys = listOfNotNull(account?.let { ACCOUNT_TAB }, phone?.let { PHONE_TAB })
     val current = selected?.takeIf { it in keys || (it == ADD_TAB && keys.size == 1) } ?: keys.firstOrNull()
-    val both by rememberUpdatedState(keys.size > 1)
     LaunchedEffect(Unit) {
         notificationClicks.collect { lastNotifiedTab?.let { selected = it; choice = null; page = null; tabClicks.emit(it) } }
     }
@@ -304,8 +300,7 @@ private fun Tabs(
     LaunchedEffect(unread) { onUnread(unread) }
     fun notifyFrom(key: String): (Notice) -> Unit = { n ->
         lastNotifiedTab = key
-        // With both tabs the notification says whether it is the computer's account or the phone.
-        notify(if (both) Notice(n.chat, n.title + if (key == PHONE_TAB) t(" · telefono") else t(" · computer"), n.text) else n)
+        notify(n)
     }
 
     Column(Modifier.fillMaxSize().background(SurfaceColor)) {

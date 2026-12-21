@@ -44,8 +44,9 @@ reads no message, contact, name, file, key, PIN or custom bridge. They can see o
   (none / Snowflake / obfs4 / custom, not the custom lines);
 - Tor's own folder `tor/`: guard and consensus state, torrc, control port and cookie (no onion key:
   it is given to Tor only in memory).
-Outside the folder, the OS may keep traces Kumo can't control: notification history (contact name,
-never the text; "Kumo" for hidden chats; only "Nuovo messaggio" while locked), files the user saves,
+Notifications never carry a name or a text: always "Kumo" with "New message" / "Incoming call"
+(the system keeps them in its history and other programs can read them), so they leak only timing.
+Outside the folder, the OS may keep traces Kumo can't control: files the user saves,
 the clipboard, pagefile / hibernation file, and on Windows the recent-programs lists. Uninstalling
 doesn't remove the data folder (it stays sealed).
 

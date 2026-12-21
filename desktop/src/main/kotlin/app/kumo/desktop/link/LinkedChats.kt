@@ -23,8 +23,11 @@ data class ChatItem(
     val online: Boolean? = null, val seen: Long? = null,
 )
 
-/** A message the phone notified. */
-class Notice(val chat: Long, val title: String, val text: String)
+/**
+ * Something to notify (a message, an invitation, a call). [title] and [text] stay inside Kumo: the
+ * system notification only ever says "Kumo" and "New message" / "Incoming call" (see Main.kt).
+ */
+class Notice(val chat: Long, val title: String, val text: String, val call: Boolean = false)
 
 /** A message of the open chat. */
 data class MsgItem(

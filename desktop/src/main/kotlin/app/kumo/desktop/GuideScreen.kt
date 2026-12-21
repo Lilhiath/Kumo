@@ -121,7 +121,7 @@ val GUIDE_PAGES get() = listOf(
         t("Decidi tu chi ti scrive"),
         t("Solo chi ha scambiato le chiavi con te può raggiungerti."),
         listOf(
-            t("Le notifiche del computer mostrano solo chi ti ha scritto, mai il testo."),
+            t("Le notifiche del computer dicono solo «Kumo – Nuovo messaggio» (o «Chiamata in arrivo»): mai chi ti ha scritto, mai il testo."),
             t("Spunte: ✓ inviato ma non ancora letto, ✓✓ blu letto. Le conferme di lettura sono spente di base: le accendi in Impostazioni → Privacy."),
             t("Nei gruppi, chi non è tuo contatto può scriverti in privato solo se entrambi chiedete di aggiungervi."),
             t("Non vuoi più un contatto? Apri la chat → Elimina."),
@@ -189,10 +189,10 @@ val GUIDE_PAGES get() = listOf(
         t("PIN di Kumo e anti-coercizione"),
         t("Un PIN solo per Kumo su questo computer, in Impostazioni → Sicurezza."),
         listOf(
-            t("Con il PIN, Kumo si blocca all'avvio, quando premi «Blocca», quando lo lasci nell'area di notifica e dopo il tempo che scegli senza usarlo. Da bloccato i messaggi continuano ad arrivare, ma le notifiche dicono solo «Nuovo messaggio»."),
+            t("Con il PIN, Kumo si blocca all'avvio, quando premi «Blocca», quando lo lasci nell'area di notifica e dopo il tempo che scegli senza usarlo. Da bloccato i messaggi continuano ad arrivare."),
             t("Dopo 5 PIN sbagliati devi aspettare, sempre di più, anche se chiudi Kumo."),
             t("Il PIN anti-coercizione è un secondo PIN: se qualcuno ti costringe ad aprire Kumo, scrivi quello. Apre un Kumo vuoto (niente chat, nessuna notifica, impostazioni bloccate) oppure, se l'hai scelto, cancella tutto da questo computer. Sul disco non si vede se esiste."),
-            t("Chat nascoste: clic destro su una chat → «Nascondi chat». Spariscono da elenco, ricerca e notifiche; per rivederle scrivi il PIN di Kumo nella ricerca delle chat."),
+            t("Chat nascoste: clic destro su una chat → «Nascondi chat». Spariscono da elenco e ricerca; per rivederle scrivi il PIN di Kumo nella ricerca delle chat."),
         ),
         warning = t("«Cancella tutto» è definitivo: chat, contatti, file e chiavi di questo computer non si possono più recuperare."),
         note = t("Il PIN protegge da chi usa questo computer. Non è una seconda cifratura: un programma malevolo che gira con il tuo utente di Windows potrebbe comunque leggere i dati di Kumo. Contro questo serve tenere il computer pulito; la versione portatile, con la sua passphrase, è l'opzione più forte."),

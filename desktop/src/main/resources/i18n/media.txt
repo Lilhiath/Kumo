@@ -1,7 +1,7 @@
 # Locations (map) and the video player.
 
 Centra
-en Centre
+en Center
 es Centrar
 fr Centrer
 de Zentrieren
@@ -58,7 +58,7 @@ pt Buscar
 
 Nessun risultato.
 en No results.
-es Ningún resultado.
+es Sin resultados.
 fr Aucun résultat.
 de Keine Ergebnisse.
 pt Nenhum resultado.
@@ -85,7 +85,7 @@ de Zoome heran, um die genaue Stelle zu wählen.
 pt Aproxime com o zoom para escolher o ponto exato.
 
 Il punto inviato è quello sotto lo spillo al centro: sposta la mappa, cliccaci sopra o cerca un indirizzo. Mappa e ricerca passano da Tor e OpenStreetMap non sa chi sei; la posizione arriva cifrata solo a chi è nella chat.
-en The spot sent is the one under the pin in the centre: move the map, click on it or search for an address. Map and search go through Tor and OpenStreetMap doesn't know who you are; the location reaches, encrypted, only the people in the chat.
+en The spot sent is the one under the pin in the center: move the map, click on it or search for an address. Map and search go through Tor and OpenStreetMap doesn't know who you are; the location reaches, encrypted, only the people in the chat.
 es El punto enviado es el que está bajo el alfiler del centro: mueve el mapa, haz clic en él o busca una dirección. El mapa y la búsqueda pasan por Tor y OpenStreetMap no sabe quién eres; la ubicación llega cifrada solo a quien está en el chat.
 fr L'endroit envoyé est celui sous l'épingle au centre : déplacez la carte, cliquez dessus ou recherchez une adresse. La carte et la recherche passent par Tor et OpenStreetMap ne sait pas qui vous êtes ; la position n'arrive, chiffrée, qu'aux personnes de la discussion.
 de Gesendet wird die Stelle unter der Nadel in der Mitte: Verschiebe die Karte, klicke darauf oder suche eine Adresse. Karte und Suche laufen über Tor und OpenStreetMap weiß nicht, wer du bist; der Standort kommt verschlüsselt nur bei denen im Chat an.

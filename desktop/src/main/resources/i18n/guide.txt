@@ -344,12 +344,12 @@ fr Seules les personnes qui ont échangé leurs clés avec vous peuvent vous joi
 de Nur wer mit dir Schlüssel ausgetauscht hat, kann dich erreichen.
 pt Só quem trocou chaves com você pode alcançar você.
 
-Le notifiche del computer mostrano solo chi ti ha scritto, mai il testo.
-en The computer's notifications show only who wrote to you, never the text.
-es Las notificaciones del ordenador solo muestran quién te ha escrito, nunca el texto.
-fr Les notifications de l'ordinateur n'affichent que qui vous a écrit, jamais le texte.
-de Die Benachrichtigungen des Computers zeigen nur, wer dir geschrieben hat, nie den Text.
-pt As notificações do computador mostram só quem escreveu para você, nunca o texto.
+Le notifiche del computer dicono solo «Kumo – Nuovo messaggio» (o «Chiamata in arrivo»): mai chi ti ha scritto, mai il testo.
+en The computer's notifications only say "Kumo – New message" (or "Incoming call"): never who wrote to you, never the text.
+es Las notificaciones del ordenador solo dicen «Kumo – Nuevo mensaje» (o «Llamada entrante»): nunca quién te ha escrito, nunca el texto.
+fr Les notifications de l'ordinateur disent seulement « Kumo – Nouveau message » (ou « Appel entrant ») : jamais qui vous a écrit, jamais le texte.
+de Die Benachrichtigungen des Computers sagen nur „Kumo – Neue Nachricht“ (oder „Eingehender Anruf“): nie, wer dir geschrieben hat, nie den Text.
+pt As notificações do computador dizem só "Kumo – Nova mensagem" (ou "Ligação recebida"): nunca quem escreveu para você, nunca o texto.
 
 Spunte: ✓ inviato ma non ancora letto, ✓✓ blu letto. Le conferme di lettura sono spente di base: le accendi in Impostazioni → Privacy.
 en Ticks: ✓ sent but not yet read, blue ✓✓ read. Read receipts are off by default: turn them on in Settings → Privacy.
@@ -652,12 +652,12 @@ fr Un code rien que pour Kumo sur cet ordinateur, dans Paramètres → Sécurit�
 de Eine PIN nur für Kumo auf diesem Computer, unter Einstellungen → Sicherheit.
 pt Um PIN só para o Kumo neste computador, em Configurações → Segurança.
 
-Con il PIN, Kumo si blocca all'avvio, quando premi «Blocca», quando lo lasci nell'area di notifica e dopo il tempo che scegli senza usarlo. Da bloccato i messaggi continuano ad arrivare, ma le notifiche dicono solo «Nuovo messaggio».
-en With the PIN, Kumo locks at startup, when you press "Lock", when you leave it in the notification area and after the idle time you choose. While locked, messages keep arriving, but notifications only say "New message".
-es Con el PIN, Kumo se bloquea al iniciarse, al pulsar «Bloquear», cuando lo dejas en el área de notificación y tras el tiempo sin usarlo que elijas. Bloqueado, los mensajes siguen llegando, pero las notificaciones solo dicen «Nuevo mensaje».
-fr Avec le code, Kumo se verrouille au démarrage, quand vous appuyez sur « Verrouiller », quand vous le laissez dans la zone de notification et après la durée d'inactivité choisie. Verrouillé, les messages continuent d'arriver, mais les notifications disent seulement « Nouveau message ».
-de Mit PIN sperrt sich Kumo beim Start, wenn du auf „Sperren“ klickst, wenn du es im Infobereich lässt und nach der gewählten Zeit ohne Nutzung. Gesperrt kommen Nachrichten weiter an, aber Benachrichtigungen sagen nur „Neue Nachricht“.
-pt Com o PIN, o Kumo bloqueia ao iniciar, quando você aperta "Bloquear", quando o deixa na área de notificação e depois do tempo sem uso que você escolher. Bloqueado, as mensagens continuam chegando, mas as notificações dizem só "Nova mensagem".
+Con il PIN, Kumo si blocca all'avvio, quando premi «Blocca», quando lo lasci nell'area di notifica e dopo il tempo che scegli senza usarlo. Da bloccato i messaggi continuano ad arrivare.
+en With the PIN, Kumo locks at startup, when you press "Lock", when you leave it in the notification area and after the idle time you choose. While locked, messages keep arriving.
+es Con el PIN, Kumo se bloquea al iniciarse, al pulsar «Bloquear», cuando lo dejas en el área de notificación y tras el tiempo sin usarlo que elijas. Bloqueado, los mensajes siguen llegando.
+fr Avec le code, Kumo se verrouille au démarrage, quand vous appuyez sur « Verrouiller », quand vous le laissez dans la zone de notification et après la durée d'inactivité choisie. Verrouillé, les messages continuent d'arriver.
+de Mit PIN sperrt sich Kumo beim Start, wenn du auf „Sperren“ klickst, wenn du es im Infobereich lässt und nach der gewählten Zeit ohne Nutzung. Gesperrt kommen Nachrichten weiter an.
+pt Com o PIN, o Kumo bloqueia ao iniciar, quando você aperta "Bloquear", quando o deixa na área de notificação e depois do tempo sem uso que você escolher. Bloqueado, as mensagens continuam chegando.
 
 Dopo 5 PIN sbagliati devi aspettare, sempre di più, anche se chiudi Kumo.
 en After 5 wrong PINs you have to wait, longer each time, even if you close Kumo.
@@ -673,12 +673,12 @@ fr Le code anti-contrainte est un second code : si quelqu'un vous force à ouvri
 de Die Notfall-PIN ist eine zweite PIN: Wenn dich jemand zwingt, Kumo zu öffnen, gib diese ein. Sie öffnet ein leeres Kumo (keine Chats, keine Benachrichtigungen, Einstellungen gesperrt) oder löscht, wenn du das gewählt hast, alles von diesem Computer. Auf der Festplatte ist nicht zu sehen, ob sie existiert.
 pt O PIN anticoação é um segundo PIN: se alguém obrigar você a abrir o Kumo, digite esse. Ele abre um Kumo vazio (sem conversas, sem notificações, configurações bloqueadas) ou, se você escolheu, apaga tudo deste computador. No disco não dá para ver se ele existe.
 
-Chat nascoste: clic destro su una chat → «Nascondi chat». Spariscono da elenco, ricerca e notifiche; per rivederle scrivi il PIN di Kumo nella ricerca delle chat.
-en Hidden chats: right-click a chat → "Hide chat". They disappear from the list, search and notifications; to see them again, type the Kumo PIN in the chat search.
-es Chats ocultos: clic derecho en un chat → «Ocultar chat». Desaparecen de la lista, la búsqueda y las notificaciones; para volver a verlos, escribe el PIN de Kumo en la búsqueda de chats.
-fr Discussions masquées : clic droit sur une discussion → « Masquer la discussion ». Elles disparaissent de la liste, de la recherche et des notifications ; pour les revoir, tapez le code Kumo dans la recherche des discussions.
-de Ausgeblendete Chats: Rechtsklick auf einen Chat → „Chat verstecken“. Sie verschwinden aus Liste, Suche und Benachrichtigungen; um sie wiederzusehen, gib die Kumo-PIN in der Chatsuche ein.
-pt Conversas ocultas: clique com o botão direito numa conversa → "Ocultar conversa". Elas somem da lista, da busca e das notificações; para vê-las de novo, digite o PIN do Kumo na busca de conversas.
+Chat nascoste: clic destro su una chat → «Nascondi chat». Spariscono da elenco e ricerca; per rivederle scrivi il PIN di Kumo nella ricerca delle chat.
+en Hidden chats: right-click a chat → "Hide chat". They disappear from the list and search; to see them again, type the Kumo PIN in the chat search.
+es Chats ocultos: clic derecho en un chat → «Ocultar chat». Desaparecen de la lista y la búsqueda; para volver a verlos, escribe el PIN de Kumo en la búsqueda de chats.
+fr Discussions masquées : clic droit sur une discussion → « Masquer la discussion ». Elles disparaissent de la liste et de la recherche ; pour les revoir, tapez le code Kumo dans la recherche des discussions.
+de Ausgeblendete Chats: Rechtsklick auf einen Chat → „Chat verstecken“. Sie verschwinden aus Liste und Suche; um sie wiederzusehen, gib die Kumo-PIN in der Chatsuche ein.
+pt Conversas ocultas: clique com o botão direito numa conversa → "Ocultar conversa". Elas somem da lista e da busca; para vê-las de novo, digite o PIN do Kumo na busca de conversas.
 
 «Cancella tutto» è definitivo: chat, contatti, file e chiavi di questo computer non si possono più recuperare.
 en "Erase everything" is final: this computer's chats, contacts, files and keys can no longer be recovered.
