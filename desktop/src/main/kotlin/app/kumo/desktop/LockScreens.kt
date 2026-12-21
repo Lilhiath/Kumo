@@ -58,7 +58,8 @@ fun LockScreen(lock: AppLock) {
     // Countdown of the wait after too many attempts.
     LaunchedEffect(wait > 0) {
         while (wait > 0) { delay(1000); wait = lock.pin.waitSeconds() }
-        if (message?.startsWith("Troppi") == true) message = null
+        // The wait is over: its message goes ("wrong PIN" stays).
+        if (message != null && message != t("PIN errato")) message = null
     }
     val submit = {
         if (KumoPin.isValid(value) && !busy && wait == 0) {
@@ -69,8 +70,8 @@ fun LockScreen(lock: AppLock) {
                 val r = lock.unlockWithPin(typed)
                 wait = lock.pin.waitSeconds()
                 message = when (r) {
-                    KumoPin.Result.WRONG -> if (wait > 0) "Troppi tentativi. Riprova tra $wait s" else "PIN errato"
-                    KumoPin.Result.WAIT -> "Troppi tentativi. Riprova tra ${wait.coerceAtLeast(1)} s"
+                    KumoPin.Result.WRONG -> if (wait > 0) t("Troppi tentativi. Riprova tra {0} s", wait) else t("PIN errato")
+                    KumoPin.Result.WAIT -> t("Troppi tentativi. Riprova tra {0} s", wait.coerceAtLeast(1))
                     else -> null
                 }
                 busy = false
@@ -79,18 +80,18 @@ fun LockScreen(lock: AppLock) {
         }
     }
     Column(Modifier.width(380.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Kumo è bloccato", color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+        Text(t("Kumo è bloccato"), color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
-        Text("I messaggi continuano ad arrivare. Inserisci il PIN di Kumo per vederli.", color = TextSecondary, textAlign = TextAlign.Center)
+        Text(t("I messaggi continuano ad arrivare. Inserisci il PIN di Kumo per vederli."), color = TextSecondary, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
         OutlinedTextField(
             value = value,
             onValueChange = { v -> value = v.filter { it in '0'..'9' }.take(KumoPin.MAX_LENGTH); if (wait == 0) message = null },
-            label = { Text("PIN di Kumo") },
+            label = { Text(t("PIN di Kumo")) },
             singleLine = true,
             enabled = !busy,
             isError = message != null,
-            supportingText = { Text(if (wait > 0) "Troppi tentativi. Riprova tra $wait s" else message.orEmpty()) },
+            supportingText = { Text(if (wait > 0) t("Troppi tentativi. Riprova tra {0} s", wait) else message.orEmpty()) },
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
@@ -100,7 +101,7 @@ fun LockScreen(lock: AppLock) {
         Button(
             submit, enabled = KumoPin.isValid(value) && !busy && wait == 0,
             colors = ButtonDefaults.buttonColors(containerColor = Accent), modifier = Modifier.fillMaxWidth(),
-        ) { Text("Sblocca") }
+        ) { Text(t("Sblocca")) }
     }
 }
 
@@ -108,9 +109,9 @@ fun LockScreen(lock: AppLock) {
 @Composable
 fun DecoyHome() {
     Column(Modifier.width(520.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Nessuna chat", color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+        Text(t("Nessuna chat"), color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
-        Text("Quando qualcuno ti scrive, le chat compaiono qui.", color = TextSecondary, textAlign = TextAlign.Center)
+        Text(t("Quando qualcuno ti scrive, le chat compaiono qui."), color = TextSecondary, textAlign = TextAlign.Center)
     }
 }
 
@@ -139,36 +140,36 @@ fun PinSettings(lock: AppLock, onPinRemoved: () -> Unit, onDone: (String) -> Uni
     fun go(next: PinStep?) { error = null; step = next }
 
     SettingRow(
-        "PIN di Kumo",
-        if (pinSet) "Attivo · Kumo si blocca all'avvio, con «Blocca» e quando nascondi la finestra" else "Disattivato · un PIN solo per Kumo su questo computer",
-        if (pinSet) "Cambia o rimuovi" else "Imposta",
+        t("PIN di Kumo"),
+        if (pinSet) t("Attivo · Kumo si blocca all'avvio, con «Blocca» e quando nascondi la finestra") else t("Disattivato · un PIN solo per Kumo su questo computer"),
+        if (pinSet) t("Cambia o rimuovi") else t("Imposta"),
     ) { go(if (pinSet) PinStep.Manage else PinStep.NewMain()) }
     if (pinSet) {
         val action = remember(duressSet) { pin.duressAction }
         SettingRow(
-            "PIN anti-coercizione",
+            t("PIN anti-coercizione"),
             when {
-                !duressSet -> "Disattivato · un secondo PIN per quando qualcuno ti costringe ad aprire Kumo"
-                action == KumoPin.DuressAction.WIPE -> "Attivo · cancella tutto"
-                else -> "Attivo · apre un Kumo vuoto"
+                !duressSet -> t("Disattivato · un secondo PIN per quando qualcuno ti costringe ad aprire Kumo")
+                action == KumoPin.DuressAction.WIPE -> t("Attivo · cancella tutto")
+                else -> t("Attivo · apre un Kumo vuoto")
             },
-            if (duressSet) "Disattiva" else "Attiva",
+            if (duressSet) t("Disattiva") else t("Attiva"),
         ) { go(PinStep.Verify(if (duressSet) null else PinStep.DuressChoice, if (duressSet) Then.DURESS_OFF else Then.NEXT)) }
         Spacer(Modifier.height(8.dp))
-        Text("Blocco automatico dopo", color = TextPrimary)
+        Text(t("Blocco automatico dopo"), color = TextPrimary)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             KumoPin.AUTO_LOCK_CHOICES.forEach { m ->
                 Row(Modifier.clickable { pin.setAutoLock(m) }.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected = autoLock == m, onClick = { pin.setAutoLock(m) })
                     Text(
-                        when (m) { 0 -> "Mai"; 60 -> "1 ora"; 1 -> "1 minuto"; else -> "$m minuti" },
+                        when (m) { 0 -> t("Mai"); 60 -> t("1 ora"); 1 -> t("1 minuto"); else -> t("{0} minuti", m) },
                         color = TextSecondary,
                     )
                 }
             }
         }
         Text(
-            "Chat nascoste: clic destro su una chat → «Nascondi chat». Per vederle, scrivi il PIN di Kumo nella ricerca delle chat.",
+            t("Chat nascoste: clic destro su una chat → «Nascondi chat». Per vederle, scrivi il PIN di Kumo nella ricerca delle chat."),
             color = TextSecondary, style = MaterialTheme.typography.bodySmall,
         )
     }
@@ -177,60 +178,60 @@ fun PinSettings(lock: AppLock, onPinRemoved: () -> Unit, onDone: (String) -> Uni
         null -> Unit
         PinStep.Manage -> AlertDialog(
             onDismissRequest = { go(null) },
-            title = { Text("PIN di Kumo") },
-            text = { Text("Puoi cambiare il PIN di Kumo o rimuoverlo.", color = TextSecondary) },
-            confirmButton = { TextButton({ go(PinStep.Verify(PinStep.NewMain(), Then.NEXT)) }) { Text("Cambia") } },
-            dismissButton = { TextButton({ go(PinStep.Verify(null, Then.REMOVE)) }) { Text("Rimuovi il PIN", color = Danger) } },
+            title = { Text(t("PIN di Kumo")) },
+            text = { Text(t("Puoi cambiare il PIN di Kumo o rimuoverlo."), color = TextSecondary) },
+            confirmButton = { TextButton({ go(PinStep.Verify(PinStep.NewMain(), Then.NEXT)) }) { Text(t("Cambia")) } },
+            dismissButton = { TextButton({ go(PinStep.Verify(null, Then.REMOVE)) }) { Text(t("Rimuovi il PIN"), color = Danger) } },
         )
-        is PinStep.Verify -> PinFieldDialog("PIN di Kumo", "PIN di Kumo attuale", error, onDismiss = { go(null) }) { typed ->
+        is PinStep.Verify -> PinFieldDialog(t("PIN di Kumo"), t("PIN di Kumo attuale"), error, onDismiss = { go(null) }) { typed ->
             scope.launch {
-                if (!pin.isMain(typed)) { error = "PIN errato"; return@launch }
+                if (!pin.isMain(typed)) { error = t("PIN errato"); return@launch }
                 when (s.then) {
                     Then.NEXT -> go(s.next)
                     Then.REMOVE -> go(PinStep.ConfirmRemove)
-                    Then.DURESS_OFF -> { pin.clearDuress(); go(null); onDone("PIN anti-coercizione disattivato") }
+                    Then.DURESS_OFF -> { pin.clearDuress(); go(null); onDone(t("PIN anti-coercizione disattivato")) }
                 }
             }
         }
         PinStep.ConfirmRemove -> AlertDialog(
             onDismissRequest = { go(null) },
-            title = { Text("Rimuovi il PIN") },
-            text = { Text("Le chat nascoste torneranno nell'elenco e il PIN anti-coercizione verrà disattivato.", color = TextSecondary) },
+            title = { Text(t("Rimuovi il PIN")) },
+            text = { Text(t("Le chat nascoste torneranno nell'elenco e il PIN anti-coercizione verrà disattivato."), color = TextSecondary) },
             confirmButton = {
                 TextButton({
                     pin.clearAll()
                     lock.onPinRemoved()
                     onPinRemoved()
                     go(null)
-                    onDone("PIN di Kumo rimosso")
-                }) { Text("Rimuovi il PIN", color = Danger) }
+                    onDone(t("PIN di Kumo rimosso"))
+                }) { Text(t("Rimuovi il PIN"), color = Danger) }
             },
-            dismissButton = { TextButton({ go(null) }) { Text("Annulla") } },
+            dismissButton = { TextButton({ go(null) }) { Text(t("Annulla")) } },
         )
         is PinStep.NewMain -> PinFieldDialog(
-            "PIN di Kumo", if (s.first == null) "Nuovo PIN (4–12 cifre)" else "Inseriscilo di nuovo", error, onDismiss = { go(null) },
+            t("PIN di Kumo"), if (s.first == null) t("Nuovo PIN (4–12 cifre)") else t("Inseriscilo di nuovo"), error, onDismiss = { go(null) },
         ) { typed ->
             when {
                 s.first == null -> go(PinStep.NewMain(typed))
-                s.first != typed -> { go(PinStep.NewMain()); error = "I due PIN non coincidono. Ricomincia." }
+                s.first != typed -> { go(PinStep.NewMain()); error = t("I due PIN non coincidono. Ricomincia.") }
                 else -> scope.launch {
                     val wasSet = pin.isSet.value
-                    if (!pin.setMain(typed)) { go(PinStep.NewMain()); error = "Deve essere diverso dal PIN anti-coercizione" }
-                    else { go(null); onDone(if (wasSet) "PIN di Kumo cambiato" else "PIN di Kumo impostato") }
+                    if (!pin.setMain(typed)) { go(PinStep.NewMain()); error = t("Deve essere diverso dal PIN anti-coercizione") }
+                    else { go(null); onDone(if (wasSet) t("PIN di Kumo cambiato") else t("PIN di Kumo impostato")) }
                 }
             }
         }
         PinStep.DuressChoice -> DuressChoiceDialog(onDismiss = { go(null) }) { action -> go(PinStep.NewDuress(action)) }
         is PinStep.NewDuress -> PinFieldDialog(
-            "PIN anti-coercizione", if (s.first == null) "PIN anti-coercizione (4–12 cifre)" else "Inseriscilo di nuovo", error,
+            t("PIN anti-coercizione"), if (s.first == null) t("PIN anti-coercizione (4–12 cifre)") else t("Inseriscilo di nuovo"), error,
             onDismiss = { go(null) },
         ) { typed ->
             when {
                 s.first == null -> go(s.copy(first = typed))
-                s.first != typed -> { go(s.copy(first = null)); error = "I due PIN non coincidono. Ricomincia." }
+                s.first != typed -> { go(s.copy(first = null)); error = t("I due PIN non coincidono. Ricomincia.") }
                 else -> scope.launch {
-                    if (!pin.setDuress(typed, s.action)) { go(s.copy(first = null)); error = "Deve essere diverso dal PIN di Kumo" }
-                    else { go(null); onDone("PIN anti-coercizione attivato") }
+                    if (!pin.setDuress(typed, s.action)) { go(s.copy(first = null)); error = t("Deve essere diverso dal PIN di Kumo") }
+                    else { go(null); onDone(t("PIN anti-coercizione attivato")) }
                 }
             }
         }
@@ -256,7 +257,7 @@ private fun PinFieldDialog(title: String, label: String, error: String?, onDismi
     var localError by remember(label) { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(label) { runCatching { focus.requestFocus() } }
-    val submit = { if (KumoPin.isValid(value)) onConfirm(value) else localError = "Usa da 4 a 12 cifre" }
+    val submit = { if (KumoPin.isValid(value)) onConfirm(value) else localError = t("Usa da 4 a 12 cifre") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -274,8 +275,8 @@ private fun PinFieldDialog(title: String, label: String, error: String?, onDismi
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         },
-        confirmButton = { TextButton(submit) { Text("Avanti") } },
-        dismissButton = { TextButton(onDismiss) { Text("Annulla") } },
+        confirmButton = { TextButton(submit) { Text(t("Avanti")) } },
+        dismissButton = { TextButton(onDismiss) { Text(t("Annulla")) } },
     )
 }
 
@@ -285,17 +286,16 @@ private fun DuressChoiceDialog(onDismiss: () -> Unit, onPick: (KumoPin.DuressAct
     var choice by remember { mutableStateOf(KumoPin.DuressAction.EMPTY) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("PIN anti-coercizione") },
+        title = { Text(t("PIN anti-coercizione")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Se qualcuno ti costringe ad aprire Kumo, scrivi questo PIN al posto di quello vero. Cosa deve fare?", color = TextSecondary)
+                Text(t("Se qualcuno ti costringe ad aprire Kumo, scrivi questo PIN al posto di quello vero. Cosa deve fare?"), color = TextSecondary)
                 listOf(
                     Triple(
-                        KumoPin.DuressAction.EMPTY, "Aprire un Kumo vuoto (consigliato)",
-                        "Kumo si apre senza chat, le notifiche tacciono e le impostazioni non si possono cambiare. " +
-                            "Nascondi o riduci la finestra e sblocca con il PIN vero per ritrovare tutto.",
+                        KumoPin.DuressAction.EMPTY, t("Aprire un Kumo vuoto (consigliato)"),
+                        t("Kumo si apre senza chat, le notifiche tacciono e le impostazioni non si possono cambiare. Nascondi o riduci la finestra e sblocca con il PIN vero per ritrovare tutto."),
                     ),
-                    Triple(KumoPin.DuressAction.WIPE, "Cancellare tutto", null),
+                    Triple(KumoPin.DuressAction.WIPE, t("Cancellare tutto"), null),
                 ).forEach { (action, title, desc) ->
                     Row(Modifier.fillMaxWidth().clickable { choice = action }.padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
                         RadioButton(selected = choice == action, onClick = { choice = action })
@@ -306,15 +306,13 @@ private fun DuressChoiceDialog(onDismiss: () -> Unit, onPick: (KumoPin.DuressAct
                     }
                 }
                 Text(
-                    "Attenzione: se scegli di cancellare tutto, TUTTE le chat, i contatti, i file e le chiavi di questo computer " +
-                        "andranno persi PER SEMPRE, senza modo di recuperarli. Il collegamento al telefono verrà rimosso " +
-                        "(sul telefono non si cancella nulla). Ti consigliamo il Kumo vuoto.",
+                    t("Attenzione: se scegli di cancellare tutto, TUTTE le chat, i contatti, i file e le chiavi di questo computer andranno persi PER SEMPRE, senza modo di recuperarli. Il collegamento al telefono verrà rimosso (sul telefono non si cancella nulla). Ti consigliamo il Kumo vuoto."),
                     color = Danger,
                     fontWeight = if (choice == KumoPin.DuressAction.WIPE) FontWeight.Bold else FontWeight.Normal,
                 )
             }
         },
-        confirmButton = { TextButton({ onPick(choice) }) { Text("Avanti") } },
-        dismissButton = { TextButton(onDismiss) { Text("Annulla") } },
+        confirmButton = { TextButton({ onPick(choice) }) { Text(t("Avanti")) } },
+        dismissButton = { TextButton(onDismiss) { Text(t("Annulla")) } },
     )
 }

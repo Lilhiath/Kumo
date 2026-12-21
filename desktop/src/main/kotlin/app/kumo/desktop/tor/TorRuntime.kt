@@ -1,5 +1,7 @@
 package app.kumo.desktop.tor
 
+import app.kumo.desktop.t
+
 import com.example.tuio.crypto.Onion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +76,7 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
                 if (established?.trim() == "1") break
                 val phase = runCatching { c.getInfo("status/bootstrap-phase") }.getOrNull().orEmpty()
                 val progress = Regex("""PROGRESS=(\d+)""").find(phase)?.groupValues?.get(1)?.toIntOrNull() ?: 0
-                val summary = Regex("""SUMMARY="([^"]*)"""").find(phase)?.groupValues?.get(1) ?: "Connessione alla rete Tor"
+                val summary = Regex("""SUMMARY="([^"]*)""").find(phase)?.groupValues?.get(1) ?: t("Connessione alla rete Tor")
                 _state.value = TorState.Starting(progress, summary)
                 delay(500)
             }
@@ -231,7 +233,7 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
         val portFile = File(dataDir, "control.port").apply { delete() }
         val cookieFile = File(dataDir, "control_auth_cookie")
         if (oldBinDir.exists()) oldBinDir.deleteRecursively()
-        val torExe = NativeTools.tor() ?: throw IOException("Manca il programma Tor in questa installazione")
+        val torExe = NativeTools.tor() ?: throw IOException(t("Manca il programma Tor in questa installazione"))
         val geoip = NativeTools.geoip()
         val geoip6 = NativeTools.geoip6()
         val bridgeConf = mutableListOf<String>()
@@ -240,10 +242,10 @@ class TorRuntime(private val baseDir: File, private val bridges: () -> BridgePla
             // Defense in depth: the lines already went through Bridges.parse (one line each,
             // printable ASCII), so none can add other options to Tor.
             val lines = plan.lines.filter { l -> l.isNotBlank() && l.all { it.code in 0x21..0x7E || it == ' ' } }
-            if (lines.isEmpty()) throw IOException("Nessun bridge valido")
+            if (lines.isEmpty()) throw IOException(t("Nessun bridge valido"))
             bridgeConf += "UseBridges 1"
             if (lines.any { Bridges.transportOf(it) != null }) {
-                val pt = Bridges.lyrebird() ?: throw IOException("Manca il programma per i bridge (lyrebird) in questa installazione")
+                val pt = Bridges.lyrebird() ?: throw IOException(t("Manca il programma per i bridge (lyrebird) in questa installazione"))
                 if (!pt.canExecute()) pt.setExecutable(true, true)
                 // Tor splits this option on spaces: lyrebird is started from its own folder
                 // (Tor's working directory) with a relative path, so the install path may contain spaces.

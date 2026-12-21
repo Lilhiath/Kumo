@@ -78,7 +78,7 @@ fun SettingsScreen(
     closePref: ClosePreference, lock: app.kumo.desktop.lock.AppLock, restricted: Boolean, onGuide: () -> Unit, onClose: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(SurfaceColor)) {
-        PageHeader("Impostazioni", onClose)
+        PageHeader(t("Impostazioni"), onClose)
         Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.width(680.dp).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 // The empty Kumo of the anti-coercion PIN: nothing can be changed, nothing real is shown.
@@ -86,7 +86,7 @@ fun SettingsScreen(
                     AboutSection(tor, onGuide)
                     return@Column
                 }
-                Section("Sicurezza") {
+                Section(t("Sicurezza")) {
                     var notice by remember { mutableStateOf<String?>(null) }
                     val scope = rememberCoroutineScope()
                     PinSettings(
@@ -100,40 +100,39 @@ fun SettingsScreen(
                     ProfileSection(account)
                     PrivacySection(account)
                     var storage by remember { mutableStateOf(false) }
-                    Section("Spazio occupato") {
+                    Section(t("Spazio occupato")) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "Quanto occupano messaggi e allegati dell'account su questo computer, e come liberare spazio.",
+                                t("Quanto occupano messaggi e allegati dell'account su questo computer, e come liberare spazio."),
                                 color = TextSecondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f),
                             )
-                            OutlinedButton({ storage = true }) { Text("Apri", color = Accent) }
+                            OutlinedButton({ storage = true }) { Text(t("Apri"), color = Accent) }
                         }
                     }
                     if (storage) StorageDialog(account) { storage = false }
                     var wall by remember { mutableStateOf<Boolean?>(null) }
-                    Section("Sfondi") {
+                    Section(t("Sfondi")) {
                         Text(
-                            "Lo sfondo di tutte le chat e dell'elenco chat. Una singola chat può averne uno suo (icona della tavolozza in alto nella chat).",
+                            t("Lo sfondo di tutte le chat e dell'elenco chat. Una singola chat può averne uno suo (icona della tavolozza in alto nella chat)."),
                             color = TextSecondary, style = MaterialTheme.typography.bodySmall,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton({ wall = false }) { Text("Sfondo delle chat", color = Accent) }
-                            OutlinedButton({ wall = true }) { Text("Sfondo dell'elenco chat", color = Accent) }
+                            OutlinedButton({ wall = false }) { Text(t("Sfondo delle chat"), color = Accent) }
+                            OutlinedButton({ wall = true }) { Text(t("Sfondo dell'elenco chat"), color = Accent) }
                         }
                     }
                     wall?.let { home -> WallpaperDialog(account.store, contactId = null, home = home) { wall = null } }
                 }
-                if (phone != null) Section("Telefono collegato") {
+                if (phone != null) Section(t("Telefono collegato")) {
                     Text(phone.name, color = TextPrimary, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Le chat del telefono restano sul telefono: questo computer le mostra e ci scrive finché il " +
-                            "telefono è acceso e connesso. Nome, foto e impostazioni delle chat si cambiano sul telefono; " +
-                            "lì, in Impostazioni → Computer collegati, vedi anche ogni accesso di questo computer.",
+                        t("Le chat del telefono restano sul telefono: questo computer le mostra e ci scrive finché il telefono è acceso e connesso. Nome, foto e impostazioni delle chat si cambiano sul telefono; lì, in Impostazioni → Computer collegati, vedi anche ogni accesso di questo computer."),
                         color = TextSecondary, style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 NetworkSection(tor, bridges)
+                LanguageSection()
                 WindowSection(closePref)
                 AboutSection(tor, onGuide)
             }
@@ -145,7 +144,7 @@ fun SettingsScreen(
 @Composable
 fun PageHeader(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconAction(DeskIcons.Back, "Indietro", onBack)
+        IconAction(DeskIcons.Back, t("Indietro"), onBack)
         Spacer(Modifier.width(4.dp))
         Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
     }
@@ -178,39 +177,38 @@ private fun ProfileSection(service: AccountService) {
     val changes by store.changes.collectAsState()
     val scope = rememberCoroutineScope()
     val current by service.name.collectAsState()
-    Section("Profilo") {
+    Section(t("Profilo")) {
         val photo by produceState<ImageBitmap?>(null, changes) {
             value = withContext(Dispatchers.IO) { store.myPhoto().second?.let(ProfilePhoto::toImage)?.toComposeImageBitmap() }
         }
         var photoError by remember { mutableStateOf<String?>(null) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(72.dp).clip(CircleShape).background(AccentDark), contentAlignment = Alignment.Center) {
-                photo?.let { Image(it, "Foto profilo", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                photo?.let { Image(it, t("Foto profilo"), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
                     ?: Text(current.take(1).uppercase(), color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
             }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text("Foto profilo", color = TextPrimary)
+                Text(t("Foto profilo"), color = TextPrimary)
                 Text(
-                    "Facoltativa. La vedono i tuoi contatti (non i membri dei gruppi che non conosci); viaggia cifrata, " +
-                        "senza server. Se la rimuovi sparisce anche da loro.",
+                    t("Facoltativa. La vedono i tuoi contatti (non i membri dei gruppi che non conosci); viaggia cifrata, senza server. Se la rimuovi sparisce anche da loro."),
                     color = TextSecondary, style = MaterialTheme.typography.bodySmall,
                 )
                 photoError?.let { Text(it, color = Danger, style = MaterialTheme.typography.bodySmall) }
                 Row {
                     TextButton({
-                        val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Scegli una foto", java.awt.FileDialog.LOAD)
+                        val dialog = java.awt.FileDialog(null as java.awt.Frame?, t("Scegli una foto"), java.awt.FileDialog.LOAD)
                         dialog.isVisible = true
                         val picked = dialog.files.firstOrNull()
                         if (picked != null) scope.launch {
                             val ok = withContext(Dispatchers.IO) { ProfilePhoto.fromFile(picked)?.let { store.setMyPhoto(it); true } ?: false }
-                            photoError = if (ok) null else "Non è un'immagine utilizzabile (JPEG, PNG, GIF o BMP)."
+                            photoError = if (ok) null else t("Non è un'immagine utilizzabile (JPEG, PNG, GIF o BMP).")
                             if (ok) service.node.wakeAll()
                         }
-                    }) { Text(if (photo == null) "Scegli una foto…" else "Cambia foto…", color = Accent) }
+                    }) { Text(if (photo == null) t("Scegli una foto…") else t("Cambia foto…"), color = Accent) }
                     if (photo != null) TextButton({
                         scope.launch { withContext(Dispatchers.IO) { store.setMyPhoto(null) }; service.node.wakeAll() }
-                    }) { Text("Rimuovi", color = TextSecondary) }
+                    }) { Text(t("Rimuovi"), color = TextSecondary) }
                 }
             }
         }
@@ -221,7 +219,7 @@ private fun ProfileSection(service: AccountService) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 name, { if (it.length <= DesktopIdentity.MAX_NAME) { name = it; saved = false } },
-                label = { Text("Il tuo nome") }, singleLine = true, modifier = Modifier.weight(1f),
+                label = { Text(t("Il tuo nome")) }, singleLine = true, modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(12.dp))
             Button(
@@ -232,23 +230,22 @@ private fun ProfileSection(service: AccountService) {
                 },
                 enabled = clean.isNotEmpty() && clean != current,
                 colors = ButtonDefaults.buttonColors(containerColor = Accent),
-            ) { Text("Salva") }
+            ) { Text(t("Salva")) }
         }
         Text(
-            if (saved) "Nome aggiornato." else "Viene inviato solo ai contatti, dentro il canale cifrato, al prossimo collegamento.",
+            if (saved) t("Nome aggiornato.") else t("Viene inviato solo ai contatti, dentro il canale cifrato, al prossimo collegamento."),
             color = if (saved) Accent else TextSecondary, style = MaterialTheme.typography.bodySmall,
         )
         Spacer(Modifier.height(16.dp))
-        Text("Indirizzo onion di questo computer", color = TextSecondary, style = MaterialTheme.typography.labelMedium)
+        Text(t("Indirizzo onion di questo computer"), color = TextSecondary, style = MaterialTheme.typography.labelMedium)
         Row(verticalAlignment = Alignment.CenterVertically) {
             SelectionContainer(Modifier.weight(1f)) { Text(service.identity.onionAddress, color = TextPrimary, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) }
             TextButton({ Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(service.identity.onionAddress), null) }) {
-                Text("Copia", color = Accent)
+                Text(t("Copia"), color = Accent)
             }
         }
         Text(
-            "Chiavi e messaggi sono cifrati su disco. Il computer è raggiungibile solo attraverso Tor: il suo indirizzo IP " +
-                "non arriva mai ai contatti. Per aggiungere qualcuno usa \"Invita\": l'indirizzo da solo non basta.",
+            t("Chiavi e messaggi sono cifrati su disco. Il computer è raggiungibile solo attraverso Tor: il suo indirizzo IP non arriva mai ai contatti. Per aggiungere qualcuno usa \"Invita\": l'indirizzo da solo non basta."),
             color = TextSecondary, style = MaterialTheme.typography.bodySmall,
         )
     }
@@ -259,20 +256,19 @@ private fun PrivacySection(service: AccountService) {
     val store = service.store
     val changes by store.changes.collectAsState()
     val scope = rememberCoroutineScope()
-    Section("Privacy") {
+    Section(t("Privacy")) {
         val receipts by produceState<Boolean?>(null, changes) { value = withContext(Dispatchers.IO) { store.readReceipts() } }
         SwitchRow(
-            "Conferme di lettura",
-            "Se attive, i contatti vedono quando hai letto i loro messaggi (doppia spunta blu). Spente di base; anche nei gruppi.",
+            t("Conferme di lettura"),
+            t("Se attive, i contatti vedono quando hai letto i loro messaggi (doppia spunta blu). Spente di base; anche nei gruppi."),
             checked = receipts == true, enabled = receipts != null,
         ) { on -> scope.launch { withContext(Dispatchers.IO) { store.setReadReceipts(on) } } }
         Spacer(Modifier.height(12.dp))
         HorizontalDivider(color = SurfaceColor)
         Spacer(Modifier.height(12.dp))
-        Text("Notifiche", color = TextPrimary)
+        Text(t("Notifiche"), color = TextPrimary)
         Text(
-            "Mostrano solo il nome di chi ti ha scritto, mai il testo: le notifiche del computer restano sullo schermo e " +
-                "nel centro notifiche del sistema.",
+            t("Mostrano solo il nome di chi ti ha scritto, mai il testo: le notifiche del computer restano sullo schermo e nel centro notifiche del sistema."),
             color = TextSecondary, style = MaterialTheme.typography.bodySmall,
         )
         Spacer(Modifier.height(12.dp))
@@ -286,22 +282,22 @@ private fun PrivacySection(service: AccountService) {
         var confirm by remember { mutableStateOf(false) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Inviti non ancora usati: $pending", color = TextPrimary)
+                Text(t("Inviti non ancora usati: {0}", pending), color = TextPrimary)
                 Text(
-                    "Chi ne ha uno può ancora aggiungerti (una sola volta, entro 48 ore). Annullali se li hai mandati alla persona sbagliata.",
+                    t("Chi ne ha uno può ancora aggiungerti (una sola volta, entro 48 ore). Annullali se li hai mandati alla persona sbagliata."),
                     color = TextSecondary, style = MaterialTheme.typography.bodySmall,
                 )
             }
-            if (pending > 0) TextButton({ confirm = true }) { Text("Annulla", color = Danger) }
+            if (pending > 0) TextButton({ confirm = true }) { Text(t("Annulla"), color = Danger) }
         }
         if (confirm) AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Annullare gli inviti?") },
-            text = { Text("Nessuno potrà più usare gli inviti che hai già mandato. I contatti già aggiunti restano.") },
+            title = { Text(t("Annullare gli inviti?")) },
+            text = { Text(t("Nessuno potrà più usare gli inviti che hai già mandato. I contatti già aggiunti restano.")) },
             confirmButton = {
-                TextButton({ confirm = false; scope.launch { withContext(Dispatchers.IO) { store.revokeInvites() } } }) { Text("Annulla gli inviti", color = Danger) }
+                TextButton({ confirm = false; scope.launch { withContext(Dispatchers.IO) { store.revokeInvites() } } }) { Text(t("Annulla gli inviti"), color = Danger) }
             },
-            dismissButton = { TextButton({ confirm = false }) { Text("Indietro") } },
+            dismissButton = { TextButton({ confirm = false }) { Text(t("Indietro")) } },
         )
     }
 }
@@ -311,19 +307,18 @@ private fun NetworkSection(tor: TorRuntime, bridges: BridgeSettings) {
     val state by tor.state.collectAsState()
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
-    Section("Rete Tor") {
+    Section(t("Rete Tor")) {
         Text(
             when (val s = state) {
-                TorState.Online -> "Connesso" + if (tor.usingBridges) " con bridge" else ""
-                is TorState.Starting -> "Connessione in corso: ${s.progress}%"
-                is TorState.Error -> "Errore: ${s.message}"
-                TorState.Off -> "Spento"
+                TorState.Online -> if (tor.usingBridges) t("Connesso con bridge") else t("Connesso")
+                is TorState.Starting -> t("Connessione in corso: {0}%", s.progress)
+                is TorState.Error -> t("Errore: {0}", s.message)
+                TorState.Off -> t("Spento")
             },
             color = TextPrimary,
         )
         Text(
-            "Kumo usa solo Tor: nessuna connessione diretta, nessun server. Se la tua rete blocca Tor (un ufficio, " +
-                "alcuni Paesi), usa i bridge.",
+            t("Kumo usa solo Tor: nessuna connessione diretta, nessun server. Se la tua rete blocca Tor (un ufficio, alcuni Paesi), usa i bridge."),
             color = TextSecondary, style = MaterialTheme.typography.bodySmall,
         )
         Spacer(Modifier.height(8.dp))
@@ -331,15 +326,15 @@ private fun NetworkSection(tor: TorRuntime, bridges: BridgeSettings) {
             OutlinedButton({ editing = true }) {
                 Text(
                     when (bridges.mode) {
-                        BridgeMode.OFF -> "Bridge: non usati"
-                        BridgeMode.SNOWFLAKE -> "Bridge: Snowflake"
-                        BridgeMode.OBFS4 -> "Bridge: obfs4"
-                        BridgeMode.CUSTOM -> "Bridge: personalizzati"
+                        BridgeMode.OFF -> t("Bridge: non usati")
+                        BridgeMode.SNOWFLAKE -> t("Bridge: Snowflake")
+                        BridgeMode.OBFS4 -> t("Bridge: obfs4")
+                        BridgeMode.CUSTOM -> t("Bridge: personalizzati")
                     },
                     color = Accent,
                 )
             }
-            if (state is TorState.Error || state == TorState.Off) OutlinedButton({ scope.launch { tor.start() } }) { Text("Riprova", color = Accent) }
+            if (state is TorState.Error || state == TorState.Off) OutlinedButton({ scope.launch { tor.start() } }) { Text(t("Riprova"), color = Accent) }
         }
     }
     if (editing) BridgesDialog(
@@ -355,13 +350,28 @@ private fun NetworkSection(tor: TorRuntime, bridges: BridgeSettings) {
     )
 }
 
+/** The app's language, as on the phone: the computer's or one of the six. Saved in the data folder, not secret. */
+@Composable
+private fun LanguageSection() {
+    Section(t("Lingua")) {
+        val system = Lang.displayName(Lang.systemTag) ?: "English"
+        val options = listOf<Pair<String?, String>>(null to t("Lingua del sistema ({0})", system)) + Lang.available
+        options.forEach { (tag, label) ->
+            Row(Modifier.fillMaxWidth().clickable { Lang.set(tag) }, verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(Lang.choice == tag, { Lang.set(tag) }, colors = RadioButtonDefaults.colors(selectedColor = Accent))
+                Text(label, color = TextPrimary)
+            }
+        }
+    }
+}
+
 @Composable
 private fun WindowSection(pref: ClosePreference) {
-    Section("Quando chiudi la finestra") {
+    Section(t("Quando chiudi la finestra")) {
         val options = listOf(
-            null to "Chiedi ogni volta",
-            ClosePreference.Choice.BACKGROUND to "Resta attivo nell'area di notifica (i messaggi continuano ad arrivare)",
-            ClosePreference.Choice.QUIT to "Chiudi Kumo del tutto",
+            null to t("Chiedi ogni volta"),
+            ClosePreference.Choice.BACKGROUND to t("Resta attivo nell'area di notifica (i messaggi continuano ad arrivare)"),
+            ClosePreference.Choice.QUIT to t("Chiudi Kumo del tutto"),
         )
         options.forEach { (choice, label) ->
             Row(Modifier.fillMaxWidth().clickable { pref.value = choice }, verticalAlignment = Alignment.CenterVertically) {
@@ -370,7 +380,7 @@ private fun WindowSection(pref: ClosePreference) {
             }
         }
         if (!androidx.compose.ui.window.isTraySupported) Text(
-            "Questo sistema non ha un'area di notifica: chiudendo la finestra Kumo si chiude sempre.",
+            t("Questo sistema non ha un'area di notifica: chiudendo la finestra Kumo si chiude sempre."),
             color = TextSecondary, style = MaterialTheme.typography.bodySmall,
         )
     }
@@ -380,34 +390,33 @@ private fun WindowSection(pref: ClosePreference) {
 private fun AboutSection(tor: TorRuntime, onGuide: () -> Unit) {
     val state by tor.state.collectAsState()
     var warnBrowser by remember { mutableStateOf(false) }
-    Section("Informazioni") {
+    Section(t("Informazioni")) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onGuide, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Guida e sicurezza") }
-            OutlinedButton({ warnBrowser = true }) { Text("Informativa sulla privacy", color = Accent) }
+            Button(onGuide, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text(t("Guida e sicurezza")) }
+            OutlinedButton({ warnBrowser = true }) { Text(t("Informativa sulla privacy"), color = Accent) }
             legalDir()?.let { dir ->
-                OutlinedButton({ runCatching { java.awt.Desktop.getDesktop().open(dir) } }) { Text("Licenze", color = Accent) }
+                OutlinedButton({ runCatching { java.awt.Desktop.getDesktop().open(dir) } }) { Text(t("Licenze"), color = Accent) }
             }
         }
         Spacer(Modifier.height(12.dp))
         val torVersion = if (state == TorState.Online) remember { tor.getInfo("version")?.substringBefore(' ') } else null
         Text(
-            "Kumo per computer ${System.getProperty("jpackage.app-version") ?: "(versione di sviluppo)"}" +
+            t("Kumo per computer {0}", System.getProperty("jpackage.app-version") ?: t("(versione di sviluppo)")) +
                 (torVersion?.let { " · Tor $it" } ?: ""),
             color = TextPrimary,
         )
         Text(
-            "Software libero (GNU GPL v3): il codice è su github.com/Lilhiath/Kumo. Contatto del progetto: kumo.app@protonmail.com",
+            t("Software libero (GNU GPL v3): il codice è su github.com/Lilhiath/Kumo. Contatto del progetto: kumo.app@protonmail.com"),
             color = TextSecondary, style = MaterialTheme.typography.bodySmall,
         )
     }
     if (warnBrowser) AlertDialog(
         onDismissRequest = { warnBrowser = false },
-        title = { Text("Aprire nel browser?") },
+        title = { Text(t("Aprire nel browser?")) },
         text = {
             Column {
                 Text(
-                    "Il browser non passa da Tor: il sito vedrà l'indirizzo IP di questo computer. Se preferisci, copia il " +
-                        "link e aprilo in Tor Browser.",
+                    t("Il browser non passa da Tor: il sito vedrà l'indirizzo IP di questo computer. Se preferisci, copia il link e aprilo in Tor Browser."),
                     color = TextSecondary,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -415,11 +424,11 @@ private fun AboutSection(tor: TorRuntime, onGuide: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton({ warnBrowser = false; runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(PRIVACY_URL)) } }) { Text("Apri", color = Accent) }
+            TextButton({ warnBrowser = false; runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(PRIVACY_URL)) } }) { Text(t("Apri"), color = Accent) }
         },
         dismissButton = {
             TextButton({ warnBrowser = false; Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(PRIVACY_URL), null) }) {
-                Text("Copia il link")
+                Text(t("Copia il link"))
             }
         },
     )

@@ -1,0 +1,134 @@
+# Voice calls.
+
+Microfono e altoparlanti non disponibili
+en Microphone and speakers not available
+es Micrófono y altavoces no disponibles
+fr Micro et haut-parleurs indisponibles
+de Mikrofon und Lautsprecher nicht verfügbar
+pt Microfone e alto-falantes indisponíveis
+
+Microfono non disponibile: l'altra persona non ti sente
+en Microphone not available: the other person can't hear you
+es Micrófono no disponible: la otra persona no te oye
+fr Micro indisponible : l'autre personne ne vous entend pas
+de Mikrofon nicht verfügbar: Die andere Person hört dich nicht
+pt Microfone indisponível: a outra pessoa não ouve você
+
+Altoparlanti non disponibili
+en Speakers not available
+es Altavoces no disponibles
+fr Haut-parleurs indisponibles
+de Lautsprecher nicht verfügbar
+pt Alto-falantes indisponíveis
+
+Contatto
+en Contact
+es Contacto
+fr Contact
+de Kontakt
+pt Contato
+
+Chiamata vocale in arrivo
+en Incoming voice call
+es Llamada de voz entrante
+fr Appel vocal entrant
+de Eingehender Sprachanruf
+pt Ligação de voz recebida
+
+Squilla…
+en Ringing…
+es Sonando…
+fr Sonnerie…
+de Klingelt…
+pt Chamando…
+
+Collegamento attraverso Tor…
+en Connecting through Tor…
+es Conectando a través de Tor…
+fr Connexion via Tor…
+de Verbindung über Tor…
+pt Conectando via Tor…
+
+Riconnessione…
+en Reconnecting…
+es Reconectando…
+fr Reconnexion…
+de Verbindung wird wiederhergestellt…
+pt Reconectando…
+
+Microfono spento
+en Microphone off
+es Micrófono apagado
+fr Micro coupé
+de Mikrofon aus
+pt Microfone desligado
+
+Microfono acceso
+en Microphone on
+es Micrófono encendido
+fr Micro activé
+de Mikrofon an
+pt Microfone ligado
+
+Riattacca
+en Hang up
+es Colgar
+fr Raccrocher
+de Auflegen
+pt Desligar
+
+Cifrata da un capo all'altro, attraverso Tor. Usa le cuffie: il computer non cancella l'eco.
+en End-to-end encrypted, through Tor. Use headphones: the computer doesn't cancel echo.
+es Cifrada de extremo a extremo, a través de Tor. Usa auriculares: el ordenador no cancela el eco.
+fr Chiffré de bout en bout, via Tor. Utilisez un casque : l'ordinateur ne supprime pas l'écho.
+de Ende-zu-Ende-verschlüsselt, über Tor. Nutze Kopfhörer: Der Computer unterdrückt kein Echo.
+pt Criptografada de ponta a ponta, via Tor. Use fones de ouvido: o computador não cancela o eco.
+
+Chiamata terminata
+en Call ended
+es Llamada finalizada
+fr Appel terminé
+de Anruf beendet
+pt Ligação encerrada
+
+Chiamata rifiutata
+en Call declined
+es Llamada rechazada
+fr Appel refusé
+de Anruf abgelehnt
+pt Ligação recusada
+
+Occupato
+en Busy
+es Ocupado
+fr Occupé
+de Besetzt
+pt Ocupado
+
+Nessuna risposta
+en No answer
+es Sin respuesta
+fr Pas de réponse
+de Keine Antwort
+pt Sem resposta
+
+Non raggiungibile adesso
+en Not reachable right now
+es No accesible ahora
+fr Injoignable pour le moment
+de Gerade nicht erreichbar
+pt Inacessível agora
+
+Collegamento perso
+en Connection lost
+es Conexión perdida
+fr Connexion perdue
+de Verbindung verloren
+pt Conexão perdida
+
+Chiamata in arrivo
+en Incoming call
+es Llamada entrante
+fr Appel entrant
+de Eingehender Anruf
+pt Ligação recebida

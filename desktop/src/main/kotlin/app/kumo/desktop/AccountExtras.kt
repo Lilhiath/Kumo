@@ -58,7 +58,7 @@ fun SearchField(value: String, hint: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value, { onChange(it.take(100)) },
         placeholder = { Text(hint, color = TextSecondary) }, singleLine = true,
-        trailingIcon = { if (value.isNotEmpty()) IconAction(DeskIcons.Close, "Cancella", { onChange("") }, tint = TextSecondary, size = 18.dp) },
+        trailingIcon = { if (value.isNotEmpty()) IconAction(DeskIcons.Close, t("Cancella"), { onChange("") }, tint = TextSecondary, size = 18.dp) },
         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = SurfaceColor),
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
     )
@@ -97,7 +97,7 @@ fun SearchResults(
     val list = results
     when {
         list == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
-        list.isEmpty() -> Text("Nessun messaggio trovato.", color = TextSecondary, modifier = Modifier.padding(24.dp))
+        list.isEmpty() -> Text(t("Nessun messaggio trovato."), color = TextSecondary, modifier = Modifier.padding(24.dp))
         else -> LazyColumn(Modifier.fillMaxSize()) {
             items(list, key = { it.id }) { m -> MessageRow(m, if (contactId == null) names[m.contactId] else null) { onOpen(m) } }
         }
@@ -109,11 +109,11 @@ private fun MessageRow(m: ChatMessage, chatName: String?, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                listOfNotNull(chatName, if (m.outgoing) "Tu" else m.senderName).joinToString(" · "),
+                listOfNotNull(chatName, if (m.outgoing) t("Tu") else m.senderName).joinToString(" · "),
                 color = Accent, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(m.timestamp)), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+            Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, Lang.locale).format(Date(m.timestamp)), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
         }
         Text(messageText(m), color = TextPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
@@ -130,22 +130,21 @@ fun StarredDialog(store: PeerStore, chats: List<ChatSummary>, includeHidden: Boo
     val names = chats.associate { it.contact.id to it.contact.name }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Messaggi importanti") },
+        title = { Text(t("Messaggi importanti")) },
         text = {
             Box(Modifier.width(560.dp).heightIn(max = 520.dp)) {
                 val list = starred
                 when {
                     list == null -> CircularProgressIndicator(color = Accent)
                     list.isEmpty() -> Text(
-                        "Nessun messaggio importante. Passa il mouse su un messaggio e clicca l'icona a stella per ritrovarlo qui. " +
-                            "Resta solo su questo computer.",
+                        t("Nessun messaggio importante. Passa il mouse su un messaggio e clicca l'icona a stella per ritrovarlo qui. Resta solo su questo computer."),
                         color = TextSecondary,
                     )
                     else -> LazyColumn { items(list, key = { it.id }) { m -> MessageRow(m, names[m.contactId]) { onOpen(m) } } }
                 }
             }
         },
-        confirmButton = { TextButton(onClose) { Text("Chiudi") } },
+        confirmButton = { TextButton(onClose) { Text(t("Chiudi")) } },
     )
 }
 
@@ -161,16 +160,16 @@ fun ChatRowMenu(service: AccountService, c: ChatSummary, canHide: Boolean, onDet
     fun io(block: () -> Unit) = scope.launch { withContext(Dispatchers.IO) { block() } }
     ContextMenuArea(items = {
         buildList {
-            if (!k.archived && !k.hidden) add(ContextMenuItem(if (k.pinned) "Non fissare in cima" else "Fissa in cima") {
+            if (!k.archived && !k.hidden) add(ContextMenuItem(if (k.pinned) t("Non fissare in cima") else t("Fissa in cima")) {
                 scope.launch { if (!withContext(Dispatchers.IO) { store.setPinned(k.id, !k.pinned) }) noRoom = true }
             })
-            add(ContextMenuItem(if (k.archived) "Togli dall'archivio" else "Archivia") { io { store.setArchived(k.id, !k.archived) } })
+            add(ContextMenuItem(if (k.archived) t("Togli dall'archivio") else t("Archivia")) { io { store.setArchived(k.id, !k.archived) } })
             // Hidden chats need the Kumo PIN (typed in the search to see them again).
-            if (canHide || k.hidden) add(ContextMenuItem(if (k.hidden) "Mostra di nuovo nell'elenco" else "Nascondi chat") { io { store.setHidden(k.id, !k.hidden) } })
-            add(ContextMenuItem(if (k.muted) "Riattiva le notifiche" else "Silenzia…") { if (k.muted) io { store.setMuted(k.id, 0) } else muting = true })
+            if (canHide || k.hidden) add(ContextMenuItem(if (k.hidden) t("Mostra di nuovo nell'elenco") else t("Nascondi chat")) { io { store.setHidden(k.id, !k.hidden) } })
+            add(ContextMenuItem(if (k.muted) t("Riattiva le notifiche") else t("Silenzia…")) { if (k.muted) io { store.setMuted(k.id, 0) } else muting = true })
             if (!k.isGroup) {
-                add(ContextMenuItem("Scheda del contatto") { onDetails() })
-                add(ContextMenuItem("Blocca") { blocking = true })
+                add(ContextMenuItem(t("Scheda del contatto")) { onDetails() })
+                add(ContextMenuItem(t("Blocca")) { blocking = true })
             }
         }
     }) { content() }
@@ -181,7 +180,7 @@ fun ChatRowMenu(service: AccountService, c: ChatSummary, canHide: Boolean, onDet
     }) { blocking = false }
     if (noRoom) AlertDialog(
         onDismissRequest = { noRoom = false },
-        text = { Text("Puoi fissare al massimo ${PeerStore.MAX_PINNED} chat. Togline una per fissare questa.") },
+        text = { Text(t("Puoi fissare al massimo {0} chat. Togline una per fissare questa.", PeerStore.MAX_PINNED)) },
         confirmButton = { TextButton({ noRoom = false }) { Text("OK") } },
     )
 }
@@ -192,17 +191,17 @@ fun MuteDialog(name: String, onPick: (Long) -> Unit, onClose: () -> Unit) {
     val now = System.currentTimeMillis()
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Silenziare $name?") },
+        title = { Text(t("Silenziare {0}?", name)) },
         text = {
             Column {
-                Text("I messaggi arrivano lo stesso, senza notifica.", color = TextSecondary)
+                Text(t("I messaggi arrivano lo stesso, senza notifica."), color = TextSecondary)
                 Spacer(Modifier.height(8.dp))
-                listOf("8 ore" to now + 8L * 3_600_000, "1 settimana" to now + 7L * 86_400_000, "Sempre" to Long.MAX_VALUE).forEach { (label, until) ->
+                listOf(t("8 ore") to now + 8L * 3_600_000, t("1 settimana") to now + 7L * 86_400_000, t("Sempre") to Long.MAX_VALUE).forEach { (label, until) ->
                     Text(label, color = Accent, modifier = Modifier.fillMaxWidth().clickable { onPick(until) }.padding(vertical = 10.dp))
                 }
             }
         },
-        confirmButton = { TextButton(onClose) { Text("Annulla") } },
+        confirmButton = { TextButton(onClose) { Text(t("Annulla")) } },
     )
 }
 
@@ -210,16 +209,15 @@ fun MuteDialog(name: String, onPick: (Long) -> Unit, onClose: () -> Unit) {
 fun BlockDialog(name: String, onBlock: () -> Unit, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Bloccare $name?") },
+        title = { Text(t("Bloccare {0}?", name)) },
         text = {
             Text(
-                "Non potrà più inviarti nulla né vedere quando sei online, e non ne verrà avvisato. La chat sparisce dall'elenco; " +
-                    "puoi sbloccarlo da Impostazioni → Utenti bloccati.",
+                t("Non potrà più inviarti nulla né vedere quando sei online, e non ne verrà avvisato. La chat sparisce dall'elenco; puoi sbloccarlo da Impostazioni → Utenti bloccati."),
                 color = TextSecondary,
             )
         },
-        confirmButton = { TextButton(onBlock) { Text("Blocca", color = Danger) } },
-        dismissButton = { TextButton(onClose) { Text("Annulla") } },
+        confirmButton = { TextButton(onBlock) { Text(t("Blocca"), color = Danger) } },
+        dismissButton = { TextButton(onClose) { Text(t("Annulla")) } },
     )
 }
 
@@ -247,57 +245,57 @@ fun ContactDetailsDialog(service: AccountService, id: Long, onDeleted: () -> Uni
             Column(Modifier.width(520.dp).heightIn(max = 600.dp).verticalScroll(rememberScrollState())) {
                 if (!k.isGroup) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(name, { name = it.take(40) }, label = { Text("Nome che vedi tu") }, singleLine = true, modifier = Modifier.weight(1f))
-                        TextButton({ io { store.rename(k.id, name) } }, enabled = name.isNotBlank() && name.trim() != k.name) { Text("Salva", color = Accent) }
+                        OutlinedTextField(name, { name = it.take(40) }, label = { Text(t("Nome che vedi tu")) }, singleLine = true, modifier = Modifier.weight(1f))
+                        TextButton({ io { store.rename(k.id, name) } }, enabled = name.isNotBlank() && name.trim() != k.name) { Text(t("Salva"), color = Accent) }
                     }
-                    Text("Solo su questo computer: il contatto non lo vede e tiene il suo nome.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text(t("Solo su questo computer: il contatto non lo vede e tiene il suo nome."), color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        if (k.verified) "Verificato: avete confrontato il codice di sicurezza." else "Non verificato: confrontate il codice di sicurezza (icona dello scudo in alto nella chat).",
+                        if (k.verified) t("Verificato: avete confrontato il codice di sicurezza.") else t("Non verificato: confrontate il codice di sicurezza (icona dello scudo in alto nella chat)."),
                         color = if (k.verified) Accent else TextSecondary,
                     )
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
-                        notes, { notes = it.take(PeerStore.MAX_NOTES) }, label = { Text("Le tue note su questo contatto") },
+                        notes, { notes = it.take(PeerStore.MAX_NOTES) }, label = { Text(t("Le tue note su questo contatto")) },
                         minLines = 2, maxLines = 6, modifier = Modifier.fillMaxWidth(),
                     )
-                    Text("Restano solo su questo computer e non vengono mai inviate.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text(t("Restano solo su questo computer e non vengono mai inviate."), color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(12.dp))
                 }
                 Text(
                     when {
-                        !k.muted -> "Notifiche attive"
-                        k.mutedUntil == Long.MAX_VALUE -> "Notifiche silenziate"
-                        else -> "Notifiche silenziate fino a " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(k.mutedUntil))
+                        !k.muted -> t("Notifiche attive")
+                        k.mutedUntil == Long.MAX_VALUE -> t("Notifiche silenziate")
+                        else -> t("Notifiche silenziate fino a {0}", DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, Lang.locale).format(Date(k.mutedUntil)))
                     },
                     color = TextPrimary,
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ if (k.muted) io { store.setMuted(k.id, 0) } else muting = true }) { Text(if (k.muted) "Riattiva notifiche" else "Silenzia…", color = Accent) }
-                    OutlinedButton({ io { store.setArchived(k.id, !k.archived) } }) { Text(if (k.archived) "Togli dall'archivio" else "Archivia", color = Accent) }
+                    OutlinedButton({ if (k.muted) io { store.setMuted(k.id, 0) } else muting = true }) { Text(if (k.muted) t("Riattiva notifiche") else t("Silenzia…"), color = Accent) }
+                    OutlinedButton({ io { store.setArchived(k.id, !k.archived) } }) { Text(if (k.archived) t("Togli dall'archivio") else t("Archivia"), color = Accent) }
                 }
                 if (k.kind == "CONTACT") {
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Chiamate con questo contatto", color = TextPrimary, modifier = Modifier.weight(1f))
+                        Text(t("Chiamate con questo contatto"), color = TextPrimary, modifier = Modifier.weight(1f))
                         Switch(!k.callsOff, { on -> io { store.setCallsOff(k.id, !on) } })
                     }
                     Text(
-                        if (k.callsOff) "Spente: le sue chiamate vengono rifiutate (nella chat resta «Chiamata persa») e tu non puoi chiamarlo." else "Può chiamarti e puoi chiamarlo.",
+                        if (k.callsOff) t("Spente: le sue chiamate vengono rifiutate (nella chat resta «Chiamata persa») e tu non puoi chiamarlo.") else t("Può chiamarti e puoi chiamarlo."),
                         color = TextSecondary, style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 if (!k.isGroup) {
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton({ blocking = true }) { Text("Blocca", color = Danger) }
-                        OutlinedButton({ deleting = true }) { Text("Elimina contatto", color = Danger) }
+                        OutlinedButton({ blocking = true }) { Text(t("Blocca"), color = Danger) }
+                        OutlinedButton({ deleting = true }) { Text(t("Elimina contatto"), color = Danger) }
                     }
                 }
             }
         },
-        confirmButton = { TextButton({ if (notes != k.notes.orEmpty()) io { store.setNotes(k.id, notes) }; onClose() }) { Text("Fatto") } },
+        confirmButton = { TextButton({ if (notes != k.notes.orEmpty()) io { store.setNotes(k.id, notes) }; onClose() }) { Text(t("Fatto")) } },
     )
     if (muting) MuteDialog(k.name, onPick = { until -> muting = false; io { store.setMuted(k.id, until) } }) { muting = false }
     if (blocking) BlockDialog(k.name, onBlock = {
@@ -306,15 +304,15 @@ fun ContactDetailsDialog(service: AccountService, id: Long, onDeleted: () -> Uni
     }) { blocking = false }
     if (deleting) AlertDialog(
         onDismissRequest = { deleting = false },
-        title = { Text("Eliminare ${k.name}?") },
-        text = { Text("La chat e i file spariscono da questo computer e il contatto non potrà più collegarsi (servirebbe un nuovo invito).") },
+        title = { Text(t("Eliminare {0}?", k.name)) },
+        text = { Text(t("La chat e i file spariscono da questo computer e il contatto non potrà più collegarsi (servirebbe un nuovo invito).")) },
         confirmButton = {
             TextButton({
                 deleting = false
                 scope.launch { withContext(Dispatchers.IO) { store.deleteContact(k.id) }; service.node.disconnect(k.id); onDeleted(); onClose() }
-            }) { Text("Elimina", color = Danger) }
+            }) { Text(t("Elimina"), color = Danger) }
         },
-        dismissButton = { TextButton({ deleting = false }) { Text("Annulla") } },
+        dismissButton = { TextButton({ deleting = false }) { Text(t("Annulla")) } },
     )
 }
 
@@ -325,14 +323,14 @@ fun BlockedUsers(service: AccountService) {
     val changes by store.changes.collectAsState()
     val blocked by produceState(emptyList<Contact>(), changes) { value = withContext(Dispatchers.IO) { store.blockedContacts() } }
     val scope = rememberCoroutineScope()
-    Text("Utenti bloccati: ${blocked.size}", color = TextPrimary)
-    if (blocked.isEmpty()) Text("Nessuno. Per bloccare qualcuno: tasto destro sulla sua chat → Blocca.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+    Text(t("Utenti bloccati: {0}", blocked.size), color = TextPrimary)
+    if (blocked.isEmpty()) Text(t("Nessuno. Per bloccare qualcuno: tasto destro sulla sua chat → Blocca."), color = TextSecondary, style = MaterialTheme.typography.bodySmall)
     blocked.forEach { k ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(k.name, color = TextSecondary, modifier = Modifier.weight(1f))
             TextButton({
                 scope.launch { withContext(Dispatchers.IO) { store.setBlocked(k.id, false) }; service.node.wake(k.id) }
-            }) { Text("Sblocca", color = Accent) }
+            }) { Text(t("Sblocca"), color = Accent) }
         }
     }
 }

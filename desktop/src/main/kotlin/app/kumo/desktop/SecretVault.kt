@@ -261,7 +261,7 @@ class DpapiGuard(private val file: File) : KeyGuard {
  * Not yet tried on a Mac.
  */
 class MacKeychainGuard : KeyGuard {
-    override val label = "Portachiavi di macOS"
+    override val label = "macOS Keychain"
     override fun load(): ByteArray? = run("security", "find-generic-password", "-s", SERVICE, "-a", ACCOUNT, "-w")
         ?.trim()?.takeIf { it.length == SecretVault.KEY_LEN * 2 }?.let { HexFormat.of().parseHex(it) }
     override fun store(key: ByteArray) {

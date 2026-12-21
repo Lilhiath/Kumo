@@ -73,6 +73,7 @@ enum class SetupChoice { NEW_ACCOUNT, LINK_PHONE }
 fun main() {
     // An "erase everything" of the anti-coercion PIN that couldn't delete every file: finished first.
     Wipe.finishPending(AppDirs.data)
+    Lang.init(AppDirs.data)
     val bridges = BridgeSettings(AppDirs.data) { Keys.vault }
     val tor = TorRuntime(AppDirs.data, bridges::plan)
     Runtime.getRuntime().addShutdownHook(Thread {
@@ -107,23 +108,23 @@ fun main() {
         val canHide = isTraySupported
         Tray(
             icon = KumoIcon, state = tray,
-            tooltip = if (shownUnread > 0) "Kumo · $shownUnread non letti" else "Kumo",
+            tooltip = if (shownUnread > 0) t("Kumo · {0} non letti", shownUnread) else t("Kumo"),
             // A click on the icon or on a notification: back to the window, on the notified chat.
             onAction = {
                 show()
                 clicks.tryEmit(Unit)
             },
             menu = {
-                Item("Apri Kumo", onClick = show)
-                if (pinSet) Item("Blocca Kumo", enabled = !locked, onClick = { lock?.lockNow() })
+                Item(t("Apri Kumo"), onClick = show)
+                if (pinSet) Item(t("Blocca Kumo"), enabled = !locked, onClick = { lock?.lockNow() })
                 Separator()
                 CheckboxItem(
-                    "Resta attivo quando chiudo la finestra",
+                    t("Resta attivo quando chiudo la finestra"),
                     checked = closePref.value == ClosePreference.Choice.BACKGROUND,
                     enabled = canHide,
                 ) { on -> closePref.value = if (on) ClosePreference.Choice.BACKGROUND else ClosePreference.Choice.QUIT }
                 Separator()
-                Item("Esci da Kumo", onClick = quit)
+                Item(t("Esci da Kumo"), onClick = quit)
             },
         )
         Window(
@@ -136,7 +137,7 @@ fun main() {
                 }
             },
             visible = visible,
-            title = if (shownUnread > 0) "Kumo ($shownUnread)" else "Kumo",
+            title = if (shownUnread > 0) t("Kumo ({0})", shownUnread) else t("Kumo"),
             icon = KumoIcon,
             state = rememberWindowState(size = DpSize(1000.dp, 700.dp)),
         ) {
@@ -161,7 +162,7 @@ fun main() {
                         askClose = false
                         if (keep) closePref.value = ClosePreference.Choice.BACKGROUND
                         hide()
-                        tray.sendNotification(Notification("Kumo è ancora attivo", "Lo trovi nell'area di notifica, vicino all'orologio.", Notification.Type.None))
+                        tray.sendNotification(Notification(t("Kumo è ancora attivo"), t("Lo trovi nell'area di notifica, vicino all'orologio."), Notification.Type.None))
                     },
                     onQuit = { keep ->
                         if (keep) closePref.value = ClosePreference.Choice.QUIT
@@ -178,7 +179,7 @@ fun main() {
                             // The empty Kumo: silent, as on the phone.
                             l?.decoy?.value == true -> Unit
                             // Locked: no name and no text over the lock.
-                            l?.locked?.value == true -> tray.sendNotification(Notification("Kumo", "Nuovo messaggio", Notification.Type.None))
+                            l?.locked?.value == true -> tray.sendNotification(Notification(t("Kumo"), t("Nuovo messaggio"), Notification.Type.None))
                             else -> tray.sendNotification(Notification(n.title, n.text, Notification.Type.None))
                         }
                     },
@@ -304,28 +305,28 @@ private fun Tabs(
     fun notifyFrom(key: String): (Notice) -> Unit = { n ->
         lastNotifiedTab = key
         // With both tabs the notification says whether it is the computer's account or the phone.
-        notify(if (both) Notice(n.chat, n.title + if (key == PHONE_TAB) " · telefono" else " · computer", n.text) else n)
+        notify(if (both) Notice(n.chat, n.title + if (key == PHONE_TAB) t(" · telefono") else t(" · computer"), n.text) else n)
     }
 
     Column(Modifier.fillMaxSize().background(SurfaceColor)) {
         if (!locked && decoy) {
-            TabBar(listOf(TabEntry("decoy", "Kumo", null)), "decoy".takeIf { page == null }, onSelect = { page = null }) {
-                TextButton({ page = Page.GUIDE }) { Text("Guida", color = if (page == Page.GUIDE) Accent else TextSecondary) }
-                TextButton({ page = Page.SETTINGS }) { Text("Impostazioni", color = if (page == Page.SETTINGS) Accent else TextSecondary) }
-                TextButton({ lock.lockNow() }) { Text("Blocca", color = TextSecondary) }
+            TabBar(listOf(TabEntry("decoy", t("Kumo"), null)), "decoy".takeIf { page == null }, onSelect = { page = null }) {
+                TextButton({ page = Page.GUIDE }) { Text(t("Guida"), color = if (page == Page.GUIDE) Accent else TextSecondary) }
+                TextButton({ page = Page.SETTINGS }) { Text(t("Impostazioni"), color = if (page == Page.SETTINGS) Accent else TextSecondary) }
+                TextButton({ lock.lockNow() }) { Text(t("Blocca"), color = TextSecondary) }
             }
         }
         if (open && keys.isNotEmpty()) {
             val tabs = keys.map { k -> TabEntry(k, statuses[k]?.name ?: "…", statuses[k]) } +
                 listOfNotNull(
-                    if (phone == null) TabEntry(ADD_TAB, "+  Collega il telefono", null)
-                    else if (account == null) TabEntry(ADD_TAB, "+  Account su questo computer", null)
+                    if (phone == null) TabEntry(ADD_TAB, t("+  Collega il telefono"), null)
+                    else if (account == null) TabEntry(ADD_TAB, t("+  Account su questo computer"), null)
                     else null,
                 )
             TabBar(tabs, current.takeIf { page == null }, onSelect = { selected = it; choice = null; page = null }) {
-                TextButton({ page = Page.GUIDE }) { Text("Guida", color = if (page == Page.GUIDE) Accent else TextSecondary) }
-                TextButton({ page = Page.SETTINGS }) { Text("Impostazioni", color = if (page == Page.SETTINGS) Accent else TextSecondary) }
-                if (pinSet) TextButton({ lock.lockNow() }) { Text("Blocca", color = TextSecondary) }
+                TextButton({ page = Page.GUIDE }) { Text(t("Guida"), color = if (page == Page.GUIDE) Accent else TextSecondary) }
+                TextButton({ page = Page.SETTINGS }) { Text(t("Impostazioni"), color = if (page == Page.SETTINGS) Accent else TextSecondary) }
+                if (pinSet) TextButton({ lock.lockNow() }) { Text(t("Blocca"), color = TextSecondary) }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -394,16 +395,14 @@ private fun Tabs(
 @Composable
 private fun KeyStoreError(store: String, onRetry: () -> Unit) {
     Column(Modifier.width(560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Chiave di Kumo non disponibile", color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+        Text(t("Chiave di Kumo non disponibile"), color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(12.dp))
         Text(
-            "Il portachiavi del sistema ($store) non ha risposto. I tuoi dati sono al sicuro e non " +
-                "sono stati modificati. Sblocca il portachiavi (per esempio accedendo di nuovo alla " +
-                "sessione) e riprova.",
+            t("Il portachiavi del sistema ({0}) non ha risposto. I tuoi dati sono al sicuro e non sono stati modificati. Sblocca il portachiavi (per esempio accedendo di nuovo alla sessione) e riprova.", store),
             color = TextSecondary, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
-        Button(onRetry, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Riprova") }
+        Button(onRetry, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text(t("Riprova")) }
     }
 }
 
@@ -411,34 +410,31 @@ private fun KeyStoreError(store: String, onRetry: () -> Unit) {
 @Composable
 private fun Welcome(onChoose: (SetupChoice) -> Unit, onGuide: () -> Unit) {
     Column(Modifier.width(720.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Kumo", color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.displaySmall)
+        Text(t("Kumo"), color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.displaySmall)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Messaggi cifrati da telefono a computer, senza server, attraverso Tor. Puoi avere entrambe le cose: " +
-                "l'altra si aggiunge dopo, dalla scheda +.",
+            t("Messaggi cifrati da telefono a computer, senza server, attraverso Tor. Puoi avere entrambe le cose: l'altra si aggiunge dopo, dalla scheda +."),
             color = TextSecondary, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(40.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             ChoiceCard(
-                title = "Collega il mio telefono",
-                body = "Vedi e scrivi le stesse chat del tuo telefono. Il telefono resta acceso e " +
-                    "connesso; nelle sue impostazioni vedrai questo computer tra i dispositivi collegati.",
-                action = "Mostra il QR da scansionare",
+                title = t("Collega il mio telefono"),
+                body = t("Vedi e scrivi le stesse chat del tuo telefono. Il telefono resta acceso e connesso; nelle sue impostazioni vedrai questo computer tra i dispositivi collegati."),
+                action = t("Mostra il QR da scansionare"),
                 primary = true,
                 modifier = Modifier.weight(1f),
             ) { onChoose(SetupChoice.LINK_PHONE) }
             ChoiceCard(
-                title = "Crea un nuovo account",
-                body = "Questo computer diventa un Kumo indipendente, con la sua identità: funziona " +
-                    "anche a telefono spento. I contatti lo aggiungono con un invito.",
-                action = "Crea account",
+                title = t("Crea un nuovo account"),
+                body = t("Questo computer diventa un Kumo indipendente, con la sua identità: funziona anche a telefono spento. I contatti lo aggiungono con un invito."),
+                action = t("Crea account"),
                 primary = false,
                 modifier = Modifier.weight(1f),
             ) { onChoose(SetupChoice.NEW_ACCOUNT) }
         }
         Spacer(Modifier.height(16.dp))
-        TextButton(onGuide) { Text("Leggi la guida e sicurezza", color = Accent) }
+        TextButton(onGuide) { Text(t("Leggi la guida e sicurezza"), color = Accent) }
     }
 }
 

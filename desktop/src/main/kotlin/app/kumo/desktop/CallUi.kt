@@ -63,7 +63,7 @@ fun CallPanel(service: AccountService, visible: Boolean, hiddenShown: Boolean) {
         value = withContext(Dispatchers.IO) { service.store.contact(contactId) }
     }
     // A hidden chat's name only while hidden chats are shown.
-    val name = contact?.takeIf { !it.hidden || hiddenShown }?.name ?: "Contatto"
+    val name = contact?.takeIf { !it.hidden || hiddenShown }?.name ?: t("Contatto")
     val muted by calls.muted.collectAsState()
     val problem by calls.audioProblem.collectAsState()
     Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, 56)) {
@@ -74,9 +74,9 @@ fun CallPanel(service: AccountService, visible: Boolean, hiddenShown: Boolean) {
         ) {
             Text(name, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val status = when (val s = state) {
-                is CallState.Incoming -> "Chiamata vocale in arrivo"
-                is CallState.Outgoing -> if (s.ringing) "Squilla…" else "Collegamento attraverso Tor…"
-                is CallState.Active -> if (s.reconnecting) "Riconnessione…" else null
+                is CallState.Incoming -> t("Chiamata vocale in arrivo")
+                is CallState.Outgoing -> if (s.ringing) t("Squilla…") else t("Collegamento attraverso Tor…")
+                is CallState.Active -> if (s.reconnecting) t("Riconnessione…") else null
                 is CallState.Ended -> endText(s.reason)
                 CallState.Idle -> null
             }
@@ -90,24 +90,24 @@ fun CallPanel(service: AccountService, visible: Boolean, hiddenShown: Boolean) {
             Row(horizontalArrangement = Arrangement.spacedBy(36.dp), verticalAlignment = Alignment.Top) {
                 when (state) {
                     is CallState.Incoming -> {
-                        CallButton(DeskIcons.HangUp, "Rifiuta", Danger) { calls.decline() }
-                        CallButton(KumoIcons.Phone, "Rispondi", Online) { calls.accept() }
+                        CallButton(DeskIcons.HangUp, t("Rifiuta"), Danger) { calls.decline() }
+                        CallButton(KumoIcons.Phone, t("Rispondi"), Online) { calls.accept() }
                     }
-                    is CallState.Outgoing -> CallButton(DeskIcons.HangUp, "Annulla", Danger) { calls.hangUp() }
+                    is CallState.Outgoing -> CallButton(DeskIcons.HangUp, t("Annulla"), Danger) { calls.hangUp() }
                     is CallState.Active -> {
                         CallButton(
                             if (muted) KumoIcons.MicOff else KumoIcons.Mic,
-                            if (muted) "Microfono spento" else "Microfono acceso",
+                            if (muted) t("Microfono spento") else t("Microfono acceso"),
                             if (muted) TextPrimary.copy(alpha = 0.85f) else SurfaceColor,
                             iconTint = if (muted) Bar else null,
                         ) { calls.setMuted(!muted) }
-                        CallButton(DeskIcons.HangUp, "Riattacca", Danger) { calls.hangUp() }
+                        CallButton(DeskIcons.HangUp, t("Riattacca"), Danger) { calls.hangUp() }
                     }
                     else -> Unit
                 }
             }
             if (state is CallState.Incoming || state is CallState.Outgoing) Text(
-                "Cifrata da un capo all'altro, attraverso Tor. Usa le cuffie: il computer non cancella l'eco.",
+                t("Cifrata da un capo all'altro, attraverso Tor. Usa le cuffie: il computer non cancella l'eco."),
                 color = TextSecondary, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 8.dp).width(380.dp),
             )
         }
@@ -127,12 +127,12 @@ private fun CallButton(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 }
 
 private fun endText(r: EndReason) = when (r) {
-    EndReason.HANGUP -> "Chiamata terminata"
-    EndReason.DECLINED -> "Chiamata rifiutata"
-    EndReason.BUSY -> "Occupato"
-    EndReason.NO_ANSWER -> "Nessuna risposta"
-    EndReason.UNREACHABLE -> "Non raggiungibile adesso"
-    EndReason.LOST -> "Collegamento perso"
+    EndReason.HANGUP -> t("Chiamata terminata")
+    EndReason.DECLINED -> t("Chiamata rifiutata")
+    EndReason.BUSY -> t("Occupato")
+    EndReason.NO_ANSWER -> t("Nessuna risposta")
+    EndReason.UNREACHABLE -> t("Non raggiungibile adesso")
+    EndReason.LOST -> t("Collegamento perso")
 }
 
 /**
@@ -145,7 +145,7 @@ fun CallWatcher(service: AccountService, lock: app.kumo.desktop.lock.AppLock, no
     LaunchedEffect(service) {
         service.calls.rings.collect { id ->
             val c = withContext(Dispatchers.IO) { service.store.contact(id) } ?: return@collect
-            notify(app.kumo.desktop.link.Notice(id, if (c.hidden) "Kumo" else c.name, "Chiamata in arrivo"))
+            notify(app.kumo.desktop.link.Notice(id, if (c.hidden) t("Kumo") else c.name, t("Chiamata in arrivo")))
         }
     }
 }

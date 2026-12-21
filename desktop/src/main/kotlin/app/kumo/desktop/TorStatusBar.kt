@@ -43,9 +43,9 @@ fun TorStatusBar(tor: TorRuntime, bridges: BridgeSettings, modifier: Modifier = 
     LaunchedEffect(state == TorState.Online) {
         if (state != TorState.Online) { check = null; return@LaunchedEffect }
         if (check != null) return@LaunchedEffect
-        check = "Verifica raggiungibilità…"
+        check = t("Verifica raggiungibilità…")
         check = runCatching { OnionSelfCheck.run(tor) }
-            .fold({ "raggiungibile (${it / 1000} s)" }, { "non raggiungibile: ${it.message}" })
+            .fold({ t("raggiungibile ({0} s)", it / 1000) }, { t("non raggiungibile: {0}", it.message) })
     }
     Row(
         modifier.fillMaxWidth().background(Bar).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -53,9 +53,9 @@ fun TorStatusBar(tor: TorRuntime, bridges: BridgeSettings, modifier: Modifier = 
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val (dot, text) = when (val s = state) {
-            TorState.Off -> TextSecondary to "Tor spento"
+            TorState.Off -> TextSecondary to t("Tor spento")
             is TorState.Starting -> Color(0xFFE0A030) to "Tor: ${s.progress}% · ${s.summary}"
-            TorState.Online -> Color(0xFF4CAF50) to ("Tor connesso" + (if (tor.usingBridges) " con bridge" else "") + (check?.let { " · $it" } ?: ""))
+            TorState.Online -> Color(0xFF4CAF50) to ((if (tor.usingBridges) t("Tor connesso con bridge") else t("Tor connesso")) + (check?.let { " · $it" } ?: ""))
             is TorState.Error -> Color(0xFFE05050) to "Tor: ${s.message}"
         }
         Box(Modifier.size(10.dp).background(dot, CircleShape))
@@ -64,9 +64,9 @@ fun TorStatusBar(tor: TorRuntime, bridges: BridgeSettings, modifier: Modifier = 
             LinearProgressIndicator(progress = { it.progress / 100f }, modifier = Modifier.width(160.dp), color = Accent)
         }
         if (state is TorState.Error || state == TorState.Off) {
-            TextButton({ scope.launch { tor.start() } }) { Text("Riprova", color = Accent) }
+            TextButton({ scope.launch { tor.start() } }) { Text(t("Riprova"), color = Accent) }
         }
-        TextButton({ editing = true }) { Text("Bridge", color = Accent) }
+        TextButton({ editing = true }) { Text(t("Bridge"), color = Accent) }
     }
     if (editing) BridgesDialog(
         bridges,

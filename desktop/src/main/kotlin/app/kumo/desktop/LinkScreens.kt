@@ -91,36 +91,36 @@ fun PairScreen(tor: TorRuntime, store: LinkStore, onLinked: (PhoneLink) -> Unit,
 
     Row(horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(380.dp)) {
-            Text("Collega il tuo telefono", color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
+            Text(t("Collega il tuo telefono"), color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(20.dp))
             for ((i, step) in listOf(
-                "Apri Kumo sul telefono",
-                "Impostazioni → Computer collegati",
-                "Tocca \"Collega un computer\" e inquadra questo QR",
-                "Controlla che il telefono mostri lo stesso codice",
+                t("Apri Kumo sul telefono"),
+                t("Impostazioni → Computer collegati"),
+                t("Tocca \"Collega un computer\" e inquadra questo QR"),
+                t("Controlla che il telefono mostri lo stesso codice"),
             ).withIndex()) {
                 Text("${i + 1}.  $step", color = TextSecondary, modifier = Modifier.padding(vertical = 4.dp))
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                "Codice di questo computer: ${LinkProtocol.shortCode(store.deviceKey.publicKey)}",
+                t("Codice di questo computer: {0}", LinkProtocol.shortCode(store.deviceKey.publicKey)),
                 color = TextPrimary, style = MaterialTheme.typography.titleMedium,
             )
             Spacer(Modifier.height(24.dp))
-            OutlinedButton({ pairing?.close(); onBack() }) { Text("Indietro", color = Accent) }
+            OutlinedButton({ pairing?.close(); onBack() }) { Text(t("Indietro"), color = Accent) }
         }
         Box(Modifier.size(320.dp), contentAlignment = Alignment.Center) {
             val p = pairing
             when {
                 error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Collegamento non riuscito: $error", color = Danger, textAlign = TextAlign.Center)
-                    TextButton({ pairing?.close(); pairing = null; attempt++ }) { Text("Nuovo QR", color = Accent) }
+                    Text(t("Collegamento non riuscito: {0}", error), color = Danger, textAlign = TextAlign.Center)
+                    TextButton({ pairing?.close(); pairing = null; attempt++ }) { Text(t("Nuovo QR"), color = Accent) }
                 }
                 p != null -> QrImage(p.qr.encode(), 320.dp)
                 else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = Accent)
                     Spacer(Modifier.height(12.dp))
-                    Text(if (torState == TorState.Online) "Preparo il QR…" else "In attesa di Tor…", color = TextSecondary)
+                    Text(if (torState == TorState.Online) t("Preparo il QR…") else t("In attesa di Tor…"), color = TextSecondary)
                 }
             }
         }
@@ -134,10 +134,10 @@ fun LinkedScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) 
     var confirm by remember { mutableStateOf(false) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         val (dot, text) = when (val s = state) {
-            PhoneState.Connecting -> Color(0xFFE0A030) to "Connessione a ${phone.name}…"
-            is PhoneState.Connected -> Color(0xFF4CAF50) to "Collegato a ${s.phoneName}"
-            is PhoneState.Unreachable -> Color(0xFFE0A030) to "${phone.name} non raggiungibile, riprovo…"
-            PhoneState.Removed -> Danger to "${phone.name} ha rimosso questo computer"
+            PhoneState.Connecting -> Color(0xFFE0A030) to t("Connessione a {0}…", phone.name)
+            is PhoneState.Connected -> Color(0xFF4CAF50) to t("Collegato a {0}", s.phoneName)
+            is PhoneState.Unreachable -> Color(0xFFE0A030) to t("{0} non raggiungibile, riprovo…", phone.name)
+            PhoneState.Removed -> Danger to t("{0} ha rimosso questo computer", phone.name)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(12.dp).background(dot, CircleShape))
@@ -146,20 +146,20 @@ fun LinkedScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) 
         }
         Spacer(Modifier.height(12.dp))
         Text(
-            if (state is PhoneState.Removed) "Per usarlo di nuovo, collegalo un'altra volta."
-            else "Le chat arriveranno nel prossimo passo. Il telefono vede questo computer nei computer collegati, con il registro degli accessi.",
+            if (state is PhoneState.Removed) t("Per usarlo di nuovo, collegalo un'altra volta.")
+            else t("Le chat arriveranno nel prossimo passo. Il telefono vede questo computer nei computer collegati, con il registro degli accessi."),
             color = TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.width(520.dp),
         )
         Spacer(Modifier.height(28.dp))
         OutlinedButton({ if (state is PhoneState.Removed) onUnlink() else confirm = true }) {
-            Text(if (state is PhoneState.Removed) "Collega di nuovo" else "Scollega questo computer", color = Accent)
+            Text(if (state is PhoneState.Removed) t("Collega di nuovo") else t("Scollega questo computer"), color = Accent)
         }
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
-        title = { Text("Scollegare questo computer?") },
-        text = { Text("Il computer dimentica il telefono. Rimuovilo anche dal telefono (Impostazioni → Computer collegati).") },
-        confirmButton = { TextButton({ confirm = false; onUnlink() }) { Text("Scollega", color = Danger) } },
-        dismissButton = { TextButton({ confirm = false }) { Text("Annulla") } },
+        title = { Text(t("Scollegare questo computer?")) },
+        text = { Text(t("Il computer dimentica il telefono. Rimuovilo anche dal telefono (Impostazioni → Computer collegati).")) },
+        confirmButton = { TextButton({ confirm = false; onUnlink() }) { Text(t("Scollega"), color = Danger) } },
+        dismissButton = { TextButton({ confirm = false }) { Text(t("Annulla")) } },
     )
 }

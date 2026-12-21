@@ -1,0 +1,162 @@
+# Locations (map) and the video player.
+
+Centra
+en Centre
+es Centrar
+fr Centrer
+de Zentrieren
+pt Centralizar
+
+Copiate
+en Copied
+es Copiadas
+fr Copiées
+de Kopiert
+pt Copiadas
+
+Copia le coordinate
+en Copy the coordinates
+es Copiar las coordenadas
+fr Copier les coordonnées
+de Koordinaten kopieren
+pt Copiar as coordenadas
+
+La mappa arriva da OpenStreetMap attraverso Tor e resta solo in memoria. Trascina per spostarti, rotella o doppio clic per lo zoom.
+en The map comes from OpenStreetMap through Tor and stays only in memory. Drag to move, wheel or double-click to zoom.
+es El mapa llega de OpenStreetMap a través de Tor y se queda solo en memoria. Arrastra para moverte, rueda o doble clic para hacer zoom.
+fr La carte vient d'OpenStreetMap via Tor et reste uniquement en mémoire. Faites glisser pour vous déplacer, molette ou double-clic pour zoomer.
+de Die Karte kommt von OpenStreetMap über Tor und bleibt nur im Arbeitsspeicher. Ziehen zum Verschieben, Mausrad oder Doppelklick zum Zoomen.
+pt O mapa vem do OpenStreetMap via Tor e fica só na memória. Arraste para se mover, use a roda ou clique duas vezes para dar zoom.
+
+Apri su OpenStreetMap…
+en Open on OpenStreetMap…
+es Abrir en OpenStreetMap…
+fr Ouvrir sur OpenStreetMap…
+de Auf OpenStreetMap öffnen…
+pt Abrir no OpenStreetMap…
+
+Ricerca non riuscita (Tor è collegato?).
+en Search failed (is Tor connected?).
+es La búsqueda falló (¿está Tor conectado?).
+fr La recherche a échoué (Tor est-il connecté ?).
+de Suche fehlgeschlagen (ist Tor verbunden?).
+pt A busca falhou (o Tor está conectado?).
+
+Cerca un indirizzo o un luogo
+en Search for an address or a place
+es Busca una dirección o un lugar
+fr Rechercher une adresse ou un lieu
+de Nach einer Adresse oder einem Ort suchen
+pt Busque um endereço ou um lugar
+
+Cerca
+en Search
+es Buscar
+fr Rechercher
+de Suchen
+pt Buscar
+
+Nessun risultato.
+en No results.
+es Ningún resultado.
+fr Aucun résultat.
+de Keine Ergebnisse.
+pt Nenhum resultado.
+
+Risultati da OpenStreetMap (Nominatim)
+en Results from OpenStreetMap (Nominatim)
+es Resultados de OpenStreetMap (Nominatim)
+fr Résultats d'OpenStreetMap (Nominatim)
+de Ergebnisse von OpenStreetMap (Nominatim)
+pt Resultados do OpenStreetMap (Nominatim)
+
+Nome del luogo (facoltativo)
+en Place name (optional)
+es Nombre del lugar (opcional)
+fr Nom du lieu (facultatif)
+de Name des Ortes (optional)
+pt Nome do lugar (opcional)
+
+Avvicinati con lo zoom per scegliere il punto preciso.
+en Zoom in to choose the exact spot.
+es Acércate con el zoom para elegir el punto exacto.
+fr Zoomez pour choisir l'endroit précis.
+de Zoome heran, um die genaue Stelle zu wählen.
+pt Aproxime com o zoom para escolher o ponto exato.
+
+Il punto inviato è quello sotto lo spillo al centro: sposta la mappa, cliccaci sopra o cerca un indirizzo. Mappa e ricerca passano da Tor e OpenStreetMap non sa chi sei; la posizione arriva cifrata solo a chi è nella chat.
+en The spot sent is the one under the pin in the centre: move the map, click on it or search for an address. Map and search go through Tor and OpenStreetMap doesn't know who you are; the location reaches, encrypted, only the people in the chat.
+es El punto enviado es el que está bajo el alfiler del centro: mueve el mapa, haz clic en él o busca una dirección. El mapa y la búsqueda pasan por Tor y OpenStreetMap no sabe quién eres; la ubicación llega cifrada solo a quien está en el chat.
+fr L'endroit envoyé est celui sous l'épingle au centre : déplacez la carte, cliquez dessus ou recherchez une adresse. La carte et la recherche passent par Tor et OpenStreetMap ne sait pas qui vous êtes ; la position n'arrive, chiffrée, qu'aux personnes de la discussion.
+de Gesendet wird die Stelle unter der Nadel in der Mitte: Verschiebe die Karte, klicke darauf oder suche eine Adresse. Karte und Suche laufen über Tor und OpenStreetMap weiß nicht, wer du bist; der Standort kommt verschlüsselt nur bei denen im Chat an.
+pt O ponto enviado é o que está sob o alfinete no centro: mova o mapa, clique nele ou busque um endereço. Mapa e busca passam pelo Tor e o OpenStreetMap não sabe quem você é; a localização chega criptografada só para quem está na conversa.
+
+Invia questa posizione
+en Send this location
+es Enviar esta ubicación
+fr Envoyer cette position
+de Diesen Standort senden
+pt Enviar esta localização
+
+Per vedere i video su questo computer installa bubblewrap (pacchetto "bubblewrap").
+en To watch videos on this computer, install bubblewrap (package "bubblewrap").
+es Para ver vídeos en este ordenador, instala bubblewrap (paquete "bubblewrap").
+fr Pour regarder des vidéos sur cet ordinateur, installez bubblewrap (paquet « bubblewrap »).
+de Um auf diesem Computer Videos anzusehen, installiere bubblewrap (Paket „bubblewrap“).
+pt Para ver vídeos neste computador, instale o bubblewrap (pacote "bubblewrap").
+
+La riproduzione dei video non è ancora disponibile su questo sistema.
+en Video playback is not yet available on this system.
+es La reproducción de vídeos aún no está disponible en este sistema.
+fr La lecture des vidéos n'est pas encore disponible sur ce système.
+de Die Videowiedergabe ist auf diesem System noch nicht verfügbar.
+pt A reprodução de vídeos ainda não está disponível neste sistema.
+
+Il lettore video non è incluso in questa versione di Kumo.
+en The video player is not included in this version of Kumo.
+es El reproductor de vídeo no está incluido en esta versión de Kumo.
+fr Le lecteur vidéo n'est pas inclus dans cette version de Kumo.
+de Der Videoplayer ist in dieser Kumo-Version nicht enthalten.
+pt O player de vídeo não está incluído nesta versão do Kumo.
+
+Il video non è disponibile.
+en The video is not available.
+es El vídeo no está disponible.
+fr La vidéo n'est pas disponible.
+de Das Video ist nicht verfügbar.
+pt O vídeo não está disponível.
+
+Questo video non si può riprodurre qui: salvalo per aprirlo con un altro programma.
+en This video can't be played here: save it to open it with another program.
+es Este vídeo no se puede reproducir aquí: guárdalo para abrirlo con otro programa.
+fr Cette vidéo ne peut pas être lue ici : enregistrez-la pour l'ouvrir avec un autre programme.
+de Dieses Video kann hier nicht abgespielt werden: Speichere es, um es mit einem anderen Programm zu öffnen.
+pt Este vídeo não pode ser reproduzido aqui: salve para abrir com outro programa.
+
+Il lettore video non si è avviato su questo computer.
+en The video player did not start on this computer.
+es El reproductor de vídeo no se ha iniciado en este ordenador.
+fr Le lecteur vidéo n'a pas démarré sur cet ordinateur.
+de Der Videoplayer ist auf diesem Computer nicht gestartet.
+pt O player de vídeo não iniciou neste computador.
+
+Solo audio
+en Audio only
+es Solo audio
+fr Audio uniquement
+de Nur Audio
+pt Só áudio
+
+Pausa
+en Pause
+es Pausa
+fr Pause
+de Pause
+pt Pausar
+
+Riproduci
+en Play
+es Reproducir
+fr Lire
+de Abspielen
+pt Reproduzir

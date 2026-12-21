@@ -1,0 +1,659 @@
+# Message actions, contact card, chat menu, notices stored by this computer (see StoredTexts).
+
+Cancella
+en Clear
+es Borrar
+fr Effacer
+de Löschen
+pt Limpar
+
+Nessun messaggio trovato.
+en No messages found.
+es No se ha encontrado ningún mensaje.
+fr Aucun message trouvé.
+de Keine Nachrichten gefunden.
+pt Nenhuma mensagem encontrada.
+
+Nessun messaggio importante. Passa il mouse su un messaggio e clicca l'icona a stella per ritrovarlo qui. Resta solo su questo computer.
+en No starred messages. Hover over a message and click the star icon to find it here. It stays only on this computer.
+es Ningún mensaje destacado. Pasa el ratón sobre un mensaje y haz clic en el icono de estrella para encontrarlo aquí. Se queda solo en este ordenador.
+fr Aucun message important. Survolez un message et cliquez sur l'icône étoile pour le retrouver ici. Cela reste uniquement sur cet ordinateur.
+de Keine markierten Nachrichten. Fahre mit der Maus über eine Nachricht und klicke auf das Sternsymbol, um sie hier wiederzufinden. Das bleibt nur auf diesem Computer.
+pt Nenhuma mensagem favorita. Passe o mouse sobre uma mensagem e clique no ícone de estrela para encontrá-la aqui. Fica só neste computador.
+
+Non fissare in cima
+en Unpin from top
+es No fijar arriba
+fr Ne plus épingler en haut
+de Nicht mehr oben anheften
+pt Desafixar do topo
+
+Fissa in cima
+en Pin to top
+es Fijar arriba
+fr Épingler en haut
+de Oben anheften
+pt Fixar no topo
+
+Togli dall'archivio
+en Unarchive
+es Desarchivar
+fr Désarchiver
+de Aus dem Archiv holen
+pt Desarquivar
+
+Archivia
+en Archive
+es Archivar
+fr Archiver
+de Archivieren
+pt Arquivar
+
+Mostra di nuovo nell'elenco
+en Show in the list again
+es Mostrar de nuevo en la lista
+fr Afficher à nouveau dans la liste
+de Wieder in der Liste anzeigen
+pt Mostrar de novo na lista
+
+Nascondi chat
+en Hide chat
+es Ocultar chat
+fr Masquer la discussion
+de Chat verstecken
+pt Ocultar conversa
+
+Riattiva le notifiche
+en Unmute notifications
+es Reactivar las notificaciones
+fr Réactiver les notifications
+de Benachrichtigungen wieder einschalten
+pt Reativar as notificações
+
+Silenzia…
+en Mute…
+es Silenciar…
+fr Mettre en sourdine…
+de Stummschalten…
+pt Silenciar…
+
+Blocca
+en Block
+es Bloquear
+fr Bloquer
+de Blockieren
+pt Bloquear
+
+Puoi fissare al massimo {0} chat. Togline una per fissare questa.
+en You can pin up to {0} chats. Unpin one to pin this one.
+es Puedes fijar como máximo {0} chats. Quita uno para fijar este.
+fr Vous pouvez épingler au maximum {0} discussions. Retirez-en une pour épingler celle-ci.
+de Du kannst höchstens {0} Chats anheften. Löse einen, um diesen anzuheften.
+pt Você pode fixar no máximo {0} conversas. Desafixe uma para fixar esta.
+
+Silenziare {0}?
+en Mute {0}?
+es ¿Silenciar a {0}?
+fr Mettre {0} en sourdine ?
+de {0} stummschalten?
+pt Silenciar {0}?
+
+I messaggi arrivano lo stesso, senza notifica.
+en Messages still arrive, without a notification.
+es Los mensajes llegan igualmente, sin notificación.
+fr Les messages arrivent quand même, sans notification.
+de Nachrichten kommen trotzdem an, ohne Benachrichtigung.
+pt As mensagens chegam do mesmo jeito, sem notificação.
+
+8 ore
+en 8 hours
+es 8 horas
+fr 8 heures
+de 8 Stunden
+pt 8 horas
+
+1 settimana
+en 1 week
+es 1 semana
+fr 1 semaine
+de 1 Woche
+pt 1 semana
+
+Sempre
+en Always
+es Siempre
+fr Toujours
+de Immer
+pt Sempre
+
+Bloccare {0}?
+en Block {0}?
+es ¿Bloquear a {0}?
+fr Bloquer {0} ?
+de {0} blockieren?
+pt Bloquear {0}?
+
+Non potrà più inviarti nulla né vedere quando sei online, e non ne verrà avvisato. La chat sparisce dall'elenco; puoi sbloccarlo da Impostazioni → Utenti bloccati.
+en They won't be able to send you anything or see when you're online, and won't be told. The chat disappears from the list; you can unblock them from Settings → Blocked users.
+es No podrá enviarte nada ni ver cuándo estás en línea, y no se le avisará. El chat desaparece de la lista; puedes desbloquearlo en Ajustes → Usuarios bloqueados.
+fr Cette personne ne pourra plus rien vous envoyer ni voir quand vous êtes en ligne, et n'en sera pas avertie. La discussion disparaît de la liste ; vous pouvez la débloquer dans Paramètres → Utilisateurs bloqués.
+de Die Person kann dir nichts mehr senden und nicht sehen, wann du online bist, und wird nicht benachrichtigt. Der Chat verschwindet aus der Liste; entsperren kannst du sie unter Einstellungen → Blockierte Nutzer.
+pt Essa pessoa não vai poder enviar nada nem ver quando você está online, e não será avisada. A conversa some da lista; você pode desbloquear em Configurações → Usuários bloqueados.
+
+Nome che vedi tu
+en Name you see
+es Nombre que ves tú
+fr Nom que vous voyez
+de Name, den du siehst
+pt Nome que você vê
+
+Solo su questo computer: il contatto non lo vede e tiene il suo nome.
+en Only on this computer: the contact doesn't see it and keeps their own name.
+es Solo en este ordenador: el contacto no lo ve y mantiene su nombre.
+fr Uniquement sur cet ordinateur : le contact ne le voit pas et garde son nom.
+de Nur auf diesem Computer: Der Kontakt sieht ihn nicht und behält seinen Namen.
+pt Só neste computador: o contato não vê e mantém o próprio nome.
+
+Verificato: avete confrontato il codice di sicurezza.
+en Verified: you compared the safety code.
+es Verificado: habéis comparado el código de seguridad.
+fr Vérifié : vous avez comparé le code de sécurité.
+de Verifiziert: Ihr habt den Sicherheitscode verglichen.
+pt Verificado: vocês compararam o código de segurança.
+
+Non verificato: confrontate il codice di sicurezza (icona dello scudo in alto nella chat).
+en Not verified: compare the safety code (shield icon at the top of the chat).
+es No verificado: comparad el código de seguridad (icono del escudo arriba en el chat).
+fr Non vérifié : comparez le code de sécurité (icône du bouclier en haut de la discussion).
+de Nicht verifiziert: Vergleicht den Sicherheitscode (Schild-Symbol oben im Chat).
+pt Não verificado: comparem o código de segurança (ícone do escudo no topo da conversa).
+
+Le tue note su questo contatto
+en Your notes about this contact
+es Tus notas sobre este contacto
+fr Vos notes sur ce contact
+de Deine Notizen zu diesem Kontakt
+pt Suas notas sobre este contato
+
+Restano solo su questo computer e non vengono mai inviate.
+en They stay only on this computer and are never sent.
+es Se quedan solo en este ordenador y nunca se envían.
+fr Elles restent uniquement sur cet ordinateur et ne sont jamais envoyées.
+de Sie bleiben nur auf diesem Computer und werden nie gesendet.
+pt Ficam só neste computador e nunca são enviadas.
+
+Notifiche attive
+en Notifications on
+es Notificaciones activadas
+fr Notifications activées
+de Benachrichtigungen an
+pt Notificações ativadas
+
+Notifiche silenziate
+en Notifications muted
+es Notificaciones silenciadas
+fr Notifications en sourdine
+de Benachrichtigungen stumm
+pt Notificações silenciadas
+
+Notifiche silenziate fino a {0}
+en Notifications muted until {0}
+es Notificaciones silenciadas hasta el {0}
+fr Notifications en sourdine jusqu'au {0}
+de Benachrichtigungen stumm bis {0}
+pt Notificações silenciadas até {0}
+
+Riattiva notifiche
+en Unmute notifications
+es Reactivar notificaciones
+fr Réactiver les notifications
+de Benachrichtigungen einschalten
+pt Reativar notificações
+
+Chiamate con questo contatto
+en Calls with this contact
+es Llamadas con este contacto
+fr Appels avec ce contact
+de Anrufe mit diesem Kontakt
+pt Ligações com este contato
+
+Spente: le sue chiamate vengono rifiutate (nella chat resta «Chiamata persa») e tu non puoi chiamarlo.
+en Off: their calls are declined ("Missed call" is left in the chat) and you can't call them.
+es Desactivadas: sus llamadas se rechazan (en el chat queda «Llamada perdida») y tú no puedes llamarle.
+fr Désactivés : ses appels sont refusés (« Appel manqué » reste dans la discussion) et vous ne pouvez pas l'appeler.
+de Aus: Anrufe dieser Person werden abgelehnt (im Chat bleibt „Verpasster Anruf“) und du kannst sie nicht anrufen.
+pt Desativadas: as ligações dessa pessoa são recusadas (na conversa fica "Ligação perdida") e você não pode ligar para ela.
+
+Può chiamarti e puoi chiamarlo.
+en They can call you and you can call them.
+es Puede llamarte y puedes llamarle.
+fr Ce contact peut vous appeler et vous pouvez l'appeler.
+de Die Person kann dich anrufen und du sie.
+pt Essa pessoa pode ligar para você e você para ela.
+
+Elimina contatto
+en Delete contact
+es Eliminar contacto
+fr Supprimer le contact
+de Kontakt löschen
+pt Excluir contato
+
+Utenti bloccati: {0}
+en Blocked users: {0}
+es Usuarios bloqueados: {0}
+fr Utilisateurs bloqués : {0}
+de Blockierte Nutzer: {0}
+pt Usuários bloqueados: {0}
+
+Nessuno. Per bloccare qualcuno: tasto destro sulla sua chat → Blocca.
+en Nobody. To block someone: right-click their chat → Block.
+es Nadie. Para bloquear a alguien: clic derecho en su chat → Bloquear.
+fr Personne. Pour bloquer quelqu'un : clic droit sur sa discussion → Bloquer.
+de Niemand. Um jemanden zu blockieren: Rechtsklick auf den Chat → Blockieren.
+pt Ninguém. Para bloquear alguém: clique com o botão direito na conversa → Bloquear.
+
+Sblocca
+en Unblock
+es Desbloquear
+fr Débloquer
+de Freigeben
+pt Desbloquear
+
+{0} è entrato nel gruppo
+en {0} joined the group
+es {0} se ha unido al grupo
+fr {0} a rejoint le groupe
+de {0} ist der Gruppe beigetreten
+pt {0} entrou no grupo
+
+{0} è stato rimosso dal gruppo
+en {0} was removed from the group
+es {0} ha sido eliminado del grupo
+fr {0} a été retiré du groupe
+de {0} wurde aus der Gruppe entfernt
+pt {0} foi removido do grupo
+
+{0} non fa più parte del gruppo
+en {0} is no longer in the group
+es {0} ya no forma parte del grupo
+fr {0} ne fait plus partie du groupe
+de {0} ist nicht mehr in der Gruppe
+pt {0} não faz mais parte do grupo
+
+Ora sei amministratore del gruppo
+en You're now a group admin
+es Ahora eres administrador del grupo
+fr Vous êtes maintenant administrateur du groupe
+de Du bist jetzt Admin der Gruppe
+pt Agora você é administrador do grupo
+
+{0} ora è amministratore
+en {0} is now an admin
+es {0} ahora es administrador
+fr {0} est maintenant administrateur
+de {0} ist jetzt Admin
+pt {0} agora é administrador
+
+Sei entrato nel gruppo
+en You joined the group
+es Te has unido al grupo
+fr Vous avez rejoint le groupe
+de Du bist der Gruppe beigetreten
+pt Você entrou no grupo
+
+Sei stato rimosso dal gruppo
+en You were removed from the group
+es Te han eliminado del grupo
+fr Vous avez été retiré du groupe
+de Du wurdest aus der Gruppe entfernt
+pt Você foi removido do grupo
+
+{0} ha lasciato il gruppo
+en {0} left the group
+es {0} ha salido del grupo
+fr {0} a quitté le groupe
+de {0} hat die Gruppe verlassen
+pt {0} saiu do grupo
+
+{0} ha cambiato il nome del gruppo in "{1}"
+en {0} changed the group name to "{1}"
+es {0} ha cambiado el nombre del grupo a "{1}"
+fr {0} a renommé le groupe en « {1} »
+de {0} hat den Gruppennamen in „{1}“ geändert
+pt {0} mudou o nome do grupo para "{1}"
+
+{0} ha rimosso la foto del gruppo
+en {0} removed the group photo
+es {0} ha quitado la foto del grupo
+fr {0} a retiré la photo du groupe
+de {0} hat das Gruppenfoto entfernt
+pt {0} removeu a foto do grupo
+
+{0} ha cambiato la foto del gruppo
+en {0} changed the group photo
+es {0} ha cambiado la foto del grupo
+fr {0} a changé la photo du groupe
+de {0} hat das Gruppenfoto geändert
+pt {0} mudou a foto do grupo
+
+Hai lasciato il gruppo
+en You left the group
+es Has salido del grupo
+fr Vous avez quitté le groupe
+de Du hast die Gruppe verlassen
+pt Você saiu do grupo
+
+Hai creato il gruppo "{0}"
+en You created the group "{0}"
+es Has creado el grupo "{0}"
+fr Vous avez créé le groupe « {0} »
+de Du hast die Gruppe „{0}“ erstellt
+pt Você criou o grupo "{0}"
+
+Hai cambiato il nome del gruppo in "{0}"
+en You changed the group name to "{0}"
+es Has cambiado el nombre del grupo a "{0}"
+fr Vous avez renommé le groupe en « {0} »
+de Du hast den Gruppennamen in „{0}“ geändert
+pt Você mudou o nome do grupo para "{0}"
+
+Hai rimosso la foto del gruppo
+en You removed the group photo
+es Has quitado la foto del grupo
+fr Vous avez retiré la photo du groupe
+de Du hast das Gruppenfoto entfernt
+pt Você removeu a foto do grupo
+
+Hai cambiato la foto del gruppo
+en You changed the group photo
+es Has cambiado la foto del grupo
+fr Vous avez changé la photo du groupe
+de Du hast das Gruppenfoto geändert
+pt Você mudou a foto do grupo
+
+Ora siete contatti. Non è verificato: confrontate il codice di sicurezza.
+en You're now contacts. Not verified: compare the safety code.
+es Ahora sois contactos. No está verificado: comparad el código de seguridad.
+fr Vous êtes maintenant en contact. Non vérifié : comparez le code de sécurité.
+de Ihr seid jetzt Kontakte. Nicht verifiziert: Vergleicht den Sicherheitscode.
+pt Agora vocês são contatos. Não verificado: comparem o código de segurança.
+
+Ora siete contatti (dal gruppo «{0}»). Non è verificato: confrontate il codice di sicurezza.
+en You're now contacts (from the group "{0}"). Not verified: compare the safety code.
+es Ahora sois contactos (desde el grupo «{0}»). No está verificado: comparad el código de seguridad.
+fr Vous êtes maintenant en contact (depuis le groupe « {0} »). Non vérifié : comparez le code de sécurité.
+de Ihr seid jetzt Kontakte (aus der Gruppe „{0}“). Nicht verifiziert: Vergleicht den Sicherheitscode.
+pt Agora vocês são contatos (do grupo "{0}"). Não verificado: comparem o código de segurança.
+
+Contenuto "visualizza una volta": sul computer non si può aprire.
+en View-once content: it can't be opened on the computer.
+es Contenido de ver una vez: no se puede abrir en el ordenador.
+fr Contenu à vue unique : il ne peut pas être ouvert sur l'ordinateur.
+de Einmal-ansehen-Inhalt: Er kann auf dem Computer nicht geöffnet werden.
+pt Conteúdo de visualização única: não dá para abrir no computador.
+
+Messaggio eliminato
+en Message deleted
+es Mensaje eliminado
+fr Message supprimé
+de Nachricht gelöscht
+pt Mensagem excluída
+
+Hai eliminato questo messaggio
+en You deleted this message
+es Has eliminado este mensaje
+fr Vous avez supprimé ce message
+de Du hast diese Nachricht gelöscht
+pt Você excluiu esta mensagem
+
+Chiamata persa
+en Missed call
+es Llamada perdida
+fr Appel manqué
+de Verpasster Anruf
+pt Ligação perdida
+
+Chiamata senza risposta
+en Unanswered call
+es Llamada sin respuesta
+fr Appel sans réponse
+de Unbeantworteter Anruf
+pt Ligação não atendida
+
+Chiamata · {0}
+en Call · {0}
+es Llamada · {0}
+fr Appel · {0}
+de Anruf · {0}
+pt Ligação · {0}
+
+5 minuti
+en 5 minutes
+es 5 minutos
+fr 5 minutes
+de 5 Minuten
+pt 5 minutos
+
+1 giorno
+en 1 day
+es 1 día
+fr 1 jour
+de 1 Tag
+pt 1 dia
+
+4 settimane
+en 4 weeks
+es 4 semanas
+fr 4 semaines
+de 4 Wochen
+pt 4 semanas
+
+Copia il testo
+en Copy text
+es Copiar el texto
+fr Copier le texte
+de Text kopieren
+pt Copiar o texto
+
+Inoltra…
+en Forward…
+es Reenviar…
+fr Transférer…
+de Weiterleiten…
+pt Encaminhar…
+
+Togli dall'alto
+en Unpin
+es Desfijar
+fr Désépingler
+de Lösen
+pt Desafixar
+
+Fissa in alto
+en Pin
+es Fijar arriba
+fr Épingler en haut
+de Oben anheften
+pt Fixar no topo
+
+Modifica la didascalia
+en Edit caption
+es Editar el pie de foto
+fr Modifier la légende
+de Bildunterschrift bearbeiten
+pt Editar a legenda
+
+Modifica
+en Edit
+es Editar
+fr Modifier
+de Bearbeiten
+pt Editar
+
+Invia ora
+en Send now
+es Enviar ahora
+fr Envoyer maintenant
+de Jetzt senden
+pt Enviar agora
+
+Usa come sfondo…
+en Use as wallpaper…
+es Usar como fondo…
+fr Utiliser comme fond d'écran…
+de Als Hintergrund verwenden…
+pt Usar como papel de parede…
+
+Annulla l'invio
+en Cancel sending
+es Cancelar el envío
+fr Annuler l'envoi
+de Senden abbrechen
+pt Cancelar o envio
+
+Elimina per me
+en Delete for me
+es Eliminar para mí
+fr Supprimer pour moi
+de Für mich löschen
+pt Excluir para mim
+
+Elimina per tutti
+en Delete for everyone
+es Eliminar para todos
+fr Supprimer pour tous
+de Für alle löschen
+pt Excluir para todos
+
+Modifica il messaggio
+en Edit message
+es Editar el mensaje
+fr Modifier le message
+de Nachricht bearbeiten
+pt Editar a mensagem
+
+Se il messaggio è già arrivato, chi lo riceve vede che è stato modificato.
+en If the message has already arrived, the recipient sees that it was edited.
+es Si el mensaje ya ha llegado, quien lo recibe ve que se ha editado.
+fr Si le message est déjà arrivé, le destinataire voit qu'il a été modifié.
+de Wenn die Nachricht schon angekommen ist, sieht der Empfänger, dass sie bearbeitet wurde.
+pt Se a mensagem já chegou, quem recebeu vê que ela foi editada.
+
+Inoltra a…
+en Forward to…
+es Reenviar a…
+fr Transférer à…
+de Weiterleiten an…
+pt Encaminhar para…
+
+Non è stato possibile inoltrarlo.
+en It could not be forwarded.
+es No se pudo reenviar.
+fr Impossible de le transférer.
+de Konnte nicht weitergeleitet werden.
+pt Não foi possível encaminhar.
+
+Inoltrato a {0}.
+en Forwarded to {0}.
+es Reenviado a {0}.
+fr Transféré à {0}.
+de An {0} weitergeleitet.
+pt Encaminhado para {0}.
+
+Tra 1 ora
+en In 1 hour
+es Dentro de 1 hora
+fr Dans 1 heure
+de In 1 Stunde
+pt Daqui a 1 hora
+
+Stasera alle 20:00
+en Tonight at 8:00 PM
+es Esta noche a las 20:00
+fr Ce soir à 20 h 00
+de Heute Abend um 20:00
+pt Hoje à noite às 20:00
+
+Domani alle 9:00
+en Tomorrow at 9:00 AM
+es Mañana a las 9:00
+fr Demain à 9 h 00
+de Morgen um 9:00
+pt Amanhã às 9:00
+
+Domani alle 18:00
+en Tomorrow at 6:00 PM
+es Mañana a las 18:00
+fr Demain à 18 h 00
+de Morgen um 18:00
+pt Amanhã às 18:00
+
+Programma l'invio
+en Schedule sending
+es Programar el envío
+fr Programmer l'envoi
+de Senden planen
+pt Agendar o envio
+
+Data e ora (gg/mm/aaaa hh:mm)
+en Date and time (dd/mm/yyyy hh:mm)
+es Fecha y hora (dd/mm/aaaa hh:mm)
+fr Date et heure (jj/mm/aaaa hh:mm)
+de Datum und Uhrzeit (TT/MM/JJJJ hh:mm)
+pt Data e hora (dd/mm/aaaa hh:mm)
+
+Il messaggio parte a quell'ora se Kumo è aperto (anche nell'area di notifica); altrimenti appena lo riapri.
+en The message goes out at that time if Kumo is open (even just in the notification area); otherwise as soon as you open it again.
+es El mensaje sale a esa hora si Kumo está abierto (aunque sea en el área de notificación); si no, en cuanto lo vuelvas a abrir.
+fr Le message part à cette heure si Kumo est ouvert (même seulement dans la zone de notification) ; sinon dès que vous le rouvrez.
+de Die Nachricht geht zu dieser Zeit raus, wenn Kumo geöffnet ist (auch nur im Infobereich); sonst sobald du es wieder öffnest.
+pt A mensagem sai nesse horário se o Kumo estiver aberto (mesmo só na área de notificação); senão, assim que você abrir de novo.
+
+Programma
+en Schedule
+es Programar
+fr Programmer
+de Planen
+pt Agendar
+
+Invia "{0}"
+en Send "{0}"
+es Enviar "{0}"
+fr Envoyer « {0} »
+de „{0}“ senden
+pt Enviar "{0}"
+
+Didascalia (facoltativa)
+en Caption (optional)
+es Pie de foto (opcional)
+fr Légende (facultative)
+de Bildunterschrift (optional)
+pt Legenda (opcional)
+
+Sparisce dopo {0} dalla lettura
+en Disappears {0} after being read
+es Desaparece {0} después de leerse
+fr Disparaît {0} après lecture
+de Verschwindet {0} nach dem Lesen
+pt Some {0} depois de lida
+
+Visualizza una volta
+en View once
+es Ver una vez
+fr Vue unique
+de Einmal ansehen
+pt Visualização única
+
+Si apre una volta sola, poi sparisce. Non si può inoltrare.
+en It opens only once, then disappears. It can't be forwarded.
+es Se abre una sola vez y luego desaparece. No se puede reenviar.
+fr Ne s'ouvre qu'une fois, puis disparaît. Ne peut pas être transféré.
+de Lässt sich nur einmal öffnen und verschwindet dann. Kann nicht weitergeleitet werden.
+pt Abre uma vez só e depois some. Não pode ser encaminhada.
+
+Togli dai fissati
+en Unpin
+es Quitar de fijados
+fr Retirer des épinglés
+de Nicht mehr anheften
+pt Remover dos fixados

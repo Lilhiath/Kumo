@@ -1,0 +1,106 @@
+# Linking the phone (QR, pairing code).
+
+Collega il tuo telefono
+en Link your phone
+es Vincula tu teléfono
+fr Associez votre téléphone
+de Verknüpfe dein Handy
+pt Vincule seu celular
+
+Apri Kumo sul telefono
+en Open Kumo on the phone
+es Abre Kumo en el teléfono
+fr Ouvrez Kumo sur le téléphone
+de Öffne Kumo auf dem Handy
+pt Abra o Kumo no celular
+
+Impostazioni → Computer collegati
+en Settings → Linked computers
+es Ajustes → Ordenadores vinculados
+fr Paramètres → Ordinateurs associés
+de Einstellungen → Verknüpfte Computer
+pt Configurações → Computadores vinculados
+
+Tocca "Collega un computer" e inquadra questo QR
+en Tap "Link a computer" and scan this QR code
+es Toca "Vincular un ordenador" y escanea este QR
+fr Touchez « Associer un ordinateur » et scannez ce QR
+de Tippe auf „Computer verknüpfen“ und scanne diesen QR-Code
+pt Toque em "Vincular um computador" e escaneie este QR
+
+Controlla che il telefono mostri lo stesso codice
+en Check that the phone shows the same code
+es Comprueba que el teléfono muestre el mismo código
+fr Vérifiez que le téléphone affiche le même code
+de Prüfe, ob das Handy denselben Code anzeigt
+pt Confira se o celular mostra o mesmo código
+
+Codice di questo computer: {0}
+en This computer's code: {0}
+es Código de este ordenador: {0}
+fr Code de cet ordinateur : {0}
+de Code dieses Computers: {0}
+pt Código deste computador: {0}
+
+Collegamento non riuscito: {0}
+en Linking failed: {0}
+es No se pudo vincular: {0}
+fr L'association a échoué : {0}
+de Verknüpfen fehlgeschlagen: {0}
+pt Falha ao vincular: {0}
+
+Nuovo QR
+en New QR code
+es Nuevo QR
+fr Nouveau QR
+de Neuer QR-Code
+pt Novo QR
+
+Preparo il QR…
+en Preparing the QR code…
+es Preparando el QR…
+fr Préparation du QR…
+de QR-Code wird vorbereitet…
+pt Preparando o QR…
+
+In attesa di Tor…
+en Waiting for Tor…
+es Esperando a Tor…
+fr En attente de Tor…
+de Warte auf Tor…
+pt Aguardando o Tor…
+
+Per usarlo di nuovo, collegalo un'altra volta.
+en To use it again, link it once more.
+es Para volver a usarlo, vincúlalo otra vez.
+fr Pour l'utiliser à nouveau, associez-le une nouvelle fois.
+de Um es wieder zu nutzen, verknüpfe es noch einmal.
+pt Para usar de novo, vincule outra vez.
+
+Le chat arriveranno nel prossimo passo. Il telefono vede questo computer nei computer collegati, con il registro degli accessi.
+en The chats will arrive in the next step. The phone sees this computer among the linked computers, with the access log.
+es Los chats llegarán en el siguiente paso. El teléfono ve este ordenador entre los ordenadores vinculados, con el registro de accesos.
+fr Les discussions arriveront à l'étape suivante. Le téléphone voit cet ordinateur parmi les ordinateurs associés, avec le journal des accès.
+de Die Chats kommen im nächsten Schritt. Das Handy sieht diesen Computer unter den verknüpften Computern, mit dem Zugriffsprotokoll.
+pt As conversas chegam no próximo passo. O celular vê este computador entre os computadores vinculados, com o registro de acessos.
+
+Collega di nuovo
+en Link again
+es Vincular de nuevo
+fr Associer à nouveau
+de Erneut verknüpfen
+pt Vincular de novo
+
+Scollega questo computer
+en Unlink this computer
+es Desvincular este ordenador
+fr Dissocier cet ordinateur
+de Verknüpfung dieses Computers aufheben
+pt Desvincular este computador
+
+Il computer dimentica il telefono. Rimuovilo anche dal telefono (Impostazioni → Computer collegati).
+en The computer forgets the phone. Remove it from the phone too (Settings → Linked computers).
+es El ordenador olvida el teléfono. Quítalo también desde el teléfono (Ajustes → Ordenadores vinculados).
+fr L'ordinateur oublie le téléphone. Retirez-le aussi du téléphone (Paramètres → Ordinateurs associés).
+de Der Computer vergisst das Handy. Entferne ihn auch auf dem Handy (Einstellungen → Verknüpfte Computer).
+pt O computador esquece o celular. Remova também no celular (Configurações → Computadores vinculados).

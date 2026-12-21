@@ -1,5 +1,7 @@
 package app.kumo.desktop.media
 
+import app.kumo.desktop.t
+
 import com.sun.jna.Memory
 import com.sun.jna.Native
 import com.sun.jna.Pointer
@@ -48,8 +50,8 @@ object Sandbox {
     /** null when sandboxed programs can run here; else why not (shown to the user). */
     fun unavailableReason(): String? = when {
         windows -> null
-        linux -> if (bwrap() == null) "Per vedere i video su questo computer installa bubblewrap (pacchetto \"bubblewrap\")." else null
-        else -> "La riproduzione dei video non è ancora disponibile su questo sistema."
+        linux -> if (bwrap() == null) t("Per vedere i video su questo computer installa bubblewrap (pacchetto \"bubblewrap\").") else null
+        else -> t("La riproduzione dei video non è ancora disponibile su questo sistema.")
     }
 
     interface Proc {

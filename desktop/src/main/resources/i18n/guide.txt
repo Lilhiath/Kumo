@@ -1,0 +1,758 @@
+# The guide (Guida e sicurezza). Emoji inside a line are drawn as the phone's icons: keep them in the translation.
+# Lines that start with an icon (⏱ 📍 🎨 📞) are stored without it: the translation goes right after the icon.
+
+Benvenuto in Kumo
+en Welcome to Kumo
+es Te damos la bienvenida a Kumo
+fr Bienvenue dans Kumo
+de Willkommen bei Kumo
+pt Boas-vindas ao Kumo
+
+La messaggistica pensata prima di tutto per la sicurezza. Solo tu e chi ti scrive: nessun altro in mezzo, nemmeno noi.
+en Messaging designed for security first. Only you and the person writing to you: nobody else in between, not even us.
+es La mensajería pensada ante todo para la seguridad. Solo tú y quien te escribe: nadie más en medio, ni siquiera nosotros.
+fr La messagerie pensée avant tout pour la sécurité. Seulement vous et la personne qui vous écrit : personne d'autre au milieu, pas même nous.
+de Messaging, das zuerst für Sicherheit gemacht ist. Nur du und wer dir schreibt: niemand dazwischen, nicht einmal wir.
+pt Mensagens pensadas antes de tudo para a segurança. Só você e quem escreve para você: ninguém no meio, nem nós.
+
+Nessun server: i messaggi vanno direttamente da questo computer al dispositivo del tuo contatto, attraverso Tor.
+en No server: messages go directly from this computer to your contact's device, through Tor.
+es Sin servidor: los mensajes van directamente de este ordenador al dispositivo de tu contacto, a través de Tor.
+fr Aucun serveur : les messages vont directement de cet ordinateur à l'appareil de votre contact, via Tor.
+de Kein Server: Nachrichten gehen direkt von diesem Computer zum Gerät deines Kontakts, über Tor.
+pt Nenhum servidor: as mensagens vão direto deste computador para o dispositivo do seu contato, via Tor.
+
+Nessun account, email o registrazione: l'identità del computer è una chiave crittografica creata qui.
+en No account, email or sign-up: the computer's identity is a cryptographic key created here.
+es Sin cuenta, correo ni registro: la identidad del ordenador es una clave criptográfica creada aquí.
+fr Ni compte, ni e-mail, ni inscription : l'identité de l'ordinateur est une clé cryptographique créée ici.
+de Kein Konto, keine E-Mail, keine Registrierung: Die Identität des Computers ist ein hier erzeugter kryptografischer Schlüssel.
+pt Sem conta, e-mail ou cadastro: a identidade do computador é uma chave criptográfica criada aqui.
+
+Cifratura end-to-end di tutto ciò che scambi e cifratura completa dei dati sul computer.
+en End-to-end encryption of everything you exchange, and full encryption of the data on the computer.
+es Cifrado de extremo a extremo de todo lo que intercambias y cifrado completo de los datos en el ordenador.
+fr Chiffrement de bout en bout de tout ce que vous échangez et chiffrement complet des données sur l'ordinateur.
+de Ende-zu-Ende-Verschlüsselung von allem, was du austauschst, und vollständige Verschlüsselung der Daten auf dem Computer.
+pt Criptografia de ponta a ponta de tudo o que você troca e criptografia completa dos dados no computador.
+
+Computer e telefono
+en Computer and phone
+es Ordenador y teléfono
+fr Ordinateur et téléphone
+de Computer und Handy
+pt Computador e celular
+
+Su questo computer Kumo può fare due cose, anche insieme, ognuna nella sua scheda in alto.
+en On this computer Kumo can do two things, even together, each in its own tab at the top.
+es En este ordenador Kumo puede hacer dos cosas, también a la vez, cada una en su pestaña de arriba.
+fr Sur cet ordinateur, Kumo peut faire deux choses, même ensemble, chacune dans son onglet en haut.
+de Auf diesem Computer kann Kumo zwei Dinge, auch gleichzeitig, jedes in seinem Tab oben.
+pt Neste computador o Kumo pode fazer duas coisas, até juntas, cada uma na sua aba no topo.
+
+ACCOUNT DEL COMPUTER: un Kumo indipendente, con un'identità sua e i suoi contatti. Funziona anche a telefono spento. I contatti lo aggiungono con un invito, come un telefono.
+en COMPUTER ACCOUNT: an independent Kumo, with its own identity and contacts. It works even with the phone off. Contacts add it with an invitation, like a phone.
+es CUENTA DEL ORDENADOR: un Kumo independiente, con su propia identidad y sus contactos. Funciona también con el teléfono apagado. Los contactos lo añaden con una invitación, como un teléfono.
+fr COMPTE DE L'ORDINATEUR : un Kumo indépendant, avec sa propre identité et ses contacts. Il fonctionne même téléphone éteint. Les contacts l'ajoutent avec une invitation, comme un téléphone.
+de KONTO DES COMPUTERS: ein eigenständiges Kumo mit eigener Identität und eigenen Kontakten. Es funktioniert auch bei ausgeschaltetem Handy. Kontakte fügen es mit einer Einladung hinzu, wie ein Handy.
+pt CONTA DO COMPUTADOR: um Kumo independente, com identidade e contatos próprios. Funciona mesmo com o celular desligado. Os contatos o adicionam com um convite, como um celular.
+
+TELEFONO COLLEGATO: il computer mostra le chat del tuo telefono e ti fa scrivere da qui. Le chat restano sul telefono, che deve essere acceso e connesso. Si collega con il QR, da Impostazioni → Computer collegati sul telefono.
+en LINKED PHONE: the computer shows your phone's chats and lets you write from here. The chats stay on the phone, which must be on and connected. It's linked with the QR code, from Settings → Linked computers on the phone.
+es TELÉFONO VINCULADO: el ordenador muestra los chats de tu teléfono y te deja escribir desde aquí. Los chats se quedan en el teléfono, que debe estar encendido y conectado. Se vincula con el QR, desde Ajustes → Ordenadores vinculados en el teléfono.
+fr TÉLÉPHONE ASSOCIÉ : l'ordinateur affiche les discussions de votre téléphone et vous permet d'écrire d'ici. Les discussions restent sur le téléphone, qui doit être allumé et connecté. Il s'associe avec le QR, depuis Paramètres → Ordinateurs associés sur le téléphone.
+de VERKNÜPFTES HANDY: Der Computer zeigt die Chats deines Handys und lässt dich von hier schreiben. Die Chats bleiben auf dem Handy, das eingeschaltet und verbunden sein muss. Verknüpft wird per QR-Code, unter Einstellungen → Verknüpfte Computer auf dem Handy.
+pt CELULAR VINCULADO: o computador mostra as conversas do seu celular e deixa você escrever daqui. As conversas ficam no celular, que precisa estar ligado e conectado. Vincula-se com o QR, em Configurações → Computadores vinculados no celular.
+
+Ne hai solo una? La scheda + in alto aggiunge l'altra. Al massimo un account e un telefono per computer.
+en Have only one? The + tab at the top adds the other. At most one account and one phone per computer.
+es ¿Solo tienes una? La pestaña + de arriba añade la otra. Como máximo una cuenta y un teléfono por ordenador.
+fr Vous n'en avez qu'une ? L'onglet + en haut ajoute l'autre. Au maximum un compte et un téléphone par ordinateur.
+de Du hast nur eins? Der Tab + oben fügt das andere hinzu. Höchstens ein Konto und ein Handy pro Computer.
+pt Tem só uma? A aba + no topo adiciona a outra. No máximo uma conta e um celular por computador.
+
+L'account del computer e quello del telefono sono due identità separate: i contatti dell'uno non vedono quelli dell'altro.
+en The computer's account and the phone's are two separate identities: the contacts of one don't see those of the other.
+es La cuenta del ordenador y la del teléfono son dos identidades separadas: los contactos de una no ven los de la otra.
+fr Le compte de l'ordinateur et celui du téléphone sont deux identités distinctes : les contacts de l'un ne voient pas ceux de l'autre.
+de Das Konto des Computers und das des Handys sind zwei getrennte Identitäten: Die Kontakte des einen sehen die des anderen nicht.
+pt A conta do computador e a do celular são duas identidades separadas: os contatos de uma não veem os da outra.
+
+Puoi scollegare il computer dal telefono (pulsante Scollega) o dal telefono stesso: il computer dimentica il telefono e le chat spariscono da qui.
+en You can unlink the computer from the phone (Unlink button) or from the phone itself: the computer forgets the phone and the chats disappear from here.
+es Puedes desvincular el ordenador del teléfono (botón Desvincular) o desde el propio teléfono: el ordenador olvida el teléfono y los chats desaparecen de aquí.
+fr Vous pouvez dissocier l'ordinateur du téléphone (bouton Dissocier) ou depuis le téléphone lui-même : l'ordinateur oublie le téléphone et les discussions disparaissent d'ici.
+de Du kannst die Verknüpfung am Computer (Schaltfläche „Verknüpfung aufheben“) oder am Handy selbst aufheben: Der Computer vergisst das Handy und die Chats verschwinden von hier.
+pt Você pode desvincular o computador do celular (botão Desvincular) ou pelo próprio celular: o computador esquece o celular e as conversas somem daqui.
+
+Davvero senza server
+en Truly serverless
+es De verdad sin servidor
+fr Vraiment sans serveur
+de Wirklich ohne Server
+pt Sem servidor de verdade
+
+Le app di messaggistica tradizionali fanno passare i messaggi dai loro server. Kumo no.
+en Traditional messaging apps send messages through their servers. Kumo doesn't.
+es Las apps de mensajería tradicionales hacen pasar los mensajes por sus servidores. Kumo no.
+fr Les applications de messagerie classiques font passer les messages par leurs serveurs. Pas Kumo.
+de Herkömmliche Messenger leiten Nachrichten über ihre Server. Kumo nicht.
+pt Os apps de mensagens tradicionais fazem as mensagens passarem pelos servidores deles. O Kumo não.
+
+Non esiste un archivio centrale dei messaggi da attaccare, rubare o consegnare a terzi.
+en There is no central message store to attack, steal or hand over to third parties.
+es No existe un archivo central de mensajes que atacar, robar o entregar a terceros.
+fr Il n'existe pas d'archive centrale des messages à attaquer, voler ou remettre à des tiers.
+de Es gibt kein zentrales Nachrichtenarchiv, das man angreifen, stehlen oder an Dritte herausgeben könnte.
+pt Não existe um arquivo central de mensagens para atacar, roubar ou entregar a terceiros.
+
+Non esiste una rubrica centrale: nessuno sa chi sono i tuoi contatti.
+en There is no central address book: nobody knows who your contacts are.
+es No existe una agenda central: nadie sabe quiénes son tus contactos.
+fr Il n'existe pas de carnet d'adresses central : personne ne sait qui sont vos contacts.
+de Es gibt kein zentrales Adressbuch: Niemand weiß, wer deine Kontakte sind.
+pt Não existe uma agenda central: ninguém sabe quem são seus contatos.
+
+Se un giorno Kumo sparisse, la tua app continuerebbe a funzionare.
+en If Kumo disappeared one day, your app would keep working.
+es Si un día Kumo desapareciera, tu app seguiría funcionando.
+fr Si Kumo disparaissait un jour, votre application continuerait de fonctionner.
+de Sollte Kumo eines Tages verschwinden, würde deine App weiter funktionieren.
+pt Se um dia o Kumo sumisse, seu app continuaria funcionando.
+
+Cifrato ovunque
+en Encrypted everywhere
+es Cifrado en todas partes
+fr Chiffré partout
+de Überall verschlüsselt
+pt Criptografado em todo lugar
+
+Messaggi, foto e file sono cifrati su questo computer e possono essere decifrati solo dal destinatario.
+en Messages, photos and files are encrypted on this computer and can be decrypted only by the recipient.
+es Los mensajes, fotos y archivos se cifran en este ordenador y solo el destinatario puede descifrarlos.
+fr Les messages, photos et fichiers sont chiffrés sur cet ordinateur et ne peuvent être déchiffrés que par le destinataire.
+de Nachrichten, Fotos und Dateien werden auf diesem Computer verschlüsselt und können nur vom Empfänger entschlüsselt werden.
+pt Mensagens, fotos e arquivos são criptografados neste computador e só o destinatário pode descriptografá-los.
+
+In viaggio: ogni connessione usa il protocollo Noise con chiavi nuove ogni volta (forward secrecy) e uno scambio di chiavi post-quantum (X25519 + ML-KEM-768) con chi ha Kumo aggiornato.
+en In transit: every connection uses the Noise protocol with new keys each time (forward secrecy) and a post-quantum key exchange (X25519 + ML-KEM-768) with people who have an up-to-date Kumo.
+es En tránsito: cada conexión usa el protocolo Noise con claves nuevas cada vez (forward secrecy) y un intercambio de claves poscuántico (X25519 + ML-KEM-768) con quien tenga Kumo actualizado.
+fr En transit : chaque connexion utilise le protocole Noise avec de nouvelles clés à chaque fois (confidentialité persistante) et un échange de clés post-quantique (X25519 + ML-KEM-768) avec ceux qui ont un Kumo à jour.
+de Unterwegs: Jede Verbindung nutzt das Noise-Protokoll mit jedes Mal neuen Schlüsseln (Forward Secrecy) und einen Post-Quanten-Schlüsselaustausch (X25519 + ML-KEM-768) mit allen, die ein aktuelles Kumo haben.
+pt Em trânsito: cada conexão usa o protocolo Noise com chaves novas a cada vez (forward secrecy) e uma troca de chaves pós-quântica (X25519 + ML-KEM-768) com quem tem o Kumo atualizado.
+
+Sul computer: database e allegati cifrati con AES-256. La chiave principale è protetta dal sistema per il tuo utente (Windows DPAPI, il portachiavi su Linux): copiando la cartella di Kumo su un altro computer o un altro utente, i file restano illeggibili.
+en On the computer: database and attachments encrypted with AES-256. The main key is protected by the system for your user (Windows DPAPI, the keyring on Linux): if Kumo's folder is copied to another computer or another user, the files stay unreadable.
+es En el ordenador: base de datos y adjuntos cifrados con AES-256. La clave principal está protegida por el sistema para tu usuario (Windows DPAPI, el llavero en Linux): si se copia la carpeta de Kumo a otro ordenador u otro usuario, los archivos siguen siendo ilegibles.
+fr Sur l'ordinateur : base de données et pièces jointes chiffrées en AES-256. La clé principale est protégée par le système pour votre utilisateur (Windows DPAPI, le trousseau sous Linux) : si le dossier de Kumo est copié sur un autre ordinateur ou un autre utilisateur, les fichiers restent illisibles.
+de Auf dem Computer: Datenbank und Anhänge mit AES-256 verschlüsselt. Der Hauptschlüssel ist vom System für deinen Benutzer geschützt (Windows DPAPI, der Schlüsselbund unter Linux): Wird Kumos Ordner auf einen anderen Computer oder Benutzer kopiert, bleiben die Dateien unlesbar.
+pt No computador: banco de dados e anexos criptografados com AES-256. A chave principal é protegida pelo sistema para o seu usuário (Windows DPAPI, o chaveiro no Linux): se a pasta do Kumo for copiada para outro computador ou outro usuário, os arquivos continuam ilegíveis.
+
+Versione portatile (ZIP / tar.gz): i dati stanno nella cartella KumoData accanto all'app e sono protetti da una passphrase che scegli tu, così puoi usarla da una chiavetta USB.
+en Portable version (ZIP / tar.gz): the data is in the KumoData folder next to the app and protected by a passphrase you choose, so you can use it from a USB stick.
+es Versión portable (ZIP / tar.gz): los datos están en la carpeta KumoData junto a la app y protegidos por una frase de contraseña que eliges tú, así puedes usarla desde una memoria USB.
+fr Version portable (ZIP / tar.gz) : les données sont dans le dossier KumoData à côté de l'application et protégées par une phrase de passe que vous choisissez, pour pouvoir l'utiliser depuis une clé USB.
+de Portable Version (ZIP / tar.gz): Die Daten liegen im Ordner KumoData neben der App und sind durch eine selbst gewählte Passphrase geschützt, so kannst du sie von einem USB-Stick nutzen.
+pt Versão portátil (ZIP / tar.gz): os dados ficam na pasta KumoData ao lado do app e são protegidos por uma frase-senha escolhida por você, para usar a partir de um pen drive.
+
+I messaggi eliminati vengono cancellati davvero: nel database il testo viene sovrascritto e gli allegati eliminati.
+en Deleted messages are really erased: in the database the text is overwritten and the attachments deleted.
+es Los mensajes eliminados se borran de verdad: en la base de datos el texto se sobrescribe y los adjuntos se eliminan.
+fr Les messages supprimés sont réellement effacés : dans la base de données le texte est écrasé et les pièces jointes supprimées.
+de Gelöschte Nachrichten werden wirklich gelöscht: In der Datenbank wird der Text überschrieben und die Anhänge entfernt.
+pt As mensagens excluídas são apagadas de verdade: no banco de dados o texto é sobrescrito e os anexos excluídos.
+
+A differenza del telefono, sul computer Kumo non può impedire gli screenshot: chi usa questo computer con il tuo utente vede ciò che vedi tu.
+en Unlike on the phone, Kumo can't block screenshots on the computer: anyone using this computer with your user sees what you see.
+es A diferencia del teléfono, en el ordenador Kumo no puede impedir las capturas de pantalla: quien use este ordenador con tu usuario ve lo que ves tú.
+fr Contrairement au téléphone, Kumo ne peut pas empêcher les captures d'écran sur l'ordinateur : qui utilise cet ordinateur avec votre utilisateur voit ce que vous voyez.
+de Anders als auf dem Handy kann Kumo auf dem Computer keine Screenshots verhindern: Wer diesen Computer mit deinem Benutzer nutzt, sieht, was du siehst.
+pt Ao contrário do celular, no computador o Kumo não consegue impedir capturas de tela: quem usa este computador com o seu usuário vê o que você vê.
+
+Se perdi questo computer o la passphrase della versione portatile, identità e messaggi dell'account del computer non sono recuperabili: è il prezzo della sicurezza totale.
+en If you lose this computer or the portable version's passphrase, the computer account's identity and messages can't be recovered: that's the price of total security.
+es Si pierdes este ordenador o la frase de contraseña de la versión portable, la identidad y los mensajes de la cuenta del ordenador no se pueden recuperar: es el precio de la seguridad total.
+fr Si vous perdez cet ordinateur ou la phrase de passe de la version portable, l'identité et les messages du compte de l'ordinateur sont irrécupérables : c'est le prix de la sécurité totale.
+de Wenn du diesen Computer oder die Passphrase der portablen Version verlierst, sind Identität und Nachrichten des Computer-Kontos nicht wiederherstellbar: Das ist der Preis vollständiger Sicherheit.
+pt Se você perder este computador ou a frase-senha da versão portátil, a identidade e as mensagens da conta do computador não podem ser recuperadas: é o preço da segurança total.
+
+Come collegarti in sicurezza
+en How to connect safely
+es Cómo conectarte con seguridad
+fr Comment se connecter en sécurité
+de Sicher verbinden
+pt Como se conectar com segurança
+
+Per chattare con qualcuno dovete scambiarvi le chiavi una sola volta.
+en To chat with someone, you exchange keys just once.
+es Para chatear con alguien tenéis que intercambiar las claves una sola vez.
+fr Pour discuter avec quelqu'un, vous devez échanger vos clés une seule fois.
+de Um mit jemandem zu chatten, tauscht ihr die Schlüssel nur einmal aus.
+pt Para conversar com alguém, vocês trocam as chaves uma única vez.
+
+Tocca "Invita": Kumo crea un invito (QR e link). Mandalo alla persona come preferisci, o fagli inquadrare il QR. Vale una sola volta e scade dopo 48 ore.
+en Click "Invite": Kumo creates an invitation (QR code and link). Send it to the person however you like, or let them scan the QR code. It works only once and expires after 48 hours.
+es Pulsa "Invitar": Kumo crea una invitación (QR y enlace). Envíasela a la persona como prefieras, o haz que escanee el QR. Vale una sola vez y caduca a las 48 horas.
+fr Cliquez sur « Inviter » : Kumo crée une invitation (QR et lien). Envoyez-la à la personne comme vous voulez, ou faites-lui scanner le QR. Elle ne vaut qu'une fois et expire après 48 heures.
+de Klicke auf „Einladen“: Kumo erstellt eine Einladung (QR-Code und Link). Schick sie der Person, wie du willst, oder lass sie den QR-Code scannen. Sie gilt nur einmal und läuft nach 48 Stunden ab.
+pt Clique em "Convidar": o Kumo cria um convite (QR e link). Envie para a pessoa como preferir, ou peça para ela escanear o QR. Vale uma só vez e expira depois de 48 horas.
+
+Hai ricevuto un invito? "Ho un invito" e incollalo: il contatto compare nell'elenco.
+en Received an invitation? "I have an invitation" and paste it: the contact appears in the list.
+es ¿Has recibido una invitación? "Tengo una invitación" y pégala: el contacto aparece en la lista.
+fr Vous avez reçu une invitation ? « J'ai une invitation » et collez-la : le contact apparaît dans la liste.
+de Du hast eine Einladung bekommen? „Ich habe eine Einladung“ und einfügen: Der Kontakt erscheint in der Liste.
+pt Recebeu um convite? "Tenho um convite" e cole: o contato aparece na lista.
+
+L'invito contiene solo dati pubblici, ma per essere certi che nessuno si sia messo in mezzo confrontate poi il codice di sicurezza.
+en The invitation contains only public data, but to be sure nobody got in between, compare the safety code afterwards.
+es La invitación solo contiene datos públicos, pero para estar seguros de que nadie se ha metido en medio, comparad luego el código de seguridad.
+fr L'invitation ne contient que des données publiques, mais pour être sûrs que personne ne s'est interposé, comparez ensuite le code de sécurité.
+de Die Einladung enthält nur öffentliche Daten, aber um sicherzugehen, dass sich niemand dazwischengeschaltet hat, vergleicht danach den Sicherheitscode.
+pt O convite contém só dados públicos, mas para ter certeza de que ninguém se meteu no meio, comparem depois o código de segurança.
+
+Inviti mandati alla persona sbagliata? Impostazioni → Privacy → Annulla.
+en Sent invitations to the wrong person? Settings → Privacy → Cancel.
+es ¿Invitaciones enviadas a la persona equivocada? Ajustes → Privacidad → Anular.
+fr Des invitations envoyées à la mauvaise personne ? Paramètres → Confidentialité → Annuler.
+de Einladungen an die falsche Person geschickt? Einstellungen → Datenschutz → Widerrufen.
+pt Convites enviados para a pessoa errada? Configurações → Privacidade → Cancelar.
+
+Il codice di sicurezza
+en The safety code
+es El código de seguridad
+fr Le code de sécurité
+de Der Sicherheitscode
+pt O código de segurança
+
+Ogni chat ha un codice che è IDENTICO sui due dispositivi solo se nessuno ha manomesso le chiavi.
+en Every chat has a code that is IDENTICAL on both devices only if nobody has tampered with the keys.
+es Cada chat tiene un código que es IDÉNTICO en los dos dispositivos solo si nadie ha manipulado las claves.
+fr Chaque discussion a un code qui est IDENTIQUE sur les deux appareils seulement si personne n'a trafiqué les clés.
+de Jeder Chat hat einen Code, der auf beiden Geräten nur dann IDENTISCH ist, wenn niemand die Schlüssel manipuliert hat.
+pt Cada conversa tem um código que é IDÊNTICO nos dois dispositivos só se ninguém tiver adulterado as chaves.
+
+Aprendo la chat, clicca 🛡 in alto (Codice di sicurezza).
+en In the chat, click 🛡 at the top (Safety code).
+es Con el chat abierto, haz clic en 🛡 arriba (Código de seguridad).
+fr Dans la discussion, cliquez sur 🛡 en haut (Code de sécurité).
+de Klicke im Chat oben auf 🛡 (Sicherheitscode).
+pt Com a conversa aberta, clique em 🛡 no topo (Código de segurança).
+
+Sentite il contatto come volete e confrontate il codice: deve essere uguale e nello stesso ordine.
+en Get in touch with the contact however you like and compare the code: it must be the same and in the same order.
+es Hablad con el contacto como queráis y comparad el código: debe ser igual y en el mismo orden.
+fr Contactez la personne comme vous voulez et comparez le code : il doit être identique et dans le même ordre.
+de Sprich mit dem Kontakt, wie du willst, und vergleicht den Code: Er muss gleich sein und in derselben Reihenfolge.
+pt Fale com o contato como quiser e comparem o código: deve ser igual e na mesma ordem.
+
+Se NON coincide, non scrivere nulla di importante: qualcuno potrebbe intercettarvi. Rifate il collegamento con un nuovo invito.
+en If it does NOT match, don't write anything important: someone could be intercepting you. Connect again with a new invitation.
+es Si NO coincide, no escribas nada importante: alguien podría estar interceptándoos. Volved a conectaros con una nueva invitación.
+fr S'il ne correspond PAS, n'écrivez rien d'important : quelqu'un pourrait vous intercepter. Refaites la connexion avec une nouvelle invitation.
+de Stimmt er NICHT überein, schreib nichts Wichtiges: Jemand könnte euch abhören. Verbindet euch neu mit einer neuen Einladung.
+pt Se NÃO coincidir, não escreva nada importante: alguém pode estar interceptando vocês. Refaçam a conexão com um novo convite.
+
+Sempre invisibile
+en Always invisible
+es Siempre invisible
+fr Toujours invisible
+de Immer unsichtbar
+pt Sempre invisível
+
+L'account del computer usa sempre e solo Tor, come la modalità Invisibile del telefono.
+en The computer account always uses Tor and only Tor, like the phone's Invisible mode.
+es La cuenta del ordenador usa siempre y solo Tor, como el modo Invisible del teléfono.
+fr Le compte de l'ordinateur utilise toujours et uniquement Tor, comme le mode Invisible du téléphone.
+de Das Computer-Konto nutzt immer und nur Tor, wie der Unsichtbar-Modus des Handys.
+pt A conta do computador usa sempre e só o Tor, como o modo Invisível do celular.
+
+Nessuno, nemmeno il contatto, vede l'indirizzo IP di questo computer o sa con chi parli.
+en Nobody, not even the contact, sees this computer's IP address or knows who you're talking to.
+es Nadie, ni siquiera el contacto, ve la dirección IP de este ordenador ni sabe con quién hablas.
+fr Personne, pas même le contact, ne voit l'adresse IP de cet ordinateur ni ne sait avec qui vous parlez.
+de Niemand, nicht einmal der Kontakt, sieht die IP-Adresse dieses Computers oder weiß, mit wem du sprichst.
+pt Ninguém, nem o contato, vê o endereço IP deste computador ou sabe com quem você fala.
+
+Il computer non fa mai connessioni dirette: su una rete di lavoro o condivisa il tuo IP non esce.
+en The computer never makes direct connections: on a work or shared network your IP doesn't leak.
+es El ordenador nunca hace conexiones directas: en una red de trabajo o compartida tu IP no sale.
+fr L'ordinateur ne fait jamais de connexions directes : sur un réseau professionnel ou partagé, votre IP ne fuit pas.
+de Der Computer baut nie direkte Verbindungen auf: In einem Firmen- oder geteilten Netzwerk dringt deine IP nicht nach außen.
+pt O computador nunca faz conexões diretas: numa rede de trabalho ou compartilhada, seu IP não vaza.
+
+All'avvio Kumo si collega a Tor (da pochi secondi a un minuto). La barra in basso mostra lo stato di Tor; il pallino accanto al nome è verde quando i contatti possono raggiungerti, arancio mentre si collega, rosso se c'è un problema (passa il mouse sopra per sapere quale).
+en At startup Kumo connects to Tor (from a few seconds to a minute). The bar at the bottom shows Tor's status; the dot next to the name is green when contacts can reach you, orange while connecting, red if there's a problem (hover over it to find out which).
+es Al iniciarse, Kumo se conecta a Tor (de unos segundos a un minuto). La barra de abajo muestra el estado de Tor; el punto junto al nombre es verde cuando los contactos pueden alcanzarte, naranja mientras se conecta y rojo si hay un problema (pasa el ratón por encima para saber cuál).
+fr Au démarrage, Kumo se connecte à Tor (de quelques secondes à une minute). La barre du bas montre l'état de Tor ; la pastille à côté du nom est verte quand les contacts peuvent vous joindre, orange pendant la connexion, rouge en cas de problème (survolez-la pour savoir lequel).
+de Beim Start verbindet sich Kumo mit Tor (wenige Sekunden bis eine Minute). Die Leiste unten zeigt den Tor-Status; der Punkt neben dem Namen ist grün, wenn Kontakte dich erreichen können, orange während der Verbindung, rot bei einem Problem (fahr mit der Maus darüber, um zu sehen, welches).
+pt Ao iniciar, o Kumo se conecta ao Tor (de alguns segundos a um minuto). A barra de baixo mostra o status do Tor; a bolinha ao lado do nome fica verde quando os contatos podem alcançar você, laranja enquanto conecta, vermelha se houver um problema (passe o mouse por cima para saber qual).
+
+Un indirizzo appena pubblicato può impiegare alcuni minuti per farsi trovare: è normale che il pallino resti arancio per un po' al primo avvio.
+en A newly published address can take a few minutes to be found: it's normal for the dot to stay orange for a while at first startup.
+es Una dirección recién publicada puede tardar unos minutos en encontrarse: es normal que el punto se quede naranja un rato en el primer inicio.
+fr Une adresse tout juste publiée peut mettre quelques minutes à être trouvée : il est normal que la pastille reste orange un moment au premier démarrage.
+de Eine gerade veröffentlichte Adresse kann ein paar Minuten brauchen, bis sie gefunden wird: Es ist normal, dass der Punkt beim ersten Start eine Weile orange bleibt.
+pt Um endereço recém-publicado pode levar alguns minutos para ser encontrado: é normal a bolinha ficar laranja por um tempo na primeira vez.
+
+Alcune reti (uffici, scuole, alcuni Paesi) bloccano Tor. I bridge lo aggirano.
+en Some networks (offices, schools, some countries) block Tor. Bridges get around it.
+es Algunas redes (oficinas, escuelas, algunos países) bloquean Tor. Los puentes lo esquivan.
+fr Certains réseaux (bureaux, écoles, certains pays) bloquent Tor. Les ponts permettent de contourner le blocage.
+de Manche Netzwerke (Büros, Schulen, manche Länder) blockieren Tor. Brücken umgehen das.
+pt Algumas redes (escritórios, escolas, alguns países) bloqueiam o Tor. As pontes contornam isso.
+
+Impostazioni → Rete Tor → Bridge, oppure il pulsante Bridge nella barra in basso.
+en Settings → Tor network → Bridges, or the Bridges button in the bar at the bottom.
+es Ajustes → Red Tor → Puentes, o el botón Puentes en la barra de abajo.
+fr Paramètres → Réseau Tor → Ponts, ou le bouton Ponts dans la barre du bas.
+de Einstellungen → Tor-Netzwerk → Brücken, oder die Schaltfläche Brücken in der Leiste unten.
+pt Configurações → Rede Tor → Pontes, ou o botão Pontes na barra de baixo.
+
+Snowflake e obfs4 sono già inclusi; puoi anche incollare bridge tuoi, per esempio da bridges.torproject.org.
+en Snowflake and obfs4 are already included; you can also paste your own bridges, for example from bridges.torproject.org.
+es Snowflake y obfs4 ya vienen incluidos; también puedes pegar tus propios puentes, por ejemplo de bridges.torproject.org.
+fr Snowflake et obfs4 sont déjà inclus ; vous pouvez aussi coller vos propres ponts, par exemple depuis bridges.torproject.org.
+de Snowflake und obfs4 sind schon enthalten; du kannst auch eigene Brücken einfügen, zum Beispiel von bridges.torproject.org.
+pt Snowflake e obfs4 já vêm incluídos; você também pode colar suas próprias pontes, por exemplo de bridges.torproject.org.
+
+Scelti i bridge, Kumo non si collega mai a Tor senza: se non funzionano, aspetta invece di passare in chiaro.
+en Once bridges are chosen, Kumo never connects to Tor without them: if they don't work, it waits instead of going in the clear.
+es Elegidos los puentes, Kumo nunca se conecta a Tor sin ellos: si no funcionan, espera en lugar de conectarse sin protección.
+fr Une fois les ponts choisis, Kumo ne se connecte jamais à Tor sans eux : s'ils ne fonctionnent pas, il attend au lieu de passer en clair.
+de Sind Brücken gewählt, verbindet sich Kumo nie ohne sie mit Tor: Funktionieren sie nicht, wartet es, statt ungeschützt zu verbinden.
+pt Escolhidas as pontes, o Kumo nunca se conecta ao Tor sem elas: se não funcionarem, ele espera em vez de se conectar sem proteção.
+
+Usa i bridge solo se ti servono: senza, Tor si collega più in fretta.
+en Use bridges only if you need them: without them, Tor connects faster.
+es Usa los puentes solo si los necesitas: sin ellos, Tor se conecta más rápido.
+fr N'utilisez les ponts que si vous en avez besoin : sans eux, Tor se connecte plus vite.
+de Nutze Brücken nur, wenn du sie brauchst: Ohne sie verbindet sich Tor schneller.
+pt Use as pontes só se precisar: sem elas, o Tor conecta mais rápido.
+
+Decidi tu chi ti scrive
+en You decide who writes to you
+es Tú decides quién te escribe
+fr Vous décidez qui vous écrit
+de Du entscheidest, wer dir schreibt
+pt Você decide quem escreve para você
+
+Solo chi ha scambiato le chiavi con te può raggiungerti.
+en Only people who exchanged keys with you can reach you.
+es Solo quien ha intercambiado las claves contigo puede alcanzarte.
+fr Seules les personnes qui ont échangé leurs clés avec vous peuvent vous joindre.
+de Nur wer mit dir Schlüssel ausgetauscht hat, kann dich erreichen.
+pt Só quem trocou chaves com você pode alcançar você.
+
+Le notifiche del computer mostrano solo chi ti ha scritto, mai il testo.
+en The computer's notifications show only who wrote to you, never the text.
+es Las notificaciones del ordenador solo muestran quién te ha escrito, nunca el texto.
+fr Les notifications de l'ordinateur n'affichent que qui vous a écrit, jamais le texte.
+de Die Benachrichtigungen des Computers zeigen nur, wer dir geschrieben hat, nie den Text.
+pt As notificações do computador mostram só quem escreveu para você, nunca o texto.
+
+Spunte: ✓ inviato ma non ancora letto, ✓✓ blu letto. Le conferme di lettura sono spente di base: le accendi in Impostazioni → Privacy.
+en Ticks: ✓ sent but not yet read, blue ✓✓ read. Read receipts are off by default: turn them on in Settings → Privacy.
+es Checks: ✓ enviado pero aún no leído, ✓✓ azul leído. Las confirmaciones de lectura están desactivadas por defecto: las activas en Ajustes → Privacidad.
+fr Coches : ✓ envoyé mais pas encore lu, ✓✓ bleu lu. Les confirmations de lecture sont désactivées par défaut : activez-les dans Paramètres → Confidentialité.
+de Häkchen: ✓ gesendet, aber noch nicht gelesen, blaue ✓✓ gelesen. Lesebestätigungen sind standardmäßig aus: Du schaltest sie unter Einstellungen → Datenschutz ein.
+pt Tiques: ✓ enviada mas ainda não lida, ✓✓ azul lida. As confirmações de leitura vêm desativadas: ative em Configurações → Privacidade.
+
+Nei gruppi, chi non è tuo contatto può scriverti in privato solo se entrambi chiedete di aggiungervi.
+en In groups, someone who isn't your contact can write to you privately only if you both ask to add each other.
+es En los grupos, quien no es tu contacto solo puede escribirte en privado si ambos pedís añadiros.
+fr Dans les groupes, une personne qui n'est pas votre contact ne peut vous écrire en privé que si vous demandez tous les deux à vous ajouter.
+de In Gruppen kann dir jemand, der nicht dein Kontakt ist, nur privat schreiben, wenn ihr euch beide hinzufügen wollt.
+pt Nos grupos, quem não é seu contato só pode escrever no privado se os dois pedirem para se adicionar.
+
+Non vuoi più un contatto? Apri la chat → Elimina.
+en Don't want a contact any more? Open the chat → Delete.
+es ¿Ya no quieres un contacto? Abre el chat → Eliminar.
+fr Vous ne voulez plus d'un contact ? Ouvrez la discussion → Supprimer.
+de Du willst einen Kontakt nicht mehr? Öffne den Chat → Löschen.
+pt Não quer mais um contato? Abra a conversa → Excluir.
+
+Foto, video e file
+en Photos, videos and files
+es Fotos, vídeos y archivos
+fr Photos, vidéos et fichiers
+de Fotos, Videos und Dateien
+pt Fotos, vídeos e arquivos
+
+Dentro Kumo i file restano sempre cifrati.
+en Inside Kumo, files always stay encrypted.
+es Dentro de Kumo los archivos siempre están cifrados.
+fr Dans Kumo, les fichiers restent toujours chiffrés.
+de In Kumo bleiben Dateien immer verschlüsselt.
+pt Dentro do Kumo os arquivos ficam sempre criptografados.
+
+File fino a 100 MB: graffetta 📎 accanto al campo di testo. Le foto si vedono in anteprima, i vocali si ascoltano direttamente nella chat.
+en Files up to 100 MB: paper clip 📎 next to the text field. Photos show a preview, voice messages play right in the chat.
+es Archivos de hasta 100 MB: clip 📎 junto al campo de texto. Las fotos se ven en vista previa y los mensajes de voz se escuchan directamente en el chat.
+fr Fichiers jusqu'à 100 Mo : trombone 📎 à côté du champ de texte. Les photos s'affichent en aperçu, les messages vocaux s'écoutent directement dans la discussion.
+de Dateien bis 100 MB: Büroklammer 📎 neben dem Textfeld. Fotos erscheinen als Vorschau, Sprachnachrichten spielst du direkt im Chat ab.
+pt Arquivos de até 100 MB: clipe 📎 ao lado do campo de texto. As fotos aparecem em prévia e as mensagens de voz tocam direto na conversa.
+
+Messaggi vocali: con il campo di testo vuoto clicca il microfono, parla, poi Invia o Annulla.
+en Voice messages: with the text field empty, click the microphone, speak, then Send or Cancel.
+es Mensajes de voz: con el campo de texto vacío, haz clic en el micrófono, habla y luego Enviar o Cancelar.
+fr Messages vocaux : champ de texte vide, cliquez sur le micro, parlez, puis Envoyer ou Annuler.
+de Sprachnachrichten: Bei leerem Textfeld auf das Mikrofon klicken, sprechen, dann Senden oder Abbrechen.
+pt Mensagens de voz: com o campo de texto vazio, clique no microfone, fale e depois Enviar ou Cancelar.
+
+Video (MP4, MOV, 3GP): ▶ Guarda li riproduce dentro Kumo, anche quelli del telefono collegato e i video «visualizza una volta». Il video viene decifrato solo in memoria, mai scritto in chiaro sul disco.
+en Videos (MP4, MOV, 3GP): ▶ Watch plays them inside Kumo, including the linked phone's videos and view-once videos. The video is decrypted only in memory, never written to disk in the clear.
+es Vídeos (MP4, MOV, 3GP): ▶ Ver los reproduce dentro de Kumo, también los del teléfono vinculado y los vídeos de ver una vez. El vídeo se descifra solo en memoria, nunca se escribe sin cifrar en el disco.
+fr Vidéos (MP4, MOV, 3GP) : ▶ Regarder les lit dans Kumo, y compris celles du téléphone associé et les vidéos à vue unique. La vidéo n'est déchiffrée qu'en mémoire, jamais écrite en clair sur le disque.
+de Videos (MP4, MOV, 3GP): ▶ Ansehen spielt sie in Kumo ab, auch die des verknüpften Handys und Einmal-ansehen-Videos. Das Video wird nur im Arbeitsspeicher entschlüsselt, nie unverschlüsselt auf die Festplatte geschrieben.
+pt Vídeos (MP4, MOV, 3GP): ▶ Assistir reproduz dentro do Kumo, inclusive os do celular vinculado e os de visualização única. O vídeo é descriptografado só na memória, nunca gravado sem criptografia no disco.
+
+I video li decodifica un piccolo programma separato (FFmpeg ridotto al minimo) chiuso in una sandbox: niente rete, niente accesso ai tuoi file, nessun altro programma. Se un video fatto apposta per attaccare lo mandasse in crash o ne prendesse il controllo, non troverebbe le chat né le chiavi. Su Linux serve bubblewrap (incluso come dipendenza nel pacchetto .deb); senza, i video si possono solo salvare.
+en Videos are decoded by a small separate program (a minimal FFmpeg) locked in a sandbox: no network, no access to your files, no other programs. If a video crafted as an attack crashed it or took control of it, it would find neither chats nor keys. On Linux, bubblewrap is needed (a dependency of the .deb package); without it, videos can only be saved.
+es Los vídeos los decodifica un pequeño programa separado (FFmpeg reducido al mínimo) encerrado en un sandbox: sin red, sin acceso a tus archivos, sin ningún otro programa. Si un vídeo creado para atacar lo bloqueara o tomara el control, no encontraría ni los chats ni las claves. En Linux hace falta bubblewrap (incluido como dependencia en el paquete .deb); sin él, los vídeos solo se pueden guardar.
+fr Les vidéos sont décodées par un petit programme séparé (FFmpeg réduit au minimum) enfermé dans un bac à sable : pas de réseau, pas d'accès à vos fichiers, aucun autre programme. Si une vidéo conçue pour attaquer le faisait planter ou en prenait le contrôle, elle ne trouverait ni discussions ni clés. Sous Linux, bubblewrap est nécessaire (inclus comme dépendance du paquet .deb) ; sans lui, les vidéos ne peuvent qu'être enregistrées.
+de Videos dekodiert ein kleines separates Programm (ein auf das Nötigste reduziertes FFmpeg) in einer Sandbox: kein Netzwerk, kein Zugriff auf deine Dateien, keine anderen Programme. Würde ein als Angriff gebautes Video es abstürzen lassen oder übernehmen, fände es weder Chats noch Schlüssel. Unter Linux ist bubblewrap nötig (als Abhängigkeit im .deb-Paket); ohne kann man Videos nur speichern.
+pt Os vídeos são decodificados por um pequeno programa separado (FFmpeg reduzido ao mínimo) trancado num sandbox: sem rede, sem acesso aos seus arquivos, nenhum outro programa. Se um vídeo feito para atacar o derrubasse ou assumisse o controle dele, não encontraria nem conversas nem chaves. No Linux é preciso o bubblewrap (incluído como dependência no pacote .deb); sem ele, os vídeos só podem ser salvos.
+
+Nei gruppi, il pulsante 📊 crea un sondaggio.
+en In groups, the 📊 button creates a poll.
+es En los grupos, el botón 📊 crea una encuesta.
+fr Dans les groupes, le bouton 📊 crée un sondage.
+de In Gruppen erstellt die Schaltfläche 📊 eine Umfrage.
+pt Nos grupos, o botão 📊 cria uma enquete.
+
+Foto profilo (facoltativa): Impostazioni → Profilo. La vedono solo i tuoi contatti; se la rimuovi sparisce anche da loro.
+en Profile photo (optional): Settings → Profile. Only your contacts see it; if you remove it, it disappears for them too.
+es Foto de perfil (opcional): Ajustes → Perfil. Solo la ven tus contactos; si la quitas, desaparece también para ellos.
+fr Photo de profil (facultative) : Paramètres → Profil. Seuls vos contacts la voient ; si vous la retirez, elle disparaît aussi chez eux.
+de Profilfoto (optional): Einstellungen → Profil. Nur deine Kontakte sehen es; wenn du es entfernst, verschwindet es auch bei ihnen.
+pt Foto de perfil (opcional): Configurações → Perfil. Só seus contatos veem; se você remover, ela some para eles também.
+
+I file che salvi sul computer ("Salva…") ESCONO da Kumo e NON sono più cifrati: altri programmi, backup o chi usa il computer potrebbero vederli. Programmi e script ricevuti vanno aperti solo se ti fidi: Kumo ti avvisa prima di salvarli.
+en Files you save on the computer ("Save…") LEAVE Kumo and are NO longer encrypted: other programs, backups or anyone using the computer could see them. Open received programs and scripts only if you trust them: Kumo warns you before saving them.
+es Los archivos que guardas en el ordenador ("Guardar…") SALEN de Kumo y YA NO están cifrados: otros programas, copias de seguridad o quien use el ordenador podrían verlos. Los programas y scripts recibidos ábrelos solo si te fías: Kumo te avisa antes de guardarlos.
+fr Les fichiers que vous enregistrez sur l'ordinateur (« Enregistrer… ») SORTENT de Kumo et ne sont PLUS chiffrés : d'autres programmes, des sauvegardes ou qui utilise l'ordinateur pourraient les voir. N'ouvrez les programmes et scripts reçus que si vous avez confiance : Kumo vous prévient avant de les enregistrer.
+de Dateien, die du auf dem Computer speicherst („Speichern…“), VERLASSEN Kumo und sind NICHT mehr verschlüsselt: Andere Programme, Backups oder wer den Computer nutzt, könnten sie sehen. Empfangene Programme und Skripte öffne nur, wenn du vertraust: Kumo warnt dich vor dem Speichern.
+pt Os arquivos que você salva no computador ("Salvar…") SAEM do Kumo e NÃO são mais criptografados: outros programas, backups ou quem usa o computador podem vê-los. Programas e scripts recebidos só devem ser abertos se você confiar: o Kumo avisa antes de salvá-los.
+
+Gruppi
+en Groups
+es Grupos
+fr Groupes
+de Gruppen
+pt Grupos
+
+Gruppi fino a 20 persone, sempre senza server: ogni messaggio è cifrato, firmato da chi lo scrive e viaggia solo tramite Tor.
+en Groups of up to 20 people, always without servers: every message is encrypted, signed by whoever writes it and travels only through Tor.
+es Grupos de hasta 20 personas, siempre sin servidor: cada mensaje está cifrado, firmado por quien lo escribe y viaja solo a través de Tor.
+fr Groupes jusqu'à 20 personnes, toujours sans serveur : chaque message est chiffré, signé par son auteur et voyage uniquement via Tor.
+de Gruppen mit bis zu 20 Personen, immer ohne Server: Jede Nachricht ist verschlüsselt, vom Verfasser signiert und läuft nur über Tor.
+pt Grupos de até 20 pessoas, sempre sem servidor: cada mensagem é criptografada, assinada por quem escreve e viaja só via Tor.
+
+"Nuovo gruppo": scegli un nome e i contatti da invitare. Gli invitati entrano solo se accettano. Chi crea il gruppo ne è l'amministratore.
+en "New group": choose a name and the contacts to invite. Those invited join only if they accept. Whoever creates the group is its admin.
+es "Nuevo grupo": elige un nombre y los contactos que invitar. Los invitados entran solo si aceptan. Quien crea el grupo es su administrador.
+fr « Nouveau groupe » : choisissez un nom et les contacts à inviter. Les invités n'entrent que s'ils acceptent. Le créateur du groupe en est l'administrateur.
+de „Neue Gruppe“: Wähle einen Namen und die Kontakte zum Einladen. Eingeladene treten nur bei, wenn sie annehmen. Wer die Gruppe erstellt, ist ihr Admin.
+pt "Novo grupo": escolha um nome e os contatos para convidar. Os convidados só entram se aceitarem. Quem cria o grupo é o administrador.
+
+Solo gli amministratori aggiungono membri, nominano altri amministratori o rimuovono qualcuno. Tutti possono uscire.
+en Only admins add members, appoint other admins or remove someone. Everyone can leave.
+es Solo los administradores añaden miembros, nombran a otros administradores o quitan a alguien. Todos pueden salir.
+fr Seuls les administrateurs ajoutent des membres, nomment d'autres administrateurs ou retirent quelqu'un. Tout le monde peut quitter le groupe.
+de Nur Admins fügen Mitglieder hinzu, ernennen weitere Admins oder entfernen jemanden. Alle können austreten.
+pt Só os administradores adicionam membros, nomeiam outros administradores ou removem alguém. Todos podem sair.
+
+I membri si passano i messaggi a vicenda: arrivano a tutti anche se chi li ha scritti va offline, e nessuno può modificare o inventare messaggi di altri.
+en Members pass messages on to each other: they reach everyone even if the writer goes offline, and nobody can alter or forge other people's messages.
+es Los miembros se pasan los mensajes entre sí: llegan a todos aunque quien los escribió se desconecte, y nadie puede modificar ni inventar mensajes de otros.
+fr Les membres se relaient les messages : ils arrivent à tous même si leur auteur se déconnecte, et personne ne peut modifier ni inventer les messages des autres.
+de Mitglieder reichen Nachrichten untereinander weiter: Sie kommen bei allen an, auch wenn der Verfasser offline geht, und niemand kann Nachrichten anderer ändern oder fälschen.
+pt Os membros repassam as mensagens entre si: chegam a todos mesmo se quem escreveu ficar offline, e ninguém pode alterar ou inventar mensagens dos outros.
+
+Sondaggi (📊 nella chat del gruppo): domanda e opzioni sono firmate da chi le scrive; i voti sono visibili a tutti i membri.
+en Polls (📊 in the group chat): question and options are signed by whoever writes them; votes are visible to all members.
+es Encuestas (📊 en el chat del grupo): la pregunta y las opciones las firma quien las escribe; los votos son visibles para todos los miembros.
+fr Sondages (📊 dans la discussion du groupe) : la question et les options sont signées par leur auteur ; les votes sont visibles par tous les membres.
+de Umfragen (📊 im Gruppenchat): Frage und Optionen sind vom Verfasser signiert; die Stimmen sehen alle Mitglieder.
+pt Enquetes (📊 na conversa do grupo): pergunta e opções são assinadas por quem as escreve; os votos ficam visíveis para todos os membros.
+
+Kumo in background
+en Kumo in the background
+es Kumo en segundo plano
+fr Kumo en arrière-plan
+de Kumo im Hintergrund
+pt Kumo em segundo plano
+
+Per ricevere, Kumo deve essere aperto: chiudendo la finestra puoi lasciarlo attivo.
+en To receive, Kumo must be open: when you close the window you can leave it running.
+es Para recibir, Kumo debe estar abierto: al cerrar la ventana puedes dejarlo activo.
+fr Pour recevoir, Kumo doit être ouvert : en fermant la fenêtre, vous pouvez le laisser actif.
+de Zum Empfangen muss Kumo geöffnet sein: Beim Schließen des Fensters kannst du es aktiv lassen.
+pt Para receber, o Kumo precisa estar aberto: ao fechar a janela você pode deixá-lo ativo.
+
+Alla prima chiusura Kumo ti chiede se chiudersi del tutto o restare attivo nell'area di notifica, vicino all'orologio. Se resta attivo, i messaggi continuano ad arrivare e ricevi le notifiche.
+en The first time you close it, Kumo asks whether to quit completely or stay active in the notification area, next to the clock. If it stays active, messages keep arriving and you get notifications.
+es La primera vez que lo cierras, Kumo te pregunta si cerrarse del todo o seguir activo en el área de notificación, junto al reloj. Si sigue activo, los mensajes siguen llegando y recibes las notificaciones.
+fr À la première fermeture, Kumo vous demande s'il doit se fermer complètement ou rester actif dans la zone de notification, près de l'horloge. S'il reste actif, les messages continuent d'arriver et vous recevez les notifications.
+de Beim ersten Schließen fragt Kumo, ob es sich ganz beenden oder im Infobereich neben der Uhr aktiv bleiben soll. Bleibt es aktiv, kommen Nachrichten weiter an und du erhältst Benachrichtigungen.
+pt Na primeira vez que você fecha, o Kumo pergunta se deve fechar totalmente ou continuar ativo na área de notificação, perto do relógio. Se continuar ativo, as mensagens seguem chegando e você recebe as notificações.
+
+Clic sull'icona di Kumo vicino all'orologio per riaprire la finestra; tasto destro per uscire o cambiare la scelta. Si cambia anche in Impostazioni → Quando chiudi la finestra.
+en Click the Kumo icon next to the clock to reopen the window; right-click to quit or change the choice. It can also be changed in Settings → When you close the window.
+es Haz clic en el icono de Kumo junto al reloj para volver a abrir la ventana; clic derecho para salir o cambiar la elección. También se cambia en Ajustes → Al cerrar la ventana.
+fr Cliquez sur l'icône de Kumo près de l'horloge pour rouvrir la fenêtre ; clic droit pour quitter ou changer le choix. Cela se modifie aussi dans Paramètres → Quand vous fermez la fenêtre.
+de Klicke auf das Kumo-Symbol neben der Uhr, um das Fenster wieder zu öffnen; Rechtsklick zum Beenden oder um die Wahl zu ändern. Ändern kannst du sie auch unter Einstellungen → Beim Schließen des Fensters.
+pt Clique no ícone do Kumo perto do relógio para reabrir a janela; botão direito para sair ou mudar a escolha. Também dá para mudar em Configurações → Ao fechar a janela.
+
+Le schede lavorano insieme: anche quella che non stai guardando riceve i messaggi e ti avvisa.
+en The tabs work together: even the one you're not looking at receives messages and notifies you.
+es Las pestañas trabajan juntas: también la que no estás mirando recibe los mensajes y te avisa.
+fr Les onglets fonctionnent ensemble : même celui que vous ne regardez pas reçoit les messages et vous prévient.
+de Die Tabs arbeiten zusammen: Auch der, den du gerade nicht ansiehst, empfängt Nachrichten und benachrichtigt dich.
+pt As abas trabalham juntas: mesmo a que você não está olhando recebe as mensagens e avisa você.
+
+Messaggi e Cassaforte
+en Messages and Vault
+es Mensajes y Caja fuerte
+fr Messages et Coffre-fort
+de Nachrichten und Tresor
+pt Mensagens e Cofre
+
+Passa con il mouse su un messaggio e clicca ⋯ per le altre azioni.
+en Hover over a message and click ⋯ for more actions.
+es Pasa el ratón sobre un mensaje y haz clic en ⋯ para las demás acciones.
+fr Survolez un message et cliquez sur ⋯ pour les autres actions.
+de Fahre mit der Maus über eine Nachricht und klicke auf ⋯ für weitere Aktionen.
+pt Passe o mouse sobre uma mensagem e clique em ⋯ para as outras ações.
+
+Modifica i tuoi messaggi o eliminali per tutti; fissane uno in alto nella chat; inoltralo a un'altra chat o alla Cassaforte.
+en Edit your messages or delete them for everyone; pin one at the top of the chat; forward it to another chat or to the Vault.
+es Edita tus mensajes o elimínalos para todos; fija uno arriba en el chat; reenvíalo a otro chat o a la Caja fuerte.
+fr Modifiez vos messages ou supprimez-les pour tous ; épinglez-en un en haut de la discussion ; transférez-le à une autre discussion ou au Coffre-fort.
+de Bearbeite deine Nachrichten oder lösche sie für alle; hefte eine oben im Chat an; leite sie an einen anderen Chat oder an den Tresor weiter.
+pt Edite suas mensagens ou exclua para todos; fixe uma no topo da conversa; encaminhe para outra conversa ou para o Cofre.
+
+accanto al campo di testo: i messaggi spariscono il tempo scelto dopo la lettura, da entrambe le parti. Dallo stesso menu puoi programmare l'invio a un'ora precisa (parte se Kumo è aperto, anche nell'area di notifica).
+en next to the text field: messages disappear the chosen time after being read, on both sides. From the same menu you can schedule sending at a precise time (it goes out if Kumo is open, even in the notification area).
+es junto al campo de texto: los mensajes desaparecen el tiempo elegido después de leerse, en ambos lados. Desde el mismo menú puedes programar el envío a una hora concreta (sale si Kumo está abierto, aunque sea en el área de notificación).
+fr à côté du champ de texte : les messages disparaissent le temps choisi après lecture, des deux côtés. Depuis le même menu, vous pouvez programmer l'envoi à une heure précise (il part si Kumo est ouvert, même dans la zone de notification).
+de neben dem Textfeld: Nachrichten verschwinden die gewählte Zeit nach dem Lesen, auf beiden Seiten. Im selben Menü kannst du das Senden zu einer genauen Uhrzeit planen (es geht raus, wenn Kumo geöffnet ist, auch im Infobereich).
+pt ao lado do campo de texto: as mensagens somem o tempo escolhido depois de lidas, dos dois lados. No mesmo menu você pode agendar o envio para um horário exato (sai se o Kumo estiver aberto, mesmo na área de notificação).
+
+Foto «visualizza una volta»: si aprono una volta sola e poi spariscono; non si possono salvare né inoltrare.
+en View-once photos: they open only once and then disappear; they can't be saved or forwarded.
+es Fotos de ver una vez: se abren una sola vez y luego desaparecen; no se pueden guardar ni reenviar.
+fr Photos à vue unique : elles ne s'ouvrent qu'une fois puis disparaissent ; impossible de les enregistrer ou de les transférer.
+de Einmal-ansehen-Fotos: Sie öffnen sich nur einmal und verschwinden dann; sie lassen sich weder speichern noch weiterleiten.
+pt Fotos de visualização única: abrem uma vez só e depois somem; não podem ser salvas nem encaminhadas.
+
+Quello che stai scrivendo resta come bozza, anche se chiudi Kumo.
+en What you're writing stays as a draft, even if you close Kumo.
+es Lo que estás escribiendo se queda como borrador, aunque cierres Kumo.
+fr Ce que vous êtes en train d'écrire reste en brouillon, même si vous fermez Kumo.
+de Was du gerade schreibst, bleibt als Entwurf erhalten, auch wenn du Kumo schließt.
+pt O que você está escrevendo fica como rascunho, mesmo se fechar o Kumo.
+
+La Cassaforte (nell'elenco delle chat) è il tuo blocco note privato: testi, foto e file restano cifrati solo su questo computer e non vengono mai inviati.
+en The Vault (in the chat list) is your private notepad: text, photos and files stay encrypted only on this computer and are never sent.
+es La Caja fuerte (en la lista de chats) es tu bloc de notas privado: textos, fotos y archivos se quedan cifrados solo en este ordenador y nunca se envían.
+fr Le Coffre-fort (dans la liste des discussions) est votre bloc-notes privé : textes, photos et fichiers restent chiffrés uniquement sur cet ordinateur et ne sont jamais envoyés.
+de Der Tresor (in der Chatliste) ist dein privater Notizblock: Texte, Fotos und Dateien bleiben verschlüsselt nur auf diesem Computer und werden nie gesendet.
+pt O Cofre (na lista de conversas) é o seu bloco de notas privado: textos, fotos e arquivos ficam criptografados só neste computador e nunca são enviados.
+
+accanto al campo di testo invia una posizione: cerca un indirizzo o sposta la mappa (sul computer non c'è il GPS). Mappa e ricerca arrivano da OpenStreetMap solo attraverso Tor e restano in memoria; la posizione arriva cifrata solo a chi è nella chat e non si può modificare.
+en next to the text field sends a location: search for an address or move the map (the computer has no GPS). Map and search come from OpenStreetMap only through Tor and stay in memory; the location reaches, encrypted, only the people in the chat and can't be edited.
+es junto al campo de texto envía una ubicación: busca una dirección o mueve el mapa (el ordenador no tiene GPS). El mapa y la búsqueda llegan de OpenStreetMap solo a través de Tor y se quedan en memoria; la ubicación llega cifrada solo a quien está en el chat y no se puede editar.
+fr à côté du champ de texte envoie une position : recherchez une adresse ou déplacez la carte (l'ordinateur n'a pas de GPS). Carte et recherche viennent d'OpenStreetMap uniquement via Tor et restent en mémoire ; la position n'arrive, chiffrée, qu'aux personnes de la discussion et ne peut pas être modifiée.
+de neben dem Textfeld sendet einen Standort: Suche eine Adresse oder verschiebe die Karte (der Computer hat kein GPS). Karte und Suche kommen von OpenStreetMap nur über Tor und bleiben im Arbeitsspeicher; der Standort kommt verschlüsselt nur bei denen im Chat an und lässt sich nicht bearbeiten.
+pt ao lado do campo de texto envia uma localização: busque um endereço ou mova o mapa (o computador não tem GPS). Mapa e busca vêm do OpenStreetMap só via Tor e ficam na memória; a localização chega criptografada só para quem está na conversa e não pode ser editada.
+
+in alto nella chat sceglie lo sfondo, per quella chat o per tutte; dalle Impostazioni anche per l'elenco chat. Puoi usare un'immagine del computer o una foto della chat (⋯ > Usa come sfondo). Gli sfondi restano cifrati su questo computer e non vengono inviati.
+en at the top of the chat chooses the wallpaper, for that chat or for all; from Settings also for the chat list. You can use an image from the computer or a photo from the chat (⋯ > Use as wallpaper). Wallpapers stay encrypted on this computer and are not sent.
+es arriba en el chat elige el fondo, para ese chat o para todos; desde Ajustes también para la lista de chats. Puedes usar una imagen del ordenador o una foto del chat (⋯ > Usar como fondo). Los fondos se quedan cifrados en este ordenador y no se envían.
+fr en haut de la discussion choisit le fond d'écran, pour cette discussion ou pour toutes ; depuis les Paramètres aussi pour la liste des discussions. Vous pouvez utiliser une image de l'ordinateur ou une photo de la discussion (⋯ > Utiliser comme fond d'écran). Les fonds restent chiffrés sur cet ordinateur et ne sont pas envoyés.
+de oben im Chat wählt den Hintergrund, für diesen Chat oder für alle; in den Einstellungen auch für die Chatliste. Du kannst ein Bild vom Computer oder ein Foto aus dem Chat verwenden (⋯ > Als Hintergrund verwenden). Hintergründe bleiben verschlüsselt auf diesem Computer und werden nicht gesendet.
+pt no topo da conversa escolhe o papel de parede, para aquela conversa ou para todas; nas Configurações também para a lista de conversas. Você pode usar uma imagem do computador ou uma foto da conversa (⋯ > Usar como papel de parede). Os papéis de parede ficam criptografados neste computador e não são enviados.
+
+Nei gruppi, per ora, sul computer ci sono risposte, reazioni, sondaggi e file; timer, programmazione, modifica ed eliminazione per tutti si usano dal telefono.
+en In groups, for now, the computer has replies, reactions, polls and files; timers, scheduling, editing and deleting for everyone are done from the phone.
+es En los grupos, por ahora, en el ordenador hay respuestas, reacciones, encuestas y archivos; el temporizador, la programación, la edición y la eliminación para todos se usan desde el teléfono.
+fr Dans les groupes, pour l'instant, l'ordinateur propose réponses, réactions, sondages et fichiers ; minuteur, programmation, modification et suppression pour tous se font depuis le téléphone.
+de In Gruppen gibt es auf dem Computer vorerst Antworten, Reaktionen, Umfragen und Dateien; Timer, Planen, Bearbeiten und Löschen für alle gehen über das Handy.
+pt Nos grupos, por enquanto, no computador há respostas, reações, enquetes e arquivos; timer, agendamento, edição e exclusão para todos são feitos pelo celular.
+
+Chiamate
+en Calls
+es Llamadas
+fr Appels
+de Anrufe
+pt Ligações
+
+Chiamate vocali cifrate con i tuoi contatti, anche con chi usa Kumo sul telefono.
+en Encrypted voice calls with your contacts, including those who use Kumo on their phone.
+es Llamadas de voz cifradas con tus contactos, también con quien usa Kumo en el teléfono.
+fr Appels vocaux chiffrés avec vos contacts, y compris ceux qui utilisent Kumo sur leur téléphone.
+de Verschlüsselte Sprachanrufe mit deinen Kontakten, auch mit denen, die Kumo auf dem Handy nutzen.
+pt Ligações de voz criptografadas com seus contatos, inclusive com quem usa o Kumo no celular.
+
+in alto in una chat avvia la chiamata; quando ti chiamano compare un riquadro in alto con Rispondi e Rifiuta (e una notifica, se Kumo è nell'area di notifica).
+en at the top of a chat starts the call; when someone calls you, a panel appears at the top with Answer and Decline (and a notification, if Kumo is in the notification area).
+es arriba en un chat inicia la llamada; cuando te llaman aparece un recuadro arriba con Responder y Rechazar (y una notificación, si Kumo está en el área de notificación).
+fr en haut d'une discussion lance l'appel ; quand on vous appelle, un encadré apparaît en haut avec Répondre et Refuser (et une notification, si Kumo est dans la zone de notification).
+de oben in einem Chat startet den Anruf; wenn dich jemand anruft, erscheint oben ein Feld mit Annehmen und Ablehnen (und eine Benachrichtigung, wenn Kumo im Infobereich ist).
+pt no topo de uma conversa inicia a ligação; quando ligam para você, aparece um quadro no topo com Atender e Recusar (e uma notificação, se o Kumo estiver na área de notificação).
+
+La voce passa direttamente tra voi due attraverso Tor, cifrata come i messaggi: nessun server. Per questo può esserci un piccolo ritardo.
+en Your voices go directly between the two of you through Tor, encrypted like messages: no server. That's why there can be a small delay.
+es La voz pasa directamente entre vosotros dos a través de Tor, cifrada como los mensajes: sin servidor. Por eso puede haber un pequeño retraso.
+fr La voix passe directement entre vous deux via Tor, chiffrée comme les messages : aucun serveur. C'est pourquoi il peut y avoir un léger délai.
+de Die Stimme geht direkt zwischen euch beiden über Tor, verschlüsselt wie Nachrichten: kein Server. Deshalb kann es eine kleine Verzögerung geben.
+pt A voz passa direto entre vocês dois via Tor, criptografada como as mensagens: sem servidor. Por isso pode haver um pequeno atraso.
+
+Usa le cuffie: il computer non cancella l'eco, e senza cuffie l'altra persona potrebbe sentire la propria voce.
+en Use headphones: the computer doesn't cancel echo, and without headphones the other person might hear their own voice.
+es Usa auriculares: el ordenador no cancela el eco, y sin auriculares la otra persona podría oír su propia voz.
+fr Utilisez un casque : l'ordinateur ne supprime pas l'écho, et sans casque l'autre personne pourrait entendre sa propre voix.
+de Nutze Kopfhörer: Der Computer unterdrückt kein Echo, und ohne Kopfhörer könnte die andere Person ihre eigene Stimme hören.
+pt Use fones de ouvido: o computador não cancela o eco, e sem fones a outra pessoa pode ouvir a própria voz.
+
+Durante la chiamata puoi disattivare il microfono: l'altra persona riceve silenzio, non sa quando parli.
+en During the call you can mute the microphone: the other person receives silence and doesn't know when you're talking.
+es Durante la llamada puedes desactivar el micrófono: la otra persona recibe silencio y no sabe cuándo hablas.
+fr Pendant l'appel, vous pouvez couper le micro : l'autre personne reçoit du silence et ne sait pas quand vous parlez.
+de Während des Anrufs kannst du das Mikrofon stummschalten: Die andere Person bekommt Stille und weiß nicht, wann du sprichst.
+pt Durante a ligação você pode desativar o microfone: a outra pessoa recebe silêncio e não sabe quando você fala.
+
+Se sei già in chiamata, chi chiama sente «occupato» e nella chat trovi «Chiamata persa». Lo stesso succede quando Kumo è aperto con il PIN anti-coercizione.
+en If you're already on a call, the caller hears "busy" and you find "Missed call" in the chat. The same happens when Kumo is opened with the anti-coercion PIN.
+es Si ya estás en una llamada, quien llama oye «ocupado» y en el chat encuentras «Llamada perdida». Lo mismo pasa cuando Kumo está abierto con el PIN anticoacción.
+fr Si vous êtes déjà en appel, l'appelant entend « occupé » et vous trouvez « Appel manqué » dans la discussion. Il se passe la même chose quand Kumo est ouvert avec le code anti-contrainte.
+de Bist du schon in einem Anruf, hört der Anrufer „besetzt“ und du findest im Chat „Verpasster Anruf“. Dasselbe passiert, wenn Kumo mit der Notfall-PIN geöffnet ist.
+pt Se você já estiver numa ligação, quem liga ouve "ocupado" e na conversa aparece "Ligação perdida". O mesmo acontece quando o Kumo é aberto com o PIN anticoação.
+
+Per ora solo chiamate vocali tra due persone: niente video e niente chiamate di gruppo dal computer.
+en For now only voice calls between two people: no video and no group calls from the computer.
+es Por ahora solo llamadas de voz entre dos personas: nada de vídeo ni llamadas de grupo desde el ordenador.
+fr Pour l'instant, uniquement des appels vocaux entre deux personnes : pas de vidéo ni d'appels de groupe depuis l'ordinateur.
+de Vorerst nur Sprachanrufe zwischen zwei Personen: kein Video und keine Gruppenanrufe vom Computer.
+pt Por enquanto só ligações de voz entre duas pessoas: sem vídeo e sem ligações em grupo pelo computador.
+
+PIN di Kumo e anti-coercizione
+en Kumo PIN and anti-coercion
+es PIN de Kumo y anticoacción
+fr Code Kumo et anti-contrainte
+de Kumo-PIN und Notfall-PIN
+pt PIN do Kumo e anticoação
+
+Un PIN solo per Kumo su questo computer, in Impostazioni → Sicurezza.
+en A PIN just for Kumo on this computer, in Settings → Security.
+es Un PIN solo para Kumo en este ordenador, en Ajustes → Seguridad.
+fr Un code rien que pour Kumo sur cet ordinateur, dans Paramètres → Sécurité.
+de Eine PIN nur für Kumo auf diesem Computer, unter Einstellungen → Sicherheit.
+pt Um PIN só para o Kumo neste computador, em Configurações → Segurança.
+
+Con il PIN, Kumo si blocca all'avvio, quando premi «Blocca», quando lo lasci nell'area di notifica e dopo il tempo che scegli senza usarlo. Da bloccato i messaggi continuano ad arrivare, ma le notifiche dicono solo «Nuovo messaggio».
+en With the PIN, Kumo locks at startup, when you press "Lock", when you leave it in the notification area and after the idle time you choose. While locked, messages keep arriving, but notifications only say "New message".
+es Con el PIN, Kumo se bloquea al iniciarse, al pulsar «Bloquear», cuando lo dejas en el área de notificación y tras el tiempo sin usarlo que elijas. Bloqueado, los mensajes siguen llegando, pero las notificaciones solo dicen «Nuevo mensaje».
+fr Avec le code, Kumo se verrouille au démarrage, quand vous appuyez sur « Verrouiller », quand vous le laissez dans la zone de notification et après la durée d'inactivité choisie. Verrouillé, les messages continuent d'arriver, mais les notifications disent seulement « Nouveau message ».
+de Mit PIN sperrt sich Kumo beim Start, wenn du auf „Sperren“ klickst, wenn du es im Infobereich lässt und nach der gewählten Zeit ohne Nutzung. Gesperrt kommen Nachrichten weiter an, aber Benachrichtigungen sagen nur „Neue Nachricht“.
+pt Com o PIN, o Kumo bloqueia ao iniciar, quando você aperta "Bloquear", quando o deixa na área de notificação e depois do tempo sem uso que você escolher. Bloqueado, as mensagens continuam chegando, mas as notificações dizem só "Nova mensagem".
+
+Dopo 5 PIN sbagliati devi aspettare, sempre di più, anche se chiudi Kumo.
+en After 5 wrong PINs you have to wait, longer each time, even if you close Kumo.
+es Tras 5 PIN incorrectos tienes que esperar, cada vez más, aunque cierres Kumo.
+fr Après 5 codes erronés, vous devez attendre, de plus en plus longtemps, même si vous fermez Kumo.
+de Nach 5 falschen PINs musst du warten, jedes Mal länger, auch wenn du Kumo schließt.
+pt Depois de 5 PINs errados você precisa esperar, cada vez mais, mesmo se fechar o Kumo.
+
+Il PIN anti-coercizione è un secondo PIN: se qualcuno ti costringe ad aprire Kumo, scrivi quello. Apre un Kumo vuoto (niente chat, nessuna notifica, impostazioni bloccate) oppure, se l'hai scelto, cancella tutto da questo computer. Sul disco non si vede se esiste.
+en The anti-coercion PIN is a second PIN: if someone forces you to open Kumo, type that one. It opens an empty Kumo (no chats, no notifications, settings locked) or, if you chose so, erases everything from this computer. Whether it exists can't be seen on disk.
+es El PIN anticoacción es un segundo PIN: si alguien te obliga a abrir Kumo, escribe ese. Abre un Kumo vacío (sin chats, sin notificaciones, ajustes bloqueados) o, si lo elegiste, borra todo de este ordenador. En el disco no se ve si existe.
+fr Le code anti-contrainte est un second code : si quelqu'un vous force à ouvrir Kumo, tapez celui-là. Il ouvre un Kumo vide (aucune discussion, aucune notification, paramètres verrouillés) ou, si vous l'avez choisi, efface tout de cet ordinateur. Sur le disque, on ne voit pas s'il existe.
+de Die Notfall-PIN ist eine zweite PIN: Wenn dich jemand zwingt, Kumo zu öffnen, gib diese ein. Sie öffnet ein leeres Kumo (keine Chats, keine Benachrichtigungen, Einstellungen gesperrt) oder löscht, wenn du das gewählt hast, alles von diesem Computer. Auf der Festplatte ist nicht zu sehen, ob sie existiert.
+pt O PIN anticoação é um segundo PIN: se alguém obrigar você a abrir o Kumo, digite esse. Ele abre um Kumo vazio (sem conversas, sem notificações, configurações bloqueadas) ou, se você escolheu, apaga tudo deste computador. No disco não dá para ver se ele existe.
+
+Chat nascoste: clic destro su una chat → «Nascondi chat». Spariscono da elenco, ricerca e notifiche; per rivederle scrivi il PIN di Kumo nella ricerca delle chat.
+en Hidden chats: right-click a chat → "Hide chat". They disappear from the list, search and notifications; to see them again, type the Kumo PIN in the chat search.
+es Chats ocultos: clic derecho en un chat → «Ocultar chat». Desaparecen de la lista, la búsqueda y las notificaciones; para volver a verlos, escribe el PIN de Kumo en la búsqueda de chats.
+fr Discussions masquées : clic droit sur une discussion → « Masquer la discussion ». Elles disparaissent de la liste, de la recherche et des notifications ; pour les revoir, tapez le code Kumo dans la recherche des discussions.
+de Ausgeblendete Chats: Rechtsklick auf einen Chat → „Chat verstecken“. Sie verschwinden aus Liste, Suche und Benachrichtigungen; um sie wiederzusehen, gib die Kumo-PIN in der Chatsuche ein.
+pt Conversas ocultas: clique com o botão direito numa conversa → "Ocultar conversa". Elas somem da lista, da busca e das notificações; para vê-las de novo, digite o PIN do Kumo na busca de conversas.
+
+«Cancella tutto» è definitivo: chat, contatti, file e chiavi di questo computer non si possono più recuperare.
+en "Erase everything" is final: this computer's chats, contacts, files and keys can no longer be recovered.
+es «Borrar todo» es definitivo: los chats, contactos, archivos y claves de este ordenador ya no se pueden recuperar.
+fr « Tout effacer » est définitif : les discussions, contacts, fichiers et clés de cet ordinateur ne peuvent plus être récupérés.
+de „Alles löschen“ ist endgültig: Chats, Kontakte, Dateien und Schlüssel dieses Computers lassen sich nicht mehr wiederherstellen.
+pt "Apagar tudo" é definitivo: conversas, contatos, arquivos e chaves deste computador não podem mais ser recuperados.
+
+Il PIN protegge da chi usa questo computer. Non è una seconda cifratura: un programma malevolo che gira con il tuo utente di Windows potrebbe comunque leggere i dati di Kumo. Contro questo serve tenere il computer pulito; la versione portatile, con la sua passphrase, è l'opzione più forte.
+en The PIN protects against people using this computer. It isn't a second layer of encryption: malware running as your Windows user could still read Kumo's data. Against that, keep the computer clean; the portable version, with its passphrase, is the strongest option.
+es El PIN protege de quien usa este ordenador. No es un segundo cifrado: un programa malicioso que se ejecute con tu usuario de Windows podría leer igualmente los datos de Kumo. Contra eso hay que mantener el ordenador limpio; la versión portable, con su frase de contraseña, es la opción más fuerte.
+fr Le code protège contre les personnes qui utilisent cet ordinateur. Ce n'est pas un second chiffrement : un logiciel malveillant qui tourne avec votre utilisateur Windows pourrait quand même lire les données de Kumo. Contre cela, il faut garder l'ordinateur sain ; la version portable, avec sa phrase de passe, est l'option la plus forte.
+de Die PIN schützt vor Leuten, die diesen Computer benutzen. Sie ist keine zweite Verschlüsselung: Schadsoftware, die unter deinem Windows-Benutzer läuft, könnte Kumos Daten trotzdem lesen. Dagegen hilft nur ein sauberer Computer; die portable Version mit ihrer Passphrase ist die stärkste Option.
+pt O PIN protege contra quem usa este computador. Não é uma segunda criptografia: um programa malicioso rodando com o seu usuário do Windows ainda poderia ler os dados do Kumo. Contra isso é preciso manter o computador limpo; a versão portátil, com a sua frase-senha, é a opção mais forte.
+
+Da sapere
+en Good to know
+es Conviene saber
+fr À savoir
+de Gut zu wissen
+pt Bom saber
+
+Senza server, alcune cose funzionano in modo diverso dalle app che conosci.
+en Without servers, some things work differently from the apps you know.
+es Sin servidor, algunas cosas funcionan de forma distinta a las apps que conoces.
+fr Sans serveur, certaines choses fonctionnent autrement que dans les applications que vous connaissez.
+de Ohne Server funktionieren manche Dinge anders als in den Apps, die du kennst.
+pt Sem servidor, algumas coisas funcionam de um jeito diferente dos apps que você conhece.
+
+Per ricevere, il computer deve essere acceso, connesso e con Kumo aperto (anche solo nell'area di notifica). I messaggi per te restano cifrati in coda sul dispositivo di chi scrive finché non sei raggiungibile.
+en To receive, the computer must be on, connected and with Kumo open (even just in the notification area). Messages for you wait encrypted in a queue on the sender's device until you're reachable.
+es Para recibir, el ordenador debe estar encendido, conectado y con Kumo abierto (aunque sea en el área de notificación). Los mensajes para ti esperan cifrados en cola en el dispositivo de quien escribe hasta que estés accesible.
+fr Pour recevoir, l'ordinateur doit être allumé, connecté et avec Kumo ouvert (même seulement dans la zone de notification). Les messages qui vous sont destinés attendent, chiffrés, sur l'appareil de l'expéditeur jusqu'à ce que vous soyez joignable.
+de Zum Empfangen muss der Computer eingeschaltet und verbunden sein und Kumo geöffnet (auch nur im Infobereich). Nachrichten für dich warten verschlüsselt in einer Warteschlange auf dem Gerät des Absenders, bis du erreichbar bist.
+pt Para receber, o computador precisa estar ligado, conectado e com o Kumo aberto (mesmo só na área de notificação). As mensagens para você esperam criptografadas na fila do dispositivo de quem escreve até você ficar acessível.
+
+Il telefono collegato funziona solo se il telefono è acceso e connesso: il computer non tiene una copia delle sue chat.
+en The linked phone works only if the phone is on and connected: the computer doesn't keep a copy of its chats.
+es El teléfono vinculado solo funciona si el teléfono está encendido y conectado: el ordenador no guarda una copia de sus chats.
+fr Le téléphone associé ne fonctionne que si le téléphone est allumé et connecté : l'ordinateur ne garde pas de copie de ses discussions.
+de Das verknüpfte Handy funktioniert nur, wenn es eingeschaltet und verbunden ist: Der Computer behält keine Kopie seiner Chats.
+pt O celular vinculado só funciona se o celular estiver ligado e conectado: o computador não guarda uma cópia das conversas dele.
+
+Il primo collegamento con un nuovo contatto può richiedere un paio di minuti.
+en The first connection with a new contact can take a couple of minutes.
+es La primera conexión con un contacto nuevo puede tardar un par de minutos.
+fr La première connexion avec un nouveau contact peut prendre quelques minutes.
+de Die erste Verbindung mit einem neuen Kontakt kann ein paar Minuten dauern.
+pt A primeira conexão com um contato novo pode levar alguns minutos.
+
+I link aperti nel browser NON passano da Tor: il sito vede l'indirizzo IP del computer. Per la massima riservatezza aprili in Tor Browser.
+en Links opened in the browser do NOT go through Tor: the site sees the computer's IP address. For maximum privacy, open them in Tor Browser.
+es Los enlaces abiertos en el navegador NO pasan por Tor: el sitio ve la dirección IP del ordenador. Para la máxima privacidad, ábrelos en Tor Browser.
+fr Les liens ouverts dans le navigateur ne passent PAS par Tor : le site voit l'adresse IP de l'ordinateur. Pour une confidentialité maximale, ouvrez-les dans Tor Browser.
+de Im Browser geöffnete Links laufen NICHT über Tor: Die Website sieht die IP-Adresse des Computers. Für maximale Privatsphäre öffne sie im Tor Browser.
+pt Os links abertos no navegador NÃO passam pelo Tor: o site vê o endereço IP do computador. Para o máximo de privacidade, abra no Tor Browser.
+
+Puoi rileggere questa guida quando vuoi dal pulsante Guida in alto o da Impostazioni.
+en You can reread this guide whenever you like from the Guide button at the top or from Settings.
+es Puedes volver a leer esta guía cuando quieras desde el botón Guía de arriba o desde Ajustes.
+fr Vous pouvez relire ce guide quand vous voulez depuis le bouton Guide en haut ou depuis les Paramètres.
+de Du kannst diese Anleitung jederzeit über die Schaltfläche Anleitung oben oder in den Einstellungen erneut lesen.
+pt Você pode reler este guia quando quiser pelo botão Guia no topo ou pelas Configurações.
+
+Kumo usa la lingua del computer; puoi sceglierne un'altra in Impostazioni → Lingua. Le chat del telefono collegato e gli avvisi scritti dal telefono restano nella lingua del telefono.
+en Kumo uses the computer's language; you can choose another in Settings → Language. The linked phone's chats and notices written by the phone stay in the phone's language.
+es Kumo usa el idioma del ordenador; puedes elegir otro en Ajustes → Idioma. Los chats del teléfono vinculado y los avisos escritos por el teléfono se quedan en el idioma del teléfono.
+fr Kumo utilise la langue de l'ordinateur ; vous pouvez en choisir une autre dans Paramètres → Langue. Les discussions du téléphone associé et les avis écrits par le téléphone restent dans la langue du téléphone.
+de Kumo verwendet die Sprache des Computers; eine andere wählst du unter Einstellungen → Sprache. Die Chats des verknüpften Handys und vom Handy geschriebene Hinweise bleiben in der Sprache des Handys.
+pt O Kumo usa o idioma do computador; você pode escolher outro em Configurações → Idioma. As conversas do celular vinculado e os avisos escritos pelo celular ficam no idioma do celular.
+
+Guida e sicurezza
+en Guide and security
+es Guía y seguridad
+fr Guide et sécurité
+de Anleitung und Sicherheit
+pt Guia e segurança

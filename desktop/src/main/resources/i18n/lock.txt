@@ -1,0 +1,381 @@
+# Kumo PIN, anti-coercion PIN, lock screen, portable passphrase.
+# Phone terms: en Kumo PIN / anti-coercion PIN; es PIN de Kumo / PIN anticoacción; fr code Kumo / code anti-contrainte;
+# de Kumo-PIN / Notfall-PIN (die PIN); pt PIN do Kumo / PIN anticoação.
+
+PIN errato
+en Wrong PIN
+es PIN incorrecto
+fr Code incorrect
+de Falsche PIN
+pt PIN errado
+
+Troppi tentativi. Riprova tra {0} s
+en Too many attempts. Try again in {0} s
+es Demasiados intentos. Vuelve a intentarlo en {0} s
+fr Trop de tentatives. Réessayez dans {0} s
+de Zu viele Versuche. Versuche es in {0} s erneut
+pt Tentativas demais. Tente de novo em {0} s
+
+Kumo è bloccato
+en Kumo is locked
+es Kumo está bloqueado
+fr Kumo est verrouillé
+de Kumo ist gesperrt
+pt O Kumo está bloqueado
+
+I messaggi continuano ad arrivare. Inserisci il PIN di Kumo per vederli.
+en Messages keep arriving. Enter the Kumo PIN to see them.
+es Los mensajes siguen llegando. Introduce el PIN de Kumo para verlos.
+fr Les messages continuent d'arriver. Saisissez le code Kumo pour les voir.
+de Nachrichten kommen weiter an. Gib die Kumo-PIN ein, um sie zu sehen.
+pt As mensagens continuam chegando. Digite o PIN do Kumo para vê-las.
+
+PIN di Kumo
+en Kumo PIN
+es PIN de Kumo
+fr Code Kumo
+de Kumo-PIN
+pt PIN do Kumo
+
+Quando qualcuno ti scrive, le chat compaiono qui.
+en When someone writes to you, chats appear here.
+es Cuando alguien te escriba, los chats aparecerán aquí.
+fr Quand quelqu'un vous écrit, les discussions apparaissent ici.
+de Wenn dir jemand schreibt, erscheinen die Chats hier.
+pt Quando alguém escrever para você, as conversas aparecem aqui.
+
+Attivo · Kumo si blocca all'avvio, con «Blocca» e quando nascondi la finestra
+en On · Kumo locks at startup, with "Lock" and when you hide the window
+es Activado · Kumo se bloquea al iniciarse, con «Bloquear» y al ocultar la ventana
+fr Activé · Kumo se verrouille au démarrage, avec « Verrouiller » et quand vous masquez la fenêtre
+de An · Kumo sperrt sich beim Start, mit „Sperren“ und wenn du das Fenster ausblendest
+pt Ativado · o Kumo bloqueia ao iniciar, com "Bloquear" e quando você oculta a janela
+
+Disattivato · un PIN solo per Kumo su questo computer
+en Off · a PIN just for Kumo on this computer
+es Desactivado · un PIN solo para Kumo en este ordenador
+fr Désactivé · un code rien que pour Kumo sur cet ordinateur
+de Aus · eine PIN nur für Kumo auf diesem Computer
+pt Desativado · um PIN só para o Kumo neste computador
+
+Cambia o rimuovi
+en Change or remove
+es Cambiar o quitar
+fr Modifier ou supprimer
+de Ändern oder entfernen
+pt Mudar ou remover
+
+Imposta
+en Set up
+es Configurar
+fr Définir
+de Einrichten
+pt Definir
+
+PIN anti-coercizione
+en Anti-coercion PIN
+es PIN anticoacción
+fr Code anti-contrainte
+de Notfall-PIN
+pt PIN anticoação
+
+Disattivato · un secondo PIN per quando qualcuno ti costringe ad aprire Kumo
+en Off · a second PIN for when someone forces you to open Kumo
+es Desactivado · un segundo PIN para cuando alguien te obligue a abrir Kumo
+fr Désactivé · un second code pour quand quelqu'un vous force à ouvrir Kumo
+de Aus · eine zweite PIN für den Fall, dass dich jemand zwingt, Kumo zu öffnen
+pt Desativado · um segundo PIN para quando alguém obrigar você a abrir o Kumo
+
+Attivo · cancella tutto
+en On · erases everything
+es Activado · borra todo
+fr Activé · efface tout
+de An · löscht alles
+pt Ativado · apaga tudo
+
+Attivo · apre un Kumo vuoto
+en On · opens an empty Kumo
+es Activado · abre un Kumo vacío
+fr Activé · ouvre un Kumo vide
+de An · öffnet ein leeres Kumo
+pt Ativado · abre um Kumo vazio
+
+Disattiva
+en Turn off
+es Desactivar
+fr Désactiver
+de Ausschalten
+pt Desativar
+
+Attiva
+en Turn on
+es Activar
+fr Activer
+de Einschalten
+pt Ativar
+
+Blocco automatico dopo
+en Lock automatically after
+es Bloqueo automático tras
+fr Verrouillage automatique après
+de Automatisch sperren nach
+pt Bloqueio automático após
+
+Mai
+en Never
+es Nunca
+fr Jamais
+de Nie
+pt Nunca
+
+1 ora
+en 1 hour
+es 1 hora
+fr 1 heure
+de 1 Stunde
+pt 1 hora
+
+1 minuto
+en 1 minute
+es 1 minuto
+fr 1 minute
+de 1 Minute
+pt 1 minuto
+
+{0} minuti
+en {0} minutes
+es {0} minutos
+fr {0} minutes
+de {0} Minuten
+pt {0} minutos
+
+Chat nascoste: clic destro su una chat → «Nascondi chat». Per vederle, scrivi il PIN di Kumo nella ricerca delle chat.
+en Hidden chats: right-click a chat → "Hide chat". To see them, type the Kumo PIN in the chat search.
+es Chats ocultos: clic derecho en un chat → «Ocultar chat». Para verlos, escribe el PIN de Kumo en la búsqueda de chats.
+fr Discussions masquées : clic droit sur une discussion → « Masquer la discussion ». Pour les voir, tapez le code Kumo dans la recherche des discussions.
+de Ausgeblendete Chats: Rechtsklick auf einen Chat → „Chat verstecken“. Um sie zu sehen, gib die Kumo-PIN in der Chatsuche ein.
+pt Conversas ocultas: clique com o botão direito numa conversa → "Ocultar conversa". Para vê-las, digite o PIN do Kumo na busca de conversas.
+
+Puoi cambiare il PIN di Kumo o rimuoverlo.
+en You can change the Kumo PIN or remove it.
+es Puedes cambiar el PIN de Kumo o quitarlo.
+fr Vous pouvez modifier le code Kumo ou le supprimer.
+de Du kannst die Kumo-PIN ändern oder entfernen.
+pt Você pode mudar o PIN do Kumo ou removê-lo.
+
+Cambia
+en Change
+es Cambiar
+fr Modifier
+de Ändern
+pt Mudar
+
+Rimuovi il PIN
+en Remove the PIN
+es Quitar el PIN
+fr Supprimer le code
+de PIN entfernen
+pt Remover o PIN
+
+PIN di Kumo attuale
+en Current Kumo PIN
+es PIN de Kumo actual
+fr Code Kumo actuel
+de Aktuelle Kumo-PIN
+pt PIN do Kumo atual
+
+PIN anti-coercizione disattivato
+en Anti-coercion PIN turned off
+es PIN anticoacción desactivado
+fr Code anti-contrainte désactivé
+de Notfall-PIN ausgeschaltet
+pt PIN anticoação desativado
+
+Le chat nascoste torneranno nell'elenco e il PIN anti-coercizione verrà disattivato.
+en Hidden chats will be back in the list and the anti-coercion PIN will be turned off.
+es Los chats ocultos volverán a la lista y el PIN anticoacción se desactivará.
+fr Les discussions masquées reviendront dans la liste et le code anti-contrainte sera désactivé.
+de Ausgeblendete Chats erscheinen wieder in der Liste und die Notfall-PIN wird ausgeschaltet.
+pt As conversas ocultas voltam à lista e o PIN anticoação é desativado.
+
+PIN di Kumo rimosso
+en Kumo PIN removed
+es PIN de Kumo quitado
+fr Code Kumo supprimé
+de Kumo-PIN entfernt
+pt PIN do Kumo removido
+
+Nuovo PIN (4–12 cifre)
+en New PIN (4–12 digits)
+es PIN nuevo (4–12 cifras)
+fr Nouveau code (4 à 12 chiffres)
+de Neue PIN (4–12 Ziffern)
+pt Novo PIN (4–12 dígitos)
+
+Inseriscilo di nuovo
+en Enter it again
+es Introdúcelo de nuevo
+fr Saisissez-le à nouveau
+de Noch einmal eingeben
+pt Digite de novo
+
+I due PIN non coincidono. Ricomincia.
+en The two PINs don't match. Start over.
+es Los dos PIN no coinciden. Vuelve a empezar.
+fr Les deux codes ne correspondent pas. Recommencez.
+de Die beiden PINs stimmen nicht überein. Fang neu an.
+pt Os dois PINs não coincidem. Recomece.
+
+Deve essere diverso dal PIN anti-coercizione
+en It must be different from the anti-coercion PIN
+es Debe ser distinto del PIN anticoacción
+fr Il doit être différent du code anti-contrainte
+de Sie muss sich von der Notfall-PIN unterscheiden
+pt Tem de ser diferente do PIN anticoação
+
+PIN di Kumo cambiato
+en Kumo PIN changed
+es PIN de Kumo cambiado
+fr Code Kumo modifié
+de Kumo-PIN geändert
+pt PIN do Kumo alterado
+
+PIN di Kumo impostato
+en Kumo PIN set
+es PIN de Kumo configurado
+fr Code Kumo défini
+de Kumo-PIN eingerichtet
+pt PIN do Kumo definido
+
+PIN anti-coercizione (4–12 cifre)
+en Anti-coercion PIN (4–12 digits)
+es PIN anticoacción (4–12 cifras)
+fr Code anti-contrainte (4 à 12 chiffres)
+de Notfall-PIN (4–12 Ziffern)
+pt PIN anticoação (4–12 dígitos)
+
+Deve essere diverso dal PIN di Kumo
+en It must be different from the Kumo PIN
+es Debe ser distinto del PIN de Kumo
+fr Il doit être différent du code Kumo
+de Sie muss sich von der Kumo-PIN unterscheiden
+pt Tem de ser diferente do PIN do Kumo
+
+PIN anti-coercizione attivato
+en Anti-coercion PIN turned on
+es PIN anticoacción activado
+fr Code anti-contrainte activé
+de Notfall-PIN eingeschaltet
+pt PIN anticoação ativado
+
+Usa da 4 a 12 cifre
+en Use 4 to 12 digits
+es Usa de 4 a 12 cifras
+fr Utilisez 4 à 12 chiffres
+de Verwende 4 bis 12 Ziffern
+pt Use de 4 a 12 dígitos
+
+Avanti
+en Next
+es Siguiente
+fr Suivant
+de Weiter
+pt Avançar
+
+Se qualcuno ti costringe ad aprire Kumo, scrivi questo PIN al posto di quello vero. Cosa deve fare?
+en If someone forces you to open Kumo, type this PIN instead of the real one. What should it do?
+es Si alguien te obliga a abrir Kumo, escribe este PIN en lugar del verdadero. ¿Qué debe hacer?
+fr Si quelqu'un vous force à ouvrir Kumo, tapez ce code à la place du vrai. Que doit-il faire ?
+de Wenn dich jemand zwingt, Kumo zu öffnen, gib diese PIN statt der echten ein. Was soll sie tun?
+pt Se alguém obrigar você a abrir o Kumo, digite este PIN no lugar do verdadeiro. O que ele deve fazer?
+
+Aprire un Kumo vuoto (consigliato)
+en Open an empty Kumo (recommended)
+es Abrir un Kumo vacío (recomendado)
+fr Ouvrir un Kumo vide (recommandé)
+de Ein leeres Kumo öffnen (empfohlen)
+pt Abrir um Kumo vazio (recomendado)
+
+Kumo si apre senza chat, le notifiche tacciono e le impostazioni non si possono cambiare. Nascondi o riduci la finestra e sblocca con il PIN vero per ritrovare tutto.
+en Kumo opens with no chats, notifications stay silent and settings can't be changed. Hide or minimise the window and unlock with the real PIN to get everything back.
+es Kumo se abre sin chats, las notificaciones callan y los ajustes no se pueden cambiar. Oculta o minimiza la ventana y desbloquea con el PIN verdadero para recuperarlo todo.
+fr Kumo s'ouvre sans discussions, les notifications se taisent et les paramètres ne peuvent pas être modifiés. Masquez ou réduisez la fenêtre et déverrouillez avec le vrai code pour tout retrouver.
+de Kumo öffnet sich ohne Chats, Benachrichtigungen schweigen und Einstellungen lassen sich nicht ändern. Blende das Fenster aus oder minimiere es und entsperre mit der echten PIN, um alles wiederzufinden.
+pt O Kumo abre sem conversas, as notificações ficam em silêncio e as configurações não podem ser mudadas. Oculte ou minimize a janela e desbloqueie com o PIN verdadeiro para recuperar tudo.
+
+Cancellare tutto
+en Erase everything
+es Borrar todo
+fr Tout effacer
+de Alles löschen
+pt Apagar tudo
+
+Attenzione: se scegli di cancellare tutto, TUTTE le chat, i contatti, i file e le chiavi di questo computer andranno persi PER SEMPRE, senza modo di recuperarli. Il collegamento al telefono verrà rimosso (sul telefono non si cancella nulla). Ti consigliamo il Kumo vuoto.
+en Warning: if you choose to erase everything, ALL chats, contacts, files and keys on this computer will be lost FOREVER, with no way to recover them. The link to the phone will be removed (nothing is erased on the phone). We recommend the empty Kumo.
+es Atención: si eliges borrar todo, TODOS los chats, contactos, archivos y claves de este ordenador se perderán PARA SIEMPRE, sin forma de recuperarlos. Se quitará la vinculación con el teléfono (en el teléfono no se borra nada). Te recomendamos el Kumo vacío.
+fr Attention : si vous choisissez de tout effacer, TOUTES les discussions, contacts, fichiers et clés de cet ordinateur seront perdus POUR TOUJOURS, sans aucun moyen de les récupérer. L'association avec le téléphone sera retirée (rien n'est effacé sur le téléphone). Nous vous conseillons le Kumo vide.
+de Achtung: Wenn du „Alles löschen“ wählst, gehen ALLE Chats, Kontakte, Dateien und Schlüssel dieses Computers FÜR IMMER verloren, ohne jede Möglichkeit der Wiederherstellung. Die Verknüpfung mit dem Handy wird entfernt (auf dem Handy wird nichts gelöscht). Wir empfehlen das leere Kumo.
+pt Atenção: se você escolher apagar tudo, TODAS as conversas, contatos, arquivos e chaves deste computador serão perdidos PARA SEMPRE, sem como recuperar. O vínculo com o celular será removido (no celular nada é apagado). Recomendamos o Kumo vazio.
+
+Le due passphrase non coincidono.
+en The two passphrases don't match.
+es Las dos frases de contraseña no coinciden.
+fr Les deux phrases de passe ne correspondent pas.
+de Die beiden Passphrasen stimmen nicht überein.
+pt As duas frases-senha não coincidem.
+
+Passphrase errata.
+en Wrong passphrase.
+es Frase de contraseña incorrecta.
+fr Phrase de passe incorrecte.
+de Falsche Passphrase.
+pt Frase-senha errada.
+
+Kumo portable
+en Kumo portable
+es Kumo portable
+fr Kumo portable
+de Kumo portabel
+pt Kumo portátil
+
+Scegli una passphrase. Protegge tutti i dati nella cartella KumoData: senza di lei nessuno può leggerli, nemmeno su un altro computer. Se la dimentichi non si recupera.
+en Choose a passphrase. It protects all the data in the KumoData folder: without it nobody can read them, not even on another computer. If you forget it, it can't be recovered.
+es Elige una frase de contraseña. Protege todos los datos de la carpeta KumoData: sin ella nadie puede leerlos, ni siquiera en otro ordenador. Si la olvidas, no se puede recuperar.
+fr Choisissez une phrase de passe. Elle protège toutes les données du dossier KumoData : sans elle, personne ne peut les lire, même sur un autre ordinateur. Si vous l'oubliez, elle ne peut pas être récupérée.
+de Wähle eine Passphrase. Sie schützt alle Daten im Ordner KumoData: Ohne sie kann niemand sie lesen, auch nicht auf einem anderen Computer. Wenn du sie vergisst, lässt sie sich nicht wiederherstellen.
+pt Escolha uma frase-senha. Ela protege todos os dados da pasta KumoData: sem ela ninguém consegue ler, nem em outro computador. Se você esquecer, não tem como recuperar.
+
+Inserisci la passphrase per aprire i dati di questa cartella.
+en Enter the passphrase to open the data in this folder.
+es Introduce la frase de contraseña para abrir los datos de esta carpeta.
+fr Saisissez la phrase de passe pour ouvrir les données de ce dossier.
+de Gib die Passphrase ein, um die Daten in diesem Ordner zu öffnen.
+pt Digite a frase-senha para abrir os dados desta pasta.
+
+Passphrase
+en Passphrase
+es Frase de contraseña
+fr Phrase de passe
+de Passphrase
+pt Frase-senha
+
+Ripeti la passphrase
+en Repeat the passphrase
+es Repite la frase de contraseña
+fr Répétez la phrase de passe
+de Passphrase wiederholen
+pt Repita a frase-senha
+
+Almeno {0} caratteri; meglio qualche parola a caso.
+en At least {0} characters; a few random words are better.
+es Al menos {0} caracteres; mejor unas cuantas palabras al azar.
+fr Au moins {0} caractères ; mieux vaut quelques mots au hasard.
+de Mindestens {0} Zeichen; besser ein paar zufällige Wörter.
+pt Pelo menos {0} caracteres; melhor algumas palavras aleatórias.
+
+Crea e apri
+en Create and open
+es Crear y abrir
+fr Créer et ouvrir
+de Erstellen und öffnen
+pt Criar e abrir

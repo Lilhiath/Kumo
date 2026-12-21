@@ -1,5 +1,7 @@
 package app.kumo.desktop.tor
 
+import app.kumo.desktop.t
+
 import app.kumo.desktop.SecretVault
 import java.io.File
 
@@ -107,9 +109,9 @@ class BridgeSettings(private val dir: File, private val vault: () -> SecretVault
         BridgeMode.SNOWFLAKE -> BridgePlan.Use(Bridges.BUILTIN_SNOWFLAKE)
         BridgeMode.OBFS4 -> BridgePlan.Use(Bridges.BUILTIN_OBFS4)
         BridgeMode.CUSTOM -> when (val text = customText()) {
-            null -> BridgePlan.Blocked("Sblocca Kumo per usare i bridge personalizzati")
+            null -> BridgePlan.Blocked(t("Sblocca Kumo per usare i bridge personalizzati"))
             else -> Bridges.parse(text).takeIf { it.isNotEmpty() }?.let { BridgePlan.Use(it) }
-                ?: BridgePlan.Blocked("Nessun bridge personalizzato valido")
+                ?: BridgePlan.Blocked(t("Nessun bridge personalizzato valido"))
         }
     }
 

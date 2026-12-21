@@ -87,20 +87,20 @@ fun LocationViewer(place: Locations.Place, http: TorHttp, onClose: () -> Unit) {
                 }
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(place.coordinates, color = TextSecondary, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-                    TextButton({ state.moveTo(place.lat, place.lon, 16.0) }) { Text("Centra", color = Accent) }
+                    TextButton({ state.moveTo(place.lat, place.lon, 16.0) }) { Text(t("Centra"), color = Accent) }
                     TextButton({
                         java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(place.coordinates), null)
                         copied = true
-                    }) { Text(if (copied) "Copiate" else "Copia le coordinate", color = Accent) }
+                    }) { Text(if (copied) t("Copiate") else t("Copia le coordinate"), color = Accent) }
                 }
                 Text(
-                    "La mappa arriva da OpenStreetMap attraverso Tor e resta solo in memoria. Trascina per spostarti, rotella o doppio clic per lo zoom.",
+                    t("La mappa arriva da OpenStreetMap attraverso Tor e resta solo in memoria. Trascina per spostarti, rotella o doppio clic per lo zoom."),
                     color = TextSecondary, style = MaterialTheme.typography.bodySmall,
                 )
             }
         },
-        confirmButton = { TextButton(onClose) { Text("Chiudi") } },
-        dismissButton = { TextButton({ opening = true }) { Text("Apri su OpenStreetMap…", color = TextSecondary) } },
+        confirmButton = { TextButton(onClose) { Text(t("Chiudi")) } },
+        dismissButton = { TextButton({ opening = true }) { Text(t("Apri su OpenStreetMap…"), color = TextSecondary) } },
     )
     if (opening) LinkDialog(Locations.osmUrl(place.lat, place.lon)) { opening = false }
 }
@@ -126,7 +126,7 @@ fun LocationPicker(http: TorHttp, geocoder: Geocoder, onSend: (Double, Double, S
         if (q.length < 2 || searching) return
         searching = true; error = null
         scope.launch {
-            results = runCatching { geocoder.search(q) }.onFailure { error = "Ricerca non riuscita (Tor è collegato?)." }.getOrNull()
+            results = runCatching { geocoder.search(q) }.onFailure { error = t("Ricerca non riuscita (Tor è collegato?).") }.getOrNull()
             searching = false
         }
     }
@@ -139,13 +139,13 @@ fun LocationPicker(http: TorHttp, geocoder: Geocoder, onSend: (Double, Double, S
     }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Invia una posizione") },
+        title = { Text(t("Invia una posizione")) },
         text = {
             Column(Modifier.width(760.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         query, { query = it.take(200); results = null }, singleLine = true,
-                        placeholder = { Text("Cerca un indirizzo o un luogo", color = TextSecondary) },
+                        placeholder = { Text(t("Cerca un indirizzo o un luogo"), color = TextSecondary) },
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent),
                         modifier = Modifier.weight(1f).onPreviewKeyEvent { e ->
                             if (e.key == Key.Enter && e.type == KeyEventType.KeyDown) { search(); true } else false
@@ -153,7 +153,7 @@ fun LocationPicker(http: TorHttp, geocoder: Geocoder, onSend: (Double, Double, S
                     )
                     Spacer(Modifier.width(8.dp))
                     if (searching) CircularProgressIndicator(color = Accent, modifier = Modifier.size(28.dp))
-                    else Button({ search() }, enabled = query.trim().length >= 2, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Cerca") }
+                    else Button({ search() }, enabled = query.trim().length >= 2, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text(t("Cerca")) }
                 }
                 Box(Modifier.fillMaxWidth().height(400.dp).clip(RoundedCornerShape(8.dp))) {
                     TileMap(
@@ -165,7 +165,7 @@ fun LocationPicker(http: TorHttp, geocoder: Geocoder, onSend: (Double, Double, S
                     }
                     results?.let { list ->
                         Column(Modifier.align(Alignment.TopStart).padding(8.dp).width(340.dp).background(SurfaceColor, RoundedCornerShape(8.dp))) {
-                            if (list.isEmpty()) Text("Nessun risultato.", color = TextSecondary, modifier = Modifier.padding(10.dp))
+                            if (list.isEmpty()) Text(t("Nessun risultato."), color = TextSecondary, modifier = Modifier.padding(10.dp))
                             LazyColumn(Modifier.heightIn(max = 300.dp)) {
                                 items(list) { r ->
                                     Column(Modifier.fillMaxWidth().clickable {
@@ -178,29 +178,28 @@ fun LocationPicker(http: TorHttp, geocoder: Geocoder, onSend: (Double, Double, S
                                     }
                                 }
                             }
-                            Text("Risultati da OpenStreetMap (Nominatim)", color = TextSecondary, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(8.dp))
+                            Text(t("Risultati da OpenStreetMap (Nominatim)"), color = TextSecondary, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(8.dp))
                         }
                     }
                 }
                 OutlinedTextField(
                     label, { label = it.replace('\n', ' ').take(Locations.MAX_LABEL); typed = it.isNotBlank() }, singleLine = true,
-                    label = { Text("Nome del luogo (facoltativo)") },
+                    label = { Text(t("Nome del luogo (facoltativo)")) },
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 error?.let { Text(it, color = Danger, style = MaterialTheme.typography.bodySmall) }
-                if (state.zoom < 10) Text("Avvicinati con lo zoom per scegliere il punto preciso.", color = Accent, style = MaterialTheme.typography.bodySmall)
+                if (state.zoom < 10) Text(t("Avvicinati con lo zoom per scegliere il punto preciso."), color = Accent, style = MaterialTheme.typography.bodySmall)
                 Text(
-                    "Il punto inviato è quello sotto lo spillo al centro: sposta la mappa, cliccaci sopra o cerca un indirizzo. " +
-                        "Mappa e ricerca passano da Tor e OpenStreetMap non sa chi sei; la posizione arriva cifrata solo a chi è nella chat.",
+                    t("Il punto inviato è quello sotto lo spillo al centro: sposta la mappa, cliccaci sopra o cerca un indirizzo. Mappa e ricerca passano da Tor e OpenStreetMap non sa chi sei; la posizione arriva cifrata solo a chi è nella chat."),
                     color = TextSecondary, style = MaterialTheme.typography.bodySmall,
                 )
             }
         },
         confirmButton = {
-            TextButton({ onSend(state.lat, state.lon, label) }, enabled = state.zoom >= 10) { Text("Invia questa posizione", color = Accent) }
+            TextButton({ onSend(state.lat, state.lon, label) }, enabled = state.zoom >= 10) { Text(t("Invia questa posizione"), color = Accent) }
         },
-        dismissButton = { TextButton(onClose) { Text("Annulla") } },
+        dismissButton = { TextButton(onClose) { Text(t("Annulla")) } },
     )
 }
 

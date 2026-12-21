@@ -1,0 +1,1331 @@
+# Chat list, chat screen, contacts, groups, invitations, the linked phone's chats.
+
+Kumo
+en Kumo
+es Kumo
+fr Kumo
+de Kumo
+pt Kumo
+
+Nuovo messaggio
+en New message
+es Nuevo mensaje
+fr Nouveau message
+de Neue Nachricht
+pt Nova mensagem
+
+Invito a un gruppo
+en Group invitation
+es Invitación a un grupo
+fr Invitation à un groupe
+de Gruppeneinladung
+pt Convite para um grupo
+
+Richiesta di contatto da un gruppo
+en Contact request from a group
+es Solicitud de contacto desde un grupo
+fr Demande de contact depuis un groupe
+de Kontaktanfrage aus einer Gruppe
+pt Pedido de contato de um grupo
+
+Raggiungibile attraverso Tor
+en Reachable through Tor
+es Accesible a través de Tor
+fr Joignable via Tor
+de Über Tor erreichbar
+pt Acessível via Tor
+
+In attesa di Tor
+en Waiting for Tor
+es Esperando a Tor
+fr En attente de Tor
+de Warte auf Tor
+pt Aguardando o Tor
+
+Pubblicazione dell'indirizzo
+en Publishing the address
+es Publicando la dirección
+fr Publication de l'adresse
+de Adresse wird veröffentlicht
+pt Publicando o endereço
+
+Verifica che l'indirizzo sia raggiungibile
+en Checking that the address is reachable
+es Comprobando que la dirección sea accesible
+fr Vérification que l'adresse est joignable
+de Prüfe, ob die Adresse erreichbar ist
+pt Verificando se o endereço está acessível
+
+Invita
+en Invite
+es Invitar
+fr Inviter
+de Einladen
+pt Convidar
+
+Ho un invito
+en I have an invitation
+es Tengo una invitación
+fr J'ai une invitation
+de Ich habe eine Einladung
+pt Tenho um convite
+
+Nuovo gruppo
+en New group
+es Nuevo grupo
+fr Nouveau groupe
+de Neue Gruppe
+pt Novo grupo
+
+Cerca nelle chat
+en Search chats
+es Buscar en los chats
+fr Rechercher dans les discussions
+de Chats durchsuchen
+pt Buscar nas conversas
+
+Chat nascoste (chiudi)
+en Hidden chats (close)
+es Chats ocultos (cerrar)
+fr Discussions masquées (fermer)
+de Ausgeblendete Chats (schließen)
+pt Conversas ocultas (fechar)
+
+Chat archiviate ({0})
+en Archived chats ({0})
+es Chats archivados ({0})
+fr Discussions archivées ({0})
+de Archivierte Chats ({0})
+pt Conversas arquivadas ({0})
+
+Archiviate ({0})
+en Archived ({0})
+es Archivados ({0})
+fr Archivées ({0})
+de Archiviert ({0})
+pt Arquivadas ({0})
+
+Messaggi importanti
+en Starred messages
+es Mensajes destacados
+fr Messages importants
+de Markierte Nachrichten
+pt Mensagens favoritas
+
+Cassaforte
+en Vault
+es Caja fuerte
+fr Coffre-fort
+de Tresor
+pt Cofre
+
+Nessun contatto. Usa "Invita" per mandare un invito, oppure "Ho un invito" per incollare quello che hai ricevuto.
+en No contacts. Use "Invite" to send an invitation, or "I have an invitation" to paste the one you received.
+es Ningún contacto. Usa "Invitar" para enviar una invitación, o "Tengo una invitación" para pegar la que recibiste.
+fr Aucun contact. Utilisez « Inviter » pour envoyer une invitation, ou « J'ai une invitation » pour coller celle que vous avez reçue.
+de Keine Kontakte. Nutze „Einladen“, um eine Einladung zu senden, oder „Ich habe eine Einladung“, um eine erhaltene einzufügen.
+pt Nenhum contato. Use "Convidar" para enviar um convite, ou "Tenho um convite" para colar o que você recebeu.
+
+Messaggi cifrati da un capo all'altro, solo attraverso Tor.
+en End-to-end encrypted messages, only through Tor.
+es Mensajes cifrados de extremo a extremo, solo a través de Tor.
+fr Messages chiffrés de bout en bout, uniquement via Tor.
+de Ende-zu-Ende-verschlüsselte Nachrichten, nur über Tor.
+pt Mensagens criptografadas de ponta a ponta, só via Tor.
+
+Nessun contatto da invitare.
+en No contacts to invite.
+es Ningún contacto para invitar.
+fr Aucun contact à inviter.
+de Keine Kontakte zum Einladen.
+pt Nenhum contato para convidar.
+
+Entrano quando accettano l'invito. Possono invitare solo gli amministratori.
+en They join when they accept the invitation. Only admins can invite.
+es Entran cuando aceptan la invitación. Solo los administradores pueden invitar.
+fr Ils rejoignent le groupe quand ils acceptent l'invitation. Seuls les administrateurs peuvent inviter.
+de Sie treten bei, wenn sie die Einladung annehmen. Nur Admins können einladen.
+pt Eles entram quando aceitam o convite. Só os administradores podem convidar.
+
+Annulla
+en Cancel
+es Cancelar
+fr Annuler
+de Abbrechen
+pt Cancelar
+
+Nome del gruppo
+en Group name
+es Nombre del grupo
+fr Nom du groupe
+de Gruppenname
+pt Nome do grupo
+
+Invita (fino a {0})
+en Invite (up to {0})
+es Invitar (hasta {0})
+fr Inviter (jusqu'à {0})
+de Einladen (bis zu {0})
+pt Convidar (até {0})
+
+Sarai l'amministratore. Il gruppo non ha server: ogni messaggio va, firmato e cifrato, direttamente a ogni membro attraverso Tor.
+en You'll be the admin. The group has no server: every message goes, signed and encrypted, directly to each member through Tor.
+es Serás el administrador. El grupo no tiene servidor: cada mensaje va, firmado y cifrado, directamente a cada miembro a través de Tor.
+fr Vous serez l'administrateur. Le groupe n'a pas de serveur : chaque message va, signé et chiffré, directement à chaque membre via Tor.
+de Du wirst Admin. Die Gruppe hat keinen Server: Jede Nachricht geht signiert und verschlüsselt direkt über Tor an jedes Mitglied.
+pt Você será o administrador. O grupo não tem servidor: cada mensagem vai, assinada e criptografada, direto para cada membro via Tor.
+
+Crea
+en Create
+es Crear
+fr Créer
+de Erstellen
+pt Criar
+
+Accettato: in attesa della lista dei membri…
+en Accepted: waiting for the member list…
+es Aceptado: esperando la lista de miembros…
+fr Accepté : en attente de la liste des membres…
+de Angenommen: warte auf die Mitgliederliste…
+pt Aceito: aguardando a lista de membros…
+
+Invito da {0} · {1} membri
+en Invitation from {0} · {1} members
+es Invitación de {0} · {1} miembros
+fr Invitation de {0} · {1} membres
+de Einladung von {0} · {1} Mitglieder
+pt Convite de {0} · {1} membros
+
+Rifiuta
+en Decline
+es Rechazar
+fr Refuser
+de Ablehnen
+pt Recusar
+
+Accetta
+en Accept
+es Aceptar
+fr Accepter
+de Annehmen
+pt Aceitar
+
+Vuole aggiungerti ai contatti · dal gruppo «{0}»
+en Wants to add you as a contact · from the group "{0}"
+es Quiere añadirte a sus contactos · desde el grupo «{0}»
+fr Veut vous ajouter à ses contacts · depuis le groupe « {0} »
+de Möchte dich als Kontakt hinzufügen · aus der Gruppe „{0}“
+pt Quer adicionar você aos contatos · do grupo "{0}"
+
+Vuole aggiungerti ai contatti
+en Wants to add you as a contact
+es Quiere añadirte a sus contactos
+fr Veut vous ajouter à ses contacts
+de Möchte dich als Kontakt hinzufügen
+pt Quer adicionar você aos contatos
+
+Bozza: {0}
+en Draft: {0}
+es Borrador: {0}
+fr Brouillon : {0}
+de Entwurf: {0}
+pt Rascunho: {0}
+
+In attesa del primo collegamento…
+en Waiting for the first connection…
+es Esperando la primera conexión…
+fr En attente de la première connexion…
+de Warte auf die erste Verbindung…
+pt Aguardando a primeira conexão…
+
+Programmato per {0}.
+en Scheduled for {0}.
+es Programado para el {0}.
+fr Programmé pour le {0}.
+de Geplant für {0}.
+pt Agendado para {0}.
+
+verificato
+en verified
+es verificado
+fr vérifié
+de verifiziert
+pt verificado
+
+solo su questo computer · mai inviata
+en only on this computer · never sent
+es solo en este ordenador · nunca se envía
+fr uniquement sur cet ordinateur · jamais envoyé
+de nur auf diesem Computer · wird nie gesendet
+pt só neste computador · nunca enviado
+
+{0} membri
+en {0} members
+es {0} miembros
+fr {0} membres
+de {0} Mitglieder
+pt {0} membros
+
+Non fai più parte del gruppo
+en You're no longer in the group
+es Ya no formas parte del grupo
+fr Vous ne faites plus partie du groupe
+de Du bist nicht mehr in der Gruppe
+pt Você não faz mais parte do grupo
+
+In attesa del primo collegamento
+en Waiting for the first connection
+es Esperando la primera conexión
+fr En attente de la première connexion
+de Warte auf die erste Verbindung
+pt Aguardando a primeira conexão
+
+collegato
+en connected
+es conectado
+fr connecté
+de verbunden
+pt conectado
+
+i messaggi partono quando è raggiungibile
+en messages go out when they're reachable
+es los mensajes salen cuando esté accesible
+fr les messages partent dès que le contact est joignable
+de Nachrichten gehen raus, sobald der Kontakt erreichbar ist
+pt as mensagens saem quando o contato estiver acessível
+
+Cerca nella chat
+en Search in chat
+es Buscar en el chat
+fr Rechercher dans la discussion
+de Im Chat suchen
+pt Buscar na conversa
+
+Membri
+en Members
+es Miembros
+fr Membres
+de Mitglieder
+pt Membros
+
+Esci dal gruppo
+en Leave group
+es Salir del grupo
+fr Quitter le groupe
+de Gruppe verlassen
+pt Sair do grupo
+
+Elimina
+en Delete
+es Eliminar
+fr Supprimer
+de Löschen
+pt Excluir
+
+Chiama
+en Call
+es Llamar
+fr Appeler
+de Anrufen
+pt Ligar
+
+Codice di sicurezza
+en Safety code
+es Código de seguridad
+fr Code de sécurité
+de Sicherheitscode
+pt Código de segurança
+
+Scheda del contatto
+en Contact info
+es Info del contacto
+fr Infos du contact
+de Kontaktinfo
+pt Dados do contato
+
+Sfondo
+en Wallpaper
+es Fondo
+fr Fond d'écran
+de Hintergrund
+pt Papel de parede
+
+La tua cassaforte: note, foto e file restano cifrati SOLO su questo computer e non vengono mai inviati a nessuno.
+en Your vault: notes, photos and files stay encrypted ONLY on this computer and are never sent to anyone.
+es Tu caja fuerte: notas, fotos y archivos se quedan cifrados SOLO en este ordenador y nunca se envían a nadie.
+fr Votre coffre-fort : notes, photos et fichiers restent chiffrés UNIQUEMENT sur cet ordinateur et ne sont jamais envoyés à personne.
+de Dein Tresor: Notizen, Fotos und Dateien bleiben verschlüsselt NUR auf diesem Computer und werden nie an jemanden gesendet.
+pt Seu cofre: notas, fotos e arquivos ficam criptografados SÓ neste computador e nunca são enviados a ninguém.
+
+Cerca in questa chat
+en Search this chat
+es Buscar en este chat
+fr Rechercher dans cette discussion
+de Diesen Chat durchsuchen
+pt Buscar nesta conversa
+
+I prossimi messaggi spariscono {0} dopo la lettura
+en New messages disappear {0} after being read
+es Los próximos mensajes desaparecen {0} después de leerse
+fr Les prochains messages disparaissent {0} après lecture
+de Neue Nachrichten verschwinden {0} nach dem Lesen
+pt As próximas mensagens somem {0} depois de lidas
+
+Annulla la risposta
+en Cancel reply
+es Cancelar la respuesta
+fr Annuler la réponse
+de Antwort abbrechen
+pt Cancelar a resposta
+
+Non fai più parte di questo gruppo: non puoi scrivere.
+en You're no longer in this group: you can't write.
+es Ya no formas parte de este grupo: no puedes escribir.
+fr Vous ne faites plus partie de ce groupe : vous ne pouvez pas écrire.
+de Du bist nicht mehr in dieser Gruppe: Du kannst nicht schreiben.
+pt Você não faz mais parte deste grupo: não pode escrever.
+
+Durata massima
+en Maximum length
+es Duración máxima
+fr Durée maximale
+de Maximale Länge
+pt Duração máxima
+
+Il vocale non è stato inviato.
+en The voice message was not sent.
+es El mensaje de voz no se envió.
+fr Le message vocal n'a pas été envoyé.
+de Die Sprachnachricht wurde nicht gesendet.
+pt A mensagem de voz não foi enviada.
+
+Invia
+en Send
+es Enviar
+fr Envoyer
+de Senden
+pt Enviar
+
+Invia un file
+en Send a file
+es Enviar un archivo
+fr Envoyer un fichier
+de Datei senden
+pt Enviar um arquivo
+
+Sondaggio
+en Poll
+es Encuesta
+fr Sondage
+de Umfrage
+pt Enquete
+
+Invia una posizione
+en Send a location
+es Enviar una ubicación
+fr Envoyer une position
+de Standort senden
+pt Enviar uma localização
+
+Timer e invio programmato
+en Timer and scheduled sending
+es Temporizador y envío programado
+fr Minuteur et envoi programmé
+de Timer und geplantes Senden
+pt Timer e envio agendado
+
+Senza timer
+en No timer
+es Sin temporizador
+fr Sans minuteur
+de Kein Timer
+pt Sem timer
+
+Sparisce {0} dopo la lettura
+en Disappears {0} after being read
+es Desaparece {0} después de leerse
+fr Disparaît {0} après lecture
+de Verschwindet {0} nach dem Lesen
+pt Some {0} depois de lida
+
+Programma l'invio…
+en Schedule sending…
+es Programar el envío…
+fr Programmer l'envoi…
+de Senden planen…
+pt Agendar o envio…
+
+Scrivi un messaggio
+en Write a message
+es Escribe un mensaje
+fr Écrivez un message
+de Nachricht schreiben
+pt Escreva uma mensagem
+
+Registra un vocale
+en Record a voice message
+es Grabar un mensaje de voz
+fr Enregistrer un message vocal
+de Sprachnachricht aufnehmen
+pt Gravar uma mensagem de voz
+
+Video «visualizza una volta»
+en View-once video
+es Vídeo · ver una vez
+fr Vidéo · vue unique
+de Video · einmal ansehen
+pt Vídeo · visualização única
+
+La posizione non è stata inviata.
+en The location was not sent.
+es La ubicación no se envió.
+fr La position n'a pas été envoyée.
+de Der Standort wurde nicht gesendet.
+pt A localização não foi enviada.
+
+Il file non è stato inviato (massimo 100 MB).
+en The file was not sent (100 MB maximum).
+es El archivo no se envió (máximo 100 MB).
+fr Le fichier n'a pas été envoyé (100 Mo maximum).
+de Die Datei wurde nicht gesendet (maximal 100 MB).
+pt O arquivo não foi enviado (máximo de 100 MB).
+
+Eliminare {0}?
+en Delete {0}?
+es ¿Eliminar {0}?
+fr Supprimer {0} ?
+de {0} löschen?
+pt Excluir {0}?
+
+La chat del gruppo e i suoi file spariscono da questo computer.
+en The group chat and its files disappear from this computer.
+es El chat del grupo y sus archivos desaparecen de este ordenador.
+fr La discussion du groupe et ses fichiers disparaissent de cet ordinateur.
+de Der Gruppenchat und seine Dateien verschwinden von diesem Computer.
+pt A conversa do grupo e os arquivos dela somem deste computador.
+
+La chat e i file spariscono da questo computer e il contatto non potrà più collegarsi (servirebbe un nuovo invito).
+en The chat and files disappear from this computer and the contact will no longer be able to connect (a new invitation would be needed).
+es El chat y los archivos desaparecen de este ordenador y el contacto ya no podrá conectarse (haría falta una nueva invitación).
+fr La discussion et les fichiers disparaissent de cet ordinateur et le contact ne pourra plus se connecter (il faudrait une nouvelle invitation).
+de Chat und Dateien verschwinden von diesem Computer und der Kontakt kann sich nicht mehr verbinden (dafür wäre eine neue Einladung nötig).
+pt A conversa e os arquivos somem deste computador e o contato não vai mais conseguir se conectar (seria preciso um novo convite).
+
+Uscire da {0}?
+en Leave {0}?
+es ¿Salir de {0}?
+fr Quitter {0} ?
+de {0} verlassen?
+pt Sair de {0}?
+
+Gli altri membri vengono avvisati e non riceverai più i messaggi del gruppo. La chat resta su questo computer finché non la elimini.
+en The other members are notified and you'll no longer receive the group's messages. The chat stays on this computer until you delete it.
+es Se avisa a los demás miembros y ya no recibirás los mensajes del grupo. El chat se queda en este ordenador hasta que lo elimines.
+fr Les autres membres sont prévenus et vous ne recevrez plus les messages du groupe. La discussion reste sur cet ordinateur jusqu'à ce que vous la supprimiez.
+de Die anderen Mitglieder werden benachrichtigt und du erhältst keine Nachrichten der Gruppe mehr. Der Chat bleibt auf diesem Computer, bis du ihn löschst.
+pt Os outros membros são avisados e você não vai mais receber as mensagens do grupo. A conversa fica neste computador até você excluí-la.
+
+Esci
+en Leave
+es Salir
+fr Quitter
+de Verlassen
+pt Sair
+
+Salva
+en Save
+es Guardar
+fr Enregistrer
+de Speichern
+pt Salvar
+
+Foto del gruppo
+en Group photo
+es Foto del grupo
+fr Photo du groupe
+de Gruppenfoto
+pt Foto do grupo
+
+Non è un'immagine utilizzabile.
+en This image can't be used.
+es No es una imagen utilizable.
+fr Cette image n'est pas utilisable.
+de Dieses Bild kann nicht verwendet werden.
+pt Essa imagem não pode ser usada.
+
+Scegli…
+en Choose…
+es Elegir…
+fr Choisir…
+de Auswählen…
+pt Escolher…
+
+Rimuovi
+en Remove
+es Quitar
+fr Retirer
+de Entfernen
+pt Remover
+
+{0} (tu)
+en {0} (you)
+es {0} (tú)
+fr {0} (vous)
+de {0} (du)
+pt {0} (você)
+
+amministratore
+en admin
+es administrador
+fr administrateur
+de Admin
+pt administrador
+
+Aggiungi ai contatti
+en Add to contacts
+es Añadir a contactos
+fr Ajouter aux contacts
+de Zu Kontakten hinzufügen
+pt Adicionar aos contatos
+
+Accetta la sua richiesta
+en Accept their request
+es Aceptar su solicitud
+fr Accepter sa demande
+de Anfrage annehmen
+pt Aceitar o pedido
+
+richiesta inviata
+en request sent
+es solicitud enviada
+fr demande envoyée
+de Anfrage gesendet
+pt pedido enviado
+
+Rendi amministratore
+en Make admin
+es Hacer administrador
+fr Nommer administrateur
+de Zum Admin machen
+pt Tornar administrador
+
+invitato
+en invited
+es invitado
+fr invité
+de eingeladen
+pt convidado
+
+Invita contatti…
+en Invite contacts…
+es Invitar contactos…
+fr Inviter des contacts…
+de Kontakte einladen…
+pt Convidar contatos…
+
+I messaggi del gruppo sono firmati da chi li scrive: quelli inoltrati da un altro membro vengono accettati solo se la firma è valida. Con chi non è tuo contatto puoi scrivere in privato solo se entrambi chiedete di aggiungervi; resta non verificato finché non confrontate il codice di sicurezza.
+en Group messages are signed by whoever writes them: those relayed by another member are accepted only if the signature is valid. You can write privately to someone who isn't your contact only if you both ask to add each other; they stay unverified until you compare the safety code.
+es Los mensajes del grupo los firma quien los escribe: los reenviados por otro miembro solo se aceptan si la firma es válida. Con quien no es tu contacto puedes escribir en privado solo si ambos pedís añadiros; sigue sin verificar hasta que comparéis el código de seguridad.
+fr Les messages du groupe sont signés par leur auteur : ceux relayés par un autre membre ne sont acceptés que si la signature est valide. Vous ne pouvez écrire en privé à quelqu'un qui n'est pas votre contact que si vous demandez tous les deux à vous ajouter ; il reste non vérifié tant que vous n'avez pas comparé le code de sécurité.
+de Gruppennachrichten werden von ihren Verfassern signiert: Von einem anderen Mitglied weitergeleitete werden nur mit gültiger Signatur angenommen. Jemandem, der nicht dein Kontakt ist, kannst du nur privat schreiben, wenn ihr euch beide hinzufügen wollt; er bleibt unverifiziert, bis ihr den Sicherheitscode vergleicht.
+pt As mensagens do grupo são assinadas por quem as escreve: as repassadas por outro membro só são aceitas se a assinatura for válida. Com quem não é seu contato, você só pode conversar no privado se os dois pedirem para se adicionar; fica não verificado até vocês compararem o código de segurança.
+
+Chiudi
+en Close
+es Cerrar
+fr Fermer
+de Schließen
+pt Fechar
+
+Invita nel gruppo
+en Invite to the group
+es Invitar al grupo
+fr Inviter dans le groupe
+de In die Gruppe einladen
+pt Convidar para o grupo
+
+Codice di sicurezza con {0}
+en Safety code with {0}
+es Código de seguridad con {0}
+fr Code de sécurité avec {0}
+de Sicherheitscode mit {0}
+pt Código de segurança com {0}
+
+Confrontatelo a voce (telefonata o di persona): sul telefono di {0} deve comparire lo stesso codice, nella scheda del contatto. Se è diverso qualcuno si è messo in mezzo: non scrivete nulla di riservato.
+en Compare it out loud (on a call or in person): the same code must appear on {0}'s phone, in the contact info. If it's different, someone has got in between: don't write anything confidential.
+es Comparadlo de viva voz (por teléfono o en persona): en el teléfono de {0} debe aparecer el mismo código, en la info del contacto. Si es distinto, alguien se ha metido en medio: no escribáis nada confidencial.
+fr Comparez-le de vive voix (au téléphone ou en personne) : le même code doit apparaître sur le téléphone de {0}, dans les infos du contact. S'il est différent, quelqu'un s'est interposé : n'écrivez rien de confidentiel.
+de Vergleicht ihn mündlich (am Telefon oder persönlich): Auf dem Handy von {0} muss derselbe Code in der Kontaktinfo stehen. Ist er anders, hat sich jemand dazwischengeschaltet: Schreibt nichts Vertrauliches.
+pt Comparem em voz alta (por ligação ou pessoalmente): no celular de {0} deve aparecer o mesmo código, nos dados do contato. Se for diferente, alguém se meteu no meio: não escrevam nada confidencial.
+
+Sono uguali
+en They match
+es Son iguales
+fr Ils sont identiques
+de Sie stimmen überein
+pt São iguais
+
+Segna come non verificato
+en Mark as not verified
+es Marcar como no verificado
+fr Marquer comme non vérifié
+de Als nicht verifiziert markieren
+pt Marcar como não verificado
+
+Foto «visualizza una volta»
+en View-once photo
+es Foto · ver una vez
+fr Photo · vue unique
+de Foto · einmal ansehen
+pt Foto · visualização única
+
+Messaggio non disponibile
+en Message not available
+es Mensaje no disponible
+fr Message indisponible
+de Nachricht nicht verfügbar
+pt Mensagem indisponível
+
+Tu
+en You
+es Tú
+fr Vous
+de Du
+pt Você
+
+Video
+en Video
+es Vídeo
+fr Vidéo
+de Video
+pt Vídeo
+
+Foto
+en Photo
+es Foto
+fr Photo
+de Foto
+pt Foto
+
+{0} «visualizza una volta»
+en View-once {0}
+es {0} · ver una vez
+fr {0} · vue unique
+de {0} · einmal ansehen
+pt {0} · visualização única
+
+Guarda il video (una volta sola)
+en Watch the video (only once)
+es Ver el vídeo (solo una vez)
+fr Regarder la vidéo (une seule fois)
+de Video ansehen (nur einmal)
+pt Assistir ao vídeo (só uma vez)
+
+Apri la foto (una volta sola)
+en Open the photo (only once)
+es Abrir la foto (solo una vez)
+fr Ouvrir la photo (une seule fois)
+de Foto öffnen (nur einmal)
+pt Abrir a foto (só uma vez)
+
+Scarica il video «visualizza una volta»
+en Download the view-once video
+es Descargar el vídeo de ver una vez
+fr Télécharger la vidéo à vue unique
+de Einmal-ansehen-Video herunterladen
+pt Baixar o vídeo de visualização única
+
+Scarica la foto «visualizza una volta»
+en Download the view-once photo
+es Descargar la foto de ver una vez
+fr Télécharger la photo à vue unique
+de Einmal-ansehen-Foto herunterladen
+pt Baixar a foto de visualização única
+
+{0} «visualizza una volta» · in arrivo…
+en View-once {0} · arriving…
+es {0} · ver una vez · llegando…
+fr {0} · vue unique · en cours de réception…
+de {0} · einmal ansehen · wird empfangen…
+pt {0} · visualização única · chegando…
+
+Salvataggio non riuscito.
+en Saving failed.
+es No se pudo guardar.
+fr L'enregistrement a échoué.
+de Speichern fehlgeschlagen.
+pt Não foi possível salvar.
+
+{0} · eliminato per liberare spazio
+en {0} · deleted to free up space
+es {0} · eliminado para liberar espacio
+fr {0} · supprimé pour libérer de l'espace
+de {0} · gelöscht, um Speicher freizugeben
+pt {0} · excluído para liberar espaço
+
+{0} · in arrivo…
+en {0} · arriving…
+es {0} · llegando…
+fr {0} · en cours de réception…
+de {0} · wird empfangen…
+pt {0} · chegando…
+
+{0} · non riuscito
+en {0} · failed
+es {0} · fallido
+fr {0} · échec
+de {0} · fehlgeschlagen
+pt {0} · falhou
+
+Vocale non riproducibile su questo computer
+en This voice message can't be played on this computer
+es Este mensaje de voz no se puede reproducir en este ordenador
+fr Ce message vocal ne peut pas être lu sur cet ordinateur
+de Diese Sprachnachricht kann auf diesem Computer nicht abgespielt werden
+pt Esta mensagem de voz não pode ser reproduzida neste computador
+
+Ferma
+en Stop
+es Detener
+fr Arrêter
+de Stoppen
+pt Parar
+
+Ascolta
+en Play
+es Escuchar
+fr Écouter
+de Anhören
+pt Ouvir
+
+Riprova
+en Try again
+es Reintentar
+fr Réessayer
+de Erneut versuchen
+pt Tentar de novo
+
+Scarica
+en Download
+es Descargar
+fr Télécharger
+de Herunterladen
+pt Baixar
+
+Guarda
+en Watch
+es Ver
+fr Regarder
+de Ansehen
+pt Assistir
+
+Salva…
+en Save…
+es Guardar…
+fr Enregistrer…
+de Speichern…
+pt Salvar…
+
+File eseguibile
+en Executable file
+es Archivo ejecutable
+fr Fichier exécutable
+de Ausführbare Datei
+pt Arquivo executável
+
+"{0}" è un programma o uno script: se lo apri può controllare questo computer. Salvalo solo se sai esattamente che cos'è e lo aspettavi.
+en "{0}" is a program or a script: if you open it, it can take control of this computer. Save it only if you know exactly what it is and were expecting it.
+es "{0}" es un programa o un script: si lo abres, puede controlar este ordenador. Guárdalo solo si sabes exactamente qué es y lo esperabas.
+fr « {0} » est un programme ou un script : si vous l'ouvrez, il peut contrôler cet ordinateur. Ne l'enregistrez que si vous savez exactement ce que c'est et que vous l'attendiez.
+de „{0}“ ist ein Programm oder Skript: Wenn du es öffnest, kann es diesen Computer steuern. Speichere es nur, wenn du genau weißt, was es ist, und es erwartet hast.
+pt "{0}" é um programa ou script: se você abrir, ele pode controlar este computador. Salve só se souber exatamente o que é e estava esperando.
+
+Salva comunque
+en Save anyway
+es Guardar de todos modos
+fr Enregistrer quand même
+de Trotzdem speichern
+pt Salvar mesmo assim
+
+Altre azioni
+en More actions
+es Más acciones
+fr Plus d'actions
+de Weitere Aktionen
+pt Mais ações
+
+Rispondi
+en Reply
+es Responder
+fr Répondre
+de Antworten
+pt Responder
+
+Togli dagli importanti
+en Unstar
+es Quitar de destacados
+fr Retirer des importants
+de Markierung entfernen
+pt Remover dos favoritos
+
+Segna come importante
+en Star
+es Destacar
+fr Marquer comme important
+de Markieren
+pt Marcar como favorita
+
+Visualizza una volta · non ancora aperta
+en View once · not opened yet
+es Ver una vez · aún sin abrir
+fr Vue unique · pas encore ouverte
+de Einmal ansehen · noch nicht geöffnet
+pt Visualização única · ainda não aberta
+
+Visualizza una volta · aperta
+en View once · opened
+es Ver una vez · abierta
+fr Vue unique · ouverte
+de Einmal ansehen · geöffnet
+pt Visualização única · aberta
+
+Aperta
+en Opened
+es Abierta
+fr Ouverte
+de Geöffnet
+pt Aberta
+
+Programmato per {0}
+en Scheduled for {0}
+es Programado para el {0}
+fr Programmé pour le {0}
+de Geplant für {0}
+pt Agendado para {0}
+
+modificato
+en edited
+es editado
+fr modifié
+de bearbeitet
+pt editada
+
+Puoi scegliere più risposte
+en You can choose more than one answer
+es Puedes elegir varias respuestas
+fr Vous pouvez choisir plusieurs réponses
+de Du kannst mehrere Antworten wählen
+pt Você pode escolher mais de uma resposta
+
+Una sola risposta
+en Only one answer
+es Una sola respuesta
+fr Une seule réponse
+de Nur eine Antwort
+pt Só uma resposta
+
+Nessun voto
+en No votes
+es Ningún voto
+fr Aucun vote
+de Keine Stimmen
+pt Nenhum voto
+
+1 persona ha votato
+en 1 person voted
+es Ha votado 1 persona
+fr 1 personne a voté
+de 1 Person hat abgestimmt
+pt 1 pessoa votou
+
+{0} persone hanno votato
+en {0} people voted
+es Han votado {0} personas
+fr {0} personnes ont voté
+de {0} Personen haben abgestimmt
+pt {0} pessoas votaram
+
+Nuovo sondaggio
+en New poll
+es Nueva encuesta
+fr Nouveau sondage
+de Neue Umfrage
+pt Nova enquete
+
+Domanda
+en Question
+es Pregunta
+fr Question
+de Frage
+pt Pergunta
+
+Opzione {0}
+en Option {0}
+es Opción {0}
+fr Option {0}
+de Option {0}
+pt Opção {0}
+
+Togli l'opzione
+en Remove the option
+es Quitar la opción
+fr Retirer l'option
+de Option entfernen
+pt Remover a opção
+
+Aggiungi un'opzione
+en Add an option
+es Añadir una opción
+fr Ajouter une option
+de Option hinzufügen
+pt Adicionar uma opção
+
+Si possono scegliere più risposte
+en More than one answer can be chosen
+es Se pueden elegir varias respuestas
+fr Plusieurs réponses possibles
+de Mehrere Antworten möglich
+pt Dá para escolher mais de uma resposta
+
+Il sondaggio è firmato da te: nessuno può cambiarne domanda o opzioni. Ogni membro vede chi ha votato cosa.
+en The poll is signed by you: nobody can change its question or options. Every member sees who voted for what.
+es La encuesta la firmas tú: nadie puede cambiar su pregunta ni sus opciones. Cada miembro ve quién ha votado qué.
+fr Le sondage est signé par vous : personne ne peut en modifier la question ou les options. Chaque membre voit qui a voté quoi.
+de Die Umfrage ist von dir signiert: Niemand kann Frage oder Optionen ändern. Jedes Mitglied sieht, wer was gewählt hat.
+pt A enquete é assinada por você: ninguém pode mudar a pergunta ou as opções. Cada membro vê quem votou em quê.
+
+Invita un contatto
+en Invite a contact
+es Invitar a un contacto
+fr Inviter un contact
+de Kontakt einladen
+pt Convidar um contato
+
+Dal telefono: Kumo → Aggiungi contatto → scansiona questo QR, oppure incolla il testo dell'invito.
+en From the phone: Kumo → Add contact → scan this QR code, or paste the invitation text.
+es Desde el teléfono: Kumo → Añadir contacto → escanea este QR, o pega el texto de la invitación.
+fr Depuis le téléphone : Kumo → Ajouter un contact → scannez ce QR, ou collez le texte de l'invitation.
+de Vom Handy: Kumo → Kontakt hinzufügen → diesen QR-Code scannen oder den Einladungstext einfügen.
+pt No celular: Kumo → Adicionar contato → escaneie este QR, ou cole o texto do convite.
+
+L'invito vale una sola volta e scade tra 48 ore. Contiene solo dati pubblici: chi lo intercetta non legge nulla, ma per esserne certi confrontate poi il codice di sicurezza.
+en The invitation works only once and expires in 48 hours. It contains only public data: anyone intercepting it reads nothing, but to be sure, compare the safety code afterwards.
+es La invitación vale una sola vez y caduca en 48 horas. Solo contiene datos públicos: quien la intercepte no lee nada, pero para estar seguros comparad luego el código de seguridad.
+fr L'invitation ne vaut qu'une fois et expire dans 48 heures. Elle ne contient que des données publiques : qui l'intercepte ne lit rien, mais pour en être sûrs, comparez ensuite le code de sécurité.
+de Die Einladung gilt nur einmal und läuft in 48 Stunden ab. Sie enthält nur öffentliche Daten: Wer sie abfängt, liest nichts – um sicherzugehen, vergleicht danach aber den Sicherheitscode.
+pt O convite vale uma só vez e expira em 48 horas. Contém só dados públicos: quem interceptar não lê nada, mas para ter certeza comparem depois o código de segurança.
+
+Copiato
+en Copied
+es Copiado
+fr Copié
+de Kopiert
+pt Copiado
+
+Copia il testo dell'invito
+en Copy the invitation text
+es Copiar el texto de la invitación
+fr Copier le texte de l'invitation
+de Einladungstext kopieren
+pt Copiar o texto do convite
+
+Fatto
+en Done
+es Hecho
+fr Terminé
+de Fertig
+pt Pronto
+
+Aggiungi da un invito
+en Add from an invitation
+es Añadir desde una invitación
+fr Ajouter depuis une invitation
+de Aus einer Einladung hinzufügen
+pt Adicionar a partir de um convite
+
+Incolla qui l'invito
+en Paste the invitation here
+es Pega aquí la invitación
+fr Collez l'invitation ici
+de Einladung hier einfügen
+pt Cole o convite aqui
+
+Nome del contatto
+en Contact name
+es Nombre del contacto
+fr Nom du contact
+de Kontaktname
+pt Nome do contato
+
+Non è un invito Kumo valido.
+en This is not a valid Kumo invitation.
+es No es una invitación de Kumo válida.
+fr Ce n'est pas une invitation Kumo valide.
+de Das ist keine gültige Kumo-Einladung.
+pt Este não é um convite válido do Kumo.
+
+Il computer si collegherà al contatto attraverso Tor.
+en The computer will connect to the contact through Tor.
+es El ordenador se conectará con el contacto a través de Tor.
+fr L'ordinateur se connectera au contact via Tor.
+de Der Computer verbindet sich über Tor mit dem Kontakt.
+pt O computador vai se conectar ao contato via Tor.
+
+È l'invito di questo stesso account.
+en This is this account's own invitation.
+es Es la invitación de esta misma cuenta.
+fr C'est l'invitation de ce même compte.
+de Das ist die Einladung dieses Kontos selbst.
+pt Este é o convite desta mesma conta.
+
+Non è stato possibile aggiungere il contatto.
+en The contact could not be added.
+es No se pudo añadir el contacto.
+fr Impossible d'ajouter le contact.
+de Der Kontakt konnte nicht hinzugefügt werden.
+pt Não foi possível adicionar o contato.
+
+Aggiungi
+en Add
+es Añadir
+fr Ajouter
+de Hinzufügen
+pt Adicionar
+
+Crea un nuovo account
+en Create a new account
+es Crear una cuenta nueva
+fr Créer un nouveau compte
+de Neues Konto erstellen
+pt Criar uma conta nova
+
+Questo computer avrà un'identità tutta sua, separata da quella del telefono. È raggiungibile solo attraverso Tor: l'indirizzo IP del computer non viene mai mostrato ai contatti.
+en This computer will have its own identity, separate from the phone's. It can only be reached through Tor: the computer's IP address is never shown to contacts.
+es Este ordenador tendrá su propia identidad, separada de la del teléfono. Solo es accesible a través de Tor: la dirección IP del ordenador nunca se muestra a los contactos.
+fr Cet ordinateur aura sa propre identité, distincte de celle du téléphone. Il n'est joignable que via Tor : l'adresse IP de l'ordinateur n'est jamais montrée aux contacts.
+de Dieser Computer bekommt eine eigene Identität, getrennt von der des Handys. Er ist nur über Tor erreichbar: Die IP-Adresse des Computers wird Kontakten nie gezeigt.
+pt Este computador terá uma identidade própria, separada da do celular. Só é acessível via Tor: o endereço IP do computador nunca é mostrado aos contatos.
+
+Il tuo nome (lo vedono i contatti)
+en Your name (contacts see it)
+es Tu nombre (lo ven los contactos)
+fr Votre nom (visible par les contacts)
+de Dein Name (für Kontakte sichtbar)
+pt Seu nome (os contatos veem)
+
+Indietro
+en Back
+es Atrás
+fr Retour
+de Zurück
+pt Voltar
+
+Creazione non riuscita
+en Creation failed
+es No se pudo crear
+fr La création a échoué
+de Erstellen fehlgeschlagen
+pt Falha ao criar
+
+Crea account
+en Create account
+es Crear cuenta
+fr Créer le compte
+de Konto erstellen
+pt Criar conta
+
+Collegato a {0}
+en Linked to {0}
+es Vinculado a {0}
+fr Associé à {0}
+de Verknüpft mit {0}
+pt Vinculado a {0}
+
+Connessione a {0}…
+en Connecting to {0}…
+es Conectando con {0}…
+fr Connexion à {0}…
+de Verbinde mit {0}…
+pt Conectando a {0}…
+
+{0} non raggiungibile, riprovo…
+en {0} not reachable, trying again…
+es {0} no accesible, reintentando…
+fr {0} injoignable, nouvel essai…
+de {0} nicht erreichbar, neuer Versuch…
+pt {0} inacessível, tentando de novo…
+
+{0} ha rimosso questo computer
+en {0} removed this computer
+es {0} ha quitado este ordenador
+fr {0} a retiré cet ordinateur
+de {0} hat diesen Computer entfernt
+pt {0} removeu este computador
+
+Le chat compariranno quando il telefono è raggiungibile.
+en Chats will appear when the phone is reachable.
+es Los chats aparecerán cuando el teléfono esté accesible.
+fr Les discussions apparaîtront quand le téléphone sera joignable.
+de Die Chats erscheinen, sobald das Handy erreichbar ist.
+pt As conversas vão aparecer quando o celular estiver acessível.
+
+Nessuna chat
+en No chats
+es Ningún chat
+fr Aucune discussion
+de Keine Chats
+pt Nenhuma conversa
+
+Scegli una chat. I messaggi passano dal telefono, attraverso Tor.
+en Choose a chat. Messages go through the phone, over Tor.
+es Elige un chat. Los mensajes pasan por el teléfono, a través de Tor.
+fr Choisissez une discussion. Les messages passent par le téléphone, via Tor.
+de Wähle einen Chat. Nachrichten laufen über das Handy, über Tor.
+pt Escolha uma conversa. As mensagens passam pelo celular, via Tor.
+
+Scollega
+en Unlink
+es Desvincular
+fr Dissocier
+de Verknüpfung aufheben
+pt Desvincular
+
+Scollegare questo computer?
+en Unlink this computer?
+es ¿Desvincular este ordenador?
+fr Dissocier cet ordinateur ?
+de Verknüpfung dieses Computers aufheben?
+pt Desvincular este computador?
+
+Il computer dimentica il telefono e le chat spariscono da qui. Rimuovilo anche dal telefono (Impostazioni → Computer collegati).
+en The computer forgets the phone and the chats disappear from here. Remove it from the phone too (Settings → Linked computers).
+es El ordenador olvida el teléfono y los chats desaparecen de aquí. Quítalo también desde el teléfono (Ajustes → Ordenadores vinculados).
+fr L'ordinateur oublie le téléphone et les discussions disparaissent d'ici. Retirez-le aussi du téléphone (Paramètres → Ordinateurs associés).
+de Der Computer vergisst das Handy und die Chats verschwinden von hier. Entferne ihn auch auf dem Handy (Einstellungen → Verknüpfte Computer).
+pt O computador esquece o celular e as conversas somem daqui. Remova também no celular (Configurações → Computadores vinculados).
+
+Carica messaggi precedenti
+en Load earlier messages
+es Cargar mensajes anteriores
+fr Charger les messages précédents
+de Ältere Nachrichten laden
+pt Carregar mensagens anteriores
+
+Il telefono non ha accettato il messaggio.
+en The phone did not accept the message.
+es El teléfono no ha aceptado el mensaje.
+fr Le téléphone n'a pas accepté le message.
+de Das Handy hat die Nachricht nicht angenommen.
+pt O celular não aceitou a mensagem.
+
+Il telefono non è raggiungibile
+en The phone is not reachable
+es El teléfono no está accesible
+fr Le téléphone est injoignable
+de Das Handy ist nicht erreichbar
+pt O celular está inacessível
+
+{0} · non ancora sul telefono
+en {0} · not on the phone yet
+es {0} · aún no está en el teléfono
+fr {0} · pas encore sur le téléphone
+de {0} · noch nicht auf dem Handy
+pt {0} · ainda não está no celular
+
+Messaggio vocale
+en Voice message
+es Mensaje de voz
+fr Message vocal
+de Sprachnachricht
+pt Mensagem de voz
+
+Non riproducibile
+en Can't be played
+es No reproducible
+fr Illisible
+de Nicht abspielbar
+pt Não reproduzível
+
+Non ancora sul telefono
+en Not on the phone yet
+es Aún no está en el teléfono
+fr Pas encore sur le téléphone
+de Noch nicht auf dem Handy
+pt Ainda não está no celular
+
+Salvataggio…
+en Saving…
+es Guardando…
+fr Enregistrement…
+de Wird gespeichert…
+pt Salvando…
+
+Salva il video…
+en Save the video…
+es Guardar el vídeo…
+fr Enregistrer la vidéo…
+de Video speichern…
+pt Salvar o vídeo…
+
+Non salvato
+en Not saved
+es No guardado
+fr Non enregistré
+de Nicht gespeichert
+pt Não salvo
+
+Foto non disponibile
+en Photo not available
+es Foto no disponible
+fr Photo indisponible
+de Foto nicht verfügbar
+pt Foto indisponível
+
+Clic per chiudere
+en Click to close
+es Haz clic para cerrar
+fr Cliquez pour fermer
+de Zum Schließen klicken
+pt Clique para fechar
+
+online
+en online
+es en línea
+fr en ligne
+de online
+pt online
+
+mai visto online
+en never seen online
+es nunca visto en línea
+fr jamais vu en ligne
+de nie online gesehen
+pt nunca visto online
+
+ultimo accesso ora
+en last seen just now
+es última vez ahora
+fr vu à l'instant
+de zuletzt online gerade eben
+pt visto por último agora
+
+ultimo accesso {0} min fa
+en last seen {0} min ago
+es última vez hace {0} min
+fr vu il y a {0} min
+de zuletzt online vor {0} Min.
+pt visto por último há {0} min
+
+ultimo accesso {0} h fa
+en last seen {0} h ago
+es última vez hace {0} h
+fr vu il y a {0} h
+de zuletzt online vor {0} Std.
+pt visto por último há {0} h
+
+ultimo accesso {0}
+en last seen {0}
+es última vez el {0}
+fr vu le {0}
+de zuletzt online am {0}
+pt visto por último em {0}

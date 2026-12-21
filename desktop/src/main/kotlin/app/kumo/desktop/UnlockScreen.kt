@@ -48,7 +48,7 @@ fun UnlockScreen(guard: PassphraseGuard, onUnlocked: () -> Unit) {
 
     val submit: () -> Unit = submit@{
         if (!ready) return@submit
-        if (creating && pass != again) { error = "Le due passphrase non coincidono."; return@submit }
+        if (creating && pass != again) { error = t("Le due passphrase non coincidono."); return@submit }
         busy = true; error = null
         scope.launch {
             val chars = pass.toCharArray()
@@ -58,7 +58,7 @@ fun UnlockScreen(guard: PassphraseGuard, onUnlocked: () -> Unit) {
             }
             chars.fill(' ')
             busy = false
-            if (ok) { pass = ""; again = ""; onUnlocked() } else error = "Passphrase errata."
+            if (ok) { pass = ""; again = ""; onUnlocked() } else error = t("Passphrase errata.")
         }
     }
     val enter = Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
@@ -67,26 +67,25 @@ fun UnlockScreen(guard: PassphraseGuard, onUnlocked: () -> Unit) {
     val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent)
 
     Column(Modifier.width(460.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Kumo portable", color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
+        Text(t("Kumo portable"), color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
         Text(
-            if (creating) "Scegli una passphrase. Protegge tutti i dati nella cartella KumoData: senza di " +
-                "lei nessuno può leggerli, nemmeno su un altro computer. Se la dimentichi non si recupera."
-            else "Inserisci la passphrase per aprire i dati di questa cartella.",
+            if (creating) t("Scegli una passphrase. Protegge tutti i dati nella cartella KumoData: senza di lei nessuno può leggerli, nemmeno su un altro computer. Se la dimentichi non si recupera.")
+            else t("Inserisci la passphrase per aprire i dati di questa cartella."),
             color = TextSecondary, textAlign = TextAlign.Center,
         )
         OutlinedTextField(
-            pass, { pass = it; error = null }, label = { Text("Passphrase") }, singleLine = true,
+            pass, { pass = it; error = null }, label = { Text(t("Passphrase")) }, singleLine = true,
             visualTransformation = PasswordVisualTransformation(), enabled = !busy, colors = colors, modifier = enter,
         )
         if (creating) OutlinedTextField(
-            again, { again = it; error = null }, label = { Text("Ripeti la passphrase") }, singleLine = true,
+            again, { again = it; error = null }, label = { Text(t("Ripeti la passphrase")) }, singleLine = true,
             visualTransformation = PasswordVisualTransformation(), enabled = !busy, colors = colors, modifier = enter,
         )
-        if (creating) Text("Almeno ${PassphraseGuard.MIN_LEN} caratteri; meglio qualche parola a caso.", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+        if (creating) Text(t("Almeno {0} caratteri; meglio qualche parola a caso.", PassphraseGuard.MIN_LEN), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
         error?.let { Text(it, color = Danger) }
         if (busy) CircularProgressIndicator(color = Accent)
         else Button(submit, enabled = ready, colors = ButtonDefaults.buttonColors(containerColor = Accent), modifier = Modifier.fillMaxWidth()) {
-            Text(if (creating) "Crea e apri" else "Sblocca")
+            Text(if (creating) t("Crea e apri") else t("Sblocca"))
         }
     }
 }

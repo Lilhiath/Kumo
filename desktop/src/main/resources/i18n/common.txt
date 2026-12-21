@@ -1,0 +1,361 @@
+# Kumo for computer: translations. First line of a block = the Italian text used in the code (the key),
+# then one line per language. {0}, {1}… are filled in by the app. "\n" = line break.
+# Same conventions as the phone: es tú / teléfono / ordenador; fr vous / téléphone / ordinateur / discussion;
+# de du / Handy / verknüpfen; pt Brazilian (você / celular / vincular / conversa).
+
+Tor non disponibile
+en Tor not available
+es Tor no disponible
+fr Tor indisponible
+de Tor nicht verfügbar
+pt Tor indisponível
+
+Pubblicazione dell'indirizzo non riuscita
+en Publishing the address failed
+es No se pudo publicar la dirección
+fr La publication de l'adresse a échoué
+de Veröffentlichen der Adresse fehlgeschlagen
+pt Falha ao publicar o endereço
+
+Nessuna rete: indirizzo non verificato
+en No network: address not checked
+es Sin red: dirección no verificada
+fr Pas de réseau : adresse non vérifiée
+de Kein Netzwerk: Adresse nicht geprüft
+pt Sem rede: endereço não verificado
+
+Indirizzo non raggiungibile, nuova verifica a breve
+en Address not reachable, checking again shortly
+es Dirección no accesible, nueva comprobación en breve
+fr Adresse injoignable, nouvelle vérification sous peu
+de Adresse nicht erreichbar, neue Prüfung in Kürze
+pt Endereço inacessível, nova verificação em breve
+
+Indirizzo non raggiungibile: ripubblicato, nuova verifica a breve
+en Address not reachable: published again, checking again shortly
+es Dirección no accesible: publicada de nuevo, nueva comprobación en breve
+fr Adresse injoignable : republiée, nouvelle vérification sous peu
+de Adresse nicht erreichbar: neu veröffentlicht, neue Prüfung in Kürze
+pt Endereço inacessível: publicado de novo, nova verificação em breve
+
+Indirizzo ancora non raggiungibile: riavvia Kumo (Tor ripartirà con uno stato pulito)
+en Address still not reachable: restart Kumo (Tor will start again with a clean state)
+es La dirección sigue sin ser accesible: reinicia Kumo (Tor se iniciará con un estado limpio)
+fr Adresse toujours injoignable : redémarrez Kumo (Tor repartira avec un état propre)
+de Adresse weiterhin nicht erreichbar: Starte Kumo neu (Tor startet mit einem sauberen Zustand)
+pt Endereço ainda inacessível: reinicie o Kumo (o Tor vai recomeçar com um estado limpo)
+
+Microfono non disponibile
+en Microphone not available
+es Micrófono no disponible
+fr Micro indisponible
+de Mikrofon nicht verfügbar
+pt Microfone indisponível
+
+Registrazione non riuscita
+en Recording failed
+es No se pudo grabar
+fr L'enregistrement a échoué
+de Aufnahme fehlgeschlagen
+pt Falha na gravação
+
+Chiudere Kumo?
+en Close Kumo?
+es ¿Cerrar Kumo?
+fr Fermer Kumo ?
+de Kumo schließen?
+pt Fechar o Kumo?
+
+Kumo può restare attivo nell'area di notifica, vicino all'orologio: i messaggi continuano ad arrivare e ricevi le notifiche. Se lo chiudi del tutto, i contatti non ti raggiungono finché non lo riapri.
+en Kumo can stay active in the notification area, next to the clock: messages keep arriving and you get notifications. If you close it completely, your contacts can't reach you until you open it again.
+es Kumo puede seguir activo en el área de notificación, junto al reloj: los mensajes siguen llegando y recibes las notificaciones. Si lo cierras del todo, tus contactos no te alcanzan hasta que lo vuelvas a abrir.
+fr Kumo peut rester actif dans la zone de notification, près de l'horloge : les messages continuent d'arriver et vous recevez les notifications. Si vous le fermez complètement, vos contacts ne peuvent pas vous joindre avant que vous le rouvriez.
+de Kumo kann im Infobereich neben der Uhr aktiv bleiben: Nachrichten kommen weiter an und du erhältst Benachrichtigungen. Wenn du es ganz schließt, erreichen dich deine Kontakte erst wieder, wenn du es öffnest.
+pt O Kumo pode continuar ativo na área de notificação, perto do relógio: as mensagens continuam chegando e você recebe as notificações. Se fechar totalmente, seus contatos não conseguem falar com você até abrir de novo.
+
+Ricorda la scelta (si cambia dal menu dell'icona di Kumo)
+en Remember my choice (change it from the Kumo icon's menu)
+es Recordar la elección (se cambia desde el menú del icono de Kumo)
+fr Mémoriser le choix (modifiable depuis le menu de l'icône de Kumo)
+de Auswahl merken (änderbar im Menü des Kumo-Symbols)
+pt Lembrar a escolha (dá para mudar no menu do ícone do Kumo)
+
+Lascia attivo
+en Keep running
+es Dejar activo
+fr Laisser actif
+de Aktiv lassen
+pt Deixar ativo
+
+Chiudi del tutto
+en Quit completely
+es Cerrar del todo
+fr Fermer complètement
+de Ganz beenden
+pt Fechar totalmente
+
+Kumo · {0} non letti
+en Kumo · {0} unread
+es Kumo · {0} sin leer
+fr Kumo · {0} non lus
+de Kumo · {0} ungelesen
+pt Kumo · {0} não lidas
+
+Apri Kumo
+en Open Kumo
+es Abrir Kumo
+fr Ouvrir Kumo
+de Kumo öffnen
+pt Abrir o Kumo
+
+Blocca Kumo
+en Lock Kumo
+es Bloquear Kumo
+fr Verrouiller Kumo
+de Kumo sperren
+pt Bloquear o Kumo
+
+Resta attivo quando chiudo la finestra
+en Keep running when I close the window
+es Seguir activo al cerrar la ventana
+fr Rester actif quand je ferme la fenêtre
+de Aktiv bleiben, wenn ich das Fenster schließe
+pt Continuar ativo ao fechar a janela
+
+Esci da Kumo
+en Quit Kumo
+es Salir de Kumo
+fr Quitter Kumo
+de Kumo beenden
+pt Sair do Kumo
+
+Kumo ({0})
+en Kumo ({0})
+es Kumo ({0})
+fr Kumo ({0})
+de Kumo ({0})
+pt Kumo ({0})
+
+Kumo è ancora attivo
+en Kumo is still running
+es Kumo sigue activo
+fr Kumo est toujours actif
+de Kumo läuft weiter
+pt O Kumo continua ativo
+
+Lo trovi nell'area di notifica, vicino all'orologio.
+en You'll find it in the notification area, next to the clock.
+es Lo encontrarás en el área de notificación, junto al reloj.
+fr Vous le trouverez dans la zone de notification, près de l'horloge.
+de Du findest es im Infobereich neben der Uhr.
+pt Ele fica na área de notificação, perto do relógio.
+
+· telefono
+en · phone
+es · teléfono
+fr · téléphone
+de · Handy
+pt · celular
+
+· computer
+en · computer
+es · ordenador
+fr · ordinateur
+de · Computer
+pt · computador
+
+Guida
+en Guide
+es Guía
+fr Guide
+de Anleitung
+pt Guia
+
+Impostazioni
+en Settings
+es Ajustes
+fr Paramètres
+de Einstellungen
+pt Configurações
+
++  Collega il telefono
+en +  Link your phone
+es +  Vincular el teléfono
+fr +  Associer le téléphone
+de +  Handy verknüpfen
+pt +  Vincular o celular
+
++  Account su questo computer
+en +  Account on this computer
+es +  Cuenta en este ordenador
+fr +  Compte sur cet ordinateur
+de +  Konto auf diesem Computer
+pt +  Conta neste computador
+
+Chiave di Kumo non disponibile
+en Kumo's key is not available
+es La clave de Kumo no está disponible
+fr La clé de Kumo est indisponible
+de Kumos Schlüssel ist nicht verfügbar
+pt A chave do Kumo não está disponível
+
+Il portachiavi del sistema ({0}) non ha risposto. I tuoi dati sono al sicuro e non sono stati modificati. Sblocca il portachiavi (per esempio accedendo di nuovo alla sessione) e riprova.
+en The system keychain ({0}) did not respond. Your data is safe and has not been changed. Unlock the keychain (for example by signing in to your session again) and try again.
+es El llavero del sistema ({0}) no ha respondido. Tus datos están a salvo y no se han modificado. Desbloquea el llavero (por ejemplo, volviendo a iniciar sesión) e inténtalo de nuevo.
+fr Le trousseau du système ({0}) n'a pas répondu. Vos données sont en sécurité et n'ont pas été modifiées. Déverrouillez le trousseau (par exemple en vous reconnectant à la session) et réessayez.
+de Der Schlüsselbund des Systems ({0}) hat nicht geantwortet. Deine Daten sind sicher und wurden nicht verändert. Entsperre den Schlüsselbund (zum Beispiel durch erneutes Anmelden) und versuche es noch einmal.
+pt O chaveiro do sistema ({0}) não respondeu. Seus dados estão seguros e não foram alterados. Desbloqueie o chaveiro (por exemplo, entrando de novo na sessão) e tente outra vez.
+
+Messaggi cifrati da telefono a computer, senza server, attraverso Tor. Puoi avere entrambe le cose: l'altra si aggiunge dopo, dalla scheda +.
+en Encrypted messages between phones and computers, with no server, through Tor. You can have both: the other one can be added later from the + tab.
+es Mensajes cifrados entre teléfono y ordenador, sin servidor, a través de Tor. Puedes tener ambas cosas: la otra se añade después desde la pestaña +.
+fr Messages chiffrés entre téléphone et ordinateur, sans serveur, via Tor. Vous pouvez avoir les deux : l'autre s'ajoute ensuite depuis l'onglet +.
+de Verschlüsselte Nachrichten zwischen Handy und Computer, ohne Server, über Tor. Du kannst beides haben: Das andere fügst du später über den Tab + hinzu.
+pt Mensagens criptografadas entre celular e computador, sem servidor, via Tor. Você pode ter as duas coisas: a outra se adiciona depois, na aba +.
+
+Collega il mio telefono
+en Link my phone
+es Vincular mi teléfono
+fr Associer mon téléphone
+de Mein Handy verknüpfen
+pt Vincular meu celular
+
+Vedi e scrivi le stesse chat del tuo telefono. Il telefono resta acceso e connesso; nelle sue impostazioni vedrai questo computer tra i dispositivi collegati.
+en See and write in the same chats as on your phone. The phone stays on and connected; in its settings you'll see this computer among the linked devices.
+es Ve y escribe en los mismos chats de tu teléfono. El teléfono sigue encendido y conectado; en sus ajustes verás este ordenador entre los dispositivos vinculados.
+fr Voyez et écrivez dans les mêmes discussions que sur votre téléphone. Le téléphone reste allumé et connecté ; dans ses paramètres, vous verrez cet ordinateur parmi les appareils associés.
+de Sieh und schreibe dieselben Chats wie auf deinem Handy. Das Handy bleibt eingeschaltet und verbunden; in seinen Einstellungen siehst du diesen Computer unter den verknüpften Geräten.
+pt Veja e escreva nas mesmas conversas do seu celular. O celular fica ligado e conectado; nas configurações dele você vai ver este computador entre os dispositivos vinculados.
+
+Mostra il QR da scansionare
+en Show the QR code to scan
+es Mostrar el QR para escanear
+fr Afficher le QR à scanner
+de QR-Code zum Scannen anzeigen
+pt Mostrar o QR para escanear
+
+Questo computer diventa un Kumo indipendente, con la sua identità: funziona anche a telefono spento. I contatti lo aggiungono con un invito.
+en This computer becomes an independent Kumo with its own identity: it works even with the phone off. Contacts add it with an invitation.
+es Este ordenador se convierte en un Kumo independiente, con su propia identidad: funciona también con el teléfono apagado. Los contactos lo añaden con una invitación.
+fr Cet ordinateur devient un Kumo indépendant, avec sa propre identité : il fonctionne même téléphone éteint. Les contacts l'ajoutent avec une invitation.
+de Dieser Computer wird ein eigenständiges Kumo mit eigener Identität: Er funktioniert auch bei ausgeschaltetem Handy. Kontakte fügen ihn mit einer Einladung hinzu.
+pt Este computador vira um Kumo independente, com identidade própria: funciona mesmo com o celular desligado. Os contatos o adicionam com um convite.
+
+Leggi la guida e sicurezza
+en Read the guide and security notes
+es Leer la guía y la seguridad
+fr Lire le guide et la sécurité
+de Anleitung und Sicherheit lesen
+pt Ler o guia e a segurança
+
+Account
+en Account
+es Cuenta
+fr Compte
+de Konto
+pt Conta
+
+Impossibile aprire l'account
+en Can't open the account
+es No se puede abrir la cuenta
+fr Impossible d'ouvrir le compte
+de Konto kann nicht geöffnet werden
+pt Não foi possível abrir a conta
+
+Impossibile aprire l'account su questo computer. I dati non sono stati modificati.
+en Can't open the account on this computer. The data has not been changed.
+es No se puede abrir la cuenta en este ordenador. Los datos no se han modificado.
+fr Impossible d'ouvrir le compte sur cet ordinateur. Les données n'ont pas été modifiées.
+de Das Konto kann auf diesem Computer nicht geöffnet werden. Die Daten wurden nicht verändert.
+pt Não foi possível abrir a conta neste computador. Os dados não foram alterados.
+
+Sblocca Kumo per usare i bridge personalizzati
+en Unlock Kumo to use custom bridges
+es Desbloquea Kumo para usar los puentes personalizados
+fr Déverrouillez Kumo pour utiliser les ponts personnalisés
+de Entsperre Kumo, um eigene Brücken zu verwenden
+pt Desbloqueie o Kumo para usar as pontes personalizadas
+
+Nessun bridge personalizzato valido
+en No valid custom bridge
+es Ningún puente personalizado válido
+fr Aucun pont personnalisé valide
+de Keine gültige eigene Brücke
+pt Nenhuma ponte personalizada válida
+
+Connessione alla rete Tor
+en Connecting to the Tor network
+es Conectando a la red Tor
+fr Connexion au réseau Tor
+de Verbindung zum Tor-Netzwerk
+pt Conectando à rede Tor
+
+Manca il programma Tor in questa installazione
+en The Tor program is missing from this installation
+es Falta el programa Tor en esta instalación
+fr Le programme Tor manque dans cette installation
+de Das Tor-Programm fehlt in dieser Installation
+pt Falta o programa Tor nesta instalação
+
+Nessun bridge valido
+en No valid bridge
+es Ningún puente válido
+fr Aucun pont valide
+de Keine gültige Brücke
+pt Nenhuma ponte válida
+
+Manca il programma per i bridge (lyrebird) in questa installazione
+en The bridge program (lyrebird) is missing from this installation
+es Falta el programa de puentes (lyrebird) en esta instalación
+fr Le programme des ponts (lyrebird) manque dans cette installation
+de Das Brücken-Programm (lyrebird) fehlt in dieser Installation
+pt Falta o programa das pontes (lyrebird) nesta instalação
+
+Verifica raggiungibilità…
+en Checking reachability…
+es Comprobando la accesibilidad…
+fr Vérification de l'accessibilité…
+de Erreichbarkeit wird geprüft…
+pt Verificando se está acessível…
+
+raggiungibile ({0} s)
+en reachable ({0} s)
+es accesible ({0} s)
+fr joignable ({0} s)
+de erreichbar ({0} s)
+pt acessível ({0} s)
+
+non raggiungibile: {0}
+en not reachable: {0}
+es no accesible: {0}
+fr injoignable : {0}
+de nicht erreichbar: {0}
+pt inacessível: {0}
+
+Tor spento
+en Tor off
+es Tor apagado
+fr Tor arrêté
+de Tor aus
+pt Tor desligado
+
+Tor connesso con bridge
+en Tor connected with bridges
+es Tor conectado con puentes
+fr Tor connecté avec des ponts
+de Tor verbunden mit Brücken
+pt Tor conectado com pontes
+
+Tor connesso
+en Tor connected
+es Tor conectado
+fr Tor connecté
+de Tor verbunden
+pt Tor conectado
+
+Bridge
+en Bridges
+es Puentes
+fr Ponts
+de Brücken
+pt Pontes

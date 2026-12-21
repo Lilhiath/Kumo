@@ -109,10 +109,10 @@ fun PhoneWatcher(
 
 /** Colour of the phone's dot, and what it means (shown on hover). */
 fun PhoneState.dot(phone: PhoneLink): Pair<Color, String> = when (this) {
-    is PhoneState.Connected -> Online to "Collegato a $phoneName"
-    PhoneState.Connecting -> Waiting to "Connessione a ${phone.name}…"
-    is PhoneState.Unreachable -> Waiting to "${phone.name} non raggiungibile, riprovo…"
-    PhoneState.Removed -> Danger to "${phone.name} ha rimosso questo computer"
+    is PhoneState.Connected -> Online to t("Collegato a {0}", phoneName)
+    PhoneState.Connecting -> Waiting to t("Connessione a {0}…", phone.name)
+    is PhoneState.Unreachable -> Waiting to t("{0} non raggiungibile, riprovo…", phone.name)
+    PhoneState.Removed -> Danger to t("{0} ha rimosso questo computer", phone.name)
 }
 
 /** Linked mode: the phone's chats on the left, the open conversation on the right. */
@@ -133,10 +133,10 @@ fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
             when {
                 list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     if (state is PhoneState.Connected) CircularProgressIndicator(color = Accent)
-                    else Text("Le chat compariranno quando il telefono è raggiungibile.", color = TextSecondary, modifier = Modifier.padding(24.dp))
+                    else Text(t("Le chat compariranno quando il telefono è raggiungibile."), color = TextSecondary, modifier = Modifier.padding(24.dp))
                 }
                 list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Nessuna chat", color = TextSecondary)
+                    Text(t("Nessuna chat"), color = TextSecondary)
                 }
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     items(list, key = { it.id }) { c -> ChatRow(c, c.id == open) { session.chats.open(c.id) } }
@@ -148,8 +148,8 @@ fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
             val chat = chats?.firstOrNull { it.id == open }
             if (chat == null) {
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Kumo", color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
-                    Text("Scegli una chat. I messaggi passano dal telefono, attraverso Tor.", color = TextSecondary)
+                    Text(t("Kumo"), color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
+                    Text(t("Scegli una chat. I messaggi passano dal telefono, attraverso Tor."), color = TextSecondary)
                 }
             } else Conversation(session, chat, connected = state is PhoneState.Connected)
         }
@@ -164,14 +164,14 @@ private fun PhoneHeader(state: PhoneState, phone: PhoneLink, onUnlink: () -> Uni
         StatusDot(dot, meaning)
         Spacer(Modifier.width(10.dp))
         Text((state as? PhoneState.Connected)?.phoneName ?: phone.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        TextButton({ confirm = true }) { Text("Scollega", color = TextSecondary) }
+        TextButton({ confirm = true }) { Text(t("Scollega"), color = TextSecondary) }
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
-        title = { Text("Scollegare questo computer?") },
-        text = { Text("Il computer dimentica il telefono e le chat spariscono da qui. Rimuovilo anche dal telefono (Impostazioni → Computer collegati).") },
-        confirmButton = { TextButton({ confirm = false; onUnlink() }) { Text("Scollega", color = Danger) } },
-        dismissButton = { TextButton({ confirm = false }) { Text("Annulla") } },
+        title = { Text(t("Scollegare questo computer?")) },
+        text = { Text(t("Il computer dimentica il telefono e le chat spariscono da qui. Rimuovilo anche dal telefono (Impostazioni → Computer collegati).")) },
+        confirmButton = { TextButton({ confirm = false; onUnlink() }) { Text(t("Scollega"), color = Danger) } },
+        dismissButton = { TextButton({ confirm = false }) { Text(t("Annulla")) } },
     )
 }
 
@@ -268,7 +268,7 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
                     item(key = "top") {
                         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                             if (more) TextButton({ session.chats.loadMore() }, enabled = connected) {
-                                Text("Carica messaggi precedenti", color = Accent)
+                                Text(t("Carica messaggi precedenti"), color = Accent)
                             }
                         }
                     }
@@ -288,7 +288,7 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
             }
         }
         if (failed) Text(
-            "Il telefono non ha accettato il messaggio.", color = Danger, style = MaterialTheme.typography.bodySmall,
+            t("Il telefono non ha accettato il messaggio."), color = Danger, style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(start = 20.dp, top = 4.dp),
         )
         Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -297,7 +297,7 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
             }
             OutlinedTextField(
                 value = draft, onValueChange = { draft = it.take(10_000) },
-                placeholder = { Text(if (connected) "Scrivi un messaggio" else "Il telefono non è raggiungibile", color = TextSecondary) },
+                placeholder = { Text(if (connected) t("Scrivi un messaggio") else t("Il telefono non è raggiungibile"), color = TextSecondary) },
                 enabled = connected,
                 maxLines = 6,
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = SurfaceColor),
@@ -308,7 +308,7 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
             )
             Spacer(Modifier.width(10.dp))
             Button(send, enabled = connected && draft.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
-                Text("Invia")
+                Text(t("Invia"))
             }
         }
     }
@@ -341,7 +341,7 @@ private fun Bubble(m: MsgItem, group: Boolean, chat: Long, session: PhoneSession
                 else -> Attachment(m, chat, session, connected, onView)
             }
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                if (m.edited) Text("modificato  ", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                if (m.edited) Text(t("modificato  "), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
                 Text(time(m.at), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
                 if (m.outgoing) TickMark(m.state, 16.dp, Modifier.padding(start = 4.dp))
             }
@@ -363,7 +363,7 @@ private fun Attachment(m: MsgItem, chat: Long, session: PhoneSession, connected:
         when (m.kind) {
             LinkProtocol.K_PHOTO, LinkProtocol.K_VIDEO -> {
                 val video = m.kind == LinkProtocol.K_VIDEO
-                if (!m.media) IconLabel(label(m.kind, "") + " · non ancora sul telefono", color = TextSecondary)
+                if (!m.media) IconLabel(t("{0} · non ancora sul telefono", label(m.kind, "")), color = TextSecondary)
                 else {
                     var missing by remember(m.id) { mutableStateOf(false) }
                     val img by produceState(MediaCache.get("$chat:${m.id}:${LinkProtocol.W_THUMB}"), m.id, connected) {
@@ -383,7 +383,7 @@ private fun Attachment(m: MsgItem, chat: Long, session: PhoneSession, connected:
                                 .clip(shape).clickable(onClick = open),
                         )
                         if (video) Box(Modifier.size(52.dp).background(Color(0x99000000), CircleShape), contentAlignment = Alignment.Center) {
-                            Ic(DeskIcons.Play, 26.dp, Color.White, contentDescription = "Guarda")
+                            Ic(DeskIcons.Play, 26.dp, Color.White, contentDescription = t("Guarda"))
                         }
                     } else Box(
                         Modifier.size(300.dp, 180.dp).background(SurfaceColor, shape),
@@ -414,14 +414,14 @@ private fun Attachment(m: MsgItem, chat: Long, session: PhoneSession, connected:
                             }
                         },
                         enabled = mine || (m.media && connected && !loading),
-                    ) { Ic(if (mine) DeskIcons.Stop else DeskIcons.Play, 24.dp, Accent, contentDescription = if (mine) "Ferma" else "Ascolta") }
+                    ) { Ic(if (mine) DeskIcons.Stop else DeskIcons.Play, 24.dp, Accent, contentDescription = if (mine) t("Ferma") else t("Ascolta")) }
                     Column(Modifier.width(220.dp)) {
-                        IconLabel("🎤 Messaggio vocale", color = TextPrimary)
+                        IconLabel(t("🎤 Messaggio vocale"), color = TextPrimary)
                         when {
                             loading -> LinearProgressIndicator(color = Accent, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                             mine -> LinearProgressIndicator(progress = { progress }, color = Accent, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                            failed -> Text("Non riproducibile", color = Danger, style = MaterialTheme.typography.labelSmall)
-                            !m.media -> Text("Non ancora sul telefono", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                            failed -> Text(t("Non riproducibile"), color = Danger, style = MaterialTheme.typography.labelSmall)
+                            !m.media -> Text(t("Non ancora sul telefono"), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -441,21 +441,21 @@ private fun SaveRow(m: MsgItem, chats: app.kumo.desktop.link.LinkedChats, connec
     var riskyConfirm by remember(m.id) { mutableStateOf(false) }
     if (riskyConfirm) androidx.compose.material3.AlertDialog(
         onDismissRequest = { riskyConfirm = false },
-        title = { Text("File eseguibile") },
-        text = { Text("\"${Saves.displayName(m)}\" è un programma o uno script: se lo apri può controllare questo computer. Salvalo solo se sai esattamente che cos'è e lo aspettavi.") },
-        confirmButton = { TextButton({ riskyConfirm = false; Saves.save(chats, m) }) { Text("Salva comunque", color = Danger) } },
-        dismissButton = { TextButton({ riskyConfirm = false }) { Text("Annulla") } },
+        title = { Text(t("File eseguibile")) },
+        text = { Text(t("\"{0}\" è un programma o uno script: se lo apri può controllare questo computer. Salvalo solo se sai esattamente che cos'è e lo aspettavi.", Saves.displayName(m))) },
+        confirmButton = { TextButton({ riskyConfirm = false; Saves.save(chats, m) }) { Text(t("Salva comunque"), color = Danger) } },
+        dismissButton = { TextButton({ riskyConfirm = false }) { Text(t("Annulla")) } },
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (p != null) {
             LinearProgressIndicator(progress = { p }, color = Accent, modifier = Modifier.width(140.dp))
-            Text("  Salvataggio…", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+            Text(t("  Salvataggio…"), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
         } else {
             OutlinedButton({ if (Saves.isRisky(m)) riskyConfirm = true else Saves.save(chats, m) }, enabled = connected) {
-                Text(if (m.kind == LinkProtocol.K_VIDEO) "Salva il video…" else "Salva…", color = TextPrimary)
+                Text(if (m.kind == LinkProtocol.K_VIDEO) t("Salva il video…") else t("Salva…"), color = TextPrimary)
             }
             if (m.kind != LinkProtocol.K_FILE && m.size > 0) Text("  ${humanSize(m.size)}", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
-            if (m.id in failed) Text("  Non salvato", color = Danger, style = MaterialTheme.typography.labelSmall)
+            if (m.id in failed) Text(t("  Non salvato"), color = Danger, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -477,10 +477,10 @@ private fun Viewer(session: PhoneSession, chat: Long, m: MsgItem, onClose: () ->
         val image = img
         when {
             image != null -> Image(image, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(24.dp))
-            missing -> Text("Foto non disponibile", color = TextSecondary)
+            missing -> Text(t("Foto non disponibile"), color = TextSecondary)
             else -> CircularProgressIndicator(color = Accent)
         }
-        Text("Clic per chiudere", color = TextSecondary, style = MaterialTheme.typography.labelSmall,
+        Text(t("Clic per chiudere"), color = TextSecondary, style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp))
     }
 }
@@ -490,9 +490,9 @@ private const val MAX_VOICE_PCM = 40 shl 20
 
 /** Text shown for a message kind (chat list previews and non-attachment bubbles). */
 private fun label(kind: String, text: String): String = when (kind) {
-    LinkProtocol.K_PHOTO -> "📷 Foto" + text.prefixIfAny()
-    LinkProtocol.K_VIDEO -> "🎬 Video" + text.prefixIfAny()
-    LinkProtocol.K_VOICE -> "🎤 Messaggio vocale"
+    LinkProtocol.K_PHOTO -> "📷 " + t("Foto") + text.prefixIfAny()
+    LinkProtocol.K_VIDEO -> "🎬 " + t("Video") + text.prefixIfAny()
+    LinkProtocol.K_VOICE -> "🎤 " + t("Messaggio vocale")
     LinkProtocol.K_FILE -> "📄 $text"
     LinkProtocol.K_POLL -> "📊 $text"
     LinkProtocol.K_LOCATION -> "📍 $text"
@@ -504,21 +504,21 @@ private fun label(kind: String, text: String): String = when (kind) {
 /** Header subtitle as on the phone: "online" or when last seen (1:1 chats only). */
 private fun presence(c: ChatItem, now: Long): Pair<String, Boolean>? {
     if (c.online == null) return null
-    if (c.online) return "online" to true
-    val seen = c.seen ?: return "mai visto online" to false
+    if (c.online) return t("online") to true
+    val seen = c.seen ?: return t("mai visto online") to false
     val minutes = ((now - seen) / 60_000).coerceAtLeast(0)
     val text = when {
-        minutes < 1 -> "ultimo accesso ora"
-        minutes < 60 -> "ultimo accesso $minutes min fa"
-        minutes < 24 * 60 -> "ultimo accesso ${minutes / 60} h fa"
-        else -> "ultimo accesso " + DateFormat.getDateInstance(DateFormat.SHORT).format(Date(seen))
+        minutes < 1 -> t("ultimo accesso ora")
+        minutes < 60 -> t("ultimo accesso {0} min fa", minutes)
+        minutes < 24 * 60 -> t("ultimo accesso {0} h fa", minutes / 60)
+        else -> t("ultimo accesso {0}", DateFormat.getDateInstance(DateFormat.SHORT, Lang.locale).format(Date(seen)))
     }
     return text to false
 }
 
 private fun String.prefixIfAny() = if (isBlank()) "" else " · $this"
 
-internal fun time(at: Long) = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(at))
+internal fun time(at: Long) = DateFormat.getTimeInstance(DateFormat.SHORT, Lang.locale).format(Date(at))
 
 internal fun shortTime(at: Long): String {
     if (at <= 0) return ""

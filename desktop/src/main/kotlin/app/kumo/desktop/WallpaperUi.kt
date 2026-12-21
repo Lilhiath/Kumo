@@ -126,22 +126,22 @@ fun WallpaperDialog(store: PeerStore, contactId: Long?, home: Boolean = false, f
                 }.getOrDefault(false)
             }
             busy = false
-            if (ok) onClose() else error = "Immagine non leggibile: prova un JPEG o un PNG."
+            if (ok) onClose() else error = t("Immagine non leggibile: prova un JPEG o un PNG.")
         }
     }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(if (home) "Sfondo dell'elenco chat" else "Sfondo delle chat") },
+        title = { Text(if (home) t("Sfondo dell'elenco chat") else t("Sfondo delle chat")) },
         text = {
             Column(Modifier.width(520.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (contactId != null && !home) Row(verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(!allChats, { allChats = false }, colors = RadioButtonDefaults.colors(selectedColor = Accent))
-                    Text("Solo questa chat", color = TextPrimary, modifier = Modifier.clickable { allChats = false })
+                    Text(t("Solo questa chat"), color = TextPrimary, modifier = Modifier.clickable { allChats = false })
                     RadioButton(allChats, { allChats = true }, colors = RadioButtonDefaults.colors(selectedColor = Accent))
-                    Text("Tutte le chat", color = TextPrimary, modifier = Modifier.clickable { allChats = true })
+                    Text(t("Tutte le chat"), color = TextPrimary, modifier = Modifier.clickable { allChats = true })
                 }
                 if (fromPhoto == null) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Tile("Tinta unita", selected = current == "", onClick = { choose { Wallpapers.Choice.Plain } }) {
+                    Tile(t("Tinta unita"), selected = current == "", onClick = { choose { Wallpapers.Choice.Plain } }) {
                         Box(Modifier.fillMaxSize().background(ChatBackground))
                     }
                     Wallpapers.Preset.entries.forEach { p ->
@@ -150,20 +150,20 @@ fun WallpaperDialog(store: PeerStore, contactId: Long?, home: Boolean = false, f
                             img?.let { Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
                         }
                     }
-                    Tile("Dal computer…", selected = current?.startsWith("i:") == true, onClick = {
-                        val d = java.awt.FileDialog(null as java.awt.Frame?, "Scegli un'immagine", java.awt.FileDialog.LOAD)
+                    Tile(t("Dal computer…"), selected = current?.startsWith("i:") == true, onClick = {
+                        val d = java.awt.FileDialog(null as java.awt.Frame?, t("Scegli un'immagine"), java.awt.FileDialog.LOAD)
                         d.isVisible = true
                         val f = d.files.firstOrNull()
                         if (f != null) choose { AccountFiles.decodeLocalImage(f, 2400)?.let { Wallpapers.Choice.Image(it) } }
                     }) {
                         Box(Modifier.fillMaxSize().background(SurfaceColor), contentAlignment = Alignment.Center) { Ic(com.example.tuio.ui.components.KumoIcons.Gallery, 30.dp) }
                     }
-                    if (contactId != null && !allChats && !home) Tile("Come le altre chat", selected = current == null, onClick = { choose { Wallpapers.Choice.SameAsOthers } }) {
+                    if (contactId != null && !allChats && !home) Tile(t("Come le altre chat"), selected = current == null, onClick = { choose { Wallpapers.Choice.SameAsOthers } }) {
                         Box(Modifier.fillMaxSize().background(SurfaceColor), contentAlignment = Alignment.Center) { Ic(DeskIcons.Reset, 30.dp) }
                     }
                 }
                 Text(
-                    "Gli sfondi restano su questo computer e non vengono mai inviati. Le immagini che scegli vengono ridotte, ricodificate e salvate cifrate dentro Kumo; l'originale non viene toccato.",
+                    t("Gli sfondi restano su questo computer e non vengono mai inviati. Le immagini che scegli vengono ridotte, ricodificate e salvate cifrate dentro Kumo; l'originale non viene toccato."),
                     color = TextSecondary, style = MaterialTheme.typography.bodySmall,
                 )
                 error?.let { Text(it, color = Danger, style = MaterialTheme.typography.bodySmall) }
@@ -172,9 +172,9 @@ fun WallpaperDialog(store: PeerStore, contactId: Long?, home: Boolean = false, f
         confirmButton = {
             if (fromPhoto != null) TextButton({
                 choose { fromPhoto.file?.let { AccountFiles.decodePhoto(store, it, 2400) }?.let { Wallpapers.Choice.Image(it) } }
-            }, enabled = !busy) { Text("Usa come sfondo", color = Accent) }
+            }, enabled = !busy) { Text(t("Usa come sfondo"), color = Accent) }
         },
-        dismissButton = { TextButton(onClose) { Text("Chiudi") } },
+        dismissButton = { TextButton(onClose) { Text(t("Chiudi")) } },
     )
 }
 

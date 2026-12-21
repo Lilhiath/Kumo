@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 
 /** Why videos can't be played on this computer, or null when they can. */
 fun videoUnavailableReason(): String? =
-    if (NativeTools.decoder() == null) "Il lettore video non è incluso in questa versione di Kumo." else Sandbox.unavailableReason()
+    if (NativeTools.decoder() == null) t("Il lettore video non è incluso in questa versione di Kumo.") else Sandbox.unavailableReason()
 
 /**
  * A video over the conversation, played by the sandboxed decoder ([VideoPlayback]). [open] gives
@@ -58,7 +58,7 @@ fun VideoViewer(title: String, open: suspend () -> MediaSource?, onClose: () -> 
     LaunchedEffect(Unit) {
         if (error != null) return@LaunchedEffect
         val src = runCatching { open() }.getOrNull()
-        if (src == null) { error = "Il video non è disponibile."; return@LaunchedEffect }
+        if (src == null) { error = t("Il video non è disponibile."); return@LaunchedEffect }
         val p = VideoPlayback(NativeTools.decoder()!!, src)
         player = p
         withContext(Dispatchers.IO) { p.open() }
@@ -72,7 +72,7 @@ fun VideoViewer(title: String, open: suspend () -> MediaSource?, onClose: () -> 
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                IconAction(DeskIcons.Close, "Chiudi", onClose, tint = Color.White)
+                IconAction(DeskIcons.Close, t("Chiudi"), onClose, tint = Color.White)
             }
             val p = player
             val state = p?.state?.collectAsState()?.value
@@ -82,7 +82,7 @@ fun VideoViewer(title: String, open: suspend () -> MediaSource?, onClose: () -> 
                 when {
                     failed != null -> Text(failed, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(24.dp))
                     frame != null -> Image(frame, contentDescription = title, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(560.dp))
-                    state is VideoPlayback.Ready && !state.info.hasVideo -> IconLabel("🔊 Solo audio", color = Color.White, iconSize = 22.dp)
+                    state is VideoPlayback.Ready && !state.info.hasVideo -> IconLabel(t("🔊 Solo audio"), color = Color.White, iconSize = 22.dp)
                     else -> CircularProgressIndicator(color = Accent, modifier = Modifier.size(36.dp))
                 }
             }
@@ -100,7 +100,7 @@ private fun Controls(p: VideoPlayback) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         TextButton({ p.toggle() }, enabled = state is VideoPlayback.Ready || state == VideoPlayback.Ended) {
-            Ic(if (playing) DeskIcons.Pause else DeskIcons.Play, 24.dp, Color.White, contentDescription = if (playing) "Pausa" else "Riproduci")
+            Ic(if (playing) DeskIcons.Pause else DeskIcons.Play, 24.dp, Color.White, contentDescription = if (playing) t("Pausa") else t("Riproduci"))
         }
         Spacer(Modifier.width(4.dp))
         val shown = dragging ?: if (duration > 0) (pos.toFloat() / duration).coerceIn(0f, 1f) else 0f

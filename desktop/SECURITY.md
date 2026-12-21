@@ -36,6 +36,19 @@ Kept short on purpose: read it before touching storage, Tor, networking or the l
 9. Dependencies and bundled natives (Tor bundle, Java runtime) are checked for known CVEs before
    every desktop release; the packaged runtime must have the latest Java security update.
 
+## What is not encrypted in the data folder
+Someone with the data folder (or the portable KumoData folder) but without the OS key / passphrase
+reads no message, contact, name, file, key, PIN or custom bridge. They can see only:
+- that Kumo is used, the number, sizes and dates of the sealed files;
+- small plain settings: `window.close` (close-to-tray choice), `language`, `bridges.mode`
+  (none / Snowflake / obfs4 / custom, not the custom lines);
+- Tor's own folder `tor/`: guard and consensus state, torrc, control port and cookie (no onion key:
+  it is given to Tor only in memory).
+Outside the folder, the OS may keep traces Kumo can't control: notification history (contact name,
+never the text; "Kumo" for hidden chats; only "Nuovo messaggio" while locked), files the user saves,
+the clipboard, pagefile / hibernation file, and on Windows the recent-programs lists. Uninstalling
+doesn't remove the data folder (it stays sealed).
+
 ## Peer protocol of the desktop account (step 4c)
 - Incoming: Noise IK responder on the loopback listener behind the onion. A key is accepted only if
   it is a known, non-blocked contact or presents a one-time invite token (unused, < 48 h); anything

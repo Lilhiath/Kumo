@@ -1,5 +1,7 @@
 package app.kumo.desktop.call
 
+import app.kumo.desktop.t
+
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -294,9 +296,9 @@ class CallEngine(
             delay(1_500)
             val a = audio ?: return@launch
             _audioProblem.value = when {
-                a.micFailed && a.speakerFailed -> "Microfono e altoparlanti non disponibili"
-                a.micFailed -> "Microfono non disponibile: l'altra persona non ti sente"
-                a.speakerFailed -> "Altoparlanti non disponibili"
+                a.micFailed && a.speakerFailed -> t("Microfono e altoparlanti non disponibili")
+                a.micFailed -> t("Microfono non disponibile: l'altra persona non ti sente")
+                a.speakerFailed -> t("Altoparlanti non disponibili")
                 else -> null
             }
         }

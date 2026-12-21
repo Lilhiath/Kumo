@@ -57,27 +57,25 @@ fun CloseDialog(onBackground: (remember: Boolean) -> Unit, onQuit: (remember: Bo
     var keep by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("Chiudere Kumo?") },
+        title = { Text(t("Chiudere Kumo?")) },
         text = {
             Column {
                 Text(
-                    "Kumo può restare attivo nell'area di notifica, vicino all'orologio: i messaggi continuano " +
-                        "ad arrivare e ricevi le notifiche. Se lo chiudi del tutto, i contatti non ti raggiungono " +
-                        "finché non lo riapri.",
+                    t("Kumo può restare attivo nell'area di notifica, vicino all'orologio: i messaggi continuano ad arrivare e ricevi le notifiche. Se lo chiudi del tutto, i contatti non ti raggiungono finché non lo riapri."),
                     color = TextSecondary,
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.clickable { keep = !keep }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(keep, { keep = it }, colors = CheckboxDefaults.colors(checkedColor = Accent))
-                    Text("Ricorda la scelta (si cambia dal menu dell'icona di Kumo)", color = TextSecondary)
+                    Text(t("Ricorda la scelta (si cambia dal menu dell'icona di Kumo)"), color = TextSecondary)
                 }
             }
         },
         confirmButton = {
-            Button({ onBackground(keep) }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Lascia attivo") }
+            Button({ onBackground(keep) }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text(t("Lascia attivo")) }
         },
         dismissButton = {
-            TextButton({ onQuit(keep) }) { Text("Chiudi del tutto", color = Danger) }
+            TextButton({ onQuit(keep) }) { Text(t("Chiudi del tutto"), color = Danger) }
         },
     )
 }

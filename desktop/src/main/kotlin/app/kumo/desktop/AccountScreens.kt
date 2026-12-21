@@ -59,18 +59,17 @@ fun CreateAccountScreen(slots: AccountSlots, onCreated: (AccountSlot) -> Unit, o
     val scope = rememberCoroutineScope()
     val clean = DesktopIdentity.cleanName(name)
     Column(Modifier.width(460.dp)) {
-        Text("Crea un nuovo account", color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
+        Text(t("Crea un nuovo account"), color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(12.dp))
         Text(
-            "Questo computer avrà un'identità tutta sua, separata da quella del telefono. È raggiungibile " +
-                "solo attraverso Tor: l'indirizzo IP del computer non viene mai mostrato ai contatti.",
+            t("Questo computer avrà un'identità tutta sua, separata da quella del telefono. È raggiungibile solo attraverso Tor: l'indirizzo IP del computer non viene mai mostrato ai contatti."),
             color = TextSecondary,
         )
         Spacer(Modifier.height(24.dp))
         OutlinedTextField(
             value = name,
             onValueChange = { if (it.length <= DesktopIdentity.MAX_NAME) name = it },
-            label = { Text("Il tuo nome (lo vedono i contatti)") },
+            label = { Text(t("Il tuo nome (lo vedono i contatti)")) },
             singleLine = true,
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
@@ -81,7 +80,7 @@ fun CreateAccountScreen(slots: AccountSlots, onCreated: (AccountSlot) -> Unit, o
         }
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onBack, enabled = !busy) { Text("Indietro", color = Accent) }
+            OutlinedButton(onBack, enabled = !busy) { Text(t("Indietro"), color = Accent) }
             Button(
                 onClick = {
                     busy = true; error = null
@@ -95,12 +94,12 @@ fun CreateAccountScreen(slots: AccountSlots, onCreated: (AccountSlot) -> Unit, o
                             }
                         }
                         busy = false
-                        result.onSuccess { onCreated(it) }.onFailure { error = "Creazione non riuscita" }
+                        result.onSuccess { onCreated(it) }.onFailure { error = t("Creazione non riuscita") }
                     }
                 },
                 enabled = clean.isNotEmpty() && !busy,
                 colors = ButtonDefaults.buttonColors(containerColor = Accent),
-            ) { Text("Crea account") }
+            ) { Text(t("Crea account")) }
             if (busy) CircularProgressIndicator(Modifier.size(24.dp), color = Accent, strokeWidth = 2.dp)
         }
     }

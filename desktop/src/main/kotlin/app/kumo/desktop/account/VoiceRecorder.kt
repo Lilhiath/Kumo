@@ -1,5 +1,7 @@
 package app.kumo.desktop.account
 
+import app.kumo.desktop.t
+
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,7 +44,7 @@ object VoiceRecorder {
         if (current != null) return
         val format = AudioFormat(OggOpus.RATE.toFloat(), 16, 1, true, false)
         val line = runCatching { AudioSystem.getTargetDataLine(format).apply { open(format, OggOpus.FRAME * 2 * 10); start() } }.getOrElse {
-            _state.value = State.Failed("Microfono non disponibile")
+            _state.value = State.Failed(t("Microfono non disponibile"))
             return
         }
         val s = Session(line)
@@ -76,7 +78,7 @@ object VoiceRecorder {
             }
         } catch (_: Throwable) {
             s.discard = true
-            if (current === s) _state.value = State.Failed("Registrazione non riuscita")
+            if (current === s) _state.value = State.Failed(t("Registrazione non riuscita"))
         } finally {
             buf.fill(0); pcm.fill(0)
             runCatching { s.line.stop(); s.line.close() }

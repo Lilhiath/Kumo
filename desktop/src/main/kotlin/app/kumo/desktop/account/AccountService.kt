@@ -1,5 +1,7 @@
 package app.kumo.desktop.account
 
+import app.kumo.desktop.t
+
 import app.kumo.desktop.tor.SelfCheckPolicy
 import app.kumo.desktop.tor.TorRuntime
 import kotlinx.coroutines.flow.first
@@ -87,14 +89,14 @@ class AccountService(
             // Tor restarted (bridges, network change): its onion services are gone, publish again.
             tor.state.collectLatest { t ->
                 if (t != TorState.Online) {
-                    _state.value = if (t is TorState.Error) AccountState.Error("Tor non disponibile") else AccountState.WaitingTor
+                    _state.value = if (t is TorState.Error) AccountState.Error(t("Tor non disponibile")) else AccountState.WaitingTor
                     return@collectLatest
                 }
                 _state.value = AccountState.Publishing
                 val onion = runCatching {
                     tor.publish(identity.onionSeed(), identity.onionPublicKey, socket.localPort)
                 }.getOrElse {
-                    _state.value = AccountState.Error("Pubblicazione dell'indirizzo non riuscita")
+                    _state.value = AccountState.Error(t("Pubblicazione dell'indirizzo non riuscita"))
                     return@collectLatest
                 }
                 address = onion
@@ -124,25 +126,25 @@ class AccountService(
             }
             when (ok) {
                 true -> { policy.onReachable(); _state.value = AccountState.Reachable }
-                null -> if (first) _state.value = AccountState.Error("Nessuna rete: indirizzo non verificato")
+                null -> if (first) _state.value = AccountState.Error(t("Nessuna rete: indirizzo non verificato"))
                 false -> when (policy.onUnreachable()) {
                     // A new descriptor can take several minutes to reach the directories: after the
                     // first probe that is still "checking", not an error (it turned the dot red
                     // while everything was fine).
                     SelfCheckPolicy.Action.NONE ->
                         _state.value = if (first) AccountState.Checking
-                        else AccountState.Error("Indirizzo non raggiungibile, nuova verifica a breve")
+                        else AccountState.Error(t("Indirizzo non raggiungibile, nuova verifica a breve"))
                     SelfCheckPolicy.Action.REPUBLISH -> {
                         _state.value = AccountState.Publishing
                         runCatching {
                             tor.republish(identity.onionSeed(), identity.onionPublicKey, localPort)
                             tor.newIdentity()
                         }
-                        _state.value = AccountState.Error("Indirizzo non raggiungibile: ripubblicato, nuova verifica a breve")
+                        _state.value = AccountState.Error(t("Indirizzo non raggiungibile: ripubblicato, nuova verifica a breve"))
                     }
                     SelfCheckPolicy.Action.RESET_STATE -> {
                         tor.requestStateReset()
-                        _state.value = AccountState.Error("Indirizzo ancora non raggiungibile: riavvia Kumo (Tor ripartirà con uno stato pulito)")
+                        _state.value = AccountState.Error(t("Indirizzo ancora non raggiungibile: riavvia Kumo (Tor ripartirà con uno stato pulito)"))
                     }
                 }
             }

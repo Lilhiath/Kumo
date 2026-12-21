@@ -106,7 +106,7 @@ private fun TabRow(tabs: List<TabEntry>, selected: String?, onSelect: (String) -
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (t.status?.phone == true) Text(" · telefono", color = TextSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    if (t.status?.phone == true) Text(t(" · telefono"), color = TextSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                     val unread = t.status?.unread ?: 0
                     if (unread > 0) {
                         Spacer(Modifier.width(8.dp))
@@ -146,9 +146,9 @@ fun AccountTab(
         else -> r.fold(
             onSuccess = { AccountRunning(it, ui, lock, shown, notify, notificationClicks, onStatus, onService) },
             onFailure = {
-                LaunchedEffect(Unit) { onStatus(TabStatus("Account", Danger, "Impossibile aprire l'account", 0)) }
+                LaunchedEffect(Unit) { onStatus(TabStatus(t("Account"), Danger, t("Impossibile aprire l'account"), 0)) }
                 // No "reset" here: the data may only be locked by another copy of Kumo or a wrong key.
-                if (shown) Text("Impossibile aprire l'account su questo computer. I dati non sono stati modificati.", color = Danger)
+                if (shown) Text(t("Impossibile aprire l'account su questo computer. I dati non sono stati modificati."), color = Danger)
             },
         )
     }

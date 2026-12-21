@@ -1,5 +1,7 @@
 package app.kumo.desktop.media
 
+import app.kumo.desktop.t
+
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import java.io.Closeable
@@ -265,8 +267,8 @@ class VideoPlayback(private val decoder: File, private val src: MediaSource) : C
         const val FPS = 30
         const val RATE = 48_000
         private const val LATE_MS = 120
-        const val UNSUPPORTED = "Questo video non si può riprodurre qui: salvalo per aprirlo con un altro programma."
-        const val NO_DECODER = "Il lettore video non si è avviato su questo computer."
+        val UNSUPPORTED get() = t("Questo video non si può riprodurre qui: salvalo per aprirlo con un altro programma.")
+        val NO_DECODER get() = t("Il lettore video non si è avviato su questo computer.")
 
         private fun readFully(i: InputStream, b: ByteArray): Boolean {
             var o = 0

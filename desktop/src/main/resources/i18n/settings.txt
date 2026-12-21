@@ -1,0 +1,757 @@
+# Settings, bridges, storage, wallpapers, about.
+
+Bridge di Tor
+en Tor bridges
+es Puentes de Tor
+fr Ponts Tor
+de Tor-Brücken
+pt Pontes Tor
+
+Se la rete (per esempio quella dell'ufficio) blocca Tor, i bridge permettono di entrare lo stesso: sono ingressi non elencati pubblicamente e fanno sembrare il traffico un'altra cosa. Senza blocchi lasciali spenti: Tor diretto è più veloce.
+en If the network (for example at the office) blocks Tor, bridges still let you in: they are entry points that aren't publicly listed and make the traffic look like something else. If nothing is blocked, leave them off: direct Tor is faster.
+es Si la red (por ejemplo, la de la oficina) bloquea Tor, los puentes permiten entrar igualmente: son entradas que no figuran en listas públicas y hacen que el tráfico parezca otra cosa. Si no hay bloqueos, déjalos desactivados: Tor directo es más rápido.
+fr Si le réseau (par exemple celui du bureau) bloque Tor, les ponts permettent quand même d'entrer : ce sont des entrées non listées publiquement qui font ressembler le trafic à autre chose. Sans blocage, laissez-les désactivés : Tor direct est plus rapide.
+de Wenn das Netzwerk (zum Beispiel im Büro) Tor blockiert, kommst du mit Brücken trotzdem hinein: Das sind nicht öffentlich gelistete Eingänge, die den Verkehr wie etwas anderes aussehen lassen. Ohne Sperren lass sie aus: Direktes Tor ist schneller.
+pt Se a rede (por exemplo, a do escritório) bloqueia o Tor, as pontes deixam entrar mesmo assim: são entradas não listadas publicamente que fazem o tráfego parecer outra coisa. Sem bloqueios, deixe desativadas: o Tor direto é mais rápido.
+
+Nessuno (Tor diretto)
+en None (direct Tor)
+es Ninguno (Tor directo)
+fr Aucun (Tor direct)
+de Keine (direktes Tor)
+pt Nenhuma (Tor direto)
+
+Consigliato se Tor si collega senza problemi.
+en Recommended if Tor connects without problems.
+es Recomendado si Tor se conecta sin problemas.
+fr Recommandé si Tor se connecte sans problème.
+de Empfohlen, wenn Tor sich problemlos verbindet.
+pt Recomendado se o Tor conecta sem problemas.
+
+Snowflake
+en Snowflake
+es Snowflake
+fr Snowflake
+de Snowflake
+pt Snowflake
+
+Funziona quasi ovunque, anche con filtri severi; più lento.
+en Works almost everywhere, even with strict filters; slower.
+es Funciona casi en todas partes, incluso con filtros estrictos; más lento.
+fr Fonctionne presque partout, même avec des filtres stricts ; plus lent.
+de Funktioniert fast überall, auch bei strengen Filtern; langsamer.
+pt Funciona quase em qualquer lugar, mesmo com filtros rígidos; mais lento.
+
+obfs4 integrati
+en Built-in obfs4
+es obfs4 integrados
+fr obfs4 intégrés
+de Integrierte obfs4
+pt obfs4 integradas
+
+Gli stessi di Tor Browser: veloci, ma in alcuni paesi sono già bloccati.
+en The same as Tor Browser's: fast, but already blocked in some countries.
+es Los mismos de Tor Browser: rápidos, pero en algunos países ya están bloqueados.
+fr Les mêmes que Tor Browser : rapides, mais déjà bloqués dans certains pays.
+de Dieselben wie im Tor Browser: schnell, aber in manchen Ländern schon gesperrt.
+pt As mesmas do Tor Browser: rápidas, mas já bloqueadas em alguns países.
+
+Bridge personalizzati
+en Custom bridges
+es Puentes personalizados
+fr Ponts personnalisés
+de Eigene Brücken
+pt Pontes personalizadas
+
+Chiedili a bridges.torproject.org (o scrivi a bridges@torproject.org) e incollali qui.
+en Get them from bridges.torproject.org (or write to bridges@torproject.org) and paste them here.
+es Pídelos en bridges.torproject.org (o escribe a bridges@torproject.org) y pégalos aquí.
+fr Demandez-les sur bridges.torproject.org (ou écrivez à bridges@torproject.org) et collez-les ici.
+de Hol sie dir auf bridges.torproject.org (oder schreib an bridges@torproject.org) und füge sie hier ein.
+pt Peça em bridges.torproject.org (ou escreva para bridges@torproject.org) e cole aqui.
+
+Sblocca Kumo per vedere o cambiare i bridge personalizzati.
+en Unlock Kumo to see or change the custom bridges.
+es Desbloquea Kumo para ver o cambiar los puentes personalizados.
+fr Déverrouillez Kumo pour voir ou modifier les ponts personnalisés.
+de Entsperre Kumo, um die eigenen Brücken zu sehen oder zu ändern.
+pt Desbloqueie o Kumo para ver ou mudar as pontes personalizadas.
+
+obfs4 1.2.3.4:443 FINGERPRINT cert=… iat-mode=0
+en obfs4 1.2.3.4:443 FINGERPRINT cert=… iat-mode=0
+es obfs4 1.2.3.4:443 FINGERPRINT cert=… iat-mode=0
+fr obfs4 1.2.3.4:443 FINGERPRINT cert=… iat-mode=0
+de obfs4 1.2.3.4:443 FINGERPRINT cert=… iat-mode=0
+pt obfs4 1.2.3.4:443 FINGERPRINT cert=… iat-mode=0
+
+Nessun bridge valido.
+en No valid bridge.
+es Ningún puente válido.
+fr Aucun pont valide.
+de Keine gültige Brücke.
+pt Nenhuma ponte válida.
+
+{0} bridge validi (le righe non valide vengono ignorate).
+en {0} valid bridges (invalid lines are ignored).
+es {0} puentes válidos (las líneas no válidas se ignoran).
+fr {0} ponts valides (les lignes non valides sont ignorées).
+de {0} gültige Brücken (ungültige Zeilen werden ignoriert).
+pt {0} pontes válidas (as linhas inválidas são ignoradas).
+
+Questa versione di Kumo non contiene lyrebird, il programma per i bridge: funzionano solo bridge senza trasporto.
+en This version of Kumo doesn't include lyrebird, the bridge program: only bridges without a transport work.
+es Esta versión de Kumo no incluye lyrebird, el programa de los puentes: solo funcionan puentes sin transporte.
+fr Cette version de Kumo ne contient pas lyrebird, le programme des ponts : seuls les ponts sans transport fonctionnent.
+de Diese Kumo-Version enthält lyrebird, das Brücken-Programm, nicht: Es funktionieren nur Brücken ohne Transport.
+pt Esta versão do Kumo não inclui o lyrebird, o programa das pontes: só funcionam pontes sem transporte.
+
+Una volta scelti, Kumo non si collega mai a Tor senza bridge: se non funzionano resta scollegato. I bridge personalizzati sono cifrati su questo computer e passano a Tor solo in memoria.
+en Once chosen, Kumo never connects to Tor without bridges: if they don't work, it stays disconnected. Custom bridges are encrypted on this computer and handed to Tor only in memory.
+es Una vez elegidos, Kumo nunca se conecta a Tor sin puentes: si no funcionan, se queda desconectado. Los puentes personalizados están cifrados en este ordenador y pasan a Tor solo en memoria.
+fr Une fois choisis, Kumo ne se connecte jamais à Tor sans ponts : s'ils ne fonctionnent pas, il reste déconnecté. Les ponts personnalisés sont chiffrés sur cet ordinateur et transmis à Tor uniquement en mémoire.
+de Einmal gewählt, verbindet sich Kumo nie ohne Brücken mit Tor: Funktionieren sie nicht, bleibt es getrennt. Eigene Brücken sind auf diesem Computer verschlüsselt und gehen nur im Arbeitsspeicher an Tor.
+pt Depois de escolhidas, o Kumo nunca se conecta ao Tor sem pontes: se não funcionarem, fica desconectado. As pontes personalizadas ficam criptografadas neste computador e passam para o Tor só na memória.
+
+Salva e riconnetti
+en Save and reconnect
+es Guardar y reconectar
+fr Enregistrer et reconnecter
+de Speichern und neu verbinden
+pt Salvar e reconectar
+
+Sicurezza
+en Security
+es Seguridad
+fr Sécurité
+de Sicherheit
+pt Segurança
+
+Spazio occupato
+en Storage used
+es Espacio ocupado
+fr Espace occupé
+de Belegter Speicher
+pt Espaço ocupado
+
+Quanto occupano messaggi e allegati dell'account su questo computer, e come liberare spazio.
+en How much space the account's messages and attachments take on this computer, and how to free some up.
+es Cuánto ocupan los mensajes y adjuntos de la cuenta en este ordenador, y cómo liberar espacio.
+fr Combien d'espace occupent les messages et pièces jointes du compte sur cet ordinateur, et comment en libérer.
+de Wie viel Platz Nachrichten und Anhänge des Kontos auf diesem Computer belegen und wie du Speicher freigibst.
+pt Quanto espaço as mensagens e anexos da conta ocupam neste computador, e como liberar espaço.
+
+Apri
+en Open
+es Abrir
+fr Ouvrir
+de Öffnen
+pt Abrir
+
+Sfondi
+en Wallpapers
+es Fondos
+fr Fonds d'écran
+de Hintergründe
+pt Papéis de parede
+
+Lo sfondo di tutte le chat e dell'elenco chat. Una singola chat può averne uno suo (icona della tavolozza in alto nella chat).
+en The wallpaper of all chats and of the chat list. A single chat can have its own (palette icon at the top of the chat).
+es El fondo de todos los chats y de la lista de chats. Un chat puede tener el suyo propio (icono de la paleta arriba en el chat).
+fr Le fond d'écran de toutes les discussions et de la liste des discussions. Une discussion peut avoir le sien (icône de palette en haut de la discussion).
+de Der Hintergrund aller Chats und der Chatliste. Ein einzelner Chat kann einen eigenen haben (Palettensymbol oben im Chat).
+pt O papel de parede de todas as conversas e da lista de conversas. Uma conversa pode ter o seu próprio (ícone da paleta no topo da conversa).
+
+Sfondo delle chat
+en Chat wallpaper
+es Fondo de los chats
+fr Fond des discussions
+de Chat-Hintergrund
+pt Papel de parede das conversas
+
+Sfondo dell'elenco chat
+en Chat list wallpaper
+es Fondo de la lista de chats
+fr Fond de la liste des discussions
+de Hintergrund der Chatliste
+pt Papel de parede da lista de conversas
+
+Telefono collegato
+en Linked phone
+es Teléfono vinculado
+fr Téléphone associé
+de Verknüpftes Handy
+pt Celular vinculado
+
+Le chat del telefono restano sul telefono: questo computer le mostra e ci scrive finché il telefono è acceso e connesso. Nome, foto e impostazioni delle chat si cambiano sul telefono; lì, in Impostazioni → Computer collegati, vedi anche ogni accesso di questo computer.
+en The phone's chats stay on the phone: this computer shows them and writes in them while the phone is on and connected. Name, photo and chat settings are changed on the phone; there, in Settings → Linked computers, you also see every access by this computer.
+es Los chats del teléfono se quedan en el teléfono: este ordenador los muestra y escribe en ellos mientras el teléfono esté encendido y conectado. El nombre, la foto y los ajustes de los chats se cambian en el teléfono; allí, en Ajustes → Ordenadores vinculados, ves también cada acceso de este ordenador.
+fr Les discussions du téléphone restent sur le téléphone : cet ordinateur les affiche et y écrit tant que le téléphone est allumé et connecté. Le nom, la photo et les réglages des discussions se modifient sur le téléphone ; là, dans Paramètres → Ordinateurs associés, vous voyez aussi chaque accès de cet ordinateur.
+de Die Chats des Handys bleiben auf dem Handy: Dieser Computer zeigt sie an und schreibt darin, solange das Handy eingeschaltet und verbunden ist. Name, Foto und Chat-Einstellungen änderst du auf dem Handy; dort siehst du unter Einstellungen → Verknüpfte Computer auch jeden Zugriff dieses Computers.
+pt As conversas do celular ficam no celular: este computador as mostra e escreve nelas enquanto o celular estiver ligado e conectado. Nome, foto e configurações das conversas se mudam no celular; lá, em Configurações → Computadores vinculados, você também vê cada acesso deste computador.
+
+Profilo
+en Profile
+es Perfil
+fr Profil
+de Profil
+pt Perfil
+
+Foto profilo
+en Profile photo
+es Foto de perfil
+fr Photo de profil
+de Profilfoto
+pt Foto de perfil
+
+Facoltativa. La vedono i tuoi contatti (non i membri dei gruppi che non conosci); viaggia cifrata, senza server. Se la rimuovi sparisce anche da loro.
+en Optional. Your contacts see it (not group members you don't know); it travels encrypted, with no server. If you remove it, it disappears for them too.
+es Opcional. La ven tus contactos (no los miembros de grupos que no conoces); viaja cifrada, sin servidor. Si la quitas, desaparece también para ellos.
+fr Facultative. Vos contacts la voient (pas les membres de groupes que vous ne connaissez pas) ; elle voyage chiffrée, sans serveur. Si vous la retirez, elle disparaît aussi chez eux.
+de Optional. Deine Kontakte sehen es (nicht Gruppenmitglieder, die du nicht kennst); es wird verschlüsselt übertragen, ohne Server. Wenn du es entfernst, verschwindet es auch bei ihnen.
+pt Opcional. Seus contatos veem (não os membros de grupos que você não conhece); viaja criptografada, sem servidor. Se você remover, ela some para eles também.
+
+Scegli una foto
+en Choose a photo
+es Elige una foto
+fr Choisissez une photo
+de Foto auswählen
+pt Escolha uma foto
+
+Non è un'immagine utilizzabile (JPEG, PNG, GIF o BMP).
+en This image can't be used (JPEG, PNG, GIF or BMP).
+es No es una imagen utilizable (JPEG, PNG, GIF o BMP).
+fr Cette image n'est pas utilisable (JPEG, PNG, GIF ou BMP).
+de Dieses Bild kann nicht verwendet werden (JPEG, PNG, GIF oder BMP).
+pt Essa imagem não pode ser usada (JPEG, PNG, GIF ou BMP).
+
+Scegli una foto…
+en Choose a photo…
+es Elegir una foto…
+fr Choisir une photo…
+de Foto auswählen…
+pt Escolher uma foto…
+
+Cambia foto…
+en Change photo…
+es Cambiar foto…
+fr Changer de photo…
+de Foto ändern…
+pt Mudar foto…
+
+Il tuo nome
+en Your name
+es Tu nombre
+fr Votre nom
+de Dein Name
+pt Seu nome
+
+Nome aggiornato.
+en Name updated.
+es Nombre actualizado.
+fr Nom mis à jour.
+de Name aktualisiert.
+pt Nome atualizado.
+
+Viene inviato solo ai contatti, dentro il canale cifrato, al prossimo collegamento.
+en It's sent only to contacts, inside the encrypted channel, at the next connection.
+es Se envía solo a los contactos, dentro del canal cifrado, en la próxima conexión.
+fr Il n'est envoyé qu'aux contacts, dans le canal chiffré, à la prochaine connexion.
+de Er wird nur an Kontakte gesendet, im verschlüsselten Kanal, bei der nächsten Verbindung.
+pt É enviado só aos contatos, dentro do canal criptografado, na próxima conexão.
+
+Indirizzo onion di questo computer
+en This computer's onion address
+es Dirección onion de este ordenador
+fr Adresse onion de cet ordinateur
+de Onion-Adresse dieses Computers
+pt Endereço onion deste computador
+
+Copia
+en Copy
+es Copiar
+fr Copier
+de Kopieren
+pt Copiar
+
+Chiavi e messaggi sono cifrati su disco. Il computer è raggiungibile solo attraverso Tor: il suo indirizzo IP non arriva mai ai contatti. Per aggiungere qualcuno usa "Invita": l'indirizzo da solo non basta.
+en Keys and messages are encrypted on disk. The computer can only be reached through Tor: its IP address never reaches contacts. To add someone, use "Invite": the address alone is not enough.
+es Las claves y los mensajes están cifrados en el disco. El ordenador solo es accesible a través de Tor: su dirección IP nunca llega a los contactos. Para añadir a alguien usa "Invitar": la dirección sola no basta.
+fr Les clés et les messages sont chiffrés sur le disque. L'ordinateur n'est joignable que via Tor : son adresse IP n'arrive jamais aux contacts. Pour ajouter quelqu'un, utilisez « Inviter » : l'adresse seule ne suffit pas.
+de Schlüssel und Nachrichten sind auf der Festplatte verschlüsselt. Der Computer ist nur über Tor erreichbar: Seine IP-Adresse erreicht nie die Kontakte. Um jemanden hinzuzufügen, nutze „Einladen“: Die Adresse allein reicht nicht.
+pt Chaves e mensagens ficam criptografadas no disco. O computador só é acessível via Tor: o endereço IP dele nunca chega aos contatos. Para adicionar alguém, use "Convidar": só o endereço não basta.
+
+Privacy
+en Privacy
+es Privacidad
+fr Confidentialité
+de Datenschutz
+pt Privacidade
+
+Conferme di lettura
+en Read receipts
+es Confirmaciones de lectura
+fr Confirmations de lecture
+de Lesebestätigungen
+pt Confirmações de leitura
+
+Se attive, i contatti vedono quando hai letto i loro messaggi (doppia spunta blu). Spente di base; anche nei gruppi.
+en When on, contacts see when you've read their messages (blue double tick). Off by default; in groups too.
+es Si están activadas, los contactos ven cuándo has leído sus mensajes (doble check azul). Desactivadas por defecto; también en los grupos.
+fr Si elles sont activées, les contacts voient quand vous avez lu leurs messages (double coche bleue). Désactivées par défaut ; aussi dans les groupes.
+de Wenn eingeschaltet, sehen Kontakte, wann du ihre Nachrichten gelesen hast (blaue Doppelhäkchen). Standardmäßig aus; auch in Gruppen.
+pt Se ativadas, os contatos veem quando você leu as mensagens deles (dois tiques azuis). Desativadas por padrão; também nos grupos.
+
+Notifiche
+en Notifications
+es Notificaciones
+fr Notifications
+de Benachrichtigungen
+pt Notificações
+
+Mostrano solo il nome di chi ti ha scritto, mai il testo: le notifiche del computer restano sullo schermo e nel centro notifiche del sistema.
+en They show only the name of who wrote to you, never the text: the computer's notifications stay on screen and in the system's notification centre.
+es Solo muestran el nombre de quien te ha escrito, nunca el texto: las notificaciones del ordenador se quedan en la pantalla y en el centro de notificaciones del sistema.
+fr Elles n'affichent que le nom de la personne qui vous a écrit, jamais le texte : les notifications de l'ordinateur restent à l'écran et dans le centre de notifications du système.
+de Sie zeigen nur den Namen der Person, die dir geschrieben hat, nie den Text: Benachrichtigungen des Computers bleiben auf dem Bildschirm und in der Mitteilungszentrale des Systems.
+pt Mostram só o nome de quem escreveu para você, nunca o texto: as notificações do computador ficam na tela e na central de notificações do sistema.
+
+Inviti non ancora usati: {0}
+en Invitations not yet used: {0}
+es Invitaciones aún sin usar: {0}
+fr Invitations pas encore utilisées : {0}
+de Noch nicht genutzte Einladungen: {0}
+pt Convites ainda não usados: {0}
+
+Chi ne ha uno può ancora aggiungerti (una sola volta, entro 48 ore). Annullali se li hai mandati alla persona sbagliata.
+en Anyone who has one can still add you (only once, within 48 hours). Cancel them if you sent them to the wrong person.
+es Quien tenga una todavía puede añadirte (una sola vez, en 48 horas). Anúlalas si las enviaste a la persona equivocada.
+fr Quiconque en possède une peut encore vous ajouter (une seule fois, sous 48 heures). Annulez-les si vous les avez envoyées à la mauvaise personne.
+de Wer eine hat, kann dich noch hinzufügen (nur einmal, innerhalb von 48 Stunden). Widerrufe sie, wenn du sie an die falsche Person geschickt hast.
+pt Quem tiver um ainda pode adicionar você (uma só vez, em até 48 horas). Cancele se você enviou para a pessoa errada.
+
+Annullare gli inviti?
+en Cancel the invitations?
+es ¿Anular las invitaciones?
+fr Annuler les invitations ?
+de Einladungen widerrufen?
+pt Cancelar os convites?
+
+Nessuno potrà più usare gli inviti che hai già mandato. I contatti già aggiunti restano.
+en Nobody will be able to use the invitations you've already sent. Contacts already added stay.
+es Nadie podrá usar las invitaciones que ya enviaste. Los contactos ya añadidos se quedan.
+fr Plus personne ne pourra utiliser les invitations déjà envoyées. Les contacts déjà ajoutés restent.
+de Niemand kann die bereits gesendeten Einladungen noch nutzen. Bereits hinzugefügte Kontakte bleiben.
+pt Ninguém mais vai poder usar os convites que você já enviou. Os contatos já adicionados continuam.
+
+Annulla gli inviti
+en Cancel invitations
+es Anular las invitaciones
+fr Annuler les invitations
+de Einladungen widerrufen
+pt Cancelar os convites
+
+Rete Tor
+en Tor network
+es Red Tor
+fr Réseau Tor
+de Tor-Netzwerk
+pt Rede Tor
+
+Connesso con bridge
+en Connected with bridges
+es Conectado con puentes
+fr Connecté avec des ponts
+de Verbunden mit Brücken
+pt Conectado com pontes
+
+Connesso
+en Connected
+es Conectado
+fr Connecté
+de Verbunden
+pt Conectado
+
+Connessione in corso: {0}%
+en Connecting: {0}%
+es Conectando: {0}%
+fr Connexion en cours : {0} %
+de Verbindung wird hergestellt: {0} %
+pt Conectando: {0}%
+
+Errore: {0}
+en Error: {0}
+es Error: {0}
+fr Erreur : {0}
+de Fehler: {0}
+pt Erro: {0}
+
+Spento
+en Off
+es Apagado
+fr Arrêté
+de Aus
+pt Desligado
+
+Kumo usa solo Tor: nessuna connessione diretta, nessun server. Se la tua rete blocca Tor (un ufficio, alcuni Paesi), usa i bridge.
+en Kumo uses only Tor: no direct connections, no servers. If your network blocks Tor (an office, some countries), use bridges.
+es Kumo solo usa Tor: ninguna conexión directa, ningún servidor. Si tu red bloquea Tor (una oficina, algunos países), usa los puentes.
+fr Kumo n'utilise que Tor : aucune connexion directe, aucun serveur. Si votre réseau bloque Tor (un bureau, certains pays), utilisez les ponts.
+de Kumo nutzt nur Tor: keine direkten Verbindungen, keine Server. Wenn dein Netzwerk Tor blockiert (ein Büro, manche Länder), nutze Brücken.
+pt O Kumo usa só o Tor: nenhuma conexão direta, nenhum servidor. Se a sua rede bloqueia o Tor (um escritório, alguns países), use as pontes.
+
+Bridge: non usati
+en Bridges: not used
+es Puentes: no usados
+fr Ponts : non utilisés
+de Brücken: nicht genutzt
+pt Pontes: não usadas
+
+Bridge: Snowflake
+en Bridges: Snowflake
+es Puentes: Snowflake
+fr Ponts : Snowflake
+de Brücken: Snowflake
+pt Pontes: Snowflake
+
+Bridge: obfs4
+en Bridges: obfs4
+es Puentes: obfs4
+fr Ponts : obfs4
+de Brücken: obfs4
+pt Pontes: obfs4
+
+Bridge: personalizzati
+en Bridges: custom
+es Puentes: personalizados
+fr Ponts : personnalisés
+de Brücken: eigene
+pt Pontes: personalizadas
+
+Lingua
+en Language
+es Idioma
+fr Langue
+de Sprache
+pt Idioma
+
+Lingua del sistema ({0})
+en System language ({0})
+es Idioma del sistema ({0})
+fr Langue du système ({0})
+de Systemsprache ({0})
+pt Idioma do sistema ({0})
+
+Quando chiudi la finestra
+en When you close the window
+es Al cerrar la ventana
+fr Quand vous fermez la fenêtre
+de Beim Schließen des Fensters
+pt Ao fechar a janela
+
+Chiedi ogni volta
+en Ask every time
+es Preguntar cada vez
+fr Demander à chaque fois
+de Jedes Mal fragen
+pt Perguntar sempre
+
+Resta attivo nell'area di notifica (i messaggi continuano ad arrivare)
+en Stay active in the notification area (messages keep arriving)
+es Seguir activo en el área de notificación (los mensajes siguen llegando)
+fr Rester actif dans la zone de notification (les messages continuent d'arriver)
+de Im Infobereich aktiv bleiben (Nachrichten kommen weiter an)
+pt Continuar ativo na área de notificação (as mensagens continuam chegando)
+
+Chiudi Kumo del tutto
+en Quit Kumo completely
+es Cerrar Kumo del todo
+fr Fermer complètement Kumo
+de Kumo ganz beenden
+pt Fechar o Kumo totalmente
+
+Questo sistema non ha un'area di notifica: chiudendo la finestra Kumo si chiude sempre.
+en This system has no notification area: closing the window always quits Kumo.
+es Este sistema no tiene área de notificación: al cerrar la ventana, Kumo siempre se cierra.
+fr Ce système n'a pas de zone de notification : fermer la fenêtre ferme toujours Kumo.
+de Dieses System hat keinen Infobereich: Beim Schließen des Fensters wird Kumo immer beendet.
+pt Este sistema não tem área de notificação: ao fechar a janela, o Kumo sempre fecha.
+
+Informazioni
+en About
+es Información
+fr À propos
+de Info
+pt Sobre
+
+Informativa sulla privacy
+en Privacy policy
+es Política de privacidad
+fr Politique de confidentialité
+de Datenschutzerklärung
+pt Política de privacidade
+
+Licenze
+en Licences
+es Licencias
+fr Licences
+de Lizenzen
+pt Licenças
+
+Kumo per computer {0}
+en Kumo for computer {0}
+es Kumo para ordenador {0}
+fr Kumo pour ordinateur {0}
+de Kumo für Computer {0}
+pt Kumo para computador {0}
+
+(versione di sviluppo)
+en (development version)
+es (versión de desarrollo)
+fr (version de développement)
+de (Entwicklungsversion)
+pt (versão de desenvolvimento)
+
+Software libero (GNU GPL v3): il codice è su github.com/Lilhiath/Kumo. Contatto del progetto: kumo.app@protonmail.com
+en Free software (GNU GPL v3): the code is at github.com/Lilhiath/Kumo. Project contact: kumo.app@protonmail.com
+es Software libre (GNU GPL v3): el código está en github.com/Lilhiath/Kumo. Contacto del proyecto: kumo.app@protonmail.com
+fr Logiciel libre (GNU GPL v3) : le code est sur github.com/Lilhiath/Kumo. Contact du projet : kumo.app@protonmail.com
+de Freie Software (GNU GPL v3): Der Code ist auf github.com/Lilhiath/Kumo. Projektkontakt: kumo.app@protonmail.com
+pt Software livre (GNU GPL v3): o código está em github.com/Lilhiath/Kumo. Contato do projeto: kumo.app@protonmail.com
+
+Aprire nel browser?
+en Open in the browser?
+es ¿Abrir en el navegador?
+fr Ouvrir dans le navigateur ?
+de Im Browser öffnen?
+pt Abrir no navegador?
+
+Il browser non passa da Tor: il sito vedrà l'indirizzo IP di questo computer. Se preferisci, copia il link e aprilo in Tor Browser.
+en The browser doesn't go through Tor: the site will see this computer's IP address. If you prefer, copy the link and open it in Tor Browser.
+es El navegador no pasa por Tor: el sitio verá la dirección IP de este ordenador. Si prefieres, copia el enlace y ábrelo en Tor Browser.
+fr Le navigateur ne passe pas par Tor : le site verra l'adresse IP de cet ordinateur. Si vous préférez, copiez le lien et ouvrez-le dans Tor Browser.
+de Der Browser läuft nicht über Tor: Die Website sieht die IP-Adresse dieses Computers. Wenn du willst, kopiere den Link und öffne ihn im Tor Browser.
+pt O navegador não passa pelo Tor: o site vai ver o endereço IP deste computador. Se preferir, copie o link e abra no Tor Browser.
+
+Copia il link
+en Copy the link
+es Copiar el enlace
+fr Copier le lien
+de Link kopieren
+pt Copiar o link
+
+Tutto (foto, video, vocali e file)
+en Everything (photos, videos, voice messages and files)
+es Todo (fotos, vídeos, mensajes de voz y archivos)
+fr Tout (photos, vidéos, messages vocaux et fichiers)
+de Alles (Fotos, Videos, Sprachnachrichten und Dateien)
+pt Tudo (fotos, vídeos, mensagens de voz e arquivos)
+
+Vocali
+en Voice messages
+es Mensajes de voz
+fr Messages vocaux
+de Sprachnachrichten
+pt Mensagens de voz
+
+Altri file
+en Other files
+es Otros archivos
+fr Autres fichiers
+de Andere Dateien
+pt Outros arquivos
+
+Tutti
+en All
+es Todos
+fr Tous
+de Alle
+pt Todos
+
+Più vecchi di 1 mese
+en Older than 1 month
+es De más de 1 mes
+fr Plus de 1 mois
+de Älter als 1 Monat
+pt Com mais de 1 mês
+
+Più vecchi di 3 mesi
+en Older than 3 months
+es De más de 3 meses
+fr Plus de 3 mois
+de Älter als 3 Monate
+pt Com mais de 3 meses
+
+Più vecchi di 1 anno
+en Older than 1 year
+es De más de 1 año
+fr Plus de 1 an
+de Älter als 1 Jahr
+pt Com mais de 1 ano
+
+Kumo occupa {0}
+en Kumo uses {0}
+es Kumo ocupa {0}
+fr Kumo occupe {0}
+de Kumo belegt {0}
+pt O Kumo ocupa {0}
+
+Messaggi e contatti: {0} · allegati: {1}
+en Messages and contacts: {0} · attachments: {1}
+es Mensajes y contactos: {0} · adjuntos: {1}
+fr Messages et contacts : {0} · pièces jointes : {1}
+de Nachrichten und Kontakte: {0} · Anhänge: {1}
+pt Mensagens e contatos: {0} · anexos: {1}
+
+Spazio libero sul disco: {0} su {1}
+en Free disk space: {0} of {1}
+es Espacio libre en el disco: {0} de {1}
+fr Espace libre sur le disque : {0} sur {1}
+de Freier Speicherplatz: {0} von {1}
+pt Espaço livre no disco: {0} de {1}
+
+Libera spazio
+en Free up space
+es Liberar espacio
+fr Libérer de l'espace
+de Speicher freigeben
+pt Liberar espaço
+
+Cosa:
+en What:
+es Qué:
+fr Quoi :
+de Was:
+pt O quê:
+
+Quali:
+en Which:
+es Cuáles:
+fr Lesquels :
+de Welche:
+pt Quais:
+
+in tutte le chat
+en in all chats
+es en todos los chats
+fr dans toutes les discussions
+de in allen Chats
+pt em todas as conversas
+
+Elimina da tutte le chat
+en Delete from all chats
+es Eliminar de todos los chats
+fr Supprimer de toutes les discussions
+de Aus allen Chats löschen
+pt Excluir de todas as conversas
+
+Per chat:
+en By chat:
+es Por chat:
+fr Par discussion :
+de Nach Chat:
+pt Por conversa:
+
+nella chat con {0}
+en in the chat with {0}
+es en el chat con {0}
+fr dans la discussion avec {0}
+de im Chat mit {0}
+pt na conversa com {0}
+
+Nessun allegato salvato.
+en No saved attachments.
+es Ningún adjunto guardado.
+fr Aucune pièce jointe enregistrée.
+de Keine gespeicherten Anhänge.
+pt Nenhum anexo salvo.
+
+Liberare spazio?
+en Free up space?
+es ¿Liberar espacio?
+fr Libérer de l'espace ?
+de Speicher freigeben?
+pt Liberar espaço?
+
+Cosa: {0}\nDove: {1}\nQuali: {2}\n\nI file vengono eliminati da questo computer; nella chat resta il messaggio, senza il file.\n\nAttenzione: non potrai recuperarli in alcun modo. I messaggi di testo restano.
+en What: {0}\nWhere: {1}\nWhich: {2}\n\nThe files are deleted from this computer; the message stays in the chat, without the file.\n\nWarning: you won't be able to recover them in any way. Text messages stay.
+es Qué: {0}\nDónde: {1}\nCuáles: {2}\n\nLos archivos se eliminan de este ordenador; en el chat queda el mensaje, sin el archivo.\n\nAtención: no podrás recuperarlos de ninguna manera. Los mensajes de texto se quedan.
+fr Quoi : {0}\nOù : {1}\nLesquels : {2}\n\nLes fichiers sont supprimés de cet ordinateur ; le message reste dans la discussion, sans le fichier.\n\nAttention : vous ne pourrez les récupérer d'aucune façon. Les messages texte restent.
+de Was: {0}\nWo: {1}\nWelche: {2}\n\nDie Dateien werden von diesem Computer gelöscht; im Chat bleibt die Nachricht, ohne die Datei.\n\nAchtung: Du kannst sie auf keine Weise wiederherstellen. Textnachrichten bleiben.
+pt O quê: {0}\nOnde: {1}\nQuais: {2}\n\nOs arquivos são excluídos deste computador; na conversa fica a mensagem, sem o arquivo.\n\nAtenção: não será possível recuperá-los de forma nenhuma. As mensagens de texto continuam.
+
+Nessun allegato corrisponde ai filtri scelti.
+en No attachments match the chosen filters.
+es Ningún adjunto coincide con los filtros elegidos.
+fr Aucune pièce jointe ne correspond aux filtres choisis.
+de Keine Anhänge passen zu den gewählten Filtern.
+pt Nenhum anexo corresponde aos filtros escolhidos.
+
+Eliminati {0} file: liberati {1}.
+en Deleted {0} files: freed {1}.
+es Eliminados {0} archivos: liberados {1}.
+fr {0} fichiers supprimés : {1} libérés.
+de {0} Dateien gelöscht: {1} freigegeben.
+pt {0} arquivos excluídos: {1} liberados.
+
+Immagine non leggibile: prova un JPEG o un PNG.
+en Image can't be read: try a JPEG or a PNG.
+es Imagen ilegible: prueba con un JPEG o un PNG.
+fr Image illisible : essayez un JPEG ou un PNG.
+de Bild nicht lesbar: Versuche ein JPEG oder PNG.
+pt Imagem ilegível: tente um JPEG ou PNG.
+
+Solo questa chat
+en This chat only
+es Solo este chat
+fr Cette discussion uniquement
+de Nur dieser Chat
+pt Só esta conversa
+
+Tutte le chat
+en All chats
+es Todos los chats
+fr Toutes les discussions
+de Alle Chats
+pt Todas as conversas
+
+Tinta unita
+en Solid colour
+es Color liso
+fr Couleur unie
+de Einfarbig
+pt Cor sólida
+
+Dal computer…
+en From the computer…
+es Desde el ordenador…
+fr Depuis l'ordinateur…
+de Vom Computer…
+pt Do computador…
+
+Scegli un'immagine
+en Choose an image
+es Elige una imagen
+fr Choisissez une image
+de Bild auswählen
+pt Escolha uma imagem
+
+Come le altre chat
+en Same as other chats
+es Como los demás chats
+fr Comme les autres discussions
+de Wie die anderen Chats
+pt Como as outras conversas
+
+Gli sfondi restano su questo computer e non vengono mai inviati. Le immagini che scegli vengono ridotte, ricodificate e salvate cifrate dentro Kumo; l'originale non viene toccato.
+en Wallpapers stay on this computer and are never sent. The images you choose are scaled down, re-encoded and saved encrypted inside Kumo; the original is not touched.
+es Los fondos se quedan en este ordenador y nunca se envían. Las imágenes que eliges se reducen, se vuelven a codificar y se guardan cifradas dentro de Kumo; el original no se toca.
+fr Les fonds d'écran restent sur cet ordinateur et ne sont jamais envoyés. Les images choisies sont réduites, réencodées et enregistrées chiffrées dans Kumo ; l'original n'est pas modifié.
+de Hintergründe bleiben auf diesem Computer und werden nie gesendet. Gewählte Bilder werden verkleinert, neu kodiert und verschlüsselt in Kumo gespeichert; das Original bleibt unberührt.
+pt Os papéis de parede ficam neste computador e nunca são enviados. As imagens escolhidas são reduzidas, recodificadas e salvas criptografadas dentro do Kumo; o original não é alterado.
+
+Usa come sfondo
+en Use as wallpaper
+es Usar como fondo
+fr Utiliser comme fond d'écran
+de Als Hintergrund verwenden
+pt Usar como papel de parede
