@@ -2,6 +2,7 @@ package app.kumo.desktop.call
 
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioSystem
+import javax.sound.sampled.SourceDataLine
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -11,8 +12,23 @@ import kotlin.math.sin
  */
 class Tones(private val enabled: Boolean = true) {
     private val lock = Any()
-    @Volatile private var job: Thread? = null
+    @Volatile private var job: Player? = null
     @Volatile private var current: String? = null
+
+    /**
+     * One playing pattern. Stopped by a flag and by stopping its line, not by Thread.interrupt():
+     * SourceDataLine.write() waits for buffer space and swallows the interrupt, so the ringback
+     * went on for its full minute after the other side had answered.
+     */
+    private class Player {
+        @Volatile var stopped = false
+        @Volatile var line: SourceDataLine? = null
+
+        fun stop() {
+            stopped = true
+            line?.let { l -> runCatching { l.stop(); l.flush() } }
+        }
+    }
 
     /** Incoming call: loops until [stopRinging] or [maxMs]. */
     fun startRinging(maxMs: Long) = play("ring", maxMs) { tone(listOf(660.0 to 0.35, 880.0 to 0.35, 660.0 to 0.35, 880.0 to 0.35), 0.35) + silence(1.6) }
@@ -37,7 +53,7 @@ class Tones(private val enabled: Boolean = true) {
     fun close() = stopAll()
 
     private fun stopLocked() {
-        job?.interrupt()
+        job?.stop()
         job = null
         current = null
     }
@@ -47,26 +63,33 @@ class Tones(private val enabled: Boolean = true) {
         stopLocked()
         if (!enabled) return@synchronized
         current = name
-        job = Thread({
+        val p = Player()
+        job = p
+        Thread({
             val pcm = pattern()
             val bytes = ByteArray(pcm.size * 2).also { b -> for (i in pcm.indices) { b[2 * i] = pcm[i].toInt().toByte(); b[2 * i + 1] = (pcm[i].toInt() shr 8).toByte() } }
             val format = AudioFormat(RATE.toFloat(), 16, 1, true, false)
-            val line = runCatching { AudioSystem.getSourceDataLine(format).apply { open(format, RATE / 5 * 2); start() } }.getOrNull() ?: return@Thread
-            val until = System.currentTimeMillis() + loopMs
+            if (p.stopped) return@Thread
+            val line = runCatching { AudioSystem.getSourceDataLine(format).apply { open(format, RATE / 5 * 2) } }.getOrNull() ?: return@Thread
             try {
+                // Published before start(): a stop() from now on halts this line at once.
+                p.line = line
+                if (p.stopped) return@Thread
+                line.start()
+                val until = System.currentTimeMillis() + loopMs
                 do {
                     var at = 0
-                    while (at < bytes.size && !Thread.currentThread().isInterrupted) {
+                    while (at < bytes.size && !p.stopped) {
                         val n = minOf(CHUNK, bytes.size - at)
                         line.write(bytes, at, n)
                         at += n
                     }
-                } while (loopMs > 0 && System.currentTimeMillis() < until && !Thread.currentThread().isInterrupted)
-                if (!Thread.currentThread().isInterrupted) line.drain()
+                } while (loopMs > 0 && System.currentTimeMillis() < until && !p.stopped)
+                if (!p.stopped) line.drain()
             } catch (_: Exception) {
             } finally {
                 runCatching { line.stop(); line.close() }
-                synchronized(lock) { if (job === Thread.currentThread()) { job = null; current = null } }
+                synchronized(lock) { if (job === p) { job = null; current = null } }
             }
         }, "kumo-call-tone").apply { isDaemon = true; start() }
     }
