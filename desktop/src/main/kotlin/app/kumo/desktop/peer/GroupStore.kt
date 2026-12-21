@@ -1061,7 +1061,7 @@ class GroupStore(private val db: MessageDb, private val store: PeerStore, privat
 
     /** My reaction to a group message: to every member. */
     fun setReaction(messageId: Long, emoji: String?) {
-        val e = emoji?.takeIf { it in PeerWire.QUICK_REACTIONS }
+        val e = PeerWire.ownReaction(emoji)
         db.tx { c ->
             val (groupId, uuid) = c.prepareStatement("SELECT contact_id, uuid FROM messages WHERE id = ? AND kind != 'NOTICE'").use {
                 it.setLong(1, messageId); it.executeQuery().use { r -> if (r.next()) r.getLong(1) to r.getString(2) else null }

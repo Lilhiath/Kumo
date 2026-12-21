@@ -121,7 +121,7 @@ val GUIDE_PAGES get() = listOf(
         t("Decidi tu chi ti scrive"),
         t("Solo chi ha scambiato le chiavi con te può raggiungerti."),
         listOf(
-            t("Le notifiche del computer dicono solo «Kumo – Nuovo messaggio» (o «Chiamata in arrivo»): mai chi ti ha scritto, mai il testo."),
+            t("Le notifiche dei messaggi dicono solo «Kumo – Nuovo messaggio»: mai chi ti ha scritto, mai il testo. Per una chiamata compare il nome di chi chiama solo se Kumo è sbloccato; da bloccato solo «Chiamata in arrivo»."),
             t("Spunte: ✓ inviato ma non ancora letto, ✓✓ blu letto. Le conferme di lettura sono spente di base: le accendi in Impostazioni → Privacy."),
             t("Nei gruppi, chi non è tuo contatto può scriverti in privato solo se entrambi chiedete di aggiungervi."),
             t("Non vuoi più un contatto? Apri la chat → Elimina."),
@@ -169,7 +169,7 @@ val GUIDE_PAGES get() = listOf(
             t("Quello che stai scrivendo resta come bozza, anche se chiudi Kumo."),
             t("La Cassaforte (nell'elenco delle chat) è il tuo blocco note privato: testi, foto e file restano cifrati solo su questo computer e non vengono mai inviati."),
             t("📍 accanto al campo di testo invia una posizione: cerca un indirizzo o sposta la mappa (sul computer non c'è il GPS). Mappa e ricerca arrivano da OpenStreetMap solo attraverso Tor e restano in memoria; la posizione arriva cifrata solo a chi è nella chat e non si può modificare."),
-            t("🎨 in alto nella chat sceglie lo sfondo, per quella chat o per tutte; dalle Impostazioni anche per l'elenco chat. Puoi usare un'immagine del computer o una foto della chat (⋯ > Usa come sfondo). Gli sfondi restano cifrati su questo computer e non vengono inviati."),
+            t("🎨 in alto nella chat sceglie lo sfondo, per quella chat o per tutte (anche dalle Impostazioni). Puoi usare un'immagine del computer o una foto della chat (⋯ > Usa come sfondo). Gli sfondi restano cifrati su questo computer e non vengono inviati."),
         ),
         note = t("Nei gruppi, per ora, sul computer ci sono risposte, reazioni, sondaggi e file; timer, programmazione, modifica ed eliminazione per tutti si usano dal telefono."),
     ),
@@ -187,9 +187,9 @@ val GUIDE_PAGES get() = listOf(
     ),
     GuidePage(
         t("PIN di Kumo e anti-coercizione"),
-        t("Un PIN solo per Kumo su questo computer, in Impostazioni → Sicurezza."),
+        t("Un PIN solo per Kumo su questo computer, scelto al primo avvio; si cambia in Impostazioni → Sicurezza."),
         listOf(
-            t("Con il PIN, Kumo si blocca all'avvio, quando premi «Blocca», quando lo lasci nell'area di notifica e dopo il tempo che scegli senza usarlo. Da bloccato i messaggi continuano ad arrivare."),
+            t("Kumo si blocca all'avvio, quando premi «Blocca», quando lo lasci nell'area di notifica e, se l'hai scelto, dopo un tempo senza usarlo. Da bloccato i messaggi continuano ad arrivare."),
             t("Dopo 5 PIN sbagliati devi aspettare, sempre di più, anche se chiudi Kumo."),
             t("Il PIN anti-coercizione è un secondo PIN: se qualcuno ti costringe ad aprire Kumo, scrivi quello. Apre un Kumo vuoto (niente chat, nessuna notifica, impostazioni bloccate) oppure, se l'hai scelto, cancella tutto da questo computer. Sul disco non si vede se esiste."),
             t("Chat nascoste: clic destro su una chat → «Nascondi chat». Spariscono da elenco e ricerca; per rivederle scrivi il PIN di Kumo nella ricerca delle chat."),

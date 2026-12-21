@@ -344,12 +344,12 @@ fr Seules les personnes qui ont échangé leurs clés avec vous peuvent vous joi
 de Nur wer mit dir Schlüssel ausgetauscht hat, kann dich erreichen.
 pt Só quem trocou chaves com você pode alcançar você.
 
-Le notifiche del computer dicono solo «Kumo – Nuovo messaggio» (o «Chiamata in arrivo»): mai chi ti ha scritto, mai il testo.
-en The computer's notifications only say "Kumo – New message" (or "Incoming call"): never who wrote to you, never the text.
-es Las notificaciones del ordenador solo dicen «Kumo – Nuevo mensaje» (o «Llamada entrante»): nunca quién te ha escrito, nunca el texto.
-fr Les notifications de l'ordinateur disent seulement « Kumo – Nouveau message » (ou « Appel entrant ») : jamais qui vous a écrit, jamais le texte.
-de Die Benachrichtigungen des Computers sagen nur „Kumo – Neue Nachricht“ (oder „Eingehender Anruf“): nie, wer dir geschrieben hat, nie den Text.
-pt As notificações do computador dizem só "Kumo – Nova mensagem" (ou "Ligação recebida"): nunca quem escreveu para você, nunca o texto.
+Le notifiche dei messaggi dicono solo «Kumo – Nuovo messaggio»: mai chi ti ha scritto, mai il testo. Per una chiamata compare il nome di chi chiama solo se Kumo è sbloccato; da bloccato solo «Chiamata in arrivo».
+en Message notifications only say "Kumo – New message": never who wrote to you, never the text. For a call, the caller's name appears only while Kumo is unlocked; while locked, only "Incoming call".
+es Las notificaciones de mensajes solo dicen «Kumo – Nuevo mensaje»: nunca quién te ha escrito, nunca el texto. En una llamada aparece el nombre de quien llama solo si Kumo está desbloqueado; bloqueado, solo «Llamada entrante».
+fr Les notifications de messages disent seulement « Kumo – Nouveau message » : jamais qui vous a écrit, jamais le texte. Pour un appel, le nom de l'appelant n'apparaît que si Kumo est déverrouillé ; verrouillé, seulement « Appel entrant ».
+de Nachrichten-Benachrichtigungen sagen nur „Kumo – Neue Nachricht“: nie, wer dir geschrieben hat, nie den Text. Bei einem Anruf erscheint der Name des Anrufers nur, wenn Kumo entsperrt ist; gesperrt nur „Eingehender Anruf“.
+pt As notificações de mensagens dizem só "Kumo – Nova mensagem": nunca quem escreveu para você, nunca o texto. Numa ligação, o nome de quem liga aparece só se o Kumo estiver desbloqueado; bloqueado, só "Ligação recebida".
 
 Spunte: ✓ inviato ma non ancora letto, ✓✓ blu letto. Le conferme di lettura sono spente di base: le accendi in Impostazioni → Privacy.
 en Ticks: ✓ sent but not yet read, blue ✓✓ read. Read receipts are off by default: turn them on in Settings → Privacy.
@@ -568,12 +568,12 @@ fr à côté du champ de texte envoie une position : recherchez une adresse ou d
 de neben dem Textfeld sendet einen Standort: Suche eine Adresse oder verschiebe die Karte (der Computer hat kein GPS). Karte und Suche kommen von OpenStreetMap nur über Tor und bleiben im Arbeitsspeicher; der Standort kommt verschlüsselt nur bei denen im Chat an und lässt sich nicht bearbeiten.
 pt ao lado do campo de texto envia uma localização: busque um endereço ou mova o mapa (o computador não tem GPS). Mapa e busca vêm do OpenStreetMap só via Tor e ficam na memória; a localização chega criptografada só para quem está na conversa e não pode ser editada.
 
-in alto nella chat sceglie lo sfondo, per quella chat o per tutte; dalle Impostazioni anche per l'elenco chat. Puoi usare un'immagine del computer o una foto della chat (⋯ > Usa come sfondo). Gli sfondi restano cifrati su questo computer e non vengono inviati.
-en at the top of the chat chooses the wallpaper, for that chat or for all; from Settings also for the chat list. You can use an image from the computer or a photo from the chat (⋯ > Use as wallpaper). Wallpapers stay encrypted on this computer and are not sent.
-es arriba en el chat elige el fondo, para ese chat o para todos; desde Ajustes también para la lista de chats. Puedes usar una imagen del ordenador o una foto del chat (⋯ > Usar como fondo). Los fondos se quedan cifrados en este ordenador y no se envían.
-fr en haut de la discussion choisit le fond d'écran, pour cette discussion ou pour toutes ; depuis les Paramètres aussi pour la liste des discussions. Vous pouvez utiliser une image de l'ordinateur ou une photo de la discussion (⋯ > Utiliser comme fond d'écran). Les fonds restent chiffrés sur cet ordinateur et ne sont pas envoyés.
-de oben im Chat wählt den Hintergrund, für diesen Chat oder für alle; in den Einstellungen auch für die Chatliste. Du kannst ein Bild vom Computer oder ein Foto aus dem Chat verwenden (⋯ > Als Hintergrund verwenden). Hintergründe bleiben verschlüsselt auf diesem Computer und werden nicht gesendet.
-pt no topo da conversa escolhe o papel de parede, para aquela conversa ou para todas; nas Configurações também para a lista de conversas. Você pode usar uma imagem do computador ou uma foto da conversa (⋯ > Usar como papel de parede). Os papéis de parede ficam criptografados neste computador e não são enviados.
+in alto nella chat sceglie lo sfondo, per quella chat o per tutte (anche dalle Impostazioni). Puoi usare un'immagine del computer o una foto della chat (⋯ > Usa come sfondo). Gli sfondi restano cifrati su questo computer e non vengono inviati.
+en at the top of the chat chooses the wallpaper, for that chat or for all (also from Settings). You can use an image from the computer or a photo from the chat (⋯ > Use as wallpaper). Wallpapers stay encrypted on this computer and are not sent.
+es arriba en el chat elige el fondo, para ese chat o para todos (también desde Ajustes). Puedes usar una imagen del ordenador o una foto del chat (⋯ > Usar como fondo). Los fondos se quedan cifrados en este ordenador y no se envían.
+fr en haut de la discussion choisit le fond d'écran, pour cette discussion ou pour toutes (aussi depuis les Paramètres). Vous pouvez utiliser une image de l'ordinateur ou une photo de la discussion (⋯ > Utiliser comme fond d'écran). Les fonds restent chiffrés sur cet ordinateur et ne sont pas envoyés.
+de oben im Chat wählt den Hintergrund, für diesen Chat oder für alle (auch in den Einstellungen). Du kannst ein Bild vom Computer oder ein Foto aus dem Chat verwenden (⋯ > Als Hintergrund verwenden). Hintergründe bleiben verschlüsselt auf diesem Computer und werden nicht gesendet.
+pt no topo da conversa escolhe o papel de parede, para aquela conversa ou para todas (também nas Configurações). Você pode usar uma imagem do computador ou uma foto da conversa (⋯ > Usar como papel de parede). Os papéis de parede ficam criptografados neste computador e não são enviados.
 
 Nei gruppi, per ora, sul computer ci sono risposte, reazioni, sondaggi e file; timer, programmazione, modifica ed eliminazione per tutti si usano dal telefono.
 en In groups, for now, the computer has replies, reactions, polls and files; timers, scheduling, editing and deleting for everyone are done from the phone.
@@ -645,19 +645,19 @@ fr Code Kumo et anti-contrainte
 de Kumo-PIN und Notfall-PIN
 pt PIN do Kumo e anticoação
 
-Un PIN solo per Kumo su questo computer, in Impostazioni → Sicurezza.
-en A PIN just for Kumo on this computer, in Settings → Security.
-es Un PIN solo para Kumo en este ordenador, en Ajustes → Seguridad.
-fr Un code rien que pour Kumo sur cet ordinateur, dans Paramètres → Sécurité.
-de Eine PIN nur für Kumo auf diesem Computer, unter Einstellungen → Sicherheit.
-pt Um PIN só para o Kumo neste computador, em Configurações → Segurança.
+Un PIN solo per Kumo su questo computer, scelto al primo avvio; si cambia in Impostazioni → Sicurezza.
+en A PIN just for Kumo on this computer, chosen at the first start; you change it in Settings → Security.
+es Un PIN solo para Kumo en este ordenador, elegido al primer inicio; se cambia en Ajustes → Seguridad.
+fr Un code rien que pour Kumo sur cet ordinateur, choisi au premier démarrage ; il se change dans Paramètres → Sécurité.
+de Eine PIN nur für Kumo auf diesem Computer, beim ersten Start gewählt; ändern kannst du sie unter Einstellungen → Sicherheit.
+pt Um PIN só para o Kumo neste computador, escolhido no primeiro início; ele é trocado em Configurações → Segurança.
 
-Con il PIN, Kumo si blocca all'avvio, quando premi «Blocca», quando lo lasci nell'area di notifica e dopo il tempo che scegli senza usarlo. Da bloccato i messaggi continuano ad arrivare.
-en With the PIN, Kumo locks at startup, when you press "Lock", when you leave it in the notification area and after the idle time you choose. While locked, messages keep arriving.
-es Con el PIN, Kumo se bloquea al iniciarse, al pulsar «Bloquear», cuando lo dejas en el área de notificación y tras el tiempo sin usarlo que elijas. Bloqueado, los mensajes siguen llegando.
-fr Avec le code, Kumo se verrouille au démarrage, quand vous appuyez sur « Verrouiller », quand vous le laissez dans la zone de notification et après la durée d'inactivité choisie. Verrouillé, les messages continuent d'arriver.
-de Mit PIN sperrt sich Kumo beim Start, wenn du auf „Sperren“ klickst, wenn du es im Infobereich lässt und nach der gewählten Zeit ohne Nutzung. Gesperrt kommen Nachrichten weiter an.
-pt Com o PIN, o Kumo bloqueia ao iniciar, quando você aperta "Bloquear", quando o deixa na área de notificação e depois do tempo sem uso que você escolher. Bloqueado, as mensagens continuam chegando.
+Kumo si blocca all'avvio, quando premi «Blocca», quando lo lasci nell'area di notifica e, se l'hai scelto, dopo un tempo senza usarlo. Da bloccato i messaggi continuano ad arrivare.
+en Kumo locks at startup, when you press "Lock", when you leave it in the notification area and, if you chose it, after a time without use. While locked, messages keep arriving.
+es Kumo se bloquea al iniciarse, al pulsar «Bloquear», cuando lo dejas en el área de notificación y, si lo has elegido, tras un tiempo sin usarlo. Bloqueado, los mensajes siguen llegando.
+fr Kumo se verrouille au démarrage, quand vous appuyez sur « Verrouiller », quand vous le laissez dans la zone de notification et, si vous l'avez choisi, après une durée d'inactivité. Verrouillé, les messages continuent d'arriver.
+de Kumo sperrt sich beim Start, wenn du auf „Sperren“ klickst, wenn du es im Infobereich lässt und, falls gewählt, nach einer Zeit ohne Nutzung. Gesperrt kommen Nachrichten weiter an.
+pt O Kumo bloqueia ao iniciar, quando você aperta "Bloquear", quando o deixa na área de notificação e, se você escolheu, depois de um tempo sem uso. Bloqueado, as mensagens continuam chegando.
 
 Dopo 5 PIN sbagliati devi aspettare, sempre di più, anche se chiudi Kumo.
 en After 5 wrong PINs you have to wait, longer each time, even if you close Kumo.

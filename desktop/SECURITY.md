@@ -44,8 +44,12 @@ reads no message, contact, name, file, key, PIN or custom bridge. They can see o
   (none / Snowflake / obfs4 / custom, not the custom lines);
 - Tor's own folder `tor/`: guard and consensus state, torrc, control port and cookie (no onion key:
   it is given to Tor only in memory).
-Notifications never carry a name or a text: always "Kumo" with "New message" / "Incoming call"
-(the system keeps them in its history and other programs can read them), so they leak only timing.
+Message notifications never carry a name or a text: always "Kumo" with "New message" (the
+system keeps them in its history and other programs can read them), so they leak only timing.
+An incoming call's notification names the caller only while Kumo is unlocked (never for a hidden
+chat that isn't shown, never in the empty Kumo); while locked it says only "Incoming call", and
+the call panel over the lock screen has no name and no answer button. A name shown while unlocked
+stays in the system's notification history after Kumo locks.
 Outside the folder, the OS may keep traces Kumo can't control: files the user saves,
 the clipboard, pagefile / hibernation file, and on Windows the recent-programs lists. Uninstalling
 doesn't remove the data folder (it stays sealed).
@@ -88,7 +92,7 @@ doesn't remove the data folder (it stays sealed).
   characters, path characters, leading dots, and Windows device names (CON, NUL, COM1...)
   get a prefix.
 - Requests for files that are not ours in that chat get nothing.
-- Notifications show the contact's name only, never the text.
+- Notifications never show the text (see above for names).
 
 ## Reactions, replies, read receipts, voice notes (step 4e)
 - Read receipts are OFF by default (opt-in in Info). When on, only messages seen after that are
@@ -271,6 +275,18 @@ CPU until the window is closed); a sandbox escape needs a second, OS-level bug.
 - Wallpapers are local settings, never sent. A chosen image is decoded with the same limits as
   photos, downscaled to 2400 px, re-encoded as JPEG and stored encrypted like an attachment; it
   is deleted when replaced or when the contact is deleted. The original file is not touched.
+
+## Update check
+
+- Packaged builds ask GitHub's public release list (api.github.com, last 10 releases) 30 s after
+  Tor is online and then once a day, ONLY through Tor (TorHttp as above). Nothing about the
+  account, contacts or this computer is sent; the User-Agent names only the app and its version.
+- Kumo never downloads or installs anything: the popup offers the release page (only a
+  github.com/Lilhiath/Kumo/releases link is ever offered), opened in the browser after the usual
+  warning that the browser does not use Tor. The files are checked by the user with the signed
+  SHA256SUMS-desktop.txt.
+- Off switch in Settings > Aggiornamenti; "skip this version" and the switch are a plain file
+  (update-check) in the data folder. Not shown over the lock screen.
 
 ## Voice calls
 

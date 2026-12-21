@@ -53,6 +53,7 @@ import app.kumo.desktop.account.AccountService
 import app.kumo.desktop.account.DesktopIdentity
 import app.kumo.desktop.account.ProfilePhoto
 import app.kumo.desktop.link.PhoneLink
+import app.kumo.desktop.call.MicAccess
 import app.kumo.desktop.tor.BridgeMode
 import app.kumo.desktop.tor.BridgeSettings
 import app.kumo.desktop.tor.NativeTools
@@ -88,17 +89,13 @@ fun SettingsScreen(
                 }
                 Section(t("Sicurezza")) {
                     var notice by remember { mutableStateOf<String?>(null) }
-                    val scope = rememberCoroutineScope()
-                    PinSettings(
-                        lock,
-                        onPinRemoved = { account?.let { a -> scope.launch(Dispatchers.IO) { a.store.unhideAll() } } },
-                        onDone = { notice = it },
-                    )
+                    PinSettings(lock, onDone = { notice = it })
                     notice?.let { Text(it, color = Online, style = MaterialTheme.typography.bodySmall) }
                 }
                 if (account != null) {
                     ProfileSection(account)
                     PrivacySection(account)
+                    MicSection()
                     var storage by remember { mutableStateOf(false) }
                     Section(t("Spazio occupato")) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -110,18 +107,17 @@ fun SettingsScreen(
                         }
                     }
                     if (storage) StorageDialog(account) { storage = false }
-                    var wall by remember { mutableStateOf<Boolean?>(null) }
+                    var wall by remember { mutableStateOf(false) }
                     Section(t("Sfondi")) {
                         Text(
-                            t("Lo sfondo di tutte le chat e dell'elenco chat. Una singola chat può averne uno suo (icona della tavolozza in alto nella chat)."),
+                            t("Lo sfondo di tutte le chat. Una singola chat può averne uno suo (icona della tavolozza in alto nella chat)."),
                             color = TextSecondary, style = MaterialTheme.typography.bodySmall,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton({ wall = false }) { Text(t("Sfondo delle chat"), color = Accent) }
-                            OutlinedButton({ wall = true }) { Text(t("Sfondo dell'elenco chat"), color = Accent) }
+                            OutlinedButton({ wall = true }) { Text(t("Sfondo delle chat"), color = Accent) }
                         }
                     }
-                    wall?.let { home -> WallpaperDialog(account.store, contactId = null, home = home) { wall = null } }
+                    if (wall) WallpaperDialog(account.store, contactId = null) { wall = false }
                 }
                 if (phone != null) Section(t("Telefono collegato")) {
                     Text(phone.name, color = TextPrimary, fontWeight = FontWeight.SemiBold)
@@ -134,6 +130,7 @@ fun SettingsScreen(
                 NetworkSection(tor, bridges)
                 LanguageSection()
                 WindowSection(closePref)
+                UpdatesSection()
                 AboutSection(tor, onGuide)
             }
         }
@@ -268,7 +265,7 @@ private fun PrivacySection(service: AccountService) {
         Spacer(Modifier.height(12.dp))
         Text(t("Notifiche"), color = TextPrimary)
         Text(
-            t("Dicono solo «Kumo – Nuovo messaggio» (o «Chiamata in arrivo»), mai chi ti ha scritto né il testo: il sistema conserva le notifiche nella sua cronologia e altri programmi possono leggerle."),
+            t("Per i messaggi dicono solo «Kumo – Nuovo messaggio», mai chi ti ha scritto né il testo. Per le chiamate mostrano il nome di chi chiama solo con Kumo sbloccato. Il sistema conserva le notifiche nella sua cronologia e altri programmi possono leggerle."),
             color = TextSecondary, style = MaterialTheme.typography.bodySmall,
         )
         Spacer(Modifier.height(12.dp))
@@ -300,6 +297,73 @@ private fun PrivacySection(service: AccountService) {
             dismissButton = { TextButton({ confirm = false }) { Text(t("Indietro")) } },
         )
     }
+}
+
+/**
+ * The microphone for calls: whether Windows lets Kumo use it (many computers come with it off),
+ * the way to the right page of Windows Settings, and a level test (nothing recorded or sent).
+ */
+@Composable
+private fun MicSection() {
+    Section(t("Microfono")) {
+        Text(
+            t("Le chiamate usano il microfono predefinito del computer. Kumo non cambia da solo le impostazioni di privacy del sistema: ti dice cosa è spento e apre la pagina giusta."),
+            color = TextSecondary, style = MaterialTheme.typography.bodySmall,
+        )
+        if (MicAccess.available) {
+            // Read again every few seconds: the user comes back from Windows Settings to this page.
+            val block by produceState<MicAccess.Block?>(null) {
+                while (true) { value = withContext(Dispatchers.IO) { MicAccess.block() }; kotlinx.coroutines.delay(3_000) }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                when (block) {
+                    MicAccess.Block.DEVICE -> t("Spento in Windows per tutto il computer: può riattivarlo solo un amministratore.")
+                    MicAccess.Block.USER -> t("Spento in Windows: attiva «Accesso al microfono» in Privacy e sicurezza › Microfono.")
+                    MicAccess.Block.DESKTOP_APPS -> t("Windows non lo lascia usare alle app desktop: attiva l'accesso per le app desktop in Privacy e sicurezza › Microfono.")
+                    null -> t("Windows ne permette l'uso.")
+                },
+                color = if (block == null) Online else Danger,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        var testing by remember { mutableStateOf(false) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (MicAccess.available) {
+                OutlinedButton({ MicAccess.openSettings() }) { Text(t("Impostazioni microfono"), color = Accent) }
+                OutlinedButton({ MicAccess.openSoundSettings() }) { Text(t("Impostazioni audio"), color = Accent) }
+            }
+            OutlinedButton({ testing = !testing }) { Text(if (testing) t("Ferma la prova") else t("Prova il microfono"), color = Accent) }
+        }
+        if (testing) MicTest()
+    }
+}
+
+/** Level bar of the microphone while the test runs; the line is closed when it leaves the screen. */
+@Composable
+private fun MicTest() {
+    var level by remember { mutableStateOf(0f) }
+    var elapsed by remember { mutableStateOf(0) }
+    val test = remember { MicAccess.Test { level = it } }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        test.start()
+        onDispose { test.stop() }
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(500); elapsed += 500 } }
+    Spacer(Modifier.height(10.dp))
+    Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(SurfaceColor)) {
+        Box(Modifier.fillMaxWidth(level.coerceIn(0f, 1f)).height(8.dp).background(Accent))
+    }
+    Spacer(Modifier.height(6.dp))
+    Text(
+        when {
+            test.opened == false -> t("Nessun microfono trovato.")
+            elapsed >= 3_000 && test.peak == 0 -> t("Arriva solo silenzio: il microfono è spento o silenziato nelle impostazioni del computer.")
+            else -> t("Parla: la barra si muove se il microfono funziona. Niente viene registrato né inviato.")
+        },
+        color = if (test.opened == false || (elapsed >= 3_000 && test.peak == 0)) Danger else TextSecondary,
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 @Composable
@@ -383,6 +447,18 @@ private fun WindowSection(pref: ClosePreference) {
             t("Questo sistema non ha un'area di notifica: chiudendo la finestra Kumo si chiude sempre."),
             color = TextSecondary, style = MaterialTheme.typography.bodySmall,
         )
+    }
+}
+
+@Composable
+private fun UpdatesSection() {
+    val prefs = UpdateCheck.prefs
+    Section(t("Aggiornamenti")) {
+        SwitchRow(
+            t("Controlla se c'è una nuova versione"),
+            t("All'avvio e poi una volta al giorno, sempre tramite Tor: GitHub vede solo una richiesta dell'elenco pubblico delle versioni, da Tor. Kumo non scarica né installa nulla da solo."),
+            prefs.enabled,
+        ) { prefs.enabled = it }
     }
 }
 

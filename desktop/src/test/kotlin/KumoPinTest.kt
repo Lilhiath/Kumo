@@ -85,6 +85,8 @@ class KumoPinTest {
     fun `lock, empty Kumo, automatic lock and hidden chats`() = runBlocking {
         val p = pin()
         p.setMain("1234"); p.setDuress("5678", KumoPin.DuressAction.EMPTY)
+        assertEquals("no automatic lock until the user picks one", 0, pin().autoLockMinutes.value)
+        p.setAutoLock(5)
         val lock = AppLock(pin()) { now }
         assertTrue("locked at start", lock.locked.value)
         assertEquals(KumoPin.Result.DURESS, lock.unlockWithPin("5678"))

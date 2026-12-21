@@ -105,6 +105,9 @@ object PeerWire {
         return raw.filter { it == '‍' || Character.getType(it) != Character.FORMAT.toInt() }.takeIf { it.isNotBlank() }
     }
 
+    /** One of my reactions as it may be stored and sent: any emoji within the phone's limits, or null. */
+    fun ownReaction(emoji: String?): String? = emoji?.let { runCatching { reaction(it) }.getOrNull() }
+
     /** The message quoted by a reply: only a valid id, anything else is ignored (as the phone). */
     fun replyOf(j: JSONObject): String? = j.optString("r").takeIf(::isValidId)
 

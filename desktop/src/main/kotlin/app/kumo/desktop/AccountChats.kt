@@ -180,9 +180,6 @@ fun AccountChats(service: AccountService, ui: AccountUi, lock: app.kumo.desktop.
         value = withContext(Dispatchers.IO) { service.node.groups.peerRequests() }
     }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val homeWall by produceState("", changes) {
-        value = withContext(Dispatchers.IO) { app.kumo.desktop.account.Wallpapers.spec(store, app.kumo.desktop.account.Wallpapers.Slot.Home).orEmpty() }
-    }
 
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(360.dp).fillMaxHeight().background(SurfaceColor)) {
@@ -238,8 +235,6 @@ fun AccountChats(service: AccountService, ui: AccountUi, lock: app.kumo.desktop.
             }
             val list = chats
             Box(Modifier.fillMaxSize()) {
-            // The chat list's wallpaper, darker: the names sit directly on it.
-            ChatBackdrop(store, homeWall, Modifier.matchParentSize(), dim = 0.45f, plain = SurfaceColor)
             when {
                 list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
                 list.isEmpty() -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -435,8 +430,9 @@ private fun ContactAvatar(store: app.kumo.desktop.peer.PeerStore, contact: app.k
 @Composable
 private fun AccountChatRow(store: app.kumo.desktop.peer.PeerStore, c: ChatSummary, selected: Boolean, online: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(if (selected) Bar else Color.Transparent).clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(ChatRowShape)
+            .background(if (selected) Bar else Color.Transparent).clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(44.dp)) {
@@ -721,6 +717,11 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
             }
         } else Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             val send = { sendAt(null) }
+            var emoji by remember { mutableStateOf(false) }
+            Box {
+                IconAction(KumoIcons.Emoji, t("Emoji"), { emoji = !emoji }, tint = if (emoji) Accent else null)
+                if (emoji) EmojiPanel(onPick = { e -> draft = (draft + e).take(10_000) }, onClose = { emoji = false })
+            }
             IconAction(KumoIcons.Attach, t("Invia un file"), {
                 val dialog = java.awt.FileDialog(null as java.awt.Frame?, t("Invia un file"), java.awt.FileDialog.LOAD)
                 dialog.isVisible = true
@@ -1152,6 +1153,12 @@ private fun AccountBubble(
                 Text(e, fontSize = 16.sp, modifier = Modifier
                     .background(if (m.myReaction == e) AccentDark else Color.Transparent, CircleShape)
                     .clickable(enabled = hovered) { onReact(if (m.myReaction == e) null else e) }.padding(3.dp))
+            }
+            // Any other emoji, from the panel.
+            var more by remember { mutableStateOf(false) }
+            Box {
+                Ic(KumoIcons.Emoji, 18.dp, TextSecondary, Modifier.clickable(enabled = hovered) { more = true }.padding(horizontal = 3.dp), t("Altre reazioni"))
+                if (more) EmojiPanel(onPick = { e -> onReact(e) }, onClose = { more = false }, closeOnPick = true)
             }
             Ic(KumoIcons.Reply, 20.dp, TextSecondary, Modifier.clickable(enabled = hovered) { onReply(m) }.padding(horizontal = 4.dp), t("Rispondi"))
         }

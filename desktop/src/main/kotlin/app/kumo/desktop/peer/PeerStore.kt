@@ -728,7 +728,8 @@ class PeerStore(internal val db: MessageDb, val files: app.kumo.desktop.account.
 
     /** Our reaction to a message (null = removed), sent at the next connection. */
     fun setReaction(messageId: Long, emoji: String?) {
-        val e = emoji?.takeIf { it in PeerWire.QUICK_REACTIONS }
+        // Any emoji, as on the phone (its picker); the same checks as a received one.
+        val e = PeerWire.ownReaction(emoji)
         db.tx { c ->
             c.prepareStatement("UPDATE messages SET my_reaction = ?, reaction_sync = 1 WHERE id = ? AND kind != 'NOTICE'").use {
                 it.setString(1, e); it.setLong(2, messageId); it.executeUpdate()

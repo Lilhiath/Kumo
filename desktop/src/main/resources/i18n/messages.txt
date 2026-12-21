@@ -657,3 +657,24 @@ es Quitar de fijados
 fr Retirer des épinglés
 de Nicht mehr anheften
 pt Remover dos fixados
+
+Emoji
+en Emoji
+es Emojis
+fr Emoji
+de Emojis
+pt Emojis
+
+Altre reazioni
+en More reactions
+es Más reacciones
+fr Plus de réactions
+de Weitere Reaktionen
+pt Mais reações
+
+Usate di recente
+en Recently used
+es Usados recientemente
+fr Utilisés récemment
+de Zuletzt verwendet
+pt Usados recentemente

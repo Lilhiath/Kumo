@@ -70,7 +70,9 @@ import kotlinx.coroutines.flow.SharedFlow
 /** How this computer is used: chosen once, at the first start. */
 enum class SetupChoice { NEW_ACCOUNT, LINK_PHONE }
 
-fun main() {
+fun main(args: Array<String>) {
+    // One Kumo per data folder: a second start brings the running one to the front (see Instance).
+    if (!Instance.start(AppDirs.data, args)) kotlin.system.exitProcess(0)
     // An "erase everything" of the anti-coercion PIN that couldn't delete every file: finished first.
     Wipe.finishPending(AppDirs.data)
     Lang.init(AppDirs.data)
@@ -103,6 +105,9 @@ fun main() {
             visible = true
             frame?.let { w -> if (w.extendedState == Frame.ICONIFIED) w.extendedState = Frame.NORMAL; w.toFront(); w.requestFocus() }
         }
+        // Kumo started again: this window comes up. The installer is updating Kumo: quit cleanly.
+        LaunchedEffect(Unit) { Instance.showRequests.collect { show() } }
+        LaunchedEffect(Unit) { Instance.quitRequests.collect { quit() } }
         // Without a notification area (some Linux desktops) the app could not be found again once
         // hidden: there, closing the window always quits.
         val canHide = isTraySupported
@@ -156,7 +161,17 @@ fun main() {
                 val l = lock ?: return@LaunchedEffect
                 while (true) { kotlinx.coroutines.delay(5_000); l.tick() }
             }
+            var update by remember { mutableStateOf<UpdateCheck.Update?>(null) }
+            UpdateWatcher(tor, UpdateCheck.prefs) { update = it }
             KumoTheme {
+                // Not over the lock screen or before the PIN is chosen: it waits until then.
+                update?.takeIf { pinSet && !locked }?.let { u ->
+                    UpdateDialog(
+                        u,
+                        onSkip = { UpdateCheck.prefs.skip(u.version); update = null },
+                        onDismiss = { update = null },
+                    )
+                }
                 if (askClose) CloseDialog(
                     onBackground = { keep ->
                         askClose = false
@@ -172,12 +187,13 @@ fun main() {
                 )
                 App(
                     tor, bridges,
-                    // Never a name or a text: the system keeps notifications (history, other
-                    // programs can read them), so they only say that something arrived.
+                    // Messages: never a name or a text (the system keeps notifications in its
+                    // history, other programs can read them), only that something arrived.
+                    // Calls: the caller's name while Kumo is unlocked (CallWatcher decides).
                     notify = { n ->
                         // The empty Kumo of the anti-coercion PIN: silent, as on the phone.
                         if (lock?.decoy?.value != true) tray.sendNotification(
-                            Notification(t("Kumo"), if (n.call) t("Chiamata in arrivo") else t("Nuovo messaggio"), Notification.Type.None),
+                            Notification(t("Kumo"), if (n.call) n.text else t("Nuovo messaggio"), Notification.Type.None),
                         )
                     },
                     notificationClicks = clicks,
@@ -195,6 +211,9 @@ fun main() {
             }
         }
     }
+    // The window is gone: end the process even if a library left a thread running, so the lock is
+    // released at once (the installer waits for it). The shutdown hook stops Tor.
+    kotlin.system.exitProcess(0)
 }
 
 /** The phone app's icon (icons/kumo.png, from tools/make-icons.ps1): window, taskbar and tray. */
@@ -250,6 +269,16 @@ fun App(
         return
     }
     val lock = remember { AppLock(KumoPin(Keys.vault)).also(onLock) }
+    // The Kumo PIN comes first, before choosing between a new account and the phone (and for a
+    // Kumo that still has none): nothing else starts until it is set.
+    val pinSet by lock.pin.isSet.collectAsState()
+    if (!pinSet) {
+        Column(Modifier.fillMaxSize().background(SurfaceColor)) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { PinSetupScreen(lock) }
+            TorStatusBar(tor, bridges)
+        }
+        return
+    }
     Tabs(tor, bridges, notify, notificationClicks, onUnread, closePref, lock)
 }
 

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="it-it" Codepage="1252" xmlns="http://schemas.microsoft.com/wix/2006/localization">
+  <String Id="KumoLanguage">1040</String>
+  <String Id="message.install.dir.exist">La cartella [INSTALLDIR] esiste già. Installare comunque in questa cartella?</String>
+  <String Id="MainFeatureTitle">Kumo</String>
+  <String Id="DowngradeErrorMessage">È già installata una versione più recente di [ProductName]. L'installazione verrà chiusa.</String>
+  <String Id="DisallowUpgradeErrorMessage">È già installata una versione precedente di [ProductName]. L'installazione verrà chiusa.</String>
+  <String Id="ShortcutPromptDlg_Title">Installazione di [ProductName]</String>
+  <String Id="ShortcutPromptDlgTitle">{\WixUI_Font_Title}Collegamenti</String>
+  <String Id="ShortcutPromptDlgBannerBitmap">WixUI_Bmp_Banner</String>
+  <String Id="ShortcutPromptDlgDescription">Selezionare i collegamenti da creare.</String>
+  <String Id="ShortcutPromptDlgDesktopShortcutControlLabel">Crea un collegamento sul desktop</String>
+  <String Id="ShortcutPromptDlgStartMenuShortcutControlLabel">Crea un collegamento nel menu Start</String>
+  <String Id="InstallDirNotEmptyDlg_Title">Installazione di [ProductName]</String>
+  <String Id="ContextMenuCommandLabel">Apri con [ProductName]</String>
+</WixLocalization>

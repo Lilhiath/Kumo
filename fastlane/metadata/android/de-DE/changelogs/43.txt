@@ -1,4 +1,4 @@
 • Sicherheitsupdate: Tor 0.4.9.18 (OpenSSL 3.5.10) und SQLCipher 4.22.0.
 • Kann das Handy Kumos Schlüssel nicht schützen, sagt Kumo dir das und erklärt, was du versuchen kannst, statt sie ungeschützt zu speichern.
 • Protokolle enthalten keine Adressen oder empfangenen Texte mehr.
-• Kumo für Computer 0.1.2: Sprachanrufe, Standorte, Hintergründe, die Symbole des Handys und 6 Sprachen.
+• Kumo für Computer 0.1.3: Sprachanrufe, Standorte, Hintergründe, die Symbole des Handys und 6 Sprachen.

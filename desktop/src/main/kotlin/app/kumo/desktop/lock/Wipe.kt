@@ -29,9 +29,13 @@ object Wipe {
         if (deleteAll(dataDir)) marker.delete()
     }
 
-    /** true = nothing is left (except the marker). */
+    /**
+     * true = nothing is left (except the marker and the empty lock file of the running Kumo, which
+     * Windows can't delete while it is held: see Instance).
+     */
     private fun deleteAll(dir: File): Boolean {
-        dir.listFiles()?.filter { it.name != MARKER }?.forEach { runCatching { it.deleteRecursively() } }
-        return dir.listFiles()?.all { it.name == MARKER } ?: true
+        val keep = setOf(MARKER, app.kumo.desktop.Instance.LOCK)
+        dir.listFiles()?.filter { it.name !in keep }?.forEach { runCatching { it.deleteRecursively() } }
+        return dir.listFiles()?.all { it.name in keep } ?: true
     }
 }

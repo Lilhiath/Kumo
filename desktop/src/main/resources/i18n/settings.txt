@@ -154,12 +154,12 @@ fr Fonds d'écran
 de Hintergründe
 pt Papéis de parede
 
-Lo sfondo di tutte le chat e dell'elenco chat. Una singola chat può averne uno suo (icona della tavolozza in alto nella chat).
-en The wallpaper of all chats and of the chat list. A single chat can have its own (palette icon at the top of the chat).
-es El fondo de todos los chats y de la lista de chats. Un chat puede tener el suyo propio (icono de la paleta arriba en el chat).
-fr Le fond d'écran de toutes les discussions et de la liste des discussions. Une discussion peut avoir le sien (icône de palette en haut de la discussion).
-de Der Hintergrund aller Chats und der Chatliste. Ein einzelner Chat kann einen eigenen haben (Palettensymbol oben im Chat).
-pt O papel de parede de todas as conversas e da lista de conversas. Uma conversa pode ter o seu próprio (ícone da paleta no topo da conversa).
+Lo sfondo di tutte le chat. Una singola chat può averne uno suo (icona della tavolozza in alto nella chat).
+en The wallpaper of all chats. A single chat can have its own (palette icon at the top of the chat).
+es El fondo de todos los chats. Un chat puede tener el suyo propio (icono de la paleta arriba en el chat).
+fr Le fond d'écran de toutes les discussions. Une discussion peut avoir le sien (icône de palette en haut de la discussion).
+de Der Hintergrund aller Chats. Ein einzelner Chat kann einen eigenen haben (Palettensymbol oben im Chat).
+pt O papel de parede de todas as conversas. Uma conversa pode ter o seu próprio (ícone da paleta no topo da conversa).
 
 Sfondo delle chat
 en Chat wallpaper
@@ -168,12 +168,6 @@ fr Fond des discussions
 de Chat-Hintergrund
 pt Papel de parede das conversas
 
-Sfondo dell'elenco chat
-en Chat list wallpaper
-es Fondo de la lista de chats
-fr Fond de la liste des discussions
-de Hintergrund der Chatliste
-pt Papel de parede da lista de conversas
 
 Telefono collegato
 en Linked phone
@@ -308,12 +302,12 @@ fr Notifications
 de Benachrichtigungen
 pt Notificações
 
-Dicono solo «Kumo – Nuovo messaggio» (o «Chiamata in arrivo»), mai chi ti ha scritto né il testo: il sistema conserva le notifiche nella sua cronologia e altri programmi possono leggerle.
-en They only say "Kumo – New message" (or "Incoming call"), never who wrote to you or the text: the system keeps notifications in its history and other programs can read them.
-es Solo dicen «Kumo – Nuevo mensaje» (o «Llamada entrante»), nunca quién te ha escrito ni el texto: el sistema guarda las notificaciones en su historial y otros programas pueden leerlas.
-fr Elles disent seulement « Kumo – Nouveau message » (ou « Appel entrant »), jamais qui vous a écrit ni le texte : le système garde les notifications dans son historique et d'autres programmes peuvent les lire.
-de Sie sagen nur „Kumo – Neue Nachricht“ (oder „Eingehender Anruf“), nie, wer dir geschrieben hat, und nie den Text: Das System speichert Benachrichtigungen in seinem Verlauf und andere Programme können sie lesen.
-pt Dizem só "Kumo – Nova mensagem" (ou "Ligação recebida"), nunca quem escreveu para você nem o texto: o sistema guarda as notificações no histórico e outros programas podem lê-las.
+Per i messaggi dicono solo «Kumo – Nuovo messaggio», mai chi ti ha scritto né il testo. Per le chiamate mostrano il nome di chi chiama solo con Kumo sbloccato. Il sistema conserva le notifiche nella sua cronologia e altri programmi possono leggerle.
+en For messages they only say "Kumo – New message", never who wrote to you or the text. For calls they show the caller's name only while Kumo is unlocked. The system keeps notifications in its history and other programs can read them.
+es Para los mensajes solo dicen «Kumo – Nuevo mensaje», nunca quién te ha escrito ni el texto. Para las llamadas muestran el nombre de quien llama solo con Kumo desbloqueado. El sistema guarda las notificaciones en su historial y otros programas pueden leerlas.
+fr Pour les messages, elles disent seulement « Kumo – Nouveau message », jamais qui vous a écrit ni le texte. Pour les appels, elles montrent le nom de l'appelant seulement si Kumo est déverrouillé. Le système garde les notifications dans son historique et d'autres programmes peuvent les lire.
+de Bei Nachrichten sagen sie nur „Kumo – Neue Nachricht“, nie, wer dir geschrieben hat, und nie den Text. Bei Anrufen zeigen sie den Namen des Anrufers nur, wenn Kumo entsperrt ist. Das System speichert Benachrichtigungen in seinem Verlauf und andere Programme können sie lesen.
+pt Para mensagens dizem só "Kumo – Nova mensagem", nunca quem escreveu para você nem o texto. Para ligações mostram o nome de quem liga só com o Kumo desbloqueado. O sistema guarda as notificações no histórico e outros programas podem lê-las.
 
 Inviti non ancora usati: {0}
 en Invitations not yet used: {0}
@@ -755,3 +749,150 @@ es Usar como fondo
 fr Utiliser comme fond d'écran
 de Als Hintergrund verwenden
 pt Usar como papel de parede
+
+Microfono
+en Microphone
+es Micrófono
+fr Micro
+de Mikrofon
+pt Microfone
+
+Le chiamate usano il microfono predefinito del computer. Kumo non cambia da solo le impostazioni di privacy del sistema: ti dice cosa è spento e apre la pagina giusta.
+en Calls use the computer's default microphone. Kumo doesn't change the system's privacy settings by itself: it tells you what is off and opens the right page.
+es Las llamadas usan el micrófono predeterminado del ordenador. Kumo no cambia por su cuenta los ajustes de privacidad del sistema: te dice qué está desactivado y abre la página adecuada.
+fr Les appels utilisent le micro par défaut de l'ordinateur. Kumo ne modifie pas lui-même les paramètres de confidentialité du système : il vous indique ce qui est désactivé et ouvre la bonne page.
+de Anrufe verwenden das Standardmikrofon des Computers. Kumo ändert die Datenschutzeinstellungen des Systems nicht selbst: Es zeigt dir, was ausgeschaltet ist, und öffnet die richtige Seite.
+pt As ligações usam o microfone padrão do computador. O Kumo não altera sozinho as configurações de privacidade do sistema: ele mostra o que está desativado e abre a página certa.
+
+Spento in Windows per tutto il computer: può riattivarlo solo un amministratore.
+en Turned off in Windows for the whole computer: only an administrator can turn it back on.
+es Desactivado en Windows para todo el ordenador: solo un administrador puede volver a activarlo.
+fr Désactivé dans Windows pour tout l'ordinateur : seul un administrateur peut le réactiver.
+de In Windows für den ganzen Computer ausgeschaltet: Nur ein Administrator kann es wieder einschalten.
+pt Desativado no Windows para todo o computador: só um administrador pode reativá-lo.
+
+Spento in Windows: attiva «Accesso al microfono» in Privacy e sicurezza › Microfono.
+en Turned off in Windows: turn on "Microphone access" in Privacy & security › Microphone.
+es Desactivado en Windows: activa «Acceso al micrófono» en Privacidad y seguridad › Micrófono.
+fr Désactivé dans Windows : activez « Accès au microphone » dans Confidentialité et sécurité › Microphone.
+de In Windows ausgeschaltet: Schalte „Mikrofonzugriff“ unter Datenschutz und Sicherheit › Mikrofon ein.
+pt Desativado no Windows: ative "Acesso ao microfone" em Privacidade e segurança › Microfone.
+
+Windows non lo lascia usare alle app desktop: attiva l'accesso per le app desktop in Privacy e sicurezza › Microfono.
+en Windows doesn't let desktop apps use it: turn on access for desktop apps in Privacy & security › Microphone.
+es Windows no deja usarlo a las aplicaciones de escritorio: activa el acceso para aplicaciones de escritorio en Privacidad y seguridad › Micrófono.
+fr Windows ne l'autorise pas pour les applications de bureau : activez l'accès des applications de bureau dans Confidentialité et sécurité › Microphone.
+de Windows erlaubt es Desktop-Apps nicht: Schalte den Zugriff für Desktop-Apps unter Datenschutz und Sicherheit › Mikrofon ein.
+pt O Windows não permite o uso por aplicativos da área de trabalho: ative o acesso para aplicativos da área de trabalho em Privacidade e segurança › Microfone.
+
+Windows ne permette l'uso.
+en Windows allows its use.
+es Windows permite usarlo.
+fr Windows en autorise l'utilisation.
+de Windows erlaubt die Verwendung.
+pt O Windows permite o uso.
+
+Impostazioni audio
+en Sound settings
+es Ajustes de sonido
+fr Paramètres audio
+de Soundeinstellungen
+pt Configurações de som
+
+Ferma la prova
+en Stop the test
+es Detener la prueba
+fr Arrêter le test
+de Test beenden
+pt Parar o teste
+
+Prova il microfono
+en Test the microphone
+es Probar el micrófono
+fr Tester le micro
+de Mikrofon testen
+pt Testar o microfone
+
+Nessun microfono trovato.
+en No microphone found.
+es No se ha encontrado ningún micrófono.
+fr Aucun micro trouvé.
+de Kein Mikrofon gefunden.
+pt Nenhum microfone encontrado.
+
+Arriva solo silenzio: il microfono è spento o silenziato nelle impostazioni del computer.
+en Only silence comes in: the microphone is off or muted in the computer's settings.
+es Solo llega silencio: el micrófono está desactivado o silenciado en los ajustes del ordenador.
+fr Seul du silence arrive : le micro est désactivé ou coupé dans les paramètres de l'ordinateur.
+de Es kommt nur Stille an: Das Mikrofon ist in den Einstellungen des Computers aus- oder stummgeschaltet.
+pt Só chega silêncio: o microfone está desativado ou silenciado nas configurações do computador.
+
+Parla: la barra si muove se il microfono funziona. Niente viene registrato né inviato.
+en Speak: the bar moves if the microphone works. Nothing is recorded or sent.
+es Habla: la barra se mueve si el micrófono funciona. No se graba ni se envía nada.
+fr Parlez : la barre bouge si le micro fonctionne. Rien n'est enregistré ni envoyé.
+de Sprich: Der Balken bewegt sich, wenn das Mikrofon funktioniert. Nichts wird aufgenommen oder gesendet.
+pt Fale: a barra se move se o microfone funcionar. Nada é gravado nem enviado.
+
+È disponibile Kumo {0}
+en Kumo {0} is available
+es Kumo {0} está disponible
+fr Kumo {0} est disponible
+de Kumo {0} ist verfügbar
+pt O Kumo {0} está disponível
+
+Questa è la versione {0}. Scarica la nuova dalla pagina delle versioni di Kumo e installala sopra questa: chat e impostazioni restano.
+en This is version {0}. Download the new one from Kumo's releases page and install it over this one: chats and settings stay.
+es Esta es la versión {0}. Descarga la nueva desde la página de versiones de Kumo e instálala encima de esta: los chats y los ajustes se mantienen.
+fr Ceci est la version {0}. Téléchargez la nouvelle depuis la page des versions de Kumo et installez-la par-dessus celle-ci : les discussions et les réglages sont conservés.
+de Das ist Version {0}. Lade die neue von Kumos Versionsseite herunter und installiere sie über diese: Chats und Einstellungen bleiben erhalten.
+pt Esta é a versão {0}. Baixe a nova na página de versões do Kumo e instale por cima desta: as conversas e as configurações continuam.
+
+Versione portatile: estrai il nuovo archivio e sposta la cartella KumoData accanto al nuovo Kumo.exe.
+en Portable version: extract the new archive and move the KumoData folder next to the new Kumo.exe.
+es Versión portable: extrae el nuevo archivo y mueve la carpeta KumoData junto al nuevo Kumo.exe.
+fr Version portable : extrayez la nouvelle archive et déplacez le dossier KumoData à côté du nouveau Kumo.exe.
+de Portable Version: Entpacke das neue Archiv und verschiebe den Ordner KumoData neben die neue Kumo.exe.
+pt Versão portátil: extraia o novo arquivo e mova a pasta KumoData para junto do novo Kumo.exe.
+
+Vai al download
+en Go to download
+es Ir a la descarga
+fr Aller au téléchargement
+de Zum Download
+pt Ir para o download
+
+Salta questa versione
+en Skip this version
+es Omitir esta versión
+fr Ignorer cette version
+de Diese Version überspringen
+pt Pular esta versão
+
+Più tardi
+en Later
+es Más tarde
+fr Plus tard
+de Später
+pt Mais tarde
+
+Aggiornamenti
+en Updates
+es Actualizaciones
+fr Mises à jour
+de Updates
+pt Atualizações
+
+Controlla se c'è una nuova versione
+en Check for a new version
+es Comprobar si hay una versión nueva
+fr Vérifier s'il existe une nouvelle version
+de Nach einer neuen Version suchen
+pt Verificar se há uma nova versão
+
+All'avvio e poi una volta al giorno, sempre tramite Tor: GitHub vede solo una richiesta dell'elenco pubblico delle versioni, da Tor. Kumo non scarica né installa nulla da solo.
+en At startup and then once a day, always through Tor: GitHub only sees a request for the public list of versions, from Tor. Kumo doesn't download or install anything by itself.
+es Al iniciar y luego una vez al día, siempre a través de Tor: GitHub solo ve una solicitud de la lista pública de versiones, desde Tor. Kumo no descarga ni instala nada por sí solo.
+fr Au démarrage puis une fois par jour, toujours via Tor : GitHub ne voit qu'une demande de la liste publique des versions, depuis Tor. Kumo ne télécharge et n'installe rien tout seul.
+de Beim Start und dann einmal am Tag, immer über Tor: GitHub sieht nur eine Anfrage nach der öffentlichen Versionsliste, von Tor aus. Kumo lädt und installiert nichts von selbst.
+pt Ao iniciar e depois uma vez por dia, sempre pelo Tor: o GitHub só vê um pedido da lista pública de versões, vindo do Tor. O Kumo não baixa nem instala nada sozinho.

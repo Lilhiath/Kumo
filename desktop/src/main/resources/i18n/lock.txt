@@ -58,13 +58,6 @@ fr Désactivé · un code rien que pour Kumo sur cet ordinateur
 de Aus · eine PIN nur für Kumo auf diesem Computer
 pt Desativado · um PIN só para o Kumo neste computador
 
-Cambia o rimuovi
-en Change or remove
-es Cambiar o quitar
-fr Modifier ou supprimer
-de Ändern oder entfernen
-pt Mudar ou remover
-
 Imposta
 en Set up
 es Configurar
@@ -156,26 +149,12 @@ fr Discussions masquées : clic droit sur une discussion → « Masquer la discu
 de Ausgeblendete Chats: Rechtsklick auf einen Chat → „Chat verstecken“. Um sie zu sehen, gib die Kumo-PIN in der Chatsuche ein.
 pt Conversas ocultas: clique com o botão direito numa conversa → "Ocultar conversa". Para vê-las, digite o PIN do Kumo na busca de conversas.
 
-Puoi cambiare il PIN di Kumo o rimuoverlo.
-en You can change the Kumo PIN or remove it.
-es Puedes cambiar el PIN de Kumo o quitarlo.
-fr Vous pouvez modifier le code Kumo ou le supprimer.
-de Du kannst die Kumo-PIN ändern oder entfernen.
-pt Você pode mudar o PIN do Kumo ou removê-lo.
-
 Cambia
 en Change
 es Cambiar
 fr Modifier
 de Ändern
 pt Mudar
-
-Rimuovi il PIN
-en Remove the PIN
-es Quitar el PIN
-fr Supprimer le code
-de PIN entfernen
-pt Remover o PIN
 
 PIN di Kumo attuale
 en Current Kumo PIN
@@ -190,20 +169,6 @@ es PIN anticoacción desactivado
 fr Code anti-contrainte désactivé
 de Notfall-PIN ausgeschaltet
 pt PIN anticoação desativado
-
-Le chat nascoste torneranno nell'elenco e il PIN anti-coercizione verrà disattivato.
-en Hidden chats will be back in the list and the anti-coercion PIN will be turned off.
-es Los chats ocultos volverán a la lista y el PIN anticoacción se desactivará.
-fr Les discussions masquées reviendront dans la liste et le code anti-contrainte sera désactivé.
-de Ausgeblendete Chats erscheinen wieder in der Liste und die Notfall-PIN wird ausgeschaltet.
-pt As conversas ocultas voltam à lista e o PIN anticoação é desativado.
-
-PIN di Kumo rimosso
-en Kumo PIN removed
-es PIN de Kumo quitado
-fr Code Kumo supprimé
-de Kumo-PIN entfernt
-pt PIN do Kumo removido
 
 Nuovo PIN (4–12 cifre)
 en New PIN (4–12 digits)
@@ -379,3 +344,24 @@ es Crear y abrir
 fr Créer et ouvrir
 de Erstellen und öffnen
 pt Criar e abrir
+
+Scegli il PIN di Kumo
+en Choose the Kumo PIN
+es Elige el PIN de Kumo
+fr Choisissez le code Kumo
+de Wähle die Kumo-PIN
+pt Escolha o PIN do Kumo
+
+Il PIN apre Kumo su questo computer: senza, nessuno vede le chat, i nomi di chi chiama o le chat nascoste. Da 4 a 12 cifre, solo per questo computer.
+en The PIN opens Kumo on this computer: without it, nobody sees the chats, the names of callers or the hidden chats. 4 to 12 digits, for this computer only.
+es El PIN abre Kumo en este ordenador: sin él, nadie ve los chats, los nombres de quien llama ni los chats ocultos. De 4 a 12 cifras, solo para este ordenador.
+fr Le code ouvre Kumo sur cet ordinateur : sans lui, personne ne voit les discussions, les noms des appelants ni les discussions masquées. De 4 à 12 chiffres, pour cet ordinateur uniquement.
+de Die PIN öffnet Kumo auf diesem Computer: Ohne sie sieht niemand die Chats, die Namen von Anrufern oder die ausgeblendeten Chats. 4 bis 12 Ziffern, nur für diesen Computer.
+pt O PIN abre o Kumo neste computador: sem ele, ninguém vê as conversas, os nomes de quem liga nem as conversas ocultas. De 4 a 12 dígitos, só para este computador.
+
+Senza usare Kumo per quel tempo. In ogni caso si blocca all'avvio, con «Blocca» e quando lo lasci nell'area di notifica. Puoi cambiarlo in Impostazioni → Sicurezza.
+en Without using Kumo for that long. It always locks at startup, with "Lock" and when you leave it in the notification area. You can change this in Settings → Security.
+es Sin usar Kumo durante ese tiempo. Siempre se bloquea al iniciarse, con «Bloquear» y cuando lo dejas en el área de notificación. Puedes cambiarlo en Ajustes → Seguridad.
+fr Sans utiliser Kumo pendant cette durée. Il se verrouille toujours au démarrage, avec « Verrouiller » et quand vous le laissez dans la zone de notification. Vous pouvez le changer dans Paramètres → Sécurité.
+de Ohne Kumo so lange zu benutzen. Es sperrt sich immer beim Start, mit „Sperren“ und wenn du es im Infobereich lässt. Du kannst das unter Einstellungen → Sicherheit ändern.
+pt Sem usar o Kumo por esse tempo. Ele sempre bloqueia ao iniciar, com "Bloquear" e quando você o deixa na área de notificação. Você pode mudar isso em Configurações → Segurança.

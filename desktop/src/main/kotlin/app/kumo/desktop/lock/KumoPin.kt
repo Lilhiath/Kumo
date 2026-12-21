@@ -179,7 +179,8 @@ class KumoPin(private val vault: SecretVault, private val clock: () -> Long = Sy
         const val MAX_LENGTH = 12
         /** Choices for the automatic lock, in minutes (0 = only when I lock it or hide the window). */
         val AUTO_LOCK_CHOICES = listOf(1, 5, 15, 60, 0)
-        const val DEFAULT_AUTO_LOCK = 5
+        /** Never: the automatic lock is the user's choice (first start, Settings). */
+        const val DEFAULT_AUTO_LOCK = 0
 
         fun isValid(pin: String) = pin.length in MIN_LENGTH..MAX_LENGTH && pin.all { it in '0'..'9' }
 

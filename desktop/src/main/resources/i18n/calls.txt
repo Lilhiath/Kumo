@@ -132,3 +132,59 @@ es Llamada entrante
 fr Appel entrant
 de Eingehender Anruf
 pt Ligação recebida
+
+Il microfono non registra nulla: forse è disattivato in Windows. L'altra persona non ti sente.
+en The microphone records nothing: it may be turned off in Windows. The other person can't hear you.
+es El micrófono no graba nada: puede que esté desactivado en Windows. La otra persona no te oye.
+fr Le micro n'enregistre rien : il est peut-être désactivé dans Windows. L'autre personne ne vous entend pas.
+de Das Mikrofon nimmt nichts auf: Vielleicht ist es in Windows deaktiviert. Die andere Person hört dich nicht.
+pt O microfone não capta nada: talvez esteja desativado no Windows. A outra pessoa não ouve você.
+
+Il microfono è disattivato in Windows per tutto il computer: può riattivarlo solo un amministratore.
+en The microphone is turned off in Windows for the whole computer: only an administrator can turn it back on.
+es El micrófono está desactivado en Windows para todo el ordenador: solo un administrador puede volver a activarlo.
+fr Le micro est désactivé dans Windows pour tout l'ordinateur : seul un administrateur peut le réactiver.
+de Das Mikrofon ist in Windows für den ganzen Computer deaktiviert: Nur ein Administrator kann es wieder einschalten.
+pt O microfone está desativado no Windows para todo o computador: só um administrador pode reativá-lo.
+
+L'accesso al microfono è disattivato in Windows: l'altra persona non ti sente.
+en Microphone access is turned off in Windows: the other person can't hear you.
+es El acceso al micrófono está desactivado en Windows: la otra persona no te oye.
+fr L'accès au micro est désactivé dans Windows : l'autre personne ne vous entend pas.
+de Der Mikrofonzugriff ist in Windows deaktiviert: Die andere Person hört dich nicht.
+pt O acesso ao microfone está desativado no Windows: a outra pessoa não ouve você.
+
+Windows non lascia usare il microfono alle app desktop: l'altra persona non ti sente.
+en Windows doesn't let desktop apps use the microphone: the other person can't hear you.
+es Windows no deja usar el micrófono a las aplicaciones de escritorio: la otra persona no te oye.
+fr Windows n'autorise pas les applications de bureau à utiliser le micro : l'autre personne ne vous entend pas.
+de Windows erlaubt Desktop-Apps nicht, das Mikrofon zu verwenden: Die andere Person hört dich nicht.
+pt O Windows não permite que aplicativos da área de trabalho usem o microfone: a outra pessoa não ouve você.
+
+Impostazioni microfono
+en Microphone settings
+es Ajustes del micrófono
+fr Paramètres du micro
+de Mikrofoneinstellungen
+pt Configurações do microfone
+
+Chiamata
+en Call
+es Llamada
+fr Appel
+de Anruf
+pt Ligação
+
+Sblocca Kumo per vedere chi chiama e rispondere
+en Unlock Kumo to see who is calling and answer
+es Desbloquea Kumo para ver quién llama y responder
+fr Déverrouillez Kumo pour voir qui appelle et répondre
+de Entsperre Kumo, um zu sehen, wer anruft, und abzuheben
+pt Desbloqueie o Kumo para ver quem está ligando e atender
+
+Chiamata da {0}
+en Call from {0}
+es Llamada de {0}
+fr Appel de {0}
+de Anruf von {0}
+pt Ligação de {0}

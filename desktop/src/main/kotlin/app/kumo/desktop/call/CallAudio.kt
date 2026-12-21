@@ -60,6 +60,14 @@ class CallAudio(
         private set
     @Volatile var speakerFailed = false
         private set
+    /**
+     * The microphone opened but gives only exact zeros (not muted here): what Windows does when
+     * its privacy settings deny the microphone, or when the input is muted in the system. A real
+     * microphone always has some noise.
+     */
+    @Volatile var micSilent = false
+        private set
+    private var silentMs = 0
 
     /** Counters only (never the audio): packets received, decoded, and the loudest decoded sample. */
     @Volatile var packetsIn = 0
@@ -171,6 +179,10 @@ class CallAudio(
                 val ahead = produced * frameNs - (System.nanoTime() - startedAt)
                 if (ahead > MAX_AHEAD_NS) { produced--; continue }
                 val pcm = downsample(raw, factor)
+                if (!muted) {
+                    if (pcm.any { it.toInt() != 0 }) { silentMs = 0; micSilent = false }
+                    else if (!micSilent) { silentMs += frameMs; if (silentMs >= SILENT_MS) micSilent = true }
+                }
                 if (muted) pcm.fill(0)
                 seq = queue(pcm, seq)
             }
@@ -272,6 +284,7 @@ class CallAudio(
         private const val CONCEAL_MS = 200
         private const val MAX_GAP_FILL = 10
         private const val FADE_IN_SAMPLES = 40
+        private const val SILENT_MS = 2_500
 
         /** 48 kHz little-endian bytes → codec rate (average of [k] samples: a simple low-pass). */
         internal fun downsample(raw: ByteArray, k: Int): ShortArray {

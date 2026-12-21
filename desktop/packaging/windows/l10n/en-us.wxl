@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The installer's own texts (jpackage's dialogs) in English; the WiX dialogs come with WiX.
+     KumoLanguage = the language id of this text set (see msiResources and localizeMsi in build.gradle.kts). -->
+<WixLocalization Culture="en-us" Codepage="1252" xmlns="http://schemas.microsoft.com/wix/2006/localization">
+  <String Id="KumoLanguage">1033</String>
+  <String Id="message.install.dir.exist">The folder [INSTALLDIR] already exists. Install to that folder anyway?</String>
+  <String Id="MainFeatureTitle">Kumo</String>
+  <String Id="DowngradeErrorMessage">A newer version of [ProductName] is already installed. Setup will now close.</String>
+  <String Id="DisallowUpgradeErrorMessage">An older version of [ProductName] is already installed. Setup will now close.</String>
+  <String Id="ShortcutPromptDlg_Title">[ProductName] Setup</String>
+  <String Id="ShortcutPromptDlgTitle">{\WixUI_Font_Title}Shortcuts</String>
+  <String Id="ShortcutPromptDlgBannerBitmap">WixUI_Bmp_Banner</String>
+  <String Id="ShortcutPromptDlgDescription">Select the shortcuts to create.</String>
+  <String Id="ShortcutPromptDlgDesktopShortcutControlLabel">Create a desktop shortcut</String>
+  <String Id="ShortcutPromptDlgStartMenuShortcutControlLabel">Create a Start menu shortcut</String>
+  <String Id="InstallDirNotEmptyDlg_Title">[ProductName] Setup</String>
+  <String Id="ContextMenuCommandLabel">Open with [ProductName]</String>
+</WixLocalization>

@@ -12,7 +12,7 @@ plugins {
 }
 
 group = "app.kumo"
-version = "0.1.2"
+version = "0.1.3"
 
 // Java 21: Gradle runs on Android Studio's JBR 25, but packaging needs a JDK with jpackage (that
 // JBR has none): a JetBrains Runtime / any JDK 21 found by Gradle (e.g. ~/.jdks/jbr-21) is used to
@@ -526,7 +526,9 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             packageName = "Kumo"
-            packageVersion = "0.1.2"
+            packageVersion = "0.1.3"
+            // Shown as the publisher in Windows' list of installed apps (otherwise "Unknown").
+            vendor = "Kumo"
             // Only the Java modules Kumo uses (the plugin adds java.base/desktop/logging), not the
             // whole JDK. From jdeps (suggestRuntimeModules) plus what jdeps can't see: localedata
             // (dates in the user's language), accessibility (screen readers), crypto.ec (JCA EC).
@@ -597,8 +599,14 @@ tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageT
 
 // MSI in Kumo's style: the WiX UI pictures (packaging/windows, made by tools/make-installer-images.ps1)
 // replace the default red WiX artwork. jpackage takes a main.wxs from --resource-dir: it is copied
-// from the packaging JDK's own jpackage (so it always matches that version) and gets only the two
-// WixVariable lines; if its layout changes the build stops instead of shipping a different setup.
+// from the packaging JDK's own jpackage (so it always matches that version) and gets only Kumo's
+// lines; if its layout changes the build stops instead of shipping a different setup.
+// Kumo's lines:
+// - the pictures;
+// - the product language from the text set (packaging/windows/l10n, see localizeMsi);
+// - updating a running Kumo: before anything is removed, close-kumo.ps1 asks it to quit and waits
+//   (Instance.kt); at the end `Kumo.exe --after-update` reopens it, only if it was open. Both
+//   ignore failures: at worst Windows asks to close Kumo, as before.
 val msiResources = tasks.register("msiResources") {
     val art = layout.projectDirectory.dir("packaging/windows")
     val out = layout.buildDirectory.dir("msi-resources")
@@ -614,21 +622,104 @@ val msiResources = tasks.register("msiResources") {
         }.result.get().assertNormalExitValue()
         val original = tmp.walkTopDown().single { it.name == "main.wxs" }.readText()
         val anchor = "<UIRef Id=\"JpUI\"/>"
-        check(original.contains(anchor)) { "jpackage's main.wxs changed (no $anchor): check the MSI customization" }
+        val sequence = "<RemoveExistingProducts Before=\"CostInitialize\"/>"
+        val language = "Language=\"\$(var.JpProductLanguage)\""
+        for (a in listOf(anchor, sequence, language)) {
+            check(original.contains(a)) { "jpackage's main.wxs changed (no $a): check the MSI customization" }
+        }
         fun bmp(name: String) = art.file(name).asFile.absolutePath.replace('\\', '/')
-        dir.resolve("main.wxs").writeText(original.replace(anchor, anchor +
-            "\n    <WixVariable Id=\"WixUIBannerBmp\" Value=\"${bmp("banner.bmp")}\"/>" +
-            "\n    <WixVariable Id=\"WixUIDialogBmp\" Value=\"${bmp("dialog.bmp")}\"/>"))
+        fun xml(s: String) = s.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+        val script = art.file("close-kumo.ps1").asFile.readLines().map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }.joinToString(" ")
+        check(script.none { it in "[]\"" }) { "close-kumo.ps1: no square brackets or double quotes (MSI formatting)" }
+        val closeCmd = "\"[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive " +
+            "-ExecutionPolicy Bypass -Command \"$script\""
+        dir.resolve("main.wxs").writeText(original
+            .replace(language, "Language=\"!(loc.KumoLanguage)\"")
+            .replace(anchor, anchor +
+                "\n    <WixVariable Id=\"WixUIBannerBmp\" Value=\"${bmp("banner.bmp")}\"/>" +
+                "\n    <WixVariable Id=\"WixUIDialogBmp\" Value=\"${bmp("dialog.bmp")}\"/>" +
+                // A property, not a SetProperty action: its Target column holds at most 255 characters.
+                // WixQuietExec formats it ([System64Folder]) and runs it without a console window.
+                "\n    <Property Id=\"WixQuietExecCmdLine\" Value=\"${xml(closeCmd)}\"/>" +
+                "\n    <CustomAction Id=\"KumoCloseRunning\" BinaryKey=\"WixCA\" DllEntry=\"WixQuietExec\" Execute=\"immediate\" Return=\"ignore\"/>" +
+                "\n    <CustomAction Id=\"KumoReopen\" Directory=\"INSTALLDIR\" ExeCommand=\"&quot;[INSTALLDIR]Kumo.exe&quot; --after-update\" Execute=\"immediate\" Return=\"asyncNoWait\"/>")
+            .replace(sequence, sequence +
+                "\n      <Custom Action=\"KumoCloseRunning\" Before=\"RemoveExistingProducts\"/>" +
+                "\n      <Custom Action=\"KumoReopen\" After=\"InstallFinalize\">NOT (REMOVE~=\"ALL\")</Custom>"))
+        // Overrides jpackage's English texts (same file name), with KumoLanguage.
+        art.file("l10n/en-us.wxl").asFile.copyTo(dir.resolve("MsiInstallerStrings_en.wxl"))
     }
 }
+// jpackage's work folder is kept: localizeMsi links its objects again in the other languages.
+val msiWork = layout.buildDirectory.dir("msi-work")
 tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>()
     .matching { it.name.endsWith("Msi") }
     .configureEach {
         dependsOn(msiResources)
         inputs.dir(layout.buildDirectory.dir("msi-resources"))
+        val jp = msiWork.get().dir("jpackage").asFile
+        doFirst { jp.deleteRecursively() }
         freeArgs.addAll(
             "--resource-dir", layout.buildDirectory.dir("msi-resources").get().asFile.absolutePath,
+            "--temp", jp.absolutePath,
             // "Apps" in Windows Settings: link to the project site.
             "--about-url", "https://kumo-messenger.netlify.app",
         )
+        finalizedBy("localizeMsi")
     }
+
+// One MSI in the app's six languages. jpackage links it in English; its objects are linked again
+// with each other text set (packaging/windows/l10n; WiX brings its own dialogs' translations),
+// torch turns each difference into a language transform, and embed-transforms.ps1 stores the
+// transforms inside the English MSI. When the MSI is opened, Windows applies the user's language
+// by itself; other languages get English.
+val msiLanguages = linkedMapOf("it-it" to 1040, "es-es" to 3082, "fr-fr" to 1036, "de-de" to 1031, "pt-br" to 1046)
+tasks.register("localizeMsi") {
+    group = "distribution"
+    val l10n = layout.projectDirectory.dir("packaging/windows/l10n")
+    val embed = layout.projectDirectory.file("packaging/windows/embed-transforms.ps1")
+    val wix = layout.buildDirectory.dir("wix311")
+    val msiDir = layout.buildDirectory.dir("compose/binaries/main/msi")
+    val version = project.version.toString()
+    onlyIf { System.getProperty("os.name").startsWith("Windows") }
+    doLast {
+        val work = msiWork.get().asFile
+        val jp = File(work, "jpackage")
+        val config = File(jp, "config")
+        val image = File(jp, "images/win-msi.image/Kumo")
+        val objects = File(jp, "wixobj").listFiles { f -> f.name.endsWith(".wixobj") }.orEmpty().map { it.absolutePath }.sorted()
+        check(objects.isNotEmpty() && image.isDirectory) { "No jpackage work folder in $jp: run packageMsi" }
+        val out = File(work, "l10n").apply { deleteRecursively(); mkdirs() }
+        val cab = File(work, "cab").apply { deleteRecursively(); mkdirs() }
+        fun run(cmd: List<String>, dir: File) {
+            val p = ProcessBuilder(cmd).directory(dir).redirectErrorStream(true).start()
+            val log = p.inputStream.bufferedReader().readText()
+            check(p.waitFor() == 0) { "${File(cmd[0]).name} failed:\n$log" }
+        }
+        // The same options as jpackage's own light run; the cabinet is compressed once and reused.
+        fun link(culture: String, wxl: List<File>, msi: File) = run(listOf(
+            wix.get().file("light.exe").asFile.absolutePath, "-nologo", "-spdb",
+            "-ext", "WixUtilExtension", "-ext", "WixUIExtension", "-b", config.absolutePath,
+            "-sice:ICE27", "-sice:ICE91", "-cultures:$culture", "-cc", cab.absolutePath, "-reusecab",
+            "-out", msi.absolutePath,
+        ) + wxl.flatMap { listOf("-loc", it.absolutePath) } + objects, image)
+        val english = File(config, "MsiInstallerStrings_en.wxl")
+        val base = File(out, "en-us.msi")
+        link("en-us", listOf(english), base)
+        val transforms = msiLanguages.map { (culture, lcid) ->
+            val msi = File(out, "$culture.msi")
+            // Each text set is complete: WiX 3 doesn't allow a fallback culture with the same ids.
+            link(culture, listOf(l10n.file("$culture.wxl").asFile), msi)
+            val mst = File(out, "$culture.mst")
+            run(listOf(wix.get().file("torch.exe").asFile.absolutePath, "-nologo", "-t", "language",
+                base.absolutePath, msi.absolutePath, "-out", mst.absolutePath), out)
+            "$lcid=${mst.absolutePath}"
+        }
+        run(listOf("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", embed.asFile.absolutePath,
+            "-Msi", base.absolutePath, "-Platform", "x64", "-BaseLanguage", "1033", "-Transforms", transforms.joinToString(";")), out)
+        val target = msiDir.get().file("Kumo-$version.msi").asFile
+        base.copyTo(target, overwrite = true)
+        logger.lifecycle("MSI in English + ${msiLanguages.keys.joinToString()}: $target")
+    }
+}

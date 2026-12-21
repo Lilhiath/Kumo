@@ -178,8 +178,9 @@ private fun PhoneHeader(state: PhoneState, phone: PhoneLink, onUnlink: () -> Uni
 @Composable
 private fun ChatRow(c: ChatItem, selected: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(if (selected) Bar else Color.Transparent).clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(ChatRowShape)
+            .background(if (selected) Bar else Color.Transparent).clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(44.dp)) {
@@ -294,6 +295,11 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
         Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             val send = {
                 if (connected && session.chats.sendText(draft)) { draft = ""; failed = false }
+            }
+            var emoji by remember { mutableStateOf(false) }
+            Box {
+                IconAction(com.example.tuio.ui.components.KumoIcons.Emoji, t("Emoji"), { emoji = !emoji }, enabled = connected, tint = if (emoji) Accent else null)
+                if (emoji) EmojiPanel(onPick = { e -> draft = (draft + e).take(10_000) }, onClose = { emoji = false })
             }
             OutlinedTextField(
                 value = draft, onValueChange = { draft = it.take(10_000) },

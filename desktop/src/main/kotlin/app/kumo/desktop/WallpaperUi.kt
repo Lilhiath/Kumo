@@ -97,18 +97,17 @@ fun ChatBackdrop(store: PeerStore, spec: String, modifier: Modifier = Modifier, 
 
 /**
  * Choosing a wallpaper. From a chat ([contactId]): for this chat or for all chats; from Settings
- * ([contactId] null): for all chats or the chat list. [fromPhoto]: a photo of the chat, only the
- * scope is asked.
+ * ([contactId] null): for all chats (the chat list has none: plain, as on a work desk).
+ * [fromPhoto]: a photo of the chat, only the scope is asked.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun WallpaperDialog(store: PeerStore, contactId: Long?, home: Boolean = false, fromPhoto: ChatMessage? = null, onClose: () -> Unit) {
+fun WallpaperDialog(store: PeerStore, contactId: Long?, fromPhoto: ChatMessage? = null, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     var allChats by remember { mutableStateOf(contactId == null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val slot: Wallpapers.Slot = when {
-        home -> Wallpapers.Slot.Home
         allChats || contactId == null -> Wallpapers.Slot.AllChats
         else -> Wallpapers.Slot.Chat(contactId)
     }
@@ -131,10 +130,10 @@ fun WallpaperDialog(store: PeerStore, contactId: Long?, home: Boolean = false, f
     }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(if (home) t("Sfondo dell'elenco chat") else t("Sfondo delle chat")) },
+        title = { Text(t("Sfondo delle chat")) },
         text = {
             Column(Modifier.width(520.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (contactId != null && !home) Row(verticalAlignment = Alignment.CenterVertically) {
+                if (contactId != null) Row(verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(!allChats, { allChats = false }, colors = RadioButtonDefaults.colors(selectedColor = Accent))
                     Text(t("Solo questa chat"), color = TextPrimary, modifier = Modifier.clickable { allChats = false })
                     RadioButton(allChats, { allChats = true }, colors = RadioButtonDefaults.colors(selectedColor = Accent))
@@ -158,7 +157,7 @@ fun WallpaperDialog(store: PeerStore, contactId: Long?, home: Boolean = false, f
                     }) {
                         Box(Modifier.fillMaxSize().background(SurfaceColor), contentAlignment = Alignment.Center) { Ic(com.example.tuio.ui.components.KumoIcons.Gallery, 30.dp) }
                     }
-                    if (contactId != null && !allChats && !home) Tile(t("Come le altre chat"), selected = current == null, onClick = { choose { Wallpapers.Choice.SameAsOthers } }) {
+                    if (contactId != null && !allChats) Tile(t("Come le altre chat"), selected = current == null, onClick = { choose { Wallpapers.Choice.SameAsOthers } }) {
                         Box(Modifier.fillMaxSize().background(SurfaceColor), contentAlignment = Alignment.Center) { Ic(DeskIcons.Reset, 30.dp) }
                     }
                 }

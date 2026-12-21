@@ -20,6 +20,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
+/** A sound problem during a call; [micSettings] = the panel offers Windows' microphone settings. */
+data class AudioProblem(val text: String, val micSettings: Boolean)
+
 /** Call frame types, the phone's (PeerProtocol). */
 object CallWire {
     const val CALL_OFFER: Byte = 29    // {id, c?: [codecs], v?, vc?}
@@ -80,9 +83,9 @@ class CallEngine(
     val state: StateFlow<CallState> = _state.asStateFlow()
     private val _muted = MutableStateFlow(false)
     val muted: StateFlow<Boolean> = _muted.asStateFlow()
-    private val _audioProblem = MutableStateFlow<String?>(null)
+    private val _audioProblem = MutableStateFlow<AudioProblem?>(null)
     /** "Microfono non disponibile" and the like, while the call goes on. */
-    val audioProblem: StateFlow<String?> = _audioProblem.asStateFlow()
+    val audioProblem: StateFlow<AudioProblem?> = _audioProblem.asStateFlow()
 
     private val _rings = MutableSharedFlow<Long>(extraBufferCapacity = 4)
     /** An incoming call started ringing (for the notification and to bring the window up). */
@@ -292,14 +295,18 @@ class CallEngine(
             _state.value = CallState.Active(contactId, callId, System.currentTimeMillis(), codec = codec.name)
         }
         problemJob?.cancel()
-        problemJob = scope.launch {
+        problemJob = scope.launch(Dispatchers.IO) {
             delay(1_500)
-            val a = audio ?: return@launch
-            _audioProblem.value = when {
-                a.micFailed && a.speakerFailed -> t("Microfono e altoparlanti non disponibili")
-                a.micFailed -> t("Microfono non disponibile: l'altra persona non ti sente")
-                a.speakerFailed -> t("Altoparlanti non disponibili")
-                else -> null
+            // Windows' privacy switches are read once per call (they don't change by themselves).
+            val block = if (media.source == null) MicAccess.block() else null
+            // Checked again while the call lasts: a silent microphone shows only after a while,
+            // and goes away once Windows lets the sound through.
+            while (true) {
+                val a = audio ?: return@launch
+                val p = problemOf(a, block)
+                // Not after the call ended (end() clears it under the same lock).
+                synchronized(lock) { if (audio === a) _audioProblem.value = p }
+                delay(2_000)
             }
         }
         return true
@@ -357,6 +364,15 @@ class CallEngine(
         synchronized(lock) {
             if (_state.value is CallState.Ended) { _state.value = CallState.Idle; _muted.value = false }
         }
+    }
+
+    private fun problemOf(a: CallAudio, block: MicAccess.Block?): AudioProblem? = when {
+        block != null -> AudioProblem(MicAccess.describe(block), micSettings = true)
+        a.micFailed && a.speakerFailed -> AudioProblem(t("Microfono e altoparlanti non disponibili"), micSettings = true)
+        a.micFailed -> AudioProblem(t("Microfono non disponibile: l'altra persona non ti sente"), micSettings = true)
+        a.micSilent -> AudioProblem(t("Il microfono non registra nulla: forse è disattivato in Windows. L'altra persona non ti sente."), micSettings = true)
+        a.speakerFailed -> AudioProblem(t("Altoparlanti non disponibili"), micSettings = false)
+        else -> null
     }
 
     private fun currentContact(): Long? = when (val s = _state.value) {

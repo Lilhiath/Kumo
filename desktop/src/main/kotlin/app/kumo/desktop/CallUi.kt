@@ -44,11 +44,12 @@ import kotlinx.coroutines.withContext
 
 /**
  * The call panel, at the top of the window over whatever is shown (any tab), while a call is
- * ringing, ongoing or just ended. Not drawn while Kumo is locked ([visible] false): the call goes
- * on and the panel comes back after the unlock.
+ * ringing, ongoing or just ended. While Kumo is [locked] it has no name and no answer button
+ * (decline and hang up only); after the unlock it shows who it is. Never drawn in the empty Kumo
+ * ([visible] false).
  */
 @Composable
-fun CallPanel(service: AccountService, visible: Boolean, hiddenShown: Boolean) {
+fun CallPanel(service: AccountService, visible: Boolean, hiddenShown: Boolean, locked: Boolean = false) {
     val calls = service.calls
     val state by calls.state.collectAsState()
     if (state == CallState.Idle || !visible) return
@@ -62,8 +63,12 @@ fun CallPanel(service: AccountService, visible: Boolean, hiddenShown: Boolean) {
     val contact by produceState<app.kumo.desktop.peer.Contact?>(null, contactId) {
         value = withContext(Dispatchers.IO) { service.store.contact(contactId) }
     }
-    // A hidden chat's name only while hidden chats are shown.
-    val name = contact?.takeIf { !it.hidden || hiddenShown }?.name ?: t("Contatto")
+    // A hidden chat's name only while hidden chats are shown; never while Kumo is locked (the
+    // panel then only says that a call is there: the PIN shows who it is).
+    val name = when {
+        locked -> if (state is CallState.Incoming) t("Chiamata in arrivo") else t("Chiamata")
+        else -> contact?.takeIf { !it.hidden || hiddenShown }?.name ?: t("Contatto")
+    }
     val muted by calls.muted.collectAsState()
     val problem by calls.audioProblem.collectAsState()
     Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, 56)) {
@@ -74,7 +79,7 @@ fun CallPanel(service: AccountService, visible: Boolean, hiddenShown: Boolean) {
         ) {
             Text(name, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val status = when (val s = state) {
-                is CallState.Incoming -> t("Chiamata vocale in arrivo")
+                is CallState.Incoming -> if (locked) t("Sblocca Kumo per vedere chi chiama e rispondere") else t("Chiamata vocale in arrivo")
                 is CallState.Outgoing -> if (s.ringing) t("Squilla…") else t("Collegamento attraverso Tor…")
                 is CallState.Active -> if (s.reconnecting) t("Riconnessione…") else null
                 is CallState.Ended -> endText(s.reason)
@@ -85,13 +90,18 @@ fun CallPanel(service: AccountService, visible: Boolean, hiddenShown: Boolean) {
                 val elapsed by produceState(0, a.since) { while (true) { value = ((System.currentTimeMillis() - a.since) / 1000).toInt(); delay(500) } }
                 if (!a.reconnecting) Text(CallEngine.duration(elapsed), color = Accent, style = MaterialTheme.typography.bodyMedium)
             }
-            problem?.let { Text(it, color = Danger, style = MaterialTheme.typography.bodySmall) }
+            problem?.let { p ->
+                Text(p.text, color = Danger, style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                if (p.micSettings && app.kumo.desktop.call.MicAccess.available) androidx.compose.material3.TextButton({ app.kumo.desktop.call.MicAccess.openSettings() }) {
+                    Text(t("Impostazioni microfono"), color = Accent)
+                }
+            }
             Spacer(Modifier.size(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(36.dp), verticalAlignment = Alignment.Top) {
                 when (state) {
                     is CallState.Incoming -> {
                         CallButton(DeskIcons.HangUp, t("Rifiuta"), Danger) { calls.decline() }
-                        CallButton(KumoIcons.Phone, t("Rispondi"), Online) { calls.accept() }
+                        if (!locked) CallButton(KumoIcons.Phone, t("Rispondi"), Online) { calls.accept() }
                     }
                     is CallState.Outgoing -> CallButton(DeskIcons.HangUp, t("Annulla"), Danger) { calls.hangUp() }
                     is CallState.Active -> {
@@ -137,15 +147,20 @@ private fun endText(r: EndReason) = when (r) {
 
 /**
  * Calls of the account while it runs (any tab in front): the anti-coercion state, the
- * notification for an incoming call ("Kumo" and "Incoming call", never the name).
+ * notification for an incoming call: the caller's name while Kumo is unlocked, only "Incoming
+ * call" while it is locked (and for a hidden chat not shown now). Messages never carry a name.
  */
 @Composable
 fun CallWatcher(service: AccountService, lock: app.kumo.desktop.lock.AppLock, notify: (app.kumo.desktop.link.Notice) -> Unit) {
     LaunchedEffect(service) { service.silenced = { lock.decoy.value } }
     LaunchedEffect(service) {
         service.calls.rings.collect { id ->
-            withContext(Dispatchers.IO) { service.store.contact(id) } ?: return@collect
-            notify(app.kumo.desktop.link.Notice(id, t("Kumo"), t("Chiamata in arrivo"), call = true))
+            val contact = withContext(Dispatchers.IO) { service.store.contact(id) } ?: return@collect
+            notify(app.kumo.desktop.link.Notice(id, t("Kumo"), callNoticeText(contact.name, lock.locked.value, contact.hidden, lock.hiddenShown.value), call = true))
         }
     }
 }
+
+/** The text of an incoming call's notification: who calls only if Kumo is open for the user. */
+internal fun callNoticeText(name: String, locked: Boolean, hidden: Boolean, hiddenShown: Boolean): String =
+    if (locked || (hidden && !hiddenShown) || name.isBlank()) t("Chiamata in arrivo") else t("Chiamata da {0}", name)
