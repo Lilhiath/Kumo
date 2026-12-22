@@ -174,7 +174,8 @@ class PhoneInteropTest {
         suspend fun watch(label: String): Int {
             var pictures = 0
             var last: Any? = null
-            repeat(200) { i ->
+            // 30 s: past the silence watchdog (20 s), which must leave a working call alone.
+            repeat(300) { i ->
                 delay(100)
                 val pic = calls.video.value?.remote?.value
                 if (pic != null && pic !== last) { pictures++; last = pic }

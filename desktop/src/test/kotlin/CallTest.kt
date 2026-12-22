@@ -72,10 +72,14 @@ class CallTest {
     }
 
     /** Two engines wired back to back: A's contact 1 is B, B's contact 2 is A. */
-    private class Pair2 {
+    private class Pair2(silenceTimeout: Long = 20_000L) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val notices = Collections.synchronizedList(mutableListOf<String>())
         val audioToB = AtomicInteger()
+        /** A's next ENDs that get lost on the way (sent while the session drops). */
+        val lostEndsFromA = AtomicInteger()
+        /** Nothing goes through any more, both ways, though the session looks open. */
+        @Volatile var cut = false
         var silencedB = false
         var bCanCall = true
         lateinit var a: CallEngine
@@ -98,16 +102,18 @@ class CallTest {
             a = CallEngine(object : CallTransport {
                 override fun sendCallFrame(contactId: Long, frame: ByteArray): Boolean {
                     if (frame[0] == CallWire.CALL_AUDIO) audioToB.incrementAndGet()
+                    if (cut) return true
+                    if (frame[0] == CallWire.CALL_END && lostEndsFromA.getAndUpdate { maxOf(0, it - 1) } > 0) return true
                     b.onFrame(2, frame); return true
                 }
                 override fun isLinked(contactId: Long) = true
                 override fun warmUp(contactId: Long) {}
-            }, host("A"), scope, media)
+            }, host("A"), scope, media, silenceTimeout)
             b = CallEngine(object : CallTransport {
-                override fun sendCallFrame(contactId: Long, frame: ByteArray): Boolean { a.onFrame(1, frame); return true }
+                override fun sendCallFrame(contactId: Long, frame: ByteArray): Boolean { if (!cut) a.onFrame(1, frame); return true }
                 override fun isLinked(contactId: Long) = true
                 override fun warmUp(contactId: Long) {}
-            }, host("B", { bCanCall }, { silencedB }), scope, media)
+            }, host("B", { bCanCall }, { silencedB }), scope, media, silenceTimeout)
         }
     }
 
@@ -140,6 +146,50 @@ class CallTest {
             p.a.waitFor { it == CallState.Idle }
             assertTrue(p.notices.toString(), p.notices.any { it.startsWith("A:📞 Chiamata · 0:0") && it.endsWith(":false") })
             assertTrue(p.notices.toString(), p.notices.any { it.startsWith("B:📞 Chiamata · 0:0") })
+        } finally {
+            p.a.shutdown(); p.b.shutdown(); p.scope.cancel()
+        }
+    }
+
+    @Test
+    fun `a lost END is sent again, the other side does not stay in the call`() = runBlocking<Unit> {
+        val p = Pair2()
+        try {
+            p.a.start(1)
+            p.b.waitFor { it is CallState.Incoming }
+            p.b.accept()
+            p.a.waitFor { it is CallState.Active }
+            p.b.waitFor { it is CallState.Active }
+            // A hangs up while the session is dropping: its END never reaches B.
+            p.lostEndsFromA.set(1)
+            p.a.hangUp()
+            p.a.waitFor { it is CallState.Ended }
+            // B still sends voice; A answers it with the END again, well before any timeout.
+            val ended = withTimeout(5_000) { p.b.state.first { it is CallState.Ended } } as CallState.Ended
+            assertEquals(EndReason.HANGUP, ended.reason)
+            assertEquals(0, p.lostEndsFromA.get())
+        } finally {
+            p.a.shutdown(); p.b.shutdown(); p.scope.cancel()
+        }
+    }
+
+    @Test
+    fun `a call with nothing arriving any more is closed as dropped`() = runBlocking<Unit> {
+        val p = Pair2(silenceTimeout = 2_000)
+        try {
+            p.a.start(1)
+            p.b.waitFor { it is CallState.Incoming }
+            p.b.accept()
+            p.a.waitFor { it is CallState.Active }
+            p.b.waitFor { it is CallState.Active }
+            // Voice flowing: the watchdog leaves the call alone.
+            kotlinx.coroutines.delay(3_000)
+            assertTrue(p.a.state.value is CallState.Active)
+            assertTrue(p.b.state.value is CallState.Active)
+            // The session dies without closing (no END, no link closed): both sides give up.
+            p.cut = true
+            assertEquals(EndReason.LOST, (p.a.waitFor { it is CallState.Ended } as CallState.Ended).reason)
+            assertEquals(EndReason.LOST, (p.b.waitFor { it is CallState.Ended } as CallState.Ended).reason)
         } finally {
             p.a.shutdown(); p.b.shutdown(); p.scope.cancel()
         }

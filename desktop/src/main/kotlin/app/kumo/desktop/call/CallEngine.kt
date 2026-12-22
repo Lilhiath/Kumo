@@ -82,6 +82,8 @@ class CallEngine(
     private val host: CallHost,
     private val scope: CoroutineScope,
     private val media: CallMedia = CallMedia.SYSTEM,
+    /** No voice from the other side for this long (session apparently open): call dropped. */
+    private val silenceTimeout: Long = 20_000L,
 ) {
     private val _state = MutableStateFlow<CallState>(CallState.Idle)
     val state: StateFlow<CallState> = _state.asStateFlow()
@@ -100,6 +102,14 @@ class CallEngine(
     private var timer: Job? = null
     private var reconnectJob: Job? = null
     private var problemJob: Job? = null
+    private var silenceJob: Job? = null
+    /** When the other side's voice last arrived (ms, monotonic): it never stops, even muted. */
+    @Volatile private var lastHeard = 0L
+    /** The call that just ended here, to tell the other side again if it missed the END. */
+    @Volatile private var lastEnded: EndedCall? = null
+    @Volatile private var lastEndRepeat = 0L
+
+    private class EndedCall(val contactId: Long, val callId: String, val until: Long)
     @Volatile private var peerOffersOpus = false
     @Volatile private var peerOffersVideo = false
     private val tones = Tones(enabled = media.tones)
@@ -242,15 +252,34 @@ class CallEngine(
         when (frame[0]) {
             CallWire.CALL_AUDIO -> {
                 val s = _state.value
-                if (s is CallState.Active && s.contactId == contactId && frame.size > 1) audio?.onPacket(frame.copyOfRange(1, frame.size))
+                if (s is CallState.Active && s.contactId == contactId) {
+                    lastHeard = nowMs()
+                    if (frame.size > 1) audio?.onPacket(frame.copyOfRange(1, frame.size))
+                } else repeatEnd(contactId)
             }
             CallWire.CALL_VIDEO -> {
                 val s = _state.value
                 if (s is CallState.Active && s.video && s.contactId == contactId) _video.value?.onPacket(frame)
+                else if (s !is CallState.Active || s.contactId != contactId) repeatEnd(contactId)
             }
             // Camera on/off and full frame requests go in order with the other signals.
             else -> inbox.trySend(contactId to frame)
         }
+    }
+
+    /**
+     * Voice or video still coming for a call that ended here: the other side missed the END (it
+     * went out while the session was dropping) and would stay "in the call". It is told again, at
+     * most once a second, for a minute; a different call id is ignored there.
+     */
+    private fun repeatEnd(contactId: Long) {
+        val e = lastEnded ?: return
+        val now = nowMs()
+        if (e.contactId != contactId || now > e.until || now - lastEndRepeat < 1_000) return
+        val s = _state.value
+        if (s !is CallState.Idle && s !is CallState.Ended) return
+        lastEndRepeat = now
+        scope.launch(Dispatchers.IO) { runCatching { transport.sendCallFrame(contactId, signal(CallWire.CALL_END, e.callId, "hangup")) } }
     }
 
     /** The session with a contact closed: an ongoing call tries to come back for a few seconds. */
@@ -367,6 +396,8 @@ class CallEngine(
                 if (_cameraOn.value) v.setCamera(true)
             } else _cameraOn.value = false
             _state.value = CallState.Active(contactId, callId, System.currentTimeMillis(), codec = codec.name, video = withVideo && tools != null)
+            lastHeard = nowMs()
+            watchSilence(callId)
         }
         problemJob?.cancel()
         problemJob = scope.launch(Dispatchers.IO) {
@@ -405,7 +436,10 @@ class CallEngine(
             if (!isCurrent(s.callId)) return@launch
             if (back) {
                 synchronized(lock) {
-                    (_state.value as? CallState.Active)?.takeIf { it.callId == s.callId }?.let { _state.value = it.copy(reconnecting = false) }
+                    (_state.value as? CallState.Active)?.takeIf { it.callId == s.callId }?.let {
+                        _state.value = it.copy(reconnecting = false)
+                        lastHeard = nowMs()
+                    }
                 }
                 // Pieces in flight were lost with the old session: both pictures restart from a
                 // full frame, and the other side learns again whether my camera is on.
@@ -426,6 +460,8 @@ class CallEngine(
             timer?.cancel()
             reconnectJob?.cancel()
             problemJob?.cancel()
+            silenceJob?.cancel()
+            callIdOf(prev)?.let { id -> lastEnded = EndedCall(currentContact() ?: -1, id, nowMs() + REPEAT_END_MS) }
             audio?.stop()
             audio = null
             _video.value?.stop()
@@ -470,6 +506,35 @@ class CallEngine(
         CallState.Idle -> null
     }
 
+    /**
+     * Nothing from the other side for [silenceTimeout] while the session looks open: its END was
+     * lost, or the session died without closing. The call is closed as dropped instead of staying
+     * open for ever (voice arrives every few tens of ms, silence included).
+     */
+    private fun watchSilence(callId: String) {
+        silenceJob?.cancel()
+        silenceJob = scope.launch(Dispatchers.IO) {
+            while (true) {
+                delay(minOf(2_000L, silenceTimeout / 4))
+                val s = (_state.value as? CallState.Active)?.takeIf { it.callId == callId } ?: return@launch
+                if (s.reconnecting) continue
+                if (nowMs() - lastHeard > silenceTimeout) {
+                    end(EndReason.LOST, missed = false)
+                    return@launch
+                }
+            }
+        }
+    }
+
+    private fun callIdOf(s: CallState): String? = when (s) {
+        is CallState.Outgoing -> s.callId
+        is CallState.Incoming -> s.callId
+        is CallState.Active -> s.callId
+        else -> null
+    }
+
+    private fun nowMs() = System.nanoTime() / 1_000_000
+
     private fun isCurrent(callId: String) = when (val s = _state.value) {
         is CallState.Outgoing -> s.callId == callId
         is CallState.Incoming -> s.callId == callId
@@ -504,6 +569,8 @@ class CallEngine(
         private const val RING_TIMEOUT = 45_000L
         private const val RECONNECT_TIMEOUT = 20_000L
         private const val ENDED_SHOWN = 2_000L
+        /** For how long after the end the END is repeated to a side still sending. */
+        private const val REPEAT_END_MS = 60_000L
         const val MISSED = "📞 Chiamata persa"
         private val UUID_REGEX = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
         fun isValidId(id: String) = UUID_REGEX.matches(id)

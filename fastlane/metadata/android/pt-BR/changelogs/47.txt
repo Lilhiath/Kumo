@@ -1,0 +1,3 @@
+• Chamadas e videochamadas: quando um dos dois desliga, agora a chamada termina também do outro lado, mesmo se a conexão estava caindo (antes ela podia ficar aberta).
+• Kumo no computador 0.1.9, conectado ao celular: agora você pode responder às mensagens, reagir, editá-las, apagá-las e votar nas enquetes.
+• Com o botão direito em um chat: fixar, arquivar, silenciar, renomear e bloquear, como no celular.

@@ -6,6 +6,7 @@ import android.media.AudioManager
 import android.media.Ringtone
 import android.media.RingtoneManager
 import android.os.PowerManager
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
@@ -120,6 +121,14 @@ class CallManager(
     @Volatile private var video: CallVideo? = null
     private var timer: Job? = null
     private var reconnectJob: Job? = null
+    private var silenceJob: Job? = null
+    /** When the other side's voice last arrived (elapsedRealtime): it never stops, even muted. */
+    @Volatile private var lastHeard = 0L
+    /** The call that just ended here, to tell the other side again if it missed the END. */
+    @Volatile private var lastEnded: EndedCall? = null
+    @Volatile private var lastEndRepeat = 0L
+
+    private class EndedCall(val contactId: Long, val callId: String, val until: Long)
     @Volatile private var ringtone: Ringtone? = null
     @Volatile private var ringing = false
     private var ringWatchdog: Job? = null
@@ -311,15 +320,32 @@ class CallManager(
      */
     fun onAudio(contactId: Long, frame: ByteArray) {
         val s = _state.value
-        if (s is CallState.Active && s.contactId == contactId && frame.size > 1) {
-            audio?.onPacket(frame.copyOfRange(1, frame.size))
-        }
+        if (s is CallState.Active && s.contactId == contactId) {
+            lastHeard = SystemClock.elapsedRealtime()
+            if (frame.size > 1) audio?.onPacket(frame.copyOfRange(1, frame.size))
+        } else repeatEnd(contactId)
     }
 
     /** Piece of video from contact [contactId] (fast path, like the voice). */
     fun onVideo(contactId: Long, frame: ByteArray) {
         val s = _state.value
         if (s is CallState.Active && s.video && s.contactId == contactId) video?.onPacket(frame)
+        else if (s !is CallState.Active || s.contactId != contactId) repeatEnd(contactId)
+    }
+
+    /**
+     * Voice or video still coming for a call that ended here: the other side missed the END (it
+     * went out while the connection was dropping) and would stay "in the call". It is told again,
+     * at most once a second, for a minute; a different call id is ignored there.
+     */
+    private fun repeatEnd(contactId: Long) {
+        val e = lastEnded ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (e.contactId != contactId || now > e.until || now - lastEndRepeat < 1_000) return
+        val s = _state.value
+        if (s !is CallState.Idle && s !is CallState.Ended) return
+        lastEndRepeat = now
+        scope.launch(Dispatchers.IO) { transport?.sendCallFrame(contactId, frame(PeerProtocol.CALL_END, e.callId, "hangup")) }
     }
 
     /** Call signal (offer, ringing, answer, end) from a contact, handled in order. */
@@ -423,6 +449,7 @@ class CallManager(
                     val cur = _state.value as? CallState.Active
                     if (cur != null && cur.callId == s.callId) {
                         _state.value = cur.copy(reconnecting = false, direct = t.isDirect(s.contactId))
+                        lastHeard = SystemClock.elapsedRealtime()
                     }
                 }
                 // Pieces in flight were lost with the old connection: both pictures restart from
@@ -530,6 +557,8 @@ class CallManager(
                 _cameraOn.value = false
             }
             _state.value = CallState.Active(contactId, callId, System.currentTimeMillis(), direct, video = canVideo)
+            lastHeard = SystemClock.elapsedRealtime()
+            watchSilence(callId)
         }
         // Speakerphone chosen for a video call: applied now that the call audio is set up.
         if (_speaker.value) route.setSpeaker(true)
@@ -563,6 +592,10 @@ class CallManager(
             if (prev is CallState.Idle || prev is CallState.Ended) return
             timer?.cancel()
             reconnectJob?.cancel()
+            silenceJob?.cancel()
+            prev.callIdOrNull()?.let { id ->
+                lastEnded = EndedCall(prev.contactIdOrNull() ?: -1, id, SystemClock.elapsedRealtime() + REPEAT_END_MS)
+            }
             audio?.stop()
             audio = null
             video?.stop()
@@ -610,6 +643,34 @@ class CallManager(
                 else -> Unit
             }
         }.onFailure { Log.w(TAG, "Avviso chiamata non salvato: ${it.javaClass.simpleName}") }
+    }
+
+    /**
+     * Nothing from the other side for [SILENCE_TIMEOUT] while the connection looks open: its END
+     * was lost, or the connection died without closing. The call is closed as dropped instead of
+     * staying open for ever (voice arrives every few tens of ms, silence included).
+     */
+    private fun watchSilence(callId: String) {
+        silenceJob?.cancel()
+        silenceJob = scope.launch(Dispatchers.IO) {
+            while (true) {
+                delay(2_000)
+                val s = cur(callId) ?: return@launch
+                if (s.reconnecting) continue
+                if (SystemClock.elapsedRealtime() - lastHeard > SILENCE_TIMEOUT) {
+                    Log.w(TAG, "Nessun audio dall'altra parte: chiamata chiusa")
+                    end(EndReason.LOST, notify = false)
+                    return@launch
+                }
+            }
+        }
+    }
+
+    private fun CallState.callIdOrNull(): String? = when (this) {
+        is CallState.Outgoing -> callId
+        is CallState.Incoming -> callId
+        is CallState.Active -> callId
+        else -> null
     }
 
     private fun isCurrent(callId: String) = when (val s = _state.value) {
@@ -704,6 +765,10 @@ class CallManager(
         /** Connection dropped during the call: time to reconnect before closing it. */
         private const val RECONNECT_TIMEOUT = 20_000L
         private const val ENDED_SHOWN = 2_000L
+        /** No voice from the other side for this long (connection apparently open): call dropped. */
+        private const val SILENCE_TIMEOUT = 20_000L
+        /** For how long after the end the END is repeated to a side still sending. */
+        private const val REPEAT_END_MS = 60_000L
         private const val MAX_CALL_MS = 4 * 60 * 60_000L
 
         fun formatDuration(secs: Int): String =

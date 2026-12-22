@@ -1,0 +1,3 @@
+• Llamadas y videollamadas: cuando uno de los dos cuelga, ahora la llamada también se cierra en el otro lado, aunque la conexión se estuviera cayendo (antes podía quedarse abierta).
+• Kumo en el ordenador 0.1.9, vinculado al teléfono: ahora puedes responder a los mensajes, reaccionar, editarlos, eliminarlos y votar en las encuestas.
+• Con el botón derecho en un chat: fijar, archivar, silenciar, cambiar el nombre y bloquear, como en el teléfono.

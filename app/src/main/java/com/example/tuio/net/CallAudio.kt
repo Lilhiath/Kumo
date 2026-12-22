@@ -126,6 +126,25 @@ class CallAudio(
                 Thread.sleep(200)
             }
         }
+        // No microphone any more: silence at the same pace. The other side keeps its buffer going
+        // and knows the call is still on (a call that goes quiet on the network gets closed).
+        val silence = ShortArray(frameSamples)
+        while (running) {
+            produced++
+            val waitNs = produced * frameNs - (System.nanoTime() - startedAt)
+            if (waitNs > 0) Thread.sleep(waitNs / 1_000_000)
+            val payload = codec.encode(silence) ?: continue
+            val frame = ByteArray(3 + payload.size)
+            frame[0] = PeerProtocol.CALL_AUDIO
+            frame[1] = (seq shr 8).toByte()
+            frame[2] = seq.toByte()
+            System.arraycopy(payload, 0, frame, 3, payload.size)
+            seq = (seq + 1) and 0xFFFF
+            if (!outgoing.offerLast(frame)) {
+                outgoing.pollFirst()
+                outgoing.offerLast(frame)
+            }
+        }
     }
 
     /** One microphone session; returns (next sequence number, packets produced). */
