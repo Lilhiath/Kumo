@@ -139,7 +139,7 @@ fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
                     Text(t("Nessuna chat"), color = TextSecondary)
                 }
                 else -> LazyColumn(Modifier.fillMaxSize()) {
-                    items(list, key = { it.id }) { c -> ChatRow(c, c.id == open) { session.chats.open(c.id) } }
+                    items(list, key = { it.id }) { c -> ChatRow(session, c, c.id == open) { session.chats.open(c.id) } }
                 }
             }
         }
@@ -170,13 +170,13 @@ private fun PhoneHeader(state: PhoneState, phone: PhoneLink, onUnlink: () -> Uni
         onDismissRequest = { confirm = false },
         title = { Text(t("Scollegare questo computer?")) },
         text = { Text(t("Il computer dimentica il telefono e le chat spariscono da qui. Rimuovilo anche dal telefono (Impostazioni → Computer collegati).")) },
-        confirmButton = { TextButton({ confirm = false; onUnlink() }) { Text(t("Scollega"), color = Danger) } },
+        confirmButton = { TextButton({ confirm = false; forgetPhoneAvatars(); onUnlink() }) { Text(t("Scollega"), color = Danger) } },
         dismissButton = { TextButton({ confirm = false }) { Text(t("Annulla")) } },
     )
 }
 
 @Composable
-private fun ChatRow(c: ChatItem, selected: Boolean, onClick: () -> Unit) {
+private fun ChatRow(session: PhoneSession, c: ChatItem, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(ChatRowShape)
             .background(if (selected) Bar else Color.Transparent).clickable(onClick = onClick)
@@ -184,9 +184,7 @@ private fun ChatRow(c: ChatItem, selected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(44.dp)) {
-            Box(Modifier.fillMaxSize().background(AccentDark, CircleShape), contentAlignment = Alignment.Center) {
-                Text(c.name.take(1).uppercase(), color = TextPrimary, fontWeight = FontWeight.Bold)
-            }
+            PhoneAvatar(session, c, 44.dp)
             if (c.online == true) Box(
                 Modifier.align(Alignment.BottomEnd).size(13.dp).background(SurfaceColor, CircleShape).padding(2.dp)
                     .background(Online, CircleShape),
@@ -196,6 +194,8 @@ private fun ChatRow(c: ChatItem, selected: Boolean, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(c.name, color = TextPrimary, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (c.muted) Ic(com.example.tuio.ui.components.KumoIcons.Mute, 15.dp, TextSecondary, Modifier.padding(end = 4.dp))
+                if (c.pinned) Ic(com.example.tuio.ui.components.KumoIcons.Pin, 15.dp, TextSecondary, Modifier.padding(end = 4.dp))
                 Text(shortTime(c.at), color = if (c.unread > 0) Accent else TextSecondary, style = MaterialTheme.typography.labelSmall)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -229,15 +229,26 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
         if (focused && connected && messages != null && chat.unread > 0) session.chats.markSeen()
     }
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 20.dp, vertical = 10.dp)) {
-            Text(chat.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-            val now by produceState(System.currentTimeMillis()) {
-                while (true) { delay(30_000); value = System.currentTimeMillis() }
+        var details by remember(chat.id) { mutableStateOf(false) }
+        // Click on the header = the chat's card, as on the phone.
+        Row(
+            Modifier.fillMaxWidth().background(Bar).clickable { details = true }.padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PhoneAvatar(session, chat, 40.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(chat.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                val now by produceState(System.currentTimeMillis()) {
+                    while (true) { delay(30_000); value = System.currentTimeMillis() }
+                }
+                presence(chat, now)?.let { (text, on) ->
+                    Text(text, color = if (on) Accent else TextSecondary, style = MaterialTheme.typography.labelSmall)
+                }
             }
-            presence(chat, now)?.let { (text, on) ->
-                Text(text, color = if (on) Accent else TextSecondary, style = MaterialTheme.typography.labelSmall)
-            }
+            IconAction(com.example.tuio.ui.components.KumoIcons.Info, if (chat.group) t("Info gruppo") else t("Info contatto"), { details = true })
         }
+        if (details) PhoneInfoDialog(session, chat) { details = false }
         val list = messages
         val more by session.chats.more.collectAsState()
         var viewing by remember(chat.id) { mutableStateOf<MsgItem?>(null) }
@@ -508,7 +519,7 @@ private fun label(kind: String, text: String): String = when (kind) {
 }
 
 /** Header subtitle as on the phone: "online" or when last seen (1:1 chats only). */
-private fun presence(c: ChatItem, now: Long): Pair<String, Boolean>? {
+internal fun presence(c: ChatItem, now: Long): Pair<String, Boolean>? {
     if (c.online == null) return null
     if (c.online) return t("online") to true
     val seen = c.seen ?: return t("mai visto online") to false

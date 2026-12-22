@@ -111,3 +111,178 @@ es O escanea el QR con la cámara del teléfono: se abre Kumo (versión 1.20.2 o
 fr Ou scannez le QR avec l'appareil photo du téléphone : Kumo s'ouvre (version 1.20.2 ou ultérieure).
 de Oder scanne den QR mit der Kamera des Handys: Kumo öffnet sich (Version 1.20.2 oder neuer).
 pt Ou escaneie o QR com a câmera do telefone: o Kumo abre (versão 1.20.2 ou posterior).
+
+Info contatto
+en Contact info
+es Info del contacto
+fr Infos du contact
+de Kontaktinfo
+pt Info do contato
+
+Info gruppo
+en Group info
+es Info del grupo
+fr Infos du groupe
+de Gruppeninfo
+pt Info do grupo
+
+Le impostazioni di questa chat si cambiano dal telefono.
+en This chat's settings are changed on the phone.
+es Los ajustes de este chat se cambian desde el teléfono.
+fr Les paramètres de cette discussion se modifient sur le téléphone.
+de Die Einstellungen dieses Chats änderst du auf dem Handy.
+pt As configurações deste chat são alteradas no telefone.
+
+Veloce
+en Fast
+es Rápido
+fr Rapide
+de Schnell
+pt Rápido
+
+Invisibile
+en Invisible
+es Invisible
+fr Invisible
+de Unsichtbar
+pt Invisível
+
+Connessione: {0}
+en Connection: {0}
+es Conexión: {0}
+fr Connexion : {0}
+de Verbindung: {0}
+pt Conexão: {0}
+
+invito scaduto
+en invite expired
+es invitación caducada
+fr invitation expirée
+de Einladung abgelaufen
+pt convite expirado
+
+invitato, in attesa che accetti
+en invited, waiting for them to accept
+es invitado, esperando a que acepte
+fr invité, en attente de son acceptation
+de eingeladen, wartet auf Annahme
+pt convidado, aguardando que aceite
+
+in attesa del primo collegamento
+en waiting for the first connection
+es esperando la primera conexión
+fr en attente de la première connexion
+de wartet auf die erste Verbindung
+pt aguardando a primeira conexão
+
+Bloccato: non riceve i tuoi messaggi e tu non ricevi i suoi.
+en Blocked: they don't get your messages and you don't get theirs.
+es Bloqueado: no recibe tus mensajes y tú no recibes los suyos.
+fr Bloqué : il ne reçoit pas vos messages et vous ne recevez pas les siens.
+de Blockiert: Er bekommt deine Nachrichten nicht und du seine nicht.
+pt Bloqueado: não recebe suas mensagens e você não recebe as dele.
+
+Verificato di persona tramite QR code.
+en Verified in person via QR code.
+es Verificado en persona mediante código QR.
+fr Vérifié en personne par QR code.
+de Persönlich per QR-Code verifiziert.
+pt Verificado pessoalmente via QR code.
+
+Verificato confrontando il codice di sicurezza.
+en Verified by comparing the security code.
+es Verificado comparando el código de seguridad.
+fr Vérifié en comparant le code de sécurité.
+de Durch Vergleich des Sicherheitscodes verifiziert.
+pt Verificado comparando o código de segurança.
+
+Non verificato. Contatta come vuoi {0} e confrontate il codice di sicurezza.
+en Not verified. Reach {0} however you like and compare the security code.
+es No verificado. Contacta como quieras con {0} y comparad el código de seguridad.
+fr Non vérifié. Contactez {0} comme vous voulez et comparez le code de sécurité.
+de Nicht verifiziert. Melde dich, wie du willst, bei {0} und vergleicht den Sicherheitscode.
+pt Não verificado. Fale com {0} como quiser e comparem o código de segurança.
+
+Deve essere uguale a quello che {0} vede sul suo telefono.
+en It must match the one {0} sees on their phone.
+es Debe ser igual al que {0} ve en su teléfono.
+fr Il doit être identique à celui que {0} voit sur son téléphone.
+de Er muss mit dem übereinstimmen, den {0} auf dem Handy sieht.
+pt Deve ser igual ao que {0} vê no telefone.
+
+Le tue informazioni (solo sul telefono)
+en Your info (only on the phone)
+es Tu información (solo en el teléfono)
+fr Vos informations (uniquement sur le téléphone)
+de Deine Infos (nur auf dem Handy)
+pt Suas informações (só no telefone)
+
+Elenco incompleto: il resto è sul telefono.
+en Incomplete list: the rest is on the phone.
+es Lista incompleta: el resto está en el teléfono.
+fr Liste incomplète : le reste est sur le téléphone.
+de Unvollständige Liste: Der Rest ist auf dem Handy.
+pt Lista incompleta: o resto está no telefone.
+
+Ricezione automatica dei file: attiva
+en Automatic file download: on
+es Descarga automática de archivos: activada
+fr Réception automatique des fichiers : activée
+de Automatischer Dateiempfang: an
+pt Recebimento automático de arquivos: ativado
+
+Ricezione automatica dei file: spenta
+en Automatic file download: off
+es Descarga automática de archivos: desactivada
+fr Réception automatique des fichiers : désactivée
+de Automatischer Dateiempfang: aus
+pt Recebimento automático de arquivos: desativado
+
+Chiamate spente per questo contatto
+en Calls turned off for this contact
+es Llamadas desactivadas para este contacto
+fr Appels désactivés pour ce contact
+de Anrufe für diesen Kontakt ausgeschaltet
+pt Chamadas desativadas para este contato
+
+Chiamate attive
+en Calls on
+es Llamadas activadas
+fr Appels activés
+de Anrufe an
+pt Chamadas ativadas
+
+Non fai più parte di questo gruppo.
+en You are no longer in this group.
+es Ya no formas parte de este grupo.
+fr Vous ne faites plus partie de ce groupe.
+de Du bist nicht mehr in dieser Gruppe.
+pt Você não faz mais parte deste grupo.
+
+Invitati, non ancora entrati: {0}
+en Invited, not yet joined: {0}
+es Invitados, aún sin unirse: {0}
+fr Invités, pas encore entrés : {0}
+de Eingeladen, noch nicht beigetreten: {0}
+pt Convidados, ainda não entraram: {0}
+
+Messaggi a tempo: {0}
+en Disappearing messages: {0}
+es Mensajes temporales: {0}
+fr Messages éphémères : {0}
+de Selbstlöschende Nachrichten: {0}
+pt Mensagens temporárias: {0}
+
+Chat archiviata sul telefono
+en Chat archived on the phone
+es Chat archivado en el teléfono
+fr Discussion archivée sur le téléphone
+de Chat auf dem Handy archiviert
+pt Chat arquivado no telefone
+
+Amministratore
+en Admin
+es Administrador
+fr Administrateur
+de Admin
+pt Administrador

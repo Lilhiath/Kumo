@@ -21,7 +21,16 @@ data class ChatItem(
     val kind: String?, val text: String, val at: Long, val outgoing: Boolean, val state: String?, val sender: String?,
     /** 1:1 chats: connected to the phone right now (null = not applicable: group or blocked), last seen. */
     val online: Boolean? = null, val seen: Long? = null,
+    /** Version of the chat's picture on the phone (null = none, or a phone older than 1.20.2). */
+    val photo: String? = null, val muted: Boolean = false,
 )
+
+/** A chat's card as the phone sent it (see LinkedChatServer.info): raw fields, read by the UI. */
+class ChatInfo(val chat: Long, val fields: Map<String, String>) {
+    operator fun get(k: String) = fields[k]
+    fun flag(k: String) = fields[k] == "1"
+    fun long(k: String) = fields[k]?.toLongOrNull()
+}
 
 /**
  * Something to notify (a message, an invitation, a call). [title] and [text] stay inside Kumo: the
@@ -73,6 +82,10 @@ class LinkedChats {
     /** Messages the phone notified (shown as notifications on this computer). */
     val notices: SharedFlow<Notice> = _notices.asSharedFlow()
 
+    private val _info = MutableStateFlow<ChatInfo?>(null)
+    /** The last card received (any chat: check [ChatInfo.chat]). */
+    val info: StateFlow<ChatInfo?> = _info.asStateFlow()
+
     @Volatile var sendFrame: ((Map<String, String>) -> Boolean)? = null
 
     @Volatile private var limit = LinkProtocol.MSG_WINDOW
@@ -123,27 +136,38 @@ class LinkedChats {
 
     /** Asks the phone for an attachment of a message of the open chat; null = not sent ([t] failed). */
     fun fetch(id: Long, what: String, t: Transfer): String? {
-        val chat = _openChat.value
+        val chat = _openChat.value ?: run { t.fail(); return null }
+        return get(mapOf("chat" to chat.toString(), "id" to id.toString(), "what" to what), t)
+    }
+
+    private fun get(fields: Map<String, String>, t: Transfer): String? {
         val req = "r" + reqSeq.incrementAndGet()
         transfers[req] = t
-        val sent = chat != null && request(mapOf(
-            "t" to LinkProtocol.T_GET, "req" to req, "chat" to chat.toString(), "id" to id.toString(), "what" to what,
-        ))
-        if (!sent) { transfers.remove(req); t.fail(); return null }
+        if (!request(mapOf("t" to LinkProtocol.T_GET, "req" to req) + fields)) { transfers.remove(req); t.fail(); return null }
         return req
     }
+
+    /** The picture of a chat in the list (a small JPEG); null = none, refused or lost. */
+    suspend fun fetchPhoto(chat: Long): ByteArray? = collect(LinkProtocol.PHOTO_MAX_BYTES) { t ->
+        get(mapOf("chat" to chat.toString(), "what" to LinkProtocol.W_PHOTO), t)
+    }
+
+    /** Asks for the card of a chat; it arrives in [info]. */
+    fun requestInfo(chat: Long): Boolean = request(mapOf("t" to LinkProtocol.T_INFO, "chat" to chat.toString()))
 
     fun cancel(req: String) {
         if (transfers.remove(req) != null) request(mapOf("t" to LinkProtocol.T_CANCEL, "req" to req))
     }
 
     /** An attachment entirely in memory (at most [max] bytes); null = refused, too big or lost. */
-    suspend fun fetchBytes(id: Long, what: String, max: Int): ByteArray? = suspendCancellableCoroutine { cont ->
+    suspend fun fetchBytes(id: Long, what: String, max: Int): ByteArray? = collect(max) { t -> fetch(id, what, t) }
+
+    private suspend fun collect(max: Int, start: (Transfer) -> String?): ByteArray? = suspendCancellableCoroutine { cont ->
         val done = AtomicBoolean()
         fun finish(v: ByteArray?) { if (done.compareAndSet(false, true)) cont.resume(v) }
         val buf = ByteArrayOutputStream()
         var req: String? = null
-        req = fetch(id, what, object : Transfer {
+        req = start(object : Transfer {
             override fun data(bytes: ByteArray) {
                 if (buf.size() + bytes.size > max) { req?.let(::cancel); finish(null) } else buf.write(bytes)
             }
@@ -176,6 +200,10 @@ class LinkedChats {
                 val chat = f["chat"]?.toLongOrNull() ?: return
                 _notices.tryEmit(Notice(chat, f["title"].orEmpty().take(80), f["text"].orEmpty().take(200)))
             }
+            LinkProtocol.T_INFO -> {
+                val chat = f["chat"]?.toLongOrNull() ?: return
+                _info.value = ChatInfo(chat, f)
+            }
             LinkProtocol.T_DATA_BEGIN -> f["req"]?.let(transfers::get)?.begin(
                 f["size"]?.toLongOrNull() ?: -1, f["mime"].orEmpty(), f["name"].orEmpty(),
             )
@@ -205,6 +233,7 @@ class LinkedChats {
             pinned = f["pinned"] == "1", kind = f["kind"], text = f["text"].orEmpty(), at = f["at"]?.toLongOrNull() ?: 0,
             outgoing = f["out"] == "1", state = f["state"], sender = f["sender"],
             online = f["online"]?.let { it == "1" }, seen = f["seen"]?.toLongOrNull(),
+            photo = f["photo"]?.takeIf { it.isNotEmpty() && it.length <= 32 }, muted = f["muted"] == "1",
         )
     }
 

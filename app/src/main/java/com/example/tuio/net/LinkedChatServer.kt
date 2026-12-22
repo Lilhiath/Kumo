@@ -50,6 +50,8 @@ class LinkedChatServer(
     private val scope: CoroutineScope,
 ) {
     @Volatile private var visible: Set<Long> = emptySet()
+    /** The contacts behind [visible], as last sent (pictures and cards are served only for these). */
+    @Volatile private var visibleContacts: Map<Long, com.example.tuio.data.Contact> = emptyMap()
     /** Messages of the open chat as last sent to the computer: the only ones whose files it can get. */
     @Volatile private var served: Map<Long, Message> = emptyMap()
     @Volatile private var servedChat: Long? = null
@@ -62,7 +64,8 @@ class LinkedChatServer(
     private val large = Channel<Get>(LARGE_QUEUE)
     private val cancelled: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    private class Get(val req: String, val what: String, val m: Message)
+    /** [m] = a message of the open chat; for [LinkProtocol.W_PHOTO] null, with the [chat] instead. */
+    private class Get(val req: String, val what: String, val m: Message?, val chat: Long = 0)
 
     init {
         scope.launch { for (g in small) serve(g) }
@@ -92,6 +95,10 @@ class LinkedChatServer(
                 if (chat in visible) scope.launch { runCatching { repo.markChatSeen(chat, readReceipts()) } }
             }
             LinkProtocol.T_GET -> get(msg)
+            LinkProtocol.T_INFO -> {
+                val chat = msg["chat"]?.toLongOrNull() ?: return
+                if (chat in visible && !decoy.value) scope.launch { runCatching { info(chat) } }
+            }
             LinkProtocol.T_CANCEL -> msg["req"]?.let {
                 // Cancels of transfers that already ended would pile up: keep the set small.
                 if (cancelled.size > MAX_CANCELLED) cancelled.clear()
@@ -118,6 +125,7 @@ class LinkedChatServer(
             chats().debounce(DEBOUNCE_MS).conflate().collect { list ->
                 // Groups whose membership ended stay listed (read-only), like on the phone.
                 visible = list.map { it.first.contact.id }.toSet()
+                visibleContacts = list.associate { it.first.contact.id to it.first.contact }
                 send(mapOf("t" to LinkProtocol.T_CHATS_BEGIN))
                 for ((c, on) in list) send(chatFields(c, on))
                 send(mapOf("t" to LinkProtocol.T_CHATS_END))
@@ -152,6 +160,13 @@ class LinkedChatServer(
     private fun get(msg: Map<String, String>) {
         val req = msg["req"]?.takeIf { it.isNotEmpty() && it.length <= MAX_REQ } ?: return
         val what = msg["what"]
+        if (what == LinkProtocol.W_PHOTO) {
+            val chat = msg["chat"]?.toLongOrNull()
+            val ok = chat != null && chat in visible && !decoy.value && visibleContacts[chat]?.avatarKey != null &&
+                small.trySend(Get(req, what, null, chat)).isSuccess
+            if (!ok) refuse(req)
+            return
+        }
         val m = msg["id"]?.toLongOrNull()?.let { served[it] }
         val ok = m != null && msg["chat"]?.toLongOrNull() == servedChat && servedChat in visible && !decoy.value &&
             onPhone(m) && when (what) {
@@ -179,10 +194,19 @@ class LinkedChatServer(
         if (cancelled.remove(g.req) || broken || !scope.isActive) return
         val active = { scope.isActive && !broken && g.req !in cancelled }
         val done = runCatching {
+            if (g.what == LinkProtocol.W_PHOTO) {
+                // Re-checked: the chat may have left the list (or the decoy opened) while queued.
+                if (g.chat !in visible || decoy.value) error("not visible")
+                val jpeg = repo.groupPhotoJpeg(g.chat)?.takeIf { it.size <= LinkProtocol.PHOTO_MAX_BYTES } ?: error("no photo")
+                begin(g.req, jpeg.size.toLong(), "image/jpeg", "")
+                DataOut(g.req, active).use { it.write(jpeg) }
+                return@runCatching active()
+            }
+            val m = g.m ?: error("no message")
             when (g.what) {
                 LinkProtocol.W_THUMB, LinkProtocol.W_VIEW -> {
                     val px = if (g.what == LinkProtocol.W_THUMB) THUMB_PX else VIEW_PX
-                    val bmp = (if (g.m.isVideo) videoFrame(g.m, px) else attachments.thumbnail(g.m.storageKey, px))
+                    val bmp = (if (m.isVideo) videoFrame(m, px) else attachments.thumbnail(m.storageKey, px))
                         ?: error("no image")
                     val jpeg = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }.toByteArray()
                     begin(g.req, jpeg.size.toLong(), "image/jpeg", "")
@@ -190,12 +214,12 @@ class LinkedChatServer(
                 }
                 LinkProtocol.W_AUDIO -> {
                     begin(g.req, -1, "audio/L16;rate=${LinkProtocol.PCM_RATE};channels=1", "")
-                    DataOut(g.req, active).use { com.example.tuio.ui.chat.VoiceTranscriber.decodePcm(attachments, g.m.storageKey, it, active) }
+                    DataOut(g.req, active).use { com.example.tuio.ui.chat.VoiceTranscriber.decodePcm(attachments, m.storageKey, it, active) }
                 }
                 LinkProtocol.W_FILE -> {
-                    begin(g.req, g.m.fileSize, g.m.fileMime ?: "application/octet-stream", g.m.body)
+                    begin(g.req, m.fileSize, m.fileMime ?: "application/octet-stream", m.body)
                     DataOut(g.req, active).use { out ->
-                        attachments.openInput(g.m.storageKey).use { input ->
+                        attachments.openInput(m.storageKey).use { input ->
                             val buf = ByteArray(LinkProtocol.DATA_CHUNK)
                             while (active()) {
                                 val n = input.read(buf)
@@ -263,6 +287,9 @@ class LinkedChatServer(
         put("group", if (c.contact.isGroup) "1" else "0")
         put("unread", c.unreadCount.toString())
         put("pinned", if (c.contact.isPinned) "1" else "0")
+        if (c.contact.isMuted()) put("muted", "1")
+        // A new photo always gets a new key: its hash tells the computer to fetch it again.
+        c.contact.avatarKey?.let { put("photo", photoVersion(it)) }
         // As in the phone's chat header: groups have no "online", blocked contacts show none.
         if (!c.contact.isGroup && !c.contact.blocked) {
             put("online", if (online) "1" else "0")
@@ -324,6 +351,67 @@ class LinkedChatServer(
         return mapOf("kind" to kind, "text" to if (preview) text.take(PREVIEW_CHARS) else text)
     }
 
+    /**
+     * The card of a chat (what the phone's contact or group screen shows), structured: the computer
+     * writes it in its own language. Contact: name, phone, mode (FAST/HIDDEN), status, seen,
+     * expired, verification, code (safety emojis), auto, callsOff, blocked, archived, mutedUntil,
+     * disappear (ms), x<i>l / x<i>v (my own notes on the contact, label and value). Group: state,
+     * members (count), m<i>n name, m<i>a admin, m<i>me (1 = me), m<i>c (1 = among my contacts),
+     * pending (invited, not yet joined).
+     */
+    private suspend fun info(chat: Long) {
+        val c = repo.loadContact(chat) ?: return
+        if (chat !in visible || decoy.value) return
+        val f = LinkedHashMap<String, String>()
+        f["t"] = LinkProtocol.T_INFO
+        f["chat"] = chat.toString()
+        f["name"] = c.name
+        f["group"] = if (c.isGroup) "1" else "0"
+        if (c.archived) f["archived"] = "1"
+        c.mutedUntil?.takeIf { c.isMuted() }?.let { f["mutedUntil"] = it.toString() }
+        c.disappearMs?.let { f["disappear"] = it.toString() }
+        if (c.isGroup) {
+            val g = repo.groups.group(chat) ?: return
+            f["state"] = g.state.name
+            f["members"] = g.members.size.toString()
+            g.members.take(LinkProtocol.INFO_MAX_MEMBERS).forEachIndexed { i, m ->
+                f["m${i}n"] = m.name.take(NAME_CHARS)
+                if (m.admin) f["m${i}a"] = "1"
+                if (m.isMe) f["m${i}me"] = "1"
+                if (m.isContact) f["m${i}c"] = "1"
+            }
+            if (g.pending.isNotEmpty()) f["pending"] = g.pending.joinToString(", ") { it.name.take(NAME_CHARS) }.take(PREVIEW_CHARS * 4)
+        } else {
+            c.phone?.let { f["phone"] = it }
+            f["mode"] = c.mode.name
+            f["status"] = c.status.name
+            if (c.inviteExpired()) f["expired"] = "1"
+            c.lastSeen?.let { f["seen"] = it.toString() }
+            f["verification"] = c.verification.name
+            if (!c.isInvited) {
+                val code = com.example.tuio.crypto.SafetyCode.compute(repo.myPublicKey(c.mode), c.publicKey)
+                f["code"] = code.joinToString(" ") { it.emoji }
+            }
+            f["auto"] = if (c.autoAccept) "1" else "0"
+            if (c.callsDisabled) f["callsOff"] = "1"
+            if (c.blocked) f["blocked"] = "1"
+            c.extraInfo.forEachIndexed { i, x -> f["x${i}l"] = x.label; f["x${i}v"] = x.value }
+        }
+        // One frame: drop the last members (or notes) until it fits; "cut" tells the computer.
+        val prefix = if (c.isGroup) "m" else "x"
+        var last = f.keys.mapNotNull { k -> if (k.startsWith(prefix)) k.drop(1).takeWhile(Char::isDigit).toIntOrNull() else null }.maxOrNull()
+        while (last != null && LinkProtocol.encode(f).size > INFO_MAX_BYTES) {
+            val p = "$prefix$last"
+            f.keys.removeAll { it.startsWith(p) && it.drop(p.length).firstOrNull()?.isDigit() != true }
+            f["cut"] = "1"
+            last = (last - 1).takeIf { it >= 0 }
+        }
+        if (LinkProtocol.encode(f).size <= INFO_MAX_BYTES) send(f)
+    }
+
+    private fun photoVersion(key: String): String =
+        LinkProtocol.b64(java.security.MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).copyOf(9))
+
     private fun send(fields: Map<String, String>) {
         if (broken) return
         runCatching { channel.send(LinkProtocol.encode(fields)) }.onFailure { broken = true; channel.close() }
@@ -332,6 +420,9 @@ class LinkedChatServer(
     private companion object {
         const val DEBOUNCE_MS = 250L
         const val PREVIEW_CHARS = 200
+        const val NAME_CHARS = 60
+        /** A card stays well inside one session frame (SecureChannel.maxPlaintext). */
+        const val INFO_MAX_BYTES = 60_000
         const val TRANSCRIPT_CHARS = 20_000
         const val MAX_REQ = 32
         const val MAX_CANCELLED = 256

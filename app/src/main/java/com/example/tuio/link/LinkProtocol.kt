@@ -50,7 +50,9 @@ object LinkProtocol {
     const val T_CHATS_BEGIN = "chats-begin"
     /**
      * Fields: id, name, group (0/1), kind, text, at, out (0/1), state, sender, unread, pinned;
-     * 1:1 chats also online (0/1, connected to the phone right now) and seen (last seen, ms).
+     * 1:1 chats also online (0/1, connected to the phone right now) and seen (last seen, ms);
+     * photo = version of the chat's picture on the phone (absent = none), fetched with [W_PHOTO];
+     * muted (0/1). Since phone 1.20.2.
      */
     const val T_CHAT = "chat"
     /**
@@ -93,6 +95,18 @@ object LinkProtocol {
     const val W_VIEW = "view"
     const val W_AUDIO = "audio"
     const val W_FILE = "file"
+    /** The picture of a chat in the list (field chat, no id): a small JPEG. Since phone 1.20.2. */
+    const val W_PHOTO = "photo"
+    /** Largest picture sent with [W_PHOTO] (the phone's group photo limit). */
+    const val PHOTO_MAX_BYTES = 64 * 1024
+    /**
+     * Computer → phone: the card of a chat in the list (field chat). Answer: one frame with the same
+     * type, chat, and type-specific fields (see LinkedChatServer.info); nothing for unknown chats.
+     * Since phone 1.20.2 (older phones ignore it).
+     */
+    const val T_INFO = "info"
+    /** Most members listed in a group card. */
+    const val INFO_MAX_MEMBERS = 256
     const val DATA_CHUNK = 32 * 1024
     const val PCM_RATE = 16_000
     /** Computer → phone: send a text (fields chat, text). */
