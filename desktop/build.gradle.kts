@@ -638,7 +638,8 @@ tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageT
     .configureEach {
         val res = layout.projectDirectory.dir("packaging/linux")
         inputs.dir(res)
-        freeArgs.addAll("--linux-package-deps", "libsecret-tools, bubblewrap", "--resource-dir", res.asFile.absolutePath)
+        // No space after the comma: Compose writes these to an args file where a space splits the value.
+        freeArgs.addAll("--linux-package-deps", "libsecret-tools,bubblewrap", "--resource-dir", res.asFile.absolutePath)
     }
 
 // MSI in Kumo's style: the WiX UI pictures (packaging/windows, made by tools/make-installer-images.ps1)
