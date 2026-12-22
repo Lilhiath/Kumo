@@ -11,14 +11,16 @@ import javax.sound.sampled.TargetDataLine
 /**
  * Where a call's sound comes from and goes to. [SYSTEM] = microphone, speakers and call tones;
  * tests use a synthetic [source] and no [playback] (no real audio is ever captured or played).
+ * [video]: the video call programs, null = voice calls only (tests, or no decoder/sandbox here).
  */
 class CallMedia(
     /** Frames of [Int] samples at the codec's rate instead of the microphone. */
     val source: ((Int) -> ShortArray)? = null,
     val playback: Boolean = true,
     val tones: Boolean = true,
+    val video: VideoTools? = null,
 ) {
-    companion object { val SYSTEM = CallMedia() }
+    companion object { val SYSTEM by lazy { CallMedia(video = VideoTools.system()) } }
 }
 
 /** Levels of the received voice (diagnostics only, never the audio itself). */

@@ -162,6 +162,51 @@ class PhoneInteropTest {
         step("notices: " + service.store.messages(contact.id).filter { it.kind == "NOTICE" }.joinToString { it.body })
     }
 
+    /**
+     * Video calls with the phone (KUMO_INTEROP_VIDEO=1), both directions: the computer video-calls
+     * (answer with the camera on the phone), then waits for a video call from the phone (answered
+     * here with the camera). The computer's camera is the camera program's test pattern, never a
+     * real camera. Logged: sizes, rotation and how many pictures arrived, never the pictures.
+     */
+    private suspend fun videoMode(service: AccountService, step: (String) -> Unit) = kotlinx.coroutines.coroutineScope {
+        val calls = service.calls
+        val contact = service.store.chats().first().contact
+        suspend fun watch(label: String): Int {
+            var pictures = 0
+            var last: Any? = null
+            repeat(200) { i ->
+                delay(100)
+                val pic = calls.video.value?.remote?.value
+                if (pic != null && pic !== last) { pictures++; last = pic }
+                if (i % 50 == 49) step("$label: state=${calls.state.value::class.simpleName} myCamera=${calls.cameraSending.value} " +
+                    "theirCamera=${calls.remoteCamera.value} picture=${pic?.width}x${pic?.height} rotation=${pic?.rotation} " +
+                    "pictures=$pictures problem=${calls.video.value?.problem?.value}")
+                if (calls.state.value !is app.kumo.desktop.call.CallState.Active) return pictures
+            }
+            return pictures
+        }
+        step("computer video-calls the phone: answer WITH the camera on the phone")
+        calls.start(contact.id, video = true)
+        val s = withTimeout(180_000) { calls.state.first { it is app.kumo.desktop.call.CallState.Active || it is app.kumo.desktop.call.CallState.Ended } }
+        step("outgoing: $s")
+        if (s is app.kumo.desktop.call.CallState.Active) {
+            val n = watch("computer->phone")
+            step("computer->phone RESULT pictures=$n video=${s.video}")
+            calls.hangUp()
+        }
+        withTimeout(15_000) { calls.state.first { it == app.kumo.desktop.call.CallState.Idle } }
+        step("now video-call the computer from the phone")
+        val inc = withTimeout(900_000) { calls.state.first { it is app.kumo.desktop.call.CallState.Incoming } } as app.kumo.desktop.call.CallState.Incoming
+        step("incoming from the phone: video=${inc.video}, answering with the camera")
+        calls.accept(withCamera = true)
+        withTimeout(30_000) { calls.state.first { it is app.kumo.desktop.call.CallState.Active } }
+        val n = watch("phone->computer")
+        step("phone->computer RESULT pictures=$n")
+        if (calls.state.value is app.kumo.desktop.call.CallState.Active) calls.hangUp()
+        withTimeout(15_000) { calls.state.first { it == app.kumo.desktop.call.CallState.Idle } }
+        step("video done")
+    }
+
     @Test
     fun `talks with a real phone`() = runBlocking {
         val out = System.getenv("KUMO_INTEROP_DIR")?.let(::File)
@@ -179,6 +224,10 @@ class PhoneInteropTest {
             val media = app.kumo.desktop.call.CallMedia(
                 source = { n -> ShortArray(n) { (kotlin.math.sin(2 * Math.PI * 440 * phase++ / 16_000) * 8000).toInt().toShort() } },
                 playback = false, tones = false,
+                // Video: the camera program's moving test pattern, never the real camera.
+                video = if (System.getenv("KUMO_INTEROP_VIDEO") != "1") null else app.kumo.desktop.call.VideoTools(
+                    app.kumo.desktop.tor.NativeTools.videoDecoder()!!, app.kumo.desktop.tor.NativeTools.camera(), testPattern = true,
+                ),
             )
             val service = AccountService(tor, DesktopIdentity.create(vault, "Computer"), MessageDb.open(dir, vault), app.kumo.desktop.account.AttachmentStore(dir), media)
             service.start(scope)
@@ -194,7 +243,9 @@ class PhoneInteropTest {
                 @Suppress("UNREACHABLE_CODE") error("")
             }
             step("contact connected: name='${contact.name}' pq=${contact.pq}")
-            if (System.getenv("KUMO_INTEROP_CALL") == "1") {
+            if (System.getenv("KUMO_INTEROP_VIDEO") == "1") {
+                videoMode(service, ::step)
+            } else if (System.getenv("KUMO_INTEROP_CALL") == "1") {
                 callMode(service, ::step)
             } else if (System.getenv("KUMO_INTEROP_LINKED") == "1") {
                 linkedMode(service, tor, contact, dir, out, scope, ::step)

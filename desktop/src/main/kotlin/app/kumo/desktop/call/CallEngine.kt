@@ -38,9 +38,12 @@ object CallWire {
 
 sealed interface CallState {
     data object Idle : CallState
-    data class Outgoing(val contactId: Long, val callId: String, val ringing: Boolean) : CallState
-    data class Incoming(val contactId: Long, val callId: String) : CallState
-    data class Active(val contactId: Long, val callId: String, val since: Long, val reconnecting: Boolean = false, val codec: String = "") : CallState
+    /** [video] = a video call was asked for. */
+    data class Outgoing(val contactId: Long, val callId: String, val ringing: Boolean, val video: Boolean = false) : CallState
+    /** [video] = the caller wants a video call. */
+    data class Incoming(val contactId: Long, val callId: String, val video: Boolean = false) : CallState
+    /** [video] = both sides can send video (cameras can be turned on and off during the call). */
+    data class Active(val contactId: Long, val callId: String, val since: Long, val reconnecting: Boolean = false, val codec: String = "", val video: Boolean = false) : CallState
     data class Ended(val contactId: Long, val reason: EndReason) : CallState
 }
 
@@ -66,10 +69,11 @@ interface CallHost {
 }
 
 /**
- * 1:1 voice calls of the desktop account, interoperable with the phones' CallManager: same
- * signals, same audio packets, over the same Noise channel as messages (always through Tor
- * here). Opus when both sides support it (the desktop always does), μ-law otherwise. Video is not
- * offered: phones then keep the call voice only (cameras stay off on both sides).
+ * 1:1 voice and video calls of the desktop account, interoperable with the phones' CallManager:
+ * same signals, same audio and video packets, over the same Noise channel as messages (always
+ * through Tor here). Opus when both sides support it (the desktop always does), μ-law otherwise.
+ * Video ([CallVideo]) when both sides can do it: offered only if this computer has the decoder
+ * and its sandbox ([CallMedia.video]); otherwise the call stays voice only, as with old phones.
  *
  * Signals are handled one at a time, in order (an END overtaking its OFFER left phones ringing).
  */
@@ -97,7 +101,23 @@ class CallEngine(
     private var reconnectJob: Job? = null
     private var problemJob: Job? = null
     @Volatile private var peerOffersOpus = false
+    @Volatile private var peerOffersVideo = false
     private val tones = Tones(enabled = media.tones)
+
+    /** This computer can show video in calls (the camera itself may still be missing). */
+    val canVideo: Boolean get() = media.video != null
+    private val _video = MutableStateFlow<CallVideo?>(null)
+    /** The video of the ongoing video call (pictures, my preview, camera problems), null otherwise. */
+    val video: StateFlow<CallVideo?> = _video.asStateFlow()
+    private val _cameraOn = MutableStateFlow(false)
+    /** My camera is wanted on. */
+    val cameraOn: StateFlow<Boolean> = _cameraOn.asStateFlow()
+    private val _cameraSending = MutableStateFlow(false)
+    /** My camera is actually sending. */
+    val cameraSending: StateFlow<Boolean> = _cameraSending.asStateFlow()
+    private val _remoteCamera = MutableStateFlow(false)
+    /** The other side's camera is on. */
+    val remoteCamera: StateFlow<Boolean> = _remoteCamera.asStateFlow()
 
     /** Counters of the current call's incoming voice, never the audio. */
     fun audioStats(): AudioStats? = audio?.stats()
@@ -114,14 +134,17 @@ class CallEngine(
 
     // ================================================================ User actions
 
-    fun start(contactId: Long) = scope.launch(Dispatchers.IO) {
+    /** A call to [contactId]; [video] = a video call (my camera on from the start). */
+    fun start(contactId: Long, video: Boolean = false) = scope.launch(Dispatchers.IO) {
         if (!host.canCall(contactId)) return@launch
         val callId = UUID.randomUUID().toString()
+        val withVideo = video && canVideo
         synchronized(lock) {
             if (_state.value !is CallState.Idle && _state.value !is CallState.Ended) return@launch
-            _state.value = CallState.Outgoing(contactId, callId, ringing = false)
+            _state.value = CallState.Outgoing(contactId, callId, ringing = false, video = withVideo)
         }
         _muted.value = false
+        _cameraOn.value = withVideo
         val linked = withTimeoutOrNull(CONNECT_TIMEOUT) {
             while (!transport.isLinked(contactId)) {
                 transport.warmUp(contactId)
@@ -131,7 +154,13 @@ class CallEngine(
             true
         } == true
         if (!isCurrent(callId)) return@launch
-        val offer = frame(CallWire.CALL_OFFER, JSONObject().put("id", callId).put("c", JSONArray().put(OpusCodec.NAME)))
+        // As the phones do: "v" = I can do video, "vc" = this is a video call.
+        val offer = frame(CallWire.CALL_OFFER, JSONObject().put("id", callId).put("c", JSONArray().put(OpusCodec.NAME)).apply {
+            if (canVideo) {
+                put("v", 1)
+                if (withVideo) put("vc", 1)
+            }
+        })
         if (!linked || !transport.sendCallFrame(contactId, offer)) {
             end(EndReason.UNREACHABLE, missed = false)
             return@launch
@@ -142,13 +171,19 @@ class CallEngine(
         }
     }
 
-    fun accept() = scope.launch(Dispatchers.IO) {
+    /** I answer; [withCamera] = with my camera on (otherwise voice, the camera can be turned on later). */
+    fun accept(withCamera: Boolean = false) = scope.launch(Dispatchers.IO) {
         val s = _state.value as? CallState.Incoming ?: return@launch
         tones.stopRinging()
         val opus = peerOffersOpus
-        val accept = frame(CallWire.CALL_ACCEPT, JSONObject().put("id", s.callId).apply { if (opus) put("c", OpusCodec.NAME) })
+        val withVideo = peerOffersVideo && canVideo
+        val accept = frame(CallWire.CALL_ACCEPT, JSONObject().put("id", s.callId).apply {
+            if (opus) put("c", OpusCodec.NAME)
+            if (withVideo) put("v", 1)
+        })
+        _cameraOn.value = withVideo && withCamera
         if (!transport.sendCallFrame(s.contactId, accept)) { end(EndReason.LOST, missed = false); return@launch }
-        goActive(s.contactId, s.callId, opus)
+        goActive(s.contactId, s.callId, opus, withVideo)
     }
 
     fun decline() = scope.launch(Dispatchers.IO) {
@@ -173,6 +208,14 @@ class CallEngine(
         audio?.muted = on
     }
 
+    /** My camera on/off during a video call. */
+    fun setCamera(on: Boolean) {
+        val s = _state.value as? CallState.Active ?: return
+        if (!s.video) return
+        _cameraOn.value = on
+        _video.value?.setCamera(on)
+    }
+
     fun isActiveWith(contactId: Long) = (_state.value as? CallState.Active)?.contactId == contactId
 
     /** Kumo quits or the account closes: the call ends properly (the other side is told). */
@@ -186,6 +229,7 @@ class CallEngine(
         }
         if (contactId != null && callId != null) runCatching { transport.sendCallFrame(contactId, signal(CallWire.CALL_END, callId, "hangup")) }
         audio?.stop(); audio = null
+        _video.value?.stop(); _video.value = null
         tones.close()
         _state.value = CallState.Idle
     }
@@ -200,8 +244,11 @@ class CallEngine(
                 val s = _state.value
                 if (s is CallState.Active && s.contactId == contactId && frame.size > 1) audio?.onPacket(frame.copyOfRange(1, frame.size))
             }
-            // Never offered by the computer: a phone shouldn't send any, and none is decoded.
-            CallWire.CALL_VIDEO, CallWire.CALL_VIDEO_CTRL -> Unit
+            CallWire.CALL_VIDEO -> {
+                val s = _state.value
+                if (s is CallState.Active && s.video && s.contactId == contactId) _video.value?.onPacket(frame)
+            }
+            // Camera on/off and full frame requests go in order with the other signals.
             else -> inbox.trySend(contactId to frame)
         }
     }
@@ -222,7 +269,8 @@ class CallEngine(
         when (frame[0]) {
             CallWire.CALL_OFFER -> {
                 peerOffersOpus = j.optJSONArray("c")?.let { a -> (0 until minOf(a.length(), 8)).any { a.optString(it) == OpusCodec.NAME } } == true
-                onOffer(contactId, callId)
+                peerOffersVideo = j.optInt("v") == 1
+                onOffer(contactId, callId, video = peerOffersVideo && j.optInt("vc") == 1 && canVideo)
             }
             CallWire.CALL_RINGING -> synchronized(lock) {
                 val s = _state.value
@@ -234,7 +282,7 @@ class CallEngine(
             CallWire.CALL_ACCEPT -> {
                 val s = _state.value
                 if (s is CallState.Outgoing && s.callId == callId && s.contactId == contactId) {
-                    if (goActive(contactId, callId, j.optString("c") == OpusCodec.NAME)) tones.connected()
+                    if (goActive(contactId, callId, j.optString("c") == OpusCodec.NAME, j.optInt("v") == 1 && canVideo)) tones.connected()
                 }
             }
             CallWire.CALL_END -> if (isCurrent(callId) && currentContact() == contactId) {
@@ -247,10 +295,21 @@ class CallEngine(
                 }
                 end(reason, missed = wasIncoming)
             }
+            CallWire.CALL_VIDEO_CTRL -> {
+                val s = _state.value
+                if (s is CallState.Active && s.callId == callId && s.contactId == contactId && s.video) {
+                    if (j.has("on")) {
+                        val on = j.optBoolean("on")
+                        _remoteCamera.value = on
+                        if (!on) _video.value?.onRemoteCameraOff()
+                    }
+                    if (j.optInt("kf") == 1) _video.value?.requestKeyFrame()
+                }
+            }
         }
     }
 
-    private fun onOffer(contactId: Long, callId: String) {
+    private fun onOffer(contactId: Long, callId: String, video: Boolean) {
         if (!host.canCall(contactId)) {
             transport.sendCallFrame(contactId, signal(CallWire.CALL_END, callId, "declined"))
             return
@@ -263,7 +322,7 @@ class CallEngine(
         }
         val busy = synchronized(lock) {
             if (_state.value !is CallState.Idle && _state.value !is CallState.Ended) true
-            else { _state.value = CallState.Incoming(contactId, callId); false }
+            else { _state.value = CallState.Incoming(contactId, callId, video); false }
         }
         if (busy) {
             transport.sendCallFrame(contactId, signal(CallWire.CALL_END, callId, "busy"))
@@ -282,7 +341,8 @@ class CallEngine(
 
     // ================================================================ Internals
 
-    private fun goActive(contactId: Long, callId: String, opus: Boolean): Boolean {
+    /** The call becomes "ongoing"; [withVideo] = both sides can do video. */
+    private fun goActive(contactId: Long, callId: String, opus: Boolean, withVideo: Boolean = false): Boolean {
         synchronized(lock) {
             if (!isCurrent(callId)) return false
             timer?.cancel()
@@ -292,7 +352,21 @@ class CallEngine(
             a.muted = _muted.value
             audio = a
             a.start()
-            _state.value = CallState.Active(contactId, callId, System.currentTimeMillis(), codec = codec.name)
+            val tools = media.video
+            if (withVideo && tools != null) {
+                val v = CallVideo(
+                    tools,
+                    send = { f -> transport.sendCallFrame(contactId, f) },
+                    askKeyFrame = { sendVideoCtrl(contactId, callId, keyFrame = true) },
+                    onSending = { on ->
+                        _cameraSending.value = on
+                        sendVideoCtrl(contactId, callId, on = on)
+                    },
+                )
+                _video.value = v
+                if (_cameraOn.value) v.setCamera(true)
+            } else _cameraOn.value = false
+            _state.value = CallState.Active(contactId, callId, System.currentTimeMillis(), codec = codec.name, video = withVideo && tools != null)
         }
         problemJob?.cancel()
         problemJob = scope.launch(Dispatchers.IO) {
@@ -329,8 +403,16 @@ class CallEngine(
                 true
             } == true
             if (!isCurrent(s.callId)) return@launch
-            if (back) synchronized(lock) {
-                (_state.value as? CallState.Active)?.takeIf { it.callId == s.callId }?.let { _state.value = it.copy(reconnecting = false) }
+            if (back) {
+                synchronized(lock) {
+                    (_state.value as? CallState.Active)?.takeIf { it.callId == s.callId }?.let { _state.value = it.copy(reconnecting = false) }
+                }
+                // Pieces in flight were lost with the old session: both pictures restart from a
+                // full frame, and the other side learns again whether my camera is on.
+                if (s.video) {
+                    _video.value?.requestKeyFrame()
+                    sendVideoCtrl(s.contactId, s.callId, on = _cameraSending.value, keyFrame = true)
+                }
             } else end(EndReason.LOST, missed = false)
         }
     }
@@ -346,6 +428,11 @@ class CallEngine(
             problemJob?.cancel()
             audio?.stop()
             audio = null
+            _video.value?.stop()
+            _video.value = null
+            _cameraOn.value = false
+            _cameraSending.value = false
+            _remoteCamera.value = false
             tones.stopRinging()
             _audioProblem.value = null
             val contactId = currentContact() ?: return@withContext
@@ -395,6 +482,16 @@ class CallEngine(
         timer = scope.launch(Dispatchers.IO) {
             delay(ms)
             if (isCurrent(callId) && _state.value !is CallState.Active) onTimeout()
+        }
+    }
+
+    /** Video signal ({on} camera state, {kf} full frame request), sent off the calling thread. */
+    private fun sendVideoCtrl(contactId: Long, callId: String, on: Boolean? = null, keyFrame: Boolean = false) {
+        scope.launch(Dispatchers.IO) {
+            val j = JSONObject().put("id", callId)
+            on?.let { j.put("on", it) }
+            if (keyFrame) j.put("kf", 1)
+            runCatching { transport.sendCallFrame(contactId, frame(CallWire.CALL_VIDEO_CTRL, j)) }
         }
     }
 

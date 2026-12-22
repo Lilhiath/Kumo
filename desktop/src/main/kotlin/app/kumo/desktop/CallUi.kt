@@ -34,6 +34,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.withTransform
 import app.kumo.desktop.account.AccountService
 import app.kumo.desktop.call.CallEngine
 import app.kumo.desktop.call.CallState
@@ -71,15 +73,23 @@ fun CallPanel(service: AccountService, visible: Boolean, hiddenShown: Boolean, l
     }
     val muted by calls.muted.collectAsState()
     val problem by calls.audioProblem.collectAsState()
+    val video by calls.video.collectAsState()
+    val cameraOn by calls.cameraOn.collectAsState()
+    val remoteCamera by calls.remoteCamera.collectAsState()
+    val videoCall = (state as? CallState.Active)?.video == true && !locked
     Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, 56)) {
         Column(
-            Modifier.widthIn(min = 360.dp, max = 460.dp).shadow(12.dp, RoundedCornerShape(14.dp))
+            Modifier.widthIn(min = 360.dp, max = if (videoCall) 560.dp else 460.dp).shadow(12.dp, RoundedCornerShape(14.dp))
                 .background(Bar, RoundedCornerShape(14.dp)).padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(name, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val status = when (val s = state) {
-                is CallState.Incoming -> if (locked) t("Sblocca Kumo per vedere chi chiama e rispondere") else t("Chiamata vocale in arrivo")
+                is CallState.Incoming -> when {
+                    locked -> t("Sblocca Kumo per vedere chi chiama e rispondere")
+                    s.video -> t("Videochiamata in arrivo")
+                    else -> t("Chiamata vocale in arrivo")
+                }
                 is CallState.Outgoing -> if (s.ringing) t("Squilla…") else t("Collegamento attraverso Tor…")
                 is CallState.Active -> if (s.reconnecting) t("Riconnessione…") else null
                 is CallState.Ended -> endText(s.reason)
@@ -96,12 +106,20 @@ fun CallPanel(service: AccountService, visible: Boolean, hiddenShown: Boolean, l
                     Text(t("Impostazioni microfono"), color = Accent)
                 }
             }
+            val v = video
+            if (videoCall && v != null) VideoArea(v, name, cameraOn, remoteCamera)
             Spacer(Modifier.size(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(36.dp), verticalAlignment = Alignment.Top) {
                 when (state) {
                     is CallState.Incoming -> {
                         CallButton(DeskIcons.HangUp, t("Rifiuta"), Danger) { calls.decline() }
-                        if (!locked) CallButton(KumoIcons.Phone, t("Rispondi"), Online) { calls.accept() }
+                        if (!locked) {
+                            // A video call can be answered with the camera, or voice only (as on the phone).
+                            if ((state as CallState.Incoming).video) {
+                                CallButton(KumoIcons.Phone, t("Solo voce"), Online) { calls.accept() }
+                                CallButton(KumoIcons.Video, t("Rispondi"), Online) { calls.accept(withCamera = true) }
+                            } else CallButton(KumoIcons.Phone, t("Rispondi"), Online) { calls.accept() }
+                        }
                     }
                     is CallState.Outgoing -> CallButton(DeskIcons.HangUp, t("Annulla"), Danger) { calls.hangUp() }
                     is CallState.Active -> {
@@ -111,6 +129,12 @@ fun CallPanel(service: AccountService, visible: Boolean, hiddenShown: Boolean, l
                             if (muted) TextPrimary.copy(alpha = 0.85f) else SurfaceColor,
                             iconTint = if (muted) Bar else null,
                         ) { calls.setMuted(!muted) }
+                        if (videoCall) CallButton(
+                            if (cameraOn) KumoIcons.Video else KumoIcons.VideoOff,
+                            if (cameraOn) t("Fotocamera accesa") else t("Fotocamera spenta"),
+                            if (cameraOn) SurfaceColor else TextPrimary.copy(alpha = 0.85f),
+                            iconTint = if (cameraOn) null else Bar,
+                        ) { calls.setCamera(!cameraOn) }
                         CallButton(DeskIcons.HangUp, t("Riattacca"), Danger) { calls.hangUp() }
                     }
                     else -> Unit
@@ -121,6 +145,56 @@ fun CallPanel(service: AccountService, visible: Boolean, hiddenShown: Boolean, l
                 color = TextSecondary, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 8.dp).width(380.dp),
             )
         }
+    }
+}
+
+/**
+ * The video of a call: the other side large (upright, whole picture), my camera small in a
+ * corner, mirrored like a mirror. Their camera off: their name instead of the picture.
+ */
+@Composable
+private fun VideoArea(v: app.kumo.desktop.call.CallVideo, name: String, cameraOn: Boolean, remoteCamera: Boolean) {
+    val remote by v.remote.collectAsState()
+    val local by v.local.collectAsState()
+    val camProblem by v.problem.collectAsState()
+    Box(
+        Modifier.padding(top = 10.dp).size(520.dp, 390.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black),
+        contentAlignment = Alignment.Center,
+    ) {
+        val pic = remote
+        if (pic != null) androidx.compose.foundation.Canvas(Modifier.matchParentSize()) { drawPicture(pic) }
+        else Text(
+            if (remoteCamera) t("Collegamento del video…") else t("{0} ha la fotocamera spenta", name),
+            color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium,
+        )
+        val me = local
+        if (cameraOn && me != null) androidx.compose.foundation.Canvas(
+            Modifier.align(Alignment.BottomEnd).padding(10.dp).size(132.dp, 99.dp).clip(RoundedCornerShape(8.dp)),
+        ) {
+            scale(-1f, 1f) { drawImage(me, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())) }
+        }
+    }
+    camProblem?.let { p ->
+        Text(p.text, color = Danger, style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+        if (p == app.kumo.desktop.call.CameraProblem.DENIED && app.kumo.desktop.call.CameraAccess.available) androidx.compose.material3.TextButton({ app.kumo.desktop.call.CameraAccess.openSettings() }) {
+            Text(t("Impostazioni fotocamera"), color = Accent)
+        }
+    }
+}
+
+/** The picture turned upright and fitted whole into the area (black bands where it doesn't fill). */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPicture(p: app.kumo.desktop.call.VideoPicture) {
+    val turned = p.rotation % 180 != 0
+    val w = if (turned) p.height else p.width
+    val h = if (turned) p.width else p.height
+    val s = minOf(size.width / w, size.height / h)
+    val dw = (p.width * s).toInt()
+    val dh = (p.height * s).toInt()
+    withTransform({
+        translate(size.width / 2, size.height / 2)
+        rotate(p.rotation.toFloat(), pivot = androidx.compose.ui.geometry.Offset.Zero)
+    }) {
+        drawImage(p.image, dstOffset = IntOffset(-dw / 2, -dh / 2), dstSize = androidx.compose.ui.unit.IntSize(dw, dh))
     }
 }
 

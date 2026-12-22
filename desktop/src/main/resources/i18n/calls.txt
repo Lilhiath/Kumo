@@ -188,3 +188,108 @@ es Llamada de {0}
 fr Appel de {0}
 de Anruf von {0}
 pt Ligação de {0}
+
+Videochiamata
+en Video call
+es Videollamada
+fr Appel vidéo
+de Videoanruf
+pt Videochamada
+
+Videochiamata in arrivo
+en Incoming video call
+es Videollamada entrante
+fr Appel vidéo entrant
+de Eingehender Videoanruf
+pt Videochamada recebida
+
+Solo voce
+en Voice only
+es Solo voz
+fr Voix seule
+de Nur Sprache
+pt Só voz
+
+Fotocamera accesa
+en Camera on
+es Cámara encendida
+fr Caméra activée
+de Kamera an
+pt Câmera ligada
+
+Fotocamera spenta
+en Camera off
+es Cámara apagada
+fr Caméra désactivée
+de Kamera aus
+pt Câmera desligada
+
+Collegamento del video…
+en Connecting the video…
+es Conectando el vídeo…
+fr Connexion de la vidéo…
+de Video wird verbunden…
+pt Conectando o vídeo…
+
+{0} ha la fotocamera spenta
+en {0} has the camera off
+es {0} tiene la cámara apagada
+fr {0} a la caméra désactivée
+de {0} hat die Kamera aus
+pt {0} está com a câmera desligada
+
+Impostazioni fotocamera
+en Camera settings
+es Ajustes de cámara
+fr Paramètres de la caméra
+de Kameraeinstellungen
+pt Configurações da câmera
+
+Nessuna fotocamera trovata su questo computer.
+en No camera found on this computer.
+es No se ha encontrado ninguna cámara en este ordenador.
+fr Aucune caméra trouvée sur cet ordinateur.
+de Auf diesem Computer wurde keine Kamera gefunden.
+pt Nenhuma câmera encontrada neste computador.
+
+Kumo non ha il permesso di usare la fotocamera.
+en Kumo is not allowed to use the camera.
+es Kumo no tiene permiso para usar la cámara.
+fr Kumo n'a pas l'autorisation d'utiliser la caméra.
+de Kumo darf die Kamera nicht verwenden.
+pt O Kumo não tem permissão para usar a câmera.
+
+La fotocamera è usata da un'altra app oppure si è scollegata.
+en The camera is being used by another app or was disconnected.
+es La cámara la está usando otra app o se ha desconectado.
+fr La caméra est utilisée par une autre app ou a été déconnectée.
+de Die Kamera wird von einer anderen App verwendet oder wurde getrennt.
+pt A câmera está sendo usada por outro app ou foi desconectada.
+
+La fotocamera non si è avviata.
+en The camera did not start.
+es La cámara no se ha iniciado.
+fr La caméra n'a pas démarré.
+de Die Kamera ist nicht gestartet.
+pt A câmera não iniciou.
+
+La fotocamera è disattivata in Windows per tutto il computer: può riattivarla solo un amministratore.
+en The camera is turned off in Windows for the whole computer: only an administrator can turn it back on.
+es La cámara está desactivada en Windows para todo el ordenador: solo un administrador puede volver a activarla.
+fr La caméra est désactivée dans Windows pour tout l'ordinateur : seul un administrateur peut la réactiver.
+de Die Kamera ist in Windows für den ganzen Computer ausgeschaltet: Nur ein Administrator kann sie wieder einschalten.
+pt A câmera está desativada no Windows para o computador inteiro: só um administrador pode reativá-la.
+
+L'accesso alla fotocamera è disattivato in Windows.
+en Camera access is turned off in Windows.
+es El acceso a la cámara está desactivado en Windows.
+fr L'accès à la caméra est désactivé dans Windows.
+de Der Kamerazugriff ist in Windows ausgeschaltet.
+pt O acesso à câmera está desativado no Windows.
+
+Windows non lascia usare la fotocamera alle app desktop.
+en Windows does not let desktop apps use the camera.
+es Windows no deja que las apps de escritorio usen la cámara.
+fr Windows ne permet pas aux applications de bureau d'utiliser la caméra.
+de Windows lässt Desktop-Apps die Kamera nicht verwenden.
+pt O Windows não deixa os apps de desktop usarem a câmera.

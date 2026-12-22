@@ -578,10 +578,12 @@ private fun AccountConversation(service: AccountService, chat: ChatSummary, onli
                 IconAction(KumoIcons.Search, t("Cerca nella chat"), { searching = !searching })
             } else {
                 val callState by service.calls.state.collectAsState()
-                if (chat.contact.kind == "CONTACT" && !chat.contact.callsOff) IconAction(
-                    KumoIcons.Phone, t("Chiama"), { service.calls.start(id) },
-                    enabled = callState == app.kumo.desktop.call.CallState.Idle || callState is app.kumo.desktop.call.CallState.Ended,
-                )
+                val free = callState == app.kumo.desktop.call.CallState.Idle || callState is app.kumo.desktop.call.CallState.Ended
+                if (chat.contact.kind == "CONTACT" && !chat.contact.callsOff) {
+                    IconAction(KumoIcons.Phone, t("Chiama"), { service.calls.start(id) }, enabled = free)
+                    // Only where this computer can show video (decoder and sandbox present).
+                    if (service.calls.canVideo) IconAction(KumoIcons.Video, t("Videochiamata"), { service.calls.start(id, video = true) }, enabled = free)
+                }
                 IconAction(KumoIcons.Search, t("Cerca nella chat"), { searching = !searching })
                 IconAction(KumoIcons.Shield, t("Codice di sicurezza"), { safety = true })
                 IconAction(KumoIcons.Info, t("Scheda del contatto"), onDetails)

@@ -21,6 +21,12 @@ object NativeTools {
     /** The minimal FFmpeg that decodes videos, always run in the sandbox (see media/Sandbox.kt). */
     fun decoder(): File? = dir()?.let { File(it, if (WINDOWS) "ffmpeg.exe" else "ffmpeg") }?.takeIf { it.isFile }
 
+    /** The decoder of the other side's video in a call, always run in the sandbox like [decoder]. */
+    fun videoDecoder(): File? = dir()?.let { File(it, if (WINDOWS) "kumo-vdec.exe" else "kumo-vdec") }?.takeIf { it.isFile }
+
+    /** This computer's camera in a call, captured and encoded (local data only, see tools/ffmpeg). */
+    fun camera(): File? = dir()?.let { File(it, if (WINDOWS) "kumo-vcam.exe" else "kumo-vcam") }?.takeIf { it.isFile }
+
     fun geoip(): File? = dir()?.let { File(it, "geoip") }?.takeIf { it.isFile }
     fun geoip6(): File? = dir()?.let { File(it, "geoip6") }?.takeIf { it.isFile }
 

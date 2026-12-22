@@ -25,15 +25,17 @@ object MicAccess {
     private val windows = System.getProperty("os.name").startsWith("Windows")
     /** Windows' settings pages can be opened (other systems: no button). */
     val available: Boolean get() = windows
-    private const val STORE = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone"
-
     /** The first switch that blocks the microphone, null if none does (or not on Windows). */
-    fun block(): Block? {
+    fun block(): Block? = blockOf("microphone")
+
+    /** The same for another device of Windows' privacy settings ("webcam" for the camera). */
+    internal fun blockOf(capability: String): Block? {
         if (!windows) return null
+        val store = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\$capability"
         return when {
-            value("HKLM\\$STORE") == "Deny" -> Block.DEVICE
-            value("HKCU\\$STORE") == "Deny" -> Block.USER
-            value("HKCU\\$STORE\\NonPackaged") == "Deny" -> Block.DESKTOP_APPS
+            value("HKLM\\$store") == "Deny" -> Block.DEVICE
+            value("HKCU\\$store") == "Deny" -> Block.USER
+            value("HKCU\\$store\\NonPackaged") == "Deny" -> Block.DESKTOP_APPS
             else -> null
         }
     }
@@ -51,7 +53,7 @@ object MicAccess {
     /** Windows' sound settings: input device, its volume, a muted or disabled microphone. */
     fun openSoundSettings(): Boolean = windows && open("ms-settings:sound")
 
-    private fun open(uri: String) = runCatching {
+    internal fun open(uri: String) = runCatching {
         // explorer.exe from the Windows folder, not whatever "explorer" the PATH finds first.
         val explorer = java.io.File(System.getenv("SystemRoot") ?: "C:\\Windows", "explorer.exe")
         ProcessBuilder(explorer.absolutePath, uri).start()

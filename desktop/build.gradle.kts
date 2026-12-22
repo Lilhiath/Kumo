@@ -12,7 +12,7 @@ plugins {
 }
 
 group = "app.kumo"
-version = "0.1.6"
+version = "0.1.7"
 
 // Java 21: Gradle runs on Android Studio's JBR 25, but packaging needs a JDK with jpackage (that
 // JBR has none): a JetBrains Runtime / any JDK 21 found by Gradle (e.g. ~/.jdks/jbr-21) is used to
@@ -170,15 +170,46 @@ val downloadFfmpegSource = tasks.register("downloadFfmpegSource") {
         f.delete(); check(tmp.renameTo(f))
     }
 }
+// x264, the H.264 encoder of this computer's camera in video calls (kumo-vcam, built with FFmpeg by
+// build.sh): Debian's original source tarball, SHA-256 pinned after checking it against Debian's
+// .dsc (x264_0.165.3223+git20250910.0480cb0-1.dsc), itself verified with gpgv against
+// debian-keyring (signed by Sebastian Ramacher, an uploader of the package). GPLv2 or later.
+val x264File = "x264_0.165.3223+git20250910.0480cb0.orig.tar.xz"
+val x264Sha = "de68ca43d0c6e09baeb86a38ed5cde86b0a84a21d6babcc569804201dc9df133"
+val x264Tarball = layout.buildDirectory.file("ffmpeg-src/$x264File")
+val downloadX264Source = tasks.register("downloadX264Source") {
+    val target = x264Tarball
+    val sha = x264Sha
+    val url = "https://deb.debian.org/debian/pool/main/x/x264/" + x264File.replace("+", "%2B")
+    inputs.property("sha256", sha)
+    outputs.file(target)
+    doLast {
+        fun sha256(f: File): String {
+            val md = MessageDigest.getInstance("SHA-256")
+            f.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; md.update(b, 0, n) } }
+            return md.digest().joinToString("") { b -> "%02x".format(b) }
+        }
+        val f = target.get().asFile
+        if (f.isFile && sha256(f) == sha) return@doLast
+        f.parentFile.mkdirs()
+        val tmp = File(f.parentFile, f.name + ".part")
+        URI(url).toURL().openStream().use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+        val got = sha256(tmp)
+        if (got != sha) { tmp.delete(); throw GradleException("x264 source: SHA-256 $got does not match the pinned $sha") }
+        f.delete(); check(tmp.renameTo(f))
+    }
+}
 val ffmpegOut = layout.buildDirectory.dir("ffmpeg/$buildTarget")
 val buildFfmpeg = tasks.register("buildFfmpeg") {
-    dependsOn(downloadFfmpegSource)
+    dependsOn(downloadFfmpegSource, downloadX264Source)
     val tools = layout.projectDirectory.dir("tools/ffmpeg")
     val out = ffmpegOut
     val tarball = ffmpegTarball
+    val x264 = x264Tarball
     val image = ffmpegImage
     val target = buildTarget
     inputs.file(tarball)
+    inputs.file(x264)
     inputs.dir(tools)
     inputs.property("image", image)
     inputs.property("target", target)
@@ -187,7 +218,7 @@ val buildFfmpeg = tasks.register("buildFfmpeg") {
         // Rebuilt only when what goes into it changes (not when this script is edited, which makes
         // Gradle rerun the task): the key of the last build is kept next to the program.
         val key = MessageDigest.getInstance("SHA-256").run {
-            update("$ffmpegSha|$image|$target".toByteArray())
+            update("$ffmpegSha|$x264Sha|$image|$target".toByteArray())
             tools.asFile.listFiles()!!.sortedBy { it.name }.forEach { update(it.name.toByteArray()); update(it.readBytes()) }
             digest().joinToString("") { b -> "%02x".format(b) }
         }
@@ -204,13 +235,16 @@ val buildFfmpeg = tasks.register("buildFfmpeg") {
         val cmd = if (target.startsWith("windows")) listOf(
             "docker", "run", "--rm",
             "-v", "${tools.asFile.absolutePath}:/tools:ro", "-v", "${src.parentFile.absolutePath}:/src:ro", "-v", "${dir.absolutePath}:/out",
-            image, "bash", "-c", "sed 's/\\r$//' /tools/docker.sh > /tmp/d.sh && bash /tmp/d.sh $target ${src.name}",
-        ) else listOf("bash", "-c", "sed 's/\\r$//' '${tools.file("build.sh").asFile.absolutePath}' > '$temporaryDir/build.sh' && bash '$temporaryDir/build.sh' $target '${src.absolutePath}' '${dir.absolutePath}'")
+            image, "bash", "-c", "sed 's/\\r$//' /tools/docker.sh > /tmp/d.sh && bash /tmp/d.sh $target ${src.name} '${x264.get().asFile.name}'",
+        ) else listOf("bash", "-c", "sed 's/\\r$//' '${tools.file("build.sh").asFile.absolutePath}' > '$temporaryDir/build.sh' && bash '$temporaryDir/build.sh' $target '${src.absolutePath}' '${dir.absolutePath}' '${x264.get().asFile.absolutePath}' '${tools.asFile.absolutePath}'")
         logger.lifecycle("Building FFmpeg $ffmpegVersion for $target (a few minutes, once)")
         val p = ProcessBuilder(cmd).inheritIO().start()
         if (p.waitFor() != 0) throw GradleException("FFmpeg build failed (Windows: is Docker running?)")
-        val exe = File(dir, if (target.startsWith("windows")) "ffmpeg.exe" else "ffmpeg")
-        if (!exe.isFile) throw GradleException("FFmpeg build produced no $exe")
+        val suffix = if (target.startsWith("windows")) ".exe" else ""
+        for (name in listOf("ffmpeg", "kumo-vdec", "kumo-vcam")) {
+            val exe = File(dir, name + suffix)
+            if (!exe.isFile) throw GradleException("FFmpeg build produced no $exe")
+        }
         File(dir, "build.key").writeText(key)
         finalDir.deleteRecursively()
         check(dir.renameTo(finalDir)) { "can't move $dir to $finalDir" }
@@ -235,10 +269,10 @@ val extractTor = tasks.register<Sync>("extractTor") {
             if (name == "tor" || name == "lyrebird") permissions { unix("rwxr-xr-x") }
         }
     }
-    // The video decoder (see buildFfmpeg), next to tor.
+    // The video decoder and the video call programs (see buildFfmpeg), next to tor.
     from(buildFfmpeg) {
-        include("ffmpeg", "ffmpeg.exe")
-        eachFile { if (name == "ffmpeg") permissions { unix("rwxr-xr-x") } }
+        include("ffmpeg", "ffmpeg.exe", "kumo-vdec", "kumo-vdec.exe", "kumo-vcam", "kumo-vcam.exe")
+        eachFile { if (!name.endsWith(".exe")) permissions { unix("rwxr-xr-x") } }
     }
     includeEmptyDirs = false
     into(torNativeDir)
@@ -285,7 +319,7 @@ val thirdPartyNotices = tasks.register("thirdPartyNotices") {
             includeEmptyDirs = false
             into(File(dir, "licenses"))
         }
-        copy { from(ffDir) { include("ffmpeg-LICENSE.md", "ffmpeg-COPYING.LGPLv2.1.txt") }; into(File(dir, "licenses")) }
+        copy { from(ffDir) { include("ffmpeg-LICENSE.md", "ffmpeg-COPYING.LGPLv2.1.txt", "x264-COPYING.txt") }; into(File(dir, "licenses")) }
         val hasFfmpeg = File(ffDir.get().asFile, "ffmpeg-LICENSE.md").isFile
         val xml = javax.xml.parsers.DocumentBuilderFactory.newInstance()
         fun pom(g: String, m: String, v: String): org.w3c.dom.Element? = runCatching {
@@ -370,7 +404,14 @@ val thirdPartyNotices = tasks.register("thirdPartyNotices") {
                 "    with the script tools/ffmpeg/build.sh of Kumo's source (only the MP4 demuxer, the H.264,\n" +
                 "    H.265, MPEG-4, AAC, Opus, MP3 and AMR decoders; no GPL or non-free parts; on Windows\n" +
                 "    the build configuration also turns off CommandLineToArgvW, nothing else).\n" +
-                "    Kumo's source: https://github.com/Lilhiath/Kumo\n\n")
+                "    Its libraries (H.264 decoder, swscale, swresample, avutil) are also linked into\n" +
+                "    kumo-vdec, Kumo's decoder of the video in calls (also run only inside the sandbox).\n" +
+                "    Kumo's source: https://github.com/Lilhiath/Kumo\n\n" +
+                "x264 (H.264 encoder of the camera in video calls, linked into kumo-vcam)\n" +
+                "    x264 project - GPL 2.0 or later - licenses/x264-COPYING.txt. Built by Kumo from the\n" +
+                "    unmodified source https://deb.debian.org/debian/pool/main/x/x264/$x264File\n" +
+                "    (SHA-256 $x264Sha) with tools/ffmpeg/build.sh. kumo-vcam is therefore under the GPL,\n" +
+                "    like Kumo (GPLv3).\n\n")
             .replace("{{JAVA_RUNTIME}}", "$implementor, Java $runtimeVersion")
             .replace("{{JAVA_SOURCE}}", source))
         logger.lifecycle("Third-party notices: ${runtime.incoming.artifacts.artifacts.size} artifacts, $missing without a POM license")
@@ -407,7 +448,7 @@ tasks.matching { it.name == "createDistributableImpl" }.configureEach {
     doLast {
         if (System.getProperty("os.name").startsWith("Windows")) return@doLast
         val app = layout.buildDirectory.dir("compose/binaries/main/app").get().asFile
-        val names = setOf("tor", "lyrebird") + if (buildTarget.startsWith("linux")) setOf("ffmpeg") else emptySet()
+        val names = setOf("tor", "lyrebird") + if (buildTarget.startsWith("linux")) setOf("ffmpeg", "kumo-vdec", "kumo-vcam") else emptySet()
         val progs = app.walkTopDown().filter { it.isFile && it.parentFile.name == "resources" && it.name in names }.toList()
         progs.forEach { it.setExecutable(true, false) }
         if (progs.size != names.size || progs.any { !it.canExecute() }) throw GradleException("$names missing or not executable in the app image: $progs")
@@ -526,7 +567,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             packageName = "Kumo"
-            packageVersion = "0.1.6"
+            packageVersion = "0.1.7"
             // Shown as the publisher in Windows' list of installed apps (otherwise "Unknown").
             vendor = "Kumo"
             // Only the Java modules Kumo uses (the plugin adds java.base/desktop/logging), not the
