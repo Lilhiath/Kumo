@@ -4,7 +4,8 @@
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq /pkg/kumo_0.1.0_amd64.deb > /tmp/apt.txt 2>&1; echo "apt install exit $?"
+deb=$(ls /pkg/kumo_*_amd64.deb | head -n 1)
+apt-get install -y -qq "$deb" > /tmp/apt.txt 2>&1; echo "apt install exit $? ($deb)"
 grep -E "kumo|xdg|rror" /tmp/apt.txt | grep -v -E "^(Selecting|Preparing|Unpacking)" | tail -n 5
 dpkg -s kumo | grep -E "^(Status|Version|Depends)"
 apt-get install -y -qq --no-install-recommends xvfb xauth > /dev/null 2>&1
