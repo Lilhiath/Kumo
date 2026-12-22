@@ -3,8 +3,10 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-# build-essential + nasm: FFmpeg is compiled from source (tools/ffmpeg/build.sh); bubblewrap: its sandbox, for the tests.
-apt-get install -y -qq --no-install-recommends binutils fakeroot dpkg-dev libsecret-tools xz-utils build-essential nasm bubblewrap > /dev/null
+# build-essential + nasm: FFmpeg and x264 are compiled from source (tools/ffmpeg/build.sh);
+# bubblewrap: the decoders' sandbox, for the tests (needs the container started with
+# --security-opt seccomp=unconfined, see README); libgl1: Skia loads it, as on any Linux desktop.
+apt-get install -y -qq --no-install-recommends binutils fakeroot dpkg-dev libsecret-tools xz-utils build-essential nasm bubblewrap libgl1 > /dev/null
 cp -r /src /work
 cd /work/desktop
 sed -i 's/\r$//' gradlew && chmod +x gradlew
