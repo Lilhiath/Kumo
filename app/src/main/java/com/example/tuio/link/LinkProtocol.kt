@@ -39,7 +39,16 @@ object LinkProtocol {
     const val T_PAIRED = "paired"
     const val T_PAIR_OK = "pair-ok"
     const val T_DEVICE = "device"
+    /**
+     * Fields: name; since phone 1.20.3 also caps = what this phone serves beyond the first protocol,
+     * comma-separated ([CAP_INFO], [CAP_PUT]…): absent = an older phone (the computer hides those actions).
+     */
     const val T_DEVICE_OK = "device-ok"
+    /** Chat pictures ([W_PHOTO]) and cards ([T_INFO]). */
+    const val CAP_INFO = "info"
+    /** Files, polls and places sent from the computer ([T_PUT], [T_SEND_POLL], [T_SEND_LOCATION]). */
+    const val CAP_PUT = "put"
+    val CAPS = listOf(CAP_INFO, CAP_PUT)
     const val T_PING = "ping"
     const val T_PONG = "pong"
 
@@ -52,7 +61,7 @@ object LinkProtocol {
      * Fields: id, name, group (0/1), kind, text, at, out (0/1), state, sender, unread, pinned;
      * 1:1 chats also online (0/1, connected to the phone right now) and seen (last seen, ms);
      * photo = version of the chat's picture on the phone (absent = none), fetched with [W_PHOTO];
-     * muted (0/1). Since phone 1.20.2.
+     * muted (0/1). Since phone 1.20.3.
      */
     const val T_CHAT = "chat"
     /**
@@ -95,18 +104,37 @@ object LinkProtocol {
     const val W_VIEW = "view"
     const val W_AUDIO = "audio"
     const val W_FILE = "file"
-    /** The picture of a chat in the list (field chat, no id): a small JPEG. Since phone 1.20.2. */
+    /** The picture of a chat in the list (field chat, no id): a small JPEG. Since phone 1.20.3. */
     const val W_PHOTO = "photo"
     /** Largest picture sent with [W_PHOTO] (the phone's group photo limit). */
     const val PHOTO_MAX_BYTES = 64 * 1024
     /**
      * Computer → phone: the card of a chat in the list (field chat). Answer: one frame with the same
      * type, chat, and type-specific fields (see LinkedChatServer.info); nothing for unknown chats.
-     * Since phone 1.20.2 (older phones ignore it).
+     * Since phone 1.20.3 (older phones ignore it).
      */
     const val T_INFO = "info"
     /** Most members listed in a group card. */
     const val INFO_MAX_MEMBERS = 256
+
+    /**
+     * Computer → phone: a file to send in a chat (fields req, chat, name, size, caption optional),
+     * followed by [T_PUT_DATA] frames (req, data: base64url, at most [DATA_CHUNK] bytes) and
+     * [T_PUT_END] (req). The phone answers [T_PUT_OK] (req) once the message is queued, or
+     * [T_ERROR] with what = [T_PUT] and req (refused, too big, no space, broken); [T_CANCEL] stops it.
+     * Since phone 1.20.3.
+     */
+    const val T_PUT = "put"
+    const val T_PUT_DATA = "put-data"
+    const val T_PUT_END = "put-end"
+    const val T_PUT_OK = "put-ok"
+    /** Largest file the phone takes (its own limit, TuIoRepository.MAX_FILE_SIZE). */
+    const val PUT_MAX_BYTES = 100L * 1024 * 1024
+    /** Computer → phone: a poll in a group (fields chat, q, o0…o11, multi 0/1). Since phone 1.20.3. */
+    const val T_SEND_POLL = "send-poll"
+    /** Computer → phone: a place (fields chat, lat, lon, label). Since phone 1.20.3. */
+    const val T_SEND_LOCATION = "send-location"
+    const val POLL_MAX_OPTIONS = 12
     const val DATA_CHUNK = 32 * 1024
     const val PCM_RATE = 16_000
     /** Computer → phone: send a text (fields chat, text). */

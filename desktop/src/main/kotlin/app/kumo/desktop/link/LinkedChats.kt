@@ -47,6 +47,9 @@ data class MsgItem(
     val transcript: String? = null,
 )
 
+/** A file going from this computer to the phone. [sent] bytes so far; [failed] once refused or lost. */
+data class Outgoing(val req: String, val chat: Long, val name: String, val size: Long, val sent: Long = 0, val failed: Boolean = false)
+
 /** Receives an attachment from the phone, frame by frame (called on the session's thread). */
 interface Transfer {
     fun begin(size: Long, mime: String, name: String) {}
@@ -85,6 +88,13 @@ class LinkedChats {
     private val _info = MutableStateFlow<ChatInfo?>(null)
     /** The last card received (any chat: check [ChatInfo.chat]). */
     val info: StateFlow<ChatInfo?> = _info.asStateFlow()
+
+    private val _outgoing = MutableStateFlow<List<Outgoing>>(emptyList())
+    /** Files being sent to the phone (and the last failed ones, until dismissed). */
+    val outgoing: StateFlow<List<Outgoing>> = _outgoing.asStateFlow()
+    /** Answers of the phone to a file: true = queued there, false = refused. */
+    private val putWaits = ConcurrentHashMap<String, kotlinx.coroutines.CompletableDeferred<Boolean>>()
+    private val putsCancelled: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     @Volatile var sendFrame: ((Map<String, String>) -> Boolean)? = null
 
@@ -126,6 +136,79 @@ class LinkedChats {
         if (t.isEmpty()) return false
         return request(mapOf("t" to LinkProtocol.T_SEND, "chat" to chat.toString(), "text" to t))
     }
+
+    /** A poll in a group chat (the phone checks it like its own). */
+    fun sendPoll(chat: Long, question: String, options: List<String>, multi: Boolean): Boolean {
+        val fields = mutableMapOf("t" to LinkProtocol.T_SEND_POLL, "chat" to chat.toString(), "q" to question.trim(), "multi" to if (multi) "1" else "0")
+        options.map { it.trim() }.filter { it.isNotEmpty() }.take(LinkProtocol.POLL_MAX_OPTIONS).forEachIndexed { i, o -> fields["o$i"] = o }
+        return request(fields)
+    }
+
+    fun sendLocation(chat: Long, lat: Double, lon: Double, label: String): Boolean = request(mapOf(
+        "t" to LinkProtocol.T_SEND_LOCATION, "chat" to chat.toString(), "lat" to lat.toString(), "lon" to lon.toString(), "label" to label,
+    ))
+
+    /**
+     * Sends [file] to the phone, which then sends it in [chat] like a file chosen there. The bytes
+     * go only through the session; nothing is copied on this computer. True = queued on the phone.
+     */
+    suspend fun sendFile(chat: Long, file: java.io.File, caption: String?): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val size = file.length()
+        val req = "u" + reqSeq.incrementAndGet()
+        val item = Outgoing(req, chat, file.name.take(255), size)
+        if (size !in 1..LinkProtocol.PUT_MAX_BYTES || !file.isFile) { _outgoing.value = _outgoing.value + item.copy(failed = true); return@withContext false }
+        val answer = kotlinx.coroutines.CompletableDeferred<Boolean>()
+        putWaits[req] = answer
+        _outgoing.value = _outgoing.value + item
+        fun progress(sent: Long, failed: Boolean = false) {
+            _outgoing.value = _outgoing.value.map { if (it.req == req) it.copy(sent = sent, failed = failed) else it }
+        }
+        val begin = mutableMapOf("t" to LinkProtocol.T_PUT, "req" to req, "chat" to chat.toString(), "name" to item.name, "size" to size.toString())
+        caption?.trim()?.takeIf { it.isNotEmpty() }?.let { begin["caption"] = it.take(10_000) }
+        var ok = request(begin)
+        try {
+            if (ok) file.inputStream().use { input ->
+                val buf = ByteArray(LinkProtocol.DATA_CHUNK)
+                var sent = 0L
+                var lastShown = 0L
+                while (ok) {
+                    if (answer.isCompleted) { ok = false; break } // refused while sending
+                    if (coroutineContext[kotlinx.coroutines.Job]?.isActive == false) throw kotlinx.coroutines.CancellationException()
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    if (sent + n > size) { ok = false; break } // the file grew while being sent
+                    ok = request(mapOf("t" to LinkProtocol.T_PUT_DATA, "req" to req, "data" to LinkProtocol.b64(buf.copyOf(n))))
+                    sent += n
+                    if (sent - lastShown >= PROGRESS_STEP || sent == size) { lastShown = sent; progress(sent) }
+                }
+                if (ok && sent != size) ok = false
+            }
+            if (ok) ok = request(mapOf("t" to LinkProtocol.T_PUT_END, "req" to req))
+            if (ok) ok = kotlinx.coroutines.withTimeoutOrNull(PUT_ANSWER_MS) { answer.await() } ?: false
+            else if (!answer.isCompleted || req in putsCancelled) request(mapOf("t" to LinkProtocol.T_CANCEL, "req" to req))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            request(mapOf("t" to LinkProtocol.T_CANCEL, "req" to req))
+            _outgoing.value = _outgoing.value.filterNot { it.req == req }
+            throw e
+        } catch (_: java.io.IOException) {
+            ok = false
+            request(mapOf("t" to LinkProtocol.T_CANCEL, "req" to req))
+        } finally {
+            putWaits.remove(req)
+        }
+        if (ok || putsCancelled.remove(req)) _outgoing.value = _outgoing.value.filterNot { it.req == req } else progress(0, failed = true)
+        ok
+    }
+
+    /** Stops a file being sent (the phone discards what it received). */
+    fun cancelSend(req: String) {
+        val wait = putWaits[req] ?: return
+        putsCancelled += req
+        wait.complete(false)
+    }
+
+    /** Hides a failed file from the list. */
+    fun dismiss(req: String) { _outgoing.value = _outgoing.value.filterNot { it.req == req } }
 
     fun markSeen() {
         val chat = _openChat.value ?: return
@@ -213,8 +296,12 @@ class LinkedChats {
                 if (bytes == null) { f["req"]?.let(::cancel); t.fail() } else t.data(bytes)
             }
             LinkProtocol.T_DATA_END -> f["req"]?.let(transfers::remove)?.end()
-            LinkProtocol.T_ERROR ->
-                if (f["what"] == LinkProtocol.T_GET) f["req"]?.let(transfers::remove)?.fail() else _errors.value++
+            LinkProtocol.T_PUT_OK -> f["req"]?.let(putWaits::get)?.complete(true)
+            LinkProtocol.T_ERROR -> when (f["what"]) {
+                LinkProtocol.T_GET -> f["req"]?.let(transfers::remove)?.fail()
+                LinkProtocol.T_PUT -> f["req"]?.let(putWaits::get)?.complete(false)
+                else -> _errors.value++
+            }
         }
     }
 
@@ -224,6 +311,14 @@ class LinkedChats {
         val lost = transfers.values.toList()
         transfers.clear()
         lost.forEach { it.fail() }
+        // Files being sent: the phone discards them with the session.
+        putWaits.values.forEach { it.complete(false) }
+    }
+
+    private companion object {
+        const val PROGRESS_STEP = 256L * 1024
+        /** The phone copies the file into its store before answering. */
+        const val PUT_ANSWER_MS = 5 * 60_000L
     }
 
     private fun chatItem(f: Map<String, String>): ChatItem? {

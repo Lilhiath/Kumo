@@ -1283,7 +1283,7 @@ private fun PollBody(view: app.kumo.desktop.peer.PollView, canVote: Boolean, onV
 
 /** A new poll for the group: question, 2-12 options, one or more answers. */
 @Composable
-private fun NewPollDialog(onSend: (String, List<String>, Boolean) -> Unit, onClose: () -> Unit) {
+internal fun NewPollDialog(onSend: (String, List<String>, Boolean) -> Unit, onClose: () -> Unit) {
     var question by remember { mutableStateOf("") }
     val options = remember { androidx.compose.runtime.mutableStateListOf("", "") }
     var multi by remember { mutableStateOf(false) }

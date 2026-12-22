@@ -25,7 +25,8 @@ import java.net.Socket
 
 sealed interface PhoneState {
     data object Connecting : PhoneState
-    data class Connected(val phoneName: String) : PhoneState
+    /** [caps]: what the phone serves beyond the first protocol (LinkProtocol.CAPS; empty = older phone). */
+    data class Connected(val phoneName: String, val caps: Set<String> = emptySet()) : PhoneState
     /** Not reachable right now (phone off, offline, Tor slow): retrying. */
     data class Unreachable(val reason: String?) : PhoneState
     /** The phone no longer accepts this computer (removed from its linked computers). */
@@ -43,6 +44,8 @@ class PhoneSession(private val tor: TorRuntime, private val store: LinkStore, pr
     val chats = LinkedChats()
     /** HTTPS only through Tor: map previews of shared locations. */
     val http = app.kumo.desktop.net.TorHttp { tor.socksPort.takeIf { it > 0 } }
+    /** Place names for the location picker (OpenStreetMap, through Tor). */
+    val geocoder = app.kumo.desktop.net.Geocoder(http)
     private var job: Job? = null
     @Volatile private var channel: SecureChannel? = null
 
@@ -96,7 +99,8 @@ class PhoneSession(private val tor: TorRuntime, private val store: LinkStore, pr
             val ch = result.channel
             channel = ch
             onConnected()
-            _state.value = PhoneState.Connected(reply["name"] ?: phone.name)
+            val caps = reply["caps"].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() && it.length <= 32 }.take(32).toSet()
+            _state.value = PhoneState.Connected(reply["name"] ?: phone.name, caps)
             chats.sendFrame = { fields -> runCatching { ch.send(LinkProtocol.encode(fields)) }.isSuccess }
             chats.onConnected()
             // Keepalive: the phone ends the session after a while without news.

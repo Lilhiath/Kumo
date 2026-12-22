@@ -303,6 +303,15 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
             t("Il telefono non ha accettato il messaggio."), color = Danger, style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(start = 20.dp, top = 4.dp),
         )
+        val outgoing by session.chats.outgoing.collectAsState()
+        for (o in outgoing.filter { it.chat == chat.id }) OutgoingRow(o, session)
+        val scope = rememberCoroutineScope()
+        val caps = (session.state.collectAsState().value as? PhoneState.Connected)?.caps.orEmpty()
+        val canPut = LinkProtocol.CAP_PUT in caps
+        var sendingFile by remember(chat.id) { mutableStateOf<java.io.File?>(null) }
+        var polling by remember(chat.id) { mutableStateOf(false) }
+        var locating by remember(chat.id) { mutableStateOf(false) }
+        val older = t("Aggiorna Kumo sul telefono (1.20.3 o successiva) per inviare file, posizioni e sondaggi da qui.")
         Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             val send = {
                 if (connected && session.chats.sendText(draft)) { draft = ""; failed = false }
@@ -312,6 +321,14 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
                 IconAction(com.example.tuio.ui.components.KumoIcons.Emoji, t("Emoji"), { emoji = !emoji }, enabled = connected, tint = if (emoji) Accent else null)
                 if (emoji) EmojiPanel(onPick = { e -> draft = (draft + e).take(10_000) }, onClose = { emoji = false })
             }
+            val kumoIcons = com.example.tuio.ui.components.KumoIcons
+            IconAction(kumoIcons.Attach, if (connected && !canPut) older else t("Invia un file"), {
+                val dialog = java.awt.FileDialog(null as java.awt.Frame?, t("Invia un file"), java.awt.FileDialog.LOAD)
+                dialog.isVisible = true
+                sendingFile = dialog.files.firstOrNull()
+            }, enabled = connected && canPut)
+            if (chat.group) IconAction(kumoIcons.Poll, if (connected && !canPut) older else t("Sondaggio"), { polling = true }, enabled = connected && canPut)
+            IconAction(kumoIcons.Location, if (connected && !canPut) older else t("Invia una posizione"), { locating = true }, enabled = connected && canPut)
             OutlinedTextField(
                 value = draft, onValueChange = { draft = it.take(10_000) },
                 placeholder = { Text(if (connected) t("Scrivi un messaggio") else t("Il telefono non è raggiungibile"), color = TextSecondary) },
@@ -328,6 +345,40 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
                 Text(t("Invia"))
             }
         }
+        sendingFile?.let { f ->
+            FileSendDialog(f, options = false, onSend = { opts ->
+                sendingFile = null
+                scope.launch { session.chats.sendFile(chat.id, f, opts.caption) }
+            }, onClose = { sendingFile = null })
+        }
+        if (polling) NewPollDialog(
+            onSend = { q, opts, multi -> polling = false; if (!session.chats.sendPoll(chat.id, q, opts, multi)) failed = true },
+            onClose = { polling = false },
+        )
+        if (locating) LocationPicker(session.http, session.geocoder, onSend = { lat, lon, label ->
+            locating = false
+            if (!session.chats.sendLocation(chat.id, lat, lon, label)) failed = true
+        }, onClose = { locating = false })
+    }
+}
+
+/** A file going to the phone: progress and Cancel, or the failure with Close. */
+@Composable
+private fun OutgoingRow(o: app.kumo.desktop.link.Outgoing, session: PhoneSession) {
+    Row(Modifier.fillMaxWidth().background(Bar).padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            if (o.failed) Text(t("«{0}» non è stato inviato: il telefono non l'ha accettato o la connessione si è interrotta (massimo 100 MB).", o.name), color = Danger, style = MaterialTheme.typography.bodySmall)
+            else {
+                Text(t("Invio di «{0}» al telefono…", o.name), color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                LinearProgressIndicator(
+                    progress = { if (o.size > 0) (o.sent.toFloat() / o.size).coerceIn(0f, 1f) else 0f },
+                    color = Accent, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        if (o.failed) TextButton({ session.chats.dismiss(o.req) }) { Text(t("Chiudi"), color = Accent) }
+        else TextButton({ session.chats.cancelSend(o.req) }) { Text(t("Annulla"), color = Accent) }
     }
 }
 

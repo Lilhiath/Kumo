@@ -67,9 +67,24 @@ class LinkedChatServer(
     /** [m] = a message of the open chat; for [LinkProtocol.W_PHOTO] null, with the [chat] instead. */
     private class Get(val req: String, val what: String, val m: Message?, val chat: Long = 0)
 
+    /** A file arriving from the computer, written encrypted into the store as it comes ([staged]). */
+    private class Upload(
+        val chat: Long, val name: String, val caption: String?, val size: Long, val staged: String, val out: OutputStream,
+    ) {
+        var received = 0L
+    }
+    private val uploads = ConcurrentHashMap<String, Upload>()
+
     init {
         scope.launch { for (g in small) serve(g) }
         scope.launch { for (g in large) serve(g) }
+        // Uploads cut by a crash or a kill (the session's own are removed in close()).
+        scope.launch { runCatching { attachments.deleteStale(STAGED_PREFIX, STALE_STAGED_MS) } }
+    }
+
+    /** The session ended: unfinished uploads are discarded. */
+    fun close() {
+        for (req in uploads.keys.toList()) abortUpload(req, tell = false)
     }
 
     /** A request from the computer. */
@@ -95,17 +110,95 @@ class LinkedChatServer(
                 if (chat in visible) scope.launch { runCatching { repo.markChatSeen(chat, readReceipts()) } }
             }
             LinkProtocol.T_GET -> get(msg)
+            LinkProtocol.T_PUT -> putBegin(msg)
+            LinkProtocol.T_PUT_DATA -> putData(msg)
+            LinkProtocol.T_PUT_END -> msg["req"]?.let(::putEnd)
+            LinkProtocol.T_SEND_POLL -> {
+                val chat = msg["chat"]?.toLongOrNull()
+                val options = (0 until LinkProtocol.POLL_MAX_OPTIONS).mapNotNull { msg["o$it"] }
+                // Polls exist in groups only, as on the phone.
+                val body = Polls.encode(msg["q"].orEmpty(), options, msg["multi"] == "1")
+                sendBody(chat, body?.takeIf { chat != null && visibleContacts[chat]?.isGroup == true }, LinkProtocol.T_SEND_POLL)
+            }
+            LinkProtocol.T_SEND_LOCATION -> {
+                val chat = msg["chat"]?.toLongOrNull()
+                val lat = msg["lat"]?.toDoubleOrNull()
+                val lon = msg["lon"]?.toDoubleOrNull()
+                val body = if (lat != null && lon != null) Locations.encode(lat, lon, msg["label"].orEmpty()) else null
+                sendBody(chat, body, LinkProtocol.T_SEND_LOCATION)
+            }
             LinkProtocol.T_INFO -> {
                 val chat = msg["chat"]?.toLongOrNull() ?: return
                 if (chat in visible && !decoy.value) scope.launch { runCatching { info(chat) } }
             }
             LinkProtocol.T_CANCEL -> msg["req"]?.let {
+                if (uploads.containsKey(it)) { abortUpload(it, tell = false); return }
                 // Cancels of transfers that already ended would pile up: keep the set small.
                 if (cancelled.size > MAX_CANCELLED) cancelled.clear()
                 if (it.length <= MAX_REQ) cancelled += it
             }
         }
     }
+
+    /** A poll or a place, already encoded as the phone sends it (null = invalid: refused). */
+    private fun sendBody(chat: Long?, body: String?, what: String) {
+        if (chat == null || chat !in visible || decoy.value || body == null || body.length > TuIoRepository.MAX_TEXT_CHARS) {
+            send(mapOf("t" to LinkProtocol.T_ERROR, "what" to what))
+            return
+        }
+        scope.launch {
+            runCatching { repo.sendText(chat, body) }.onFailure { send(mapOf("t" to LinkProtocol.T_ERROR, "what" to what)) }
+        }
+    }
+
+    // ------------------------------------------------------------ Files from the computer
+
+    private fun putBegin(msg: Map<String, String>) {
+        val req = msg["req"]?.takeIf { it.isNotEmpty() && it.length <= MAX_REQ } ?: return
+        val chat = msg["chat"]?.toLongOrNull()
+        val size = msg["size"]?.toLongOrNull() ?: -1
+        val name = msg["name"].orEmpty().trim().take(MAX_NAME)
+        val caption = msg["caption"]?.trim()?.take(TuIoRepository.MAX_TEXT_CHARS)?.takeIf { it.isNotEmpty() }
+        val ok = chat != null && chat in visible && !decoy.value && name.isNotEmpty() && !uploads.containsKey(req) &&
+            size in 1..minOf(LinkProtocol.PUT_MAX_BYTES, TuIoRepository.MAX_FILE_SIZE) &&
+            uploads.size < MAX_UPLOADS && attachments.hasRoomFor(size * 2) // staged copy + the attachment
+        if (!ok) return putError(req)
+        val staged = STAGED_PREFIX + java.util.UUID.randomUUID().toString().replace("-", "")
+        val out = runCatching { attachments.openOutput(staged) }.getOrNull() ?: return putError(req)
+        uploads[req] = Upload(chat, name, caption, size, staged, out)
+    }
+
+    private fun putData(msg: Map<String, String>) {
+        val req = msg["req"] ?: return
+        val u = uploads[req] ?: return
+        val bytes = runCatching { LinkProtocol.unb64(msg["data"].orEmpty()) }.getOrNull()
+        if (bytes == null || bytes.size > LinkProtocol.DATA_CHUNK || u.received + bytes.size > u.size) return abortUpload(req, tell = true)
+        if (runCatching { u.out.write(bytes) }.isFailure) return abortUpload(req, tell = true)
+        u.received += bytes.size
+    }
+
+    private fun putEnd(req: String) {
+        val u = uploads.remove(req) ?: return
+        val closed = runCatching { u.out.close() }.isSuccess
+        if (!closed || u.received != u.size || u.chat !in visible || decoy.value) {
+            attachments.delete(u.staged)
+            return putError(req)
+        }
+        scope.launch {
+            runCatching { repo.sendStaged(u.chat, u.staged, u.name, u.caption) }
+                .onSuccess { send(mapOf("t" to LinkProtocol.T_PUT_OK, "req" to req)) }
+                .onFailure { putError(req) }
+        }
+    }
+
+    private fun abortUpload(req: String, tell: Boolean) {
+        val u = uploads.remove(req) ?: return
+        runCatching { u.out.close() }
+        attachments.delete(u.staged)
+        if (tell) putError(req)
+    }
+
+    private fun putError(req: String) = send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_PUT, "req" to req))
 
     private fun chats() = combine(repo.observeChats(), decoy, online) { list, d, on ->
         if (d) emptyList() else list.map { it to (it.contact.id in on) }
@@ -421,6 +514,11 @@ class LinkedChatServer(
         const val DEBOUNCE_MS = 250L
         const val PREVIEW_CHARS = 200
         const val NAME_CHARS = 60
+        const val MAX_NAME = 255
+        /** Files arriving from the computer at the same time. */
+        const val MAX_UPLOADS = 2
+        const val STAGED_PREFIX = "link_"
+        const val STALE_STAGED_MS = 24L * 60 * 60 * 1000
         /** A card stays well inside one session frame (SecureChannel.maxPlaintext). */
         const val INFO_MAX_BYTES = 60_000
         const val TRANSCRIPT_CHARS = 20_000

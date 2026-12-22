@@ -641,6 +641,25 @@ class TuIoRepository(
         )
     }
 
+    /**
+     * A file sent from a linked computer, already encrypted in the store under [staged]: imported
+     * as a normal attachment (type from the name, metadata stripped) and queued. [staged] is deleted.
+     */
+    suspend fun sendStaged(contactId: Long, staged: String, name: String, caption: String?) = io {
+        try {
+            val uuid = UUID.randomUUID().toString()
+            val f = attachments.importStaged(staged, uuid, Sanitize.fileName(name), Sanitize.mimeFor(name), MAX_FILE_SIZE)
+            try {
+                insertOutgoing(contactId, uuid, MessageKind.FILE, f.name, f.mime, f.size, f.sha256, caption = cleanCaption(caption))
+            } catch (e: Exception) {
+                attachments.delete(uuid)
+                throw e
+            }
+        } finally {
+            attachments.delete(staged)
+        }
+    }
+
     /** Freshly recorded voice message: encrypted into storage, queued, plaintext file deleted. */
     suspend fun sendVoice(contactId: Long, recording: java.io.File, replyTo: String? = null, waveform: String? = null) = io {
         try {

@@ -169,6 +169,21 @@ class AttachmentStore(
         }
     }
 
+    /**
+     * A file that arrived from a linked computer, already encrypted in the store under [staged]
+     * (it never exists in plaintext on this phone): copied as a normal attachment with photo and
+     * video metadata stripped, like a file chosen on the phone. [staged] stays: the caller deletes it.
+     */
+    fun importStaged(staged: String, uuid: String, name: String, mime: String, maxSize: Long): ImportedFile =
+        importStream(openInput(staged), uuid, name, mime, maxSize, stripMetadata = true)
+
+    /** Deletes leftover entries named [prefix]… older than [olderThanMs] (e.g. transfers cut by a crash). */
+    fun deleteStale(prefix: String, olderThanMs: Long) {
+        val limit = System.currentTimeMillis() - olderThanMs
+        dir.listFiles { f -> f.name.startsWith(prefix) && f.name.endsWith(".bin") && f.lastModified() < limit }
+            ?.forEach { f -> runCatching { delete(f.name.removeSuffix(".bin")) } }
+    }
+
     /** Encrypts a local app file (e.g. a just-recorded voice message) into the store. */
     fun importFile(file: File, uuid: String, mime: String, maxSize: Long): ImportedFile =
         importStream(FileInputStream(file), uuid, file.name, mime, maxSize)

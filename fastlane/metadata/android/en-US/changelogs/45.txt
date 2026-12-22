@@ -1,0 +1,2 @@
+• Kumo on the computer 0.1.6 shows the pictures and the contact and group cards of the linked phone.
+• From the computer you can now send files, locations and polls in the phone's chats.

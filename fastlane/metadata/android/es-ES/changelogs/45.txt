@@ -1,0 +1,2 @@
+• Kumo en el ordenador 0.1.6 muestra las fotos y las fichas de contactos y grupos del teléfono vinculado.
+• Desde el ordenador ahora puedes enviar archivos, ubicaciones y encuestas en los chats del teléfono.

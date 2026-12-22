@@ -86,7 +86,9 @@ class DeviceLinks(
     fun authorize(remoteStatic: ByteArray, payload: ByteArray): Pair<LinkedDevice, ByteArray>? {
         val device = store.find(remoteStatic) ?: return null
         if (LinkProtocol.decode(payload)["t"] != LinkProtocol.T_DEVICE) return null
-        return device to LinkProtocol.encode(mapOf("t" to LinkProtocol.T_DEVICE_OK, "name" to identity.displayName))
+        return device to LinkProtocol.encode(mapOf(
+            "t" to LinkProtocol.T_DEVICE_OK, "name" to identity.displayName, "caps" to LinkProtocol.CAPS.joinToString(","),
+        ))
     }
 
     /** Session with a linked computer: lasts until it disconnects, stops answering or is removed. */
@@ -111,6 +113,7 @@ class DeviceLinks(
             // Closed by the computer, timeout or removal: the session simply ends.
         } finally {
             servers.remove(channel)
+            chats.close()
             scope.cancel()
             channel.close()
             if (sessions.remove(device.id, channel)) {

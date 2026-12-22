@@ -1,0 +1,2 @@
+• Kumo auf dem Computer 0.1.6 zeigt die Bilder und die Kontakt- und Gruppenkarten des verknüpften Handys.
+• Vom Computer aus kannst du jetzt Dateien, Standorte und Umfragen in die Chats des Handys senden.

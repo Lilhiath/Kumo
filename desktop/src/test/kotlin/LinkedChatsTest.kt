@@ -65,6 +65,83 @@ class LinkedChatsTest {
         assertEquals("the phone is told to stop", LinkProtocol.T_CANCEL, sent.last()["t"])
     }
 
+    private fun tempFile(size: Int): java.io.File = java.io.File.createTempFile("kumo-put", ".bin").apply {
+        deleteOnExit()
+        writeBytes(ByteArray(size) { (it % 251).toByte() })
+    }
+
+    @Test
+    fun `file to the phone - chunks in order, then the phone's ok`() = runBlocking {
+        val sent = CopyOnWriteArrayList<Map<String, String>>()
+        val c = chats(sent)
+        val file = tempFile(LinkProtocol.DATA_CHUNK * 2 + 100)
+        val result = async(kotlinx.coroutines.Dispatchers.IO) { c.sendFile(3, file, "didascalia") }
+        while (sent.none { it["t"] == LinkProtocol.T_PUT_END }) yield()
+        val begin = sent.first()
+        assertEquals(LinkProtocol.T_PUT, begin["t"])
+        assertEquals("3", begin["chat"])
+        assertEquals(file.length().toString(), begin["size"])
+        assertEquals("didascalia", begin["caption"])
+        val data = sent.filter { it["t"] == LinkProtocol.T_PUT_DATA }
+        assertEquals(3, data.size)
+        val joined = data.map { LinkProtocol.unb64(it["data"]!!) }.reduce { a, b -> a + b }
+        assertArrayEquals(file.readBytes(), joined)
+        assertTrue(data.all { it["req"] == begin["req"] })
+        c.onFrame(mapOf("t" to LinkProtocol.T_PUT_OK, "req" to begin["req"]!!))
+        assertTrue(result.await())
+        assertTrue("done files leave the list", c.outgoing.value.isEmpty())
+    }
+
+    @Test
+    fun `file refused by the phone, too big, or the session lost`() = runBlocking {
+        val sent = CopyOnWriteArrayList<Map<String, String>>()
+        val c = chats(sent)
+        val refused = async(kotlinx.coroutines.Dispatchers.IO) { c.sendFile(1, tempFile(100), null) }
+        while (sent.none { it["t"] == LinkProtocol.T_PUT_END }) yield()
+        c.onFrame(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_PUT, "req" to sent.first()["req"]!!))
+        assertFalse(refused.await())
+        assertTrue("a failure stays visible", c.outgoing.value.single().failed)
+        c.dismiss(c.outgoing.value.single().req)
+        assertTrue(c.outgoing.value.isEmpty())
+
+        sent.clear()
+        val lost = async(kotlinx.coroutines.Dispatchers.IO) { c.sendFile(1, tempFile(100), null) }
+        while (sent.none { it["t"] == LinkProtocol.T_PUT_END }) yield()
+        c.onDisconnected()
+        assertFalse(lost.await())
+
+        val empty = java.io.File.createTempFile("kumo-empty", ".bin").apply { deleteOnExit() }
+        sent.clear()
+        assertFalse(c.sendFile(1, empty, null))
+        assertTrue("nothing sent for an empty file", sent.isEmpty())
+    }
+
+    @Test
+    fun `cancel tells the phone and leaves no failure`() = runBlocking {
+        val sent = CopyOnWriteArrayList<Map<String, String>>()
+        // A slow phone: each frame takes a moment, so the cancel arrives mid-file.
+        val c = LinkedChats().apply { sendFrame = { sent += it; Thread.sleep(2); true } }
+        val file = tempFile(LinkProtocol.DATA_CHUNK * 200)
+        val result = async(kotlinx.coroutines.Dispatchers.IO) { c.sendFile(1, file, null) }
+        while (sent.count { it["t"] == LinkProtocol.T_PUT_DATA } < 3) yield()
+        c.cancelSend(c.outgoing.value.single().req)
+        assertFalse(result.await())
+        assertEquals(LinkProtocol.T_CANCEL, sent.last()["t"])
+        assertTrue(sent.none { it["t"] == LinkProtocol.T_PUT_END })
+        assertTrue(c.outgoing.value.isEmpty())
+    }
+
+    @Test
+    fun `poll and place requests`() {
+        val sent = CopyOnWriteArrayList<Map<String, String>>()
+        val c = chats(sent)
+        assertTrue(c.sendPoll(9, " Quando? ", listOf("Lun", " ", "Mar"), multi = true))
+        assertEquals(mapOf("t" to LinkProtocol.T_SEND_POLL, "chat" to "9", "q" to "Quando?", "multi" to "1", "o0" to "Lun", "o1" to "Mar"), sent.last())
+        assertTrue(c.sendLocation(9, 45.4642, 9.19, "Milano"))
+        assertEquals("45.4642", sent.last()["lat"])
+        assertEquals("Milano", sent.last()["label"])
+    }
+
     @Test
     fun `card request and answer`() {
         val sent = CopyOnWriteArrayList<Map<String, String>>()

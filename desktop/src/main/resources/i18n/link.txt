@@ -286,3 +286,24 @@ es Administrador
 fr Administrateur
 de Admin
 pt Administrador
+
+Aggiorna Kumo sul telefono (1.20.3 o successiva) per inviare file, posizioni e sondaggi da qui.
+en Update Kumo on the phone (1.20.3 or later) to send files, locations and polls from here.
+es Actualiza Kumo en el teléfono (1.20.3 o posterior) para enviar archivos, ubicaciones y encuestas desde aquí.
+fr Mettez à jour Kumo sur le téléphone (1.20.3 ou ultérieure) pour envoyer des fichiers, des positions et des sondages d'ici.
+de Aktualisiere Kumo auf dem Handy (1.20.3 oder neuer), um von hier aus Dateien, Standorte und Umfragen zu senden.
+pt Atualize o Kumo no celular (1.20.3 ou posterior) para enviar arquivos, localizações e enquetes daqui.
+
+«{0}» non è stato inviato: il telefono non l'ha accettato o la connessione si è interrotta (massimo 100 MB).
+en «{0}» was not sent: the phone did not accept it or the connection dropped (100 MB at most).
+es «{0}» no se ha enviado: el teléfono no lo ha aceptado o la conexión se ha interrumpido (100 MB como máximo).
+fr «{0}» n'a pas été envoyé : le téléphone ne l'a pas accepté ou la connexion a été interrompue (100 Mo au maximum).
+de „{0}“ wurde nicht gesendet: Das Handy hat es nicht angenommen oder die Verbindung ist abgebrochen (höchstens 100 MB).
+pt «{0}» não foi enviado: o celular não o aceitou ou a conexão caiu (no máximo 100 MB).
+
+Invio di «{0}» al telefono…
+en Sending «{0}» to the phone…
+es Enviando «{0}» al teléfono…
+fr Envoi de «{0}» au téléphone…
+de „{0}“ wird an das Handy gesendet…
+pt Enviando «{0}» para o celular…
