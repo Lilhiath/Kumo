@@ -1,0 +1,2 @@
+• Kumo en el ordenador 0.1.8, vinculado al teléfono: ahora puedes responder a los mensajes, reaccionar, editarlos, eliminarlos y votar en las encuestas.
+• Con el botón derecho en un chat: fijar, archivar, silenciar, cambiar el nombre y bloquear, como en el teléfono.

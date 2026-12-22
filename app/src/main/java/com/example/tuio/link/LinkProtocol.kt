@@ -48,7 +48,12 @@ object LinkProtocol {
     const val CAP_INFO = "info"
     /** Files, polls and places sent from the computer ([T_PUT], [T_SEND_POLL], [T_SEND_LOCATION]). */
     const val CAP_PUT = "put"
-    val CAPS = listOf(CAP_INFO, CAP_PUT)
+    /**
+     * Chat and message actions ([T_CHAT_ACT], [T_MSG_ACT], replies with [T_SEND] reply) and the
+     * message fields they need (reactions, quotes, polls). Since phone 1.20.4.
+     */
+    const val CAP_ACT = "act"
+    val CAPS = listOf(CAP_INFO, CAP_PUT, CAP_ACT)
     const val T_PING = "ping"
     const val T_PONG = "pong"
 
@@ -61,7 +66,7 @@ object LinkProtocol {
      * Fields: id, name, group (0/1), kind, text, at, out (0/1), state, sender, unread, pinned;
      * 1:1 chats also online (0/1, connected to the phone right now) and seen (last seen, ms);
      * photo = version of the chat's picture on the phone (absent = none), fetched with [W_PHOTO];
-     * muted (0/1). Since phone 1.20.3.
+     * muted (0/1). Since phone 1.20.3. Since 1.20.4 also blocked (1:1, 0/1).
      */
     const val T_CHAT = "chat"
     /**
@@ -79,10 +84,50 @@ object LinkProtocol {
     /**
      * Fields: chat, id, out, kind, text, at, state, sender, edited (0/1); attachments also size, mime,
      * media (1 = on the phone, can be fetched), save (1 = the original may be saved), transcript.
+     * Since phone 1.20.4 ([CAP_ACT]) also: my = my reaction, their = the contact's (1:1),
+     * reacts = the members' reactions summarized (groups, e.g. "👍 2  ❤️"); a reply has qo (1 = the
+     * quoted message is mine), qs (its sender) and qt (start of its text), or qm = 1 when it is no longer
+     * there; a poll has pm (0/1 multiple answers), p<i> (option), pn<i> (votes), pmine (my choices, "0,2").
      */
     const val T_MSG = "msg"
-    /** Fields: chat, more (1 = older messages exist beyond the limit). */
+    /**
+     * Fields: chat, more (1 = older messages exist beyond the limit); since phone 1.20.4 also
+     * act (1 = I can still write in this chat: react, edit, delete for everyone, vote).
+     */
     const val T_MSGS_END = "msgs-end"
+
+    /**
+     * Computer → phone: an action on a chat of the list (fields chat, a). a = [A_PIN], [A_UNPIN],
+     * [A_ARCHIVE], [A_MUTE] (until = ms, [Long.MAX_VALUE] = always), [A_UNMUTE]; 1:1 only [A_BLOCK],
+     * [A_UNBLOCK] and [A_RENAME] (name). Refused: [T_ERROR] with what = [T_CHAT_ACT] and a. The new state
+     * arrives with the chat list. Since phone 1.20.4.
+     */
+    const val T_CHAT_ACT = "chat-act"
+    const val A_PIN = "pin"
+    const val A_UNPIN = "unpin"
+    const val A_ARCHIVE = "archive"
+    const val A_MUTE = "mute"
+    const val A_UNMUTE = "unmute"
+    const val A_BLOCK = "block"
+    const val A_UNBLOCK = "unblock"
+    const val A_RENAME = "rename"
+    /** Longest name the computer may give a contact (as on the phone). */
+    const val NAME_MAX = 40
+
+    /**
+     * Computer → phone: an action on a message of the open chat (fields chat, id, a).
+     * a = [A_REACT] (emoji, empty = remove), [A_EDIT] (text: one of my texts or captions),
+     * [A_DELETE_ME], [A_DELETE_ALL] (mine only), [A_VOTE] (c = choices, "0,2"; groups).
+     * Refused: [T_ERROR] with what = [T_MSG_ACT] and a. Since phone 1.20.4.
+     */
+    const val T_MSG_ACT = "msg-act"
+    const val A_REACT = "react"
+    const val A_EDIT = "edit"
+    const val A_DELETE_ME = "del-me"
+    const val A_DELETE_ALL = "del-all"
+    const val A_VOTE = "vote"
+    /** Longest reaction accepted (one emoji, possibly with modifiers). */
+    const val REACTION_MAX = 16
 
     /**
      * Computer → phone: an attachment of a message on screen (fields req = id chosen by the
@@ -137,7 +182,10 @@ object LinkProtocol {
     const val POLL_MAX_OPTIONS = 12
     const val DATA_CHUNK = 32 * 1024
     const val PCM_RATE = 16_000
-    /** Computer → phone: send a text (fields chat, text). */
+    /**
+     * Computer → phone: send a text (fields chat, text); since phone 1.20.4 ([CAP_ACT]) also
+     * reply = id of the message on screen it answers.
+     */
     const val T_SEND = "send"
     /** Computer → phone: the open chat was seen on the computer (field chat). */
     const val T_SEEN = "seen"

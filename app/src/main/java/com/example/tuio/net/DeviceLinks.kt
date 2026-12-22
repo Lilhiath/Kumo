@@ -39,6 +39,8 @@ class DeviceLinks(
     private val readReceipts: () -> Boolean,
     /** Contacts connected to this phone right now ("online" for the computer). */
     private val online: () -> StateFlow<Set<Long>>,
+    /** Closes a contact's session (blocked from a computer, as on the phone). */
+    private val disconnect: (Long) -> Unit = {},
 ) {
     private val sessions = ConcurrentHashMap<Long, SecureChannel>()
     private val servers = ConcurrentHashMap<SecureChannel, LinkedChatServer>()
@@ -99,7 +101,7 @@ class DeviceLinks(
         store.record(device, DeviceEvent.CONNECTED)
         Log.i(TAG, "Computer collegato connesso")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val chats = LinkedChatServer(context, repo, attachments, decoy, readReceipts, online(), channel, scope)
+        val chats = LinkedChatServer(context, repo, attachments, decoy, readReceipts, online(), channel, scope, disconnect)
         servers[channel] = chats
         try {
             while (true) {

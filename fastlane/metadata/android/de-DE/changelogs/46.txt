@@ -1,0 +1,2 @@
+• Kumo auf dem Computer 0.1.8, mit dem Handy verknüpft: Du kannst jetzt auf Nachrichten antworten, reagieren, sie bearbeiten und löschen und in Umfragen abstimmen.
+• Rechtsklick auf einen Chat: anheften, archivieren, stummschalten, umbenennen und blockieren, wie auf dem Handy.

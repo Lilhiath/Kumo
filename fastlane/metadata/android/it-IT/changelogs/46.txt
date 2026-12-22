@@ -1,0 +1,2 @@
+• Kumo sul computer 0.1.8, collegato al telefono: ora puoi rispondere ai messaggi, reagire, modificarli, eliminarli e votare nei sondaggi.
+• Col tasto destro su una chat: fissa, archivia, silenzia, rinomina e blocca, come sul telefono.

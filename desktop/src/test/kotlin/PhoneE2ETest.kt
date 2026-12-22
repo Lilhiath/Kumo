@@ -36,6 +36,65 @@ class PhoneE2ETest {
 
     private fun log(s: String) = println("E2E: $s")
 
+    private suspend fun chatWhere(session: PhoneSession, id: Long, ok: (app.kumo.desktop.link.ChatItem) -> Boolean) =
+        withTimeout(60_000) { session.chats.chats.first { l -> l?.firstOrNull { it.id == id }?.let(ok) == true } }
+
+    private suspend fun msgsWhere(session: PhoneSession, ok: (List<app.kumo.desktop.link.MsgItem>) -> Boolean) =
+        withTimeout(120_000) { session.chats.messages.first { it != null && ok(it) } }!!
+
+    /** Chat and message actions (phone 1.20.4), each seen coming back from the phone; all undone at the end. */
+    private suspend fun actions(session: PhoneSession, target: app.kumo.desktop.link.ChatItem, placeId: Long) {
+        val c = session.chats
+        check(c.canAct.value) { "chat ${target.name} is read-only" }
+        // Reaction, then removed.
+        check(c.messageAction(placeId, LinkProtocol.A_REACT, mapOf("emoji" to "👍")))
+        msgsWhere(session) { l -> l.firstOrNull { it.id == placeId }?.my == "👍" }
+        check(c.messageAction(placeId, LinkProtocol.A_REACT, mapOf("emoji" to "")))
+        msgsWhere(session) { l -> l.firstOrNull { it.id == placeId }?.my == null }
+        log("reaction added and removed")
+        // A reply that quotes the place, edited, then deleted for me.
+        val text = "E2E reply ${System.currentTimeMillis()}"
+        check(c.sendText(text, replyTo = placeId))
+        val reply = msgsWhere(session) { l -> l.any { it.text == text } }.last { it.text == text }
+        check(reply.quote?.missing == false && reply.quote?.mine == true && reply.quote?.kind == LinkProtocol.K_LOCATION) { "quote: ${reply.quote}" }
+        check(c.messageAction(reply.id, LinkProtocol.A_EDIT, mapOf("text" to "$text edited")))
+        // Still queued (contact offline) it is simply replaced, without the "edited" mark: only the text is checked.
+        msgsWhere(session) { l -> l.firstOrNull { it.id == reply.id }?.text == "$text edited" }
+        check(c.messageAction(reply.id, LinkProtocol.A_DELETE_ME))
+        msgsWhere(session) { l -> l.none { it.id == reply.id } }
+        log("reply with quote, edited, deleted")
+        // A refused action: editing someone else's (or a missing) message.
+        check(c.messageAction(Long.MAX_VALUE, LinkProtocol.A_EDIT, mapOf("text" to "x")))
+        withTimeout(60_000) { c.refusals.first { it.what == LinkProtocol.T_MSG_ACT } }
+        log("unknown message refused")
+        // Chat actions: mute, pin, rename, block, all undone.
+        check(c.chatAction(target.id, LinkProtocol.A_MUTE, mapOf("until" to Long.MAX_VALUE.toString())))
+        chatWhere(session, target.id) { it.muted }
+        check(c.chatAction(target.id, LinkProtocol.A_UNMUTE))
+        chatWhere(session, target.id) { !it.muted }
+        log("muted and unmuted")
+        if (!target.pinned) {
+            check(c.chatAction(target.id, LinkProtocol.A_PIN))
+            chatWhere(session, target.id) { it.pinned }
+            check(c.chatAction(target.id, LinkProtocol.A_UNPIN))
+            chatWhere(session, target.id) { !it.pinned }
+            log("pinned and unpinned")
+        }
+        val renamed = (target.name.take(30) + " E2E")
+        check(c.chatAction(target.id, LinkProtocol.A_RENAME, mapOf("name" to renamed)))
+        chatWhere(session, target.id) { it.name == renamed }
+        check(c.chatAction(target.id, LinkProtocol.A_RENAME, mapOf("name" to target.name)))
+        chatWhere(session, target.id) { it.name == target.name }
+        log("renamed and back")
+        if (!target.blocked) {
+            check(c.chatAction(target.id, LinkProtocol.A_BLOCK))
+            chatWhere(session, target.id) { it.blocked }
+            check(c.chatAction(target.id, LinkProtocol.A_UNBLOCK))
+            chatWhere(session, target.id) { !it.blocked }
+            log("blocked and unblocked")
+        }
+    }
+
     @Test
     fun `linked phone - card, picture, file, place, poll`() = runBlocking {
         assumeTrue(System.getenv("KUMO_PHONE_E2E") == "1")
@@ -99,13 +158,22 @@ class PhoneE2ETest {
             val back = withTimeout(60_000) { session.chats.fetchBytes(sentFile.id, LinkProtocol.W_FILE, 1 shl 20) }
             check(back != null && back.contentEquals(file.readBytes())) { "file read back differs" }
             log("file read back from the phone: identical")
+            if (LinkProtocol.CAP_ACT in connected.caps) actions(session, target, msgs.last { it.kind == LinkProtocol.K_LOCATION && "E2E place" in it.text }.id)
+            else log("phone older than 1.20.4: actions skipped")
 
             val group = chats.firstOrNull { it.group }
             if (group != null) {
                 check(session.chats.sendPoll(group.id, "E2E poll?", listOf("Si", "No"), multi = false))
                 session.chats.open(group.id)
-                withTimeout(120_000) { session.chats.messages.first { l -> l != null && l.any { it.kind == LinkProtocol.K_POLL && it.text == "E2E poll?" } } }
+                val polls = withTimeout(120_000) { session.chats.messages.first { l -> l != null && l.any { it.kind == LinkProtocol.K_POLL && it.text == "E2E poll?" } } }!!
                 log("poll in the group (${group.name})")
+                if (LinkProtocol.CAP_ACT in connected.caps && session.chats.canAct.value) {
+                    val poll = polls.last { it.kind == LinkProtocol.K_POLL && it.text == "E2E poll?" }
+                    check(poll.poll?.options == listOf("Si", "No")) { "poll options: ${poll.poll}" }
+                    check(session.chats.messageAction(poll.id, LinkProtocol.A_VOTE, mapOf("c" to "1")))
+                    withTimeout(60_000) { session.chats.messages.first { l -> l?.firstOrNull { it.id == poll.id }?.poll?.mine == setOf(1) } }
+                    log("voted in the poll from the computer")
+                }
             } else log("no group on the phone: poll skipped")
 
             // A poll in a 1:1 chat is refused by the phone, as on the phone itself.

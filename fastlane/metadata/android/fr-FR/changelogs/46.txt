@@ -1,0 +1,2 @@
+• Kumo sur l'ordinateur 0.1.8, associé au téléphone : vous pouvez maintenant répondre aux messages, réagir, les modifier, les supprimer et voter dans les sondages.
+• Clic droit sur une discussion : épingler, archiver, mettre en sourdine, renommer et bloquer, comme sur le téléphone.

@@ -18,6 +18,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import app.kumo.desktop.link.Notice
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -138,8 +140,13 @@ fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
                 list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(t("Nessuna chat"), color = TextSecondary)
                 }
-                else -> LazyColumn(Modifier.fillMaxSize()) {
-                    items(list, key = { it.id }) { c -> ChatRow(session, c, c.id == open) { session.chats.open(c.id) } }
+                else -> {
+                    val acts = (state as? PhoneState.Connected)?.caps.orEmpty().contains(LinkProtocol.CAP_ACT)
+                    LazyColumn(Modifier.fillMaxSize()) {
+                        items(list, key = { it.id }) { c ->
+                            LinkedChatMenu(session, c, enabled = acts) { ChatRow(session, c, c.id == open) { session.chats.open(c.id) } }
+                        }
+                    }
                 }
             }
         }
@@ -154,6 +161,7 @@ fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
             } else Conversation(session, chat, connected = state is PhoneState.Connected)
         }
     }
+    LinkedRefusals(session)
 }
 
 @Composable
@@ -250,6 +258,13 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
         }
         if (details) PhoneInfoDialog(session, chat) { details = false }
         val list = messages
+        val canActCap = LinkProtocol.CAP_ACT in (session.state.collectAsState().value as? PhoneState.Connected)?.caps.orEmpty()
+        val canAct by session.chats.canAct.collectAsState()
+        var replying by remember(chat.id) { mutableStateOf<MsgItem?>(null) }
+        var editing by remember(chat.id) { mutableStateOf<MsgItem?>(null) }
+        editing?.let { e ->
+            LinkedEditDialog(e, onSave = { text -> editing = null; session.chats.messageAction(e.id, LinkProtocol.A_EDIT, mapOf("text" to text)) }) { editing = null }
+        }
         val more by session.chats.more.collectAsState()
         var viewing by remember(chat.id) { mutableStateOf<MsgItem?>(null) }
         val listState = rememberLazyListState()
@@ -285,7 +300,10 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
                         }
                     }
                     items(list, key = { it.id }) { m ->
-                        Bubble(m, chat.group, chat.id, session, connected, onView = { viewing = it })
+                        Bubble(
+                            m, chat, session, connected, acts = connected && canActCap, canAct = canAct,
+                            onView = { viewing = it }, onReply = { replying = it }, onEdit = { editing = it },
+                        )
                     }
                     item(key = "bottom") { Spacer(Modifier.size(8.dp)) }
                 }
@@ -312,9 +330,18 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
         var polling by remember(chat.id) { mutableStateOf(false) }
         var locating by remember(chat.id) { mutableStateOf(false) }
         val older = t("Aggiorna Kumo sul telefono (1.20.3 o successiva) per inviare file, posizioni e sondaggi da qui.")
+        replying?.let { r ->
+            Row(Modifier.fillMaxWidth().background(Bar).padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                LinkedQuote(
+                    app.kumo.desktop.link.QuoteItem(missing = false, mine = r.outgoing, sender = r.sender, kind = r.kind, text = r.text),
+                    chat.name, chat.group, Modifier.weight(1f),
+                )
+                IconAction(DeskIcons.Close, t("Annulla la risposta"), { replying = null }, tint = TextSecondary, size = 18.dp)
+            }
+        }
         Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             val send = {
-                if (connected && session.chats.sendText(draft)) { draft = ""; failed = false }
+                if (connected && session.chats.sendText(draft, replying?.id)) { draft = ""; failed = false; replying = null }
             }
             var emoji by remember { mutableStateOf(false) }
             Box {
@@ -382,8 +409,17 @@ private fun OutgoingRow(o: app.kumo.desktop.link.Outgoing, session: PhoneSession
     }
 }
 
+/**
+ * A message of the linked chat. [acts] = the phone takes actions (1.20.4 or later, connected);
+ * [canAct] = I can still write in this chat (react, edit, delete for everyone, vote).
+ */
 @Composable
-private fun Bubble(m: MsgItem, group: Boolean, chat: Long, session: PhoneSession, connected: Boolean, onView: (MsgItem) -> Unit) {
+private fun Bubble(
+    m: MsgItem, chatItem: ChatItem, session: PhoneSession, connected: Boolean, acts: Boolean, canAct: Boolean,
+    onView: (MsgItem) -> Unit, onReply: (MsgItem) -> Unit, onEdit: (MsgItem) -> Unit,
+) {
+    val group = chatItem.group
+    val chat = chatItem.id
     if (m.kind == LinkProtocol.K_EVENT) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(label(m.kind, m.text), color = TextSecondary, style = MaterialTheme.typography.labelSmall,
@@ -391,7 +427,18 @@ private fun Bubble(m: MsgItem, group: Boolean, chat: Long, session: PhoneSession
         }
         return
     }
-    Box(Modifier.fillMaxWidth(), contentAlignment = if (m.outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
+    val hover = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    val actions = @Composable {
+        if (acts) LinkedMessageActions(m, session, visible = hovered, canAct = canAct, onReply = onReply, onEdit = onEdit)
+    }
+    Row(
+        Modifier.fillMaxWidth().hoverable(hover),
+        horizontalArrangement = if (m.outgoing) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (m.outgoing) actions()
+        Column(horizontalAlignment = if (m.outgoing) Alignment.End else Alignment.Start) {
         Column(
             Modifier.widthIn(max = 560.dp)
                 .background(if (m.outgoing) AccentDark else Bar, RoundedCornerShape(12.dp))
@@ -400,10 +447,14 @@ private fun Bubble(m: MsgItem, group: Boolean, chat: Long, session: PhoneSession
             if (group && !m.outgoing && m.sender != null) {
                 Text(m.sender, color = Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
             }
+            m.quote?.let { LinkedQuote(it, chatItem.name, group, Modifier.padding(bottom = 4.dp)) }
             val place = remember(m.text) { if (m.kind == LinkProtocol.K_LOCATION) app.kumo.desktop.peer.parsePlainLocation(m.text) else null }
             var showPlace by remember(m.id) { mutableStateOf(false) }
             if (showPlace && place != null) LocationViewer(place, session.http) { showPlace = false }
             when {
+                m.poll != null -> LinkedPoll(m.text, m.poll, canVote = acts && canAct) { choices ->
+                    session.chats.messageAction(m.id, LinkProtocol.A_VOTE, mapOf("c" to choices.joinToString(",")))
+                }
                 place != null -> LocationBody(place, session.http) { showPlace = true }
                 !isAttachment(m.kind) -> IconLabel(label(m.kind, m.text), color = TextPrimary)
                 else -> Attachment(m, chat, session, connected, onView)
@@ -414,6 +465,9 @@ private fun Bubble(m: MsgItem, group: Boolean, chat: Long, session: PhoneSession
                 if (m.outgoing) TickMark(m.state, 16.dp, Modifier.padding(start = 4.dp))
             }
         }
+            LinkedReactions(m)
+        }
+        if (!m.outgoing) actions()
     }
 }
 
@@ -557,7 +611,7 @@ private fun Viewer(session: PhoneSession, chat: Long, m: MsgItem, onClose: () ->
 private const val MAX_VOICE_PCM = 40 shl 20
 
 /** Text shown for a message kind (chat list previews and non-attachment bubbles). */
-private fun label(kind: String, text: String): String = when (kind) {
+internal fun label(kind: String, text: String): String = when (kind) {
     LinkProtocol.K_PHOTO -> "📷 " + t("Foto") + text.prefixIfAny()
     LinkProtocol.K_VIDEO -> "🎬 " + t("Video") + text.prefixIfAny()
     LinkProtocol.K_VOICE -> "🎤 " + t("Messaggio vocale")

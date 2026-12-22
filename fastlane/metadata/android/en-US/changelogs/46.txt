@@ -1,0 +1,2 @@
+• Kumo on the computer 0.1.8, linked to the phone: you can now reply to messages, react, edit and delete them, and vote in polls.
+• Right-click a chat to pin, archive, mute, rename and block, as on the phone.

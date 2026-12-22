@@ -48,6 +48,8 @@ class LinkedChatServer(
     private val online: StateFlow<Set<Long>>,
     private val channel: SecureChannel,
     private val scope: CoroutineScope,
+    /** Closes a contact's session once blocked from the computer (as the phone's Block does). */
+    private val disconnect: (Long) -> Unit = {},
 ) {
     @Volatile private var visible: Set<Long> = emptySet()
     /** The contacts behind [visible], as last sent (pictures and cards are served only for these). */
@@ -98,13 +100,17 @@ class LinkedChatServer(
             LinkProtocol.T_SEND -> {
                 val chat = msg["chat"]?.toLongOrNull()
                 val text = msg["text"]?.trim().orEmpty()
-                if (chat == null || chat !in visible || text.isEmpty() || text.length > TuIoRepository.MAX_TEXT_CHARS) {
+                // A reply quotes a message the computer has on screen (by its id there).
+                val replyTo = msg["reply"]?.let { id -> id.toLongOrNull()?.let { servedMessage(chat, it) }?.uuid ?: "" }
+                if (chat == null || chat !in visible || decoy.value || text.isEmpty() || text.length > TuIoRepository.MAX_TEXT_CHARS || replyTo == "") {
                     send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_SEND))
                 } else scope.launch {
-                    runCatching { repo.sendText(chat, text) }
+                    runCatching { repo.sendText(chat, text, replyTo = replyTo) }
                         .onFailure { send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_SEND)) }
                 }
             }
+            LinkProtocol.T_CHAT_ACT -> chatAction(msg)
+            LinkProtocol.T_MSG_ACT -> messageAction(msg)
             LinkProtocol.T_SEEN -> {
                 val chat = msg["chat"]?.toLongOrNull() ?: return
                 if (chat in visible) scope.launch { runCatching { repo.markChatSeen(chat, readReceipts()) } }
@@ -148,6 +154,107 @@ class LinkedChatServer(
         }
         scope.launch {
             runCatching { repo.sendText(chat, body) }.onFailure { send(mapOf("t" to LinkProtocol.T_ERROR, "what" to what)) }
+        }
+    }
+
+    // ------------------------------------------------------------ Actions from the computer
+
+    /** A message of [chat] as last sent to the computer (the only ones it can act on). */
+    private fun servedMessage(chat: Long?, id: Long): Message? =
+        served[id]?.takeIf { chat != null && chat == servedChat && chat in visible && !decoy.value }
+
+    /** I can still write in [c]: not blocked or still invited, and (groups) still a member. */
+    private fun canAct(c: com.example.tuio.data.Contact): Boolean =
+        !c.blocked && !c.isInvited && (!c.isGroup || repo.groups.isActiveGroup(c.id))
+
+    /**
+     * The same chat actions as the phone's long press, minus the irreversible ones (clear, delete)
+     * and hiding (which needs the Kumo PIN on the phone itself).
+     */
+    private fun chatAction(msg: Map<String, String>) {
+        val chat = msg["chat"]?.toLongOrNull()
+        val a = msg["a"].orEmpty()
+        val c = chat?.let { visibleContacts[it] }
+        fun refuse() = send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_CHAT_ACT, "a" to a.take(MAX_REQ)))
+        if (chat == null || c == null || chat !in visible || decoy.value) return refuse()
+        val until = msg["until"]?.toLongOrNull()
+        val name = msg["name"]?.trim().orEmpty()
+        val valid = when (a) {
+            LinkProtocol.A_PIN, LinkProtocol.A_UNPIN, LinkProtocol.A_ARCHIVE, LinkProtocol.A_UNMUTE -> true
+            LinkProtocol.A_MUTE -> until != null && until > System.currentTimeMillis()
+            // A group is left, not blocked; its name is the one its admins chose.
+            LinkProtocol.A_BLOCK -> !c.isGroup && !c.blocked
+            LinkProtocol.A_UNBLOCK -> !c.isGroup && c.blocked
+            LinkProtocol.A_RENAME -> !c.isGroup && name.isNotEmpty() && name.length <= LinkProtocol.NAME_MAX
+            else -> false
+        }
+        if (!valid) return refuse()
+        scope.launch {
+            val ok = runCatching {
+                when (a) {
+                    LinkProtocol.A_PIN -> repo.setPinned(chat, true)
+                    LinkProtocol.A_UNPIN -> repo.setPinned(chat, false)
+                    LinkProtocol.A_ARCHIVE -> {
+                        // An archived chat does not stay pinned at the top (as on the phone).
+                        if (c.isPinned) repo.setPinned(chat, false)
+                        repo.setArchived(chat, true)
+                        true
+                    }
+                    LinkProtocol.A_MUTE -> { repo.setMuted(chat, until); true }
+                    LinkProtocol.A_UNMUTE -> { repo.setMuted(chat, null); true }
+                    LinkProtocol.A_BLOCK -> {
+                        repo.setBlocked(chat, true)
+                        // Any open session is closed right away: from now on nothing arrives.
+                        disconnect(chat)
+                        true
+                    }
+                    LinkProtocol.A_UNBLOCK -> { repo.setBlocked(chat, false); true }
+                    LinkProtocol.A_RENAME -> { repo.renameContact(chat, name); true }
+                    else -> false
+                }
+            }.getOrDefault(false)
+            if (!ok) refuse()
+        }
+    }
+
+    /** Reactions, edits, deletions and poll votes on a message the computer has on screen. */
+    private fun messageAction(msg: Map<String, String>) {
+        val chat = msg["chat"]?.toLongOrNull()
+        val a = msg["a"].orEmpty()
+        fun refuse() = send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_MSG_ACT, "a" to a.take(MAX_REQ)))
+        val m = msg["id"]?.toLongOrNull()?.let { servedMessage(chat, it) } ?: return refuse()
+        val c = visibleContacts[m.contactId] ?: return refuse()
+        // Notices and scheduled messages can only be deleted (for a scheduled one: its send cancelled).
+        if ((m.kind == MessageKind.EVENT || m.isScheduled) && a != LinkProtocol.A_DELETE_ME) return refuse()
+        val emoji = msg["emoji"]?.trim().orEmpty()
+        val text = msg["text"]?.trim().orEmpty()
+        val choices = msg["c"].orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }.distinct().take(LinkProtocol.POLL_MAX_OPTIONS)
+        val valid = when (a) {
+            LinkProtocol.A_REACT -> emoji.length <= LinkProtocol.REACTION_MAX
+            // My texts and captions (not polls nor places: those are not edited on the phone either).
+            LinkProtocol.A_EDIT -> m.outgoing && text.isNotEmpty() && text.length <= TuIoRepository.MAX_TEXT_CHARS &&
+                ((m.kind == MessageKind.TEXT && Polls.parse(m.body) == null && Locations.parse(m.body) == null) ||
+                    (m.kind == MessageKind.FILE && m.caption != null))
+            LinkProtocol.A_DELETE_ME, LinkProtocol.A_DELETE_ALL -> true
+            LinkProtocol.A_VOTE -> c.isGroup && Polls.parse(m.body) != null
+            else -> false
+        }
+        // Delete for me is allowed in read-only chats too, like on the phone.
+        if (!valid || (a != LinkProtocol.A_DELETE_ME && !canAct(c))) return refuse()
+        scope.launch {
+            val ok = runCatching {
+                when (a) {
+                    LinkProtocol.A_REACT -> repo.setMyReaction(m.id, emoji.ifEmpty { null })
+                    LinkProtocol.A_EDIT -> repo.editMyMessage(m.id, text)
+                    LinkProtocol.A_DELETE_ME -> repo.deleteMessages(m.contactId, listOf(m.id))
+                    LinkProtocol.A_DELETE_ALL -> {
+                        if (!repo.canDeleteForEveryone(m.contactId, listOf(m.id))) error("not deletable")
+                        repo.deleteForEveryone(m.contactId, listOf(m.id))
+                    }
+                    LinkProtocol.A_VOTE -> repo.groups.vote(m.id, choices)
+                }
+            }.isSuccess
+            if (!ok) refuse()
         }
     }
 
@@ -240,9 +347,11 @@ class LinkedChatServer(
                     served = shown.associateBy { it.id }
                     send(mapOf("t" to LinkProtocol.T_MSGS_BEGIN, "chat" to chat.toString()))
                     for (m in shown) send(messageFields(chat, m))
+                    val act = visibleContacts[chat]?.let { runCatching { canAct(it) }.getOrDefault(false) } == true
                     send(mapOf(
                         "t" to LinkProtocol.T_MSGS_END, "chat" to chat.toString(),
                         "more" to if (all.size > shown.size) "1" else "0",
+                        "act" to if (act) "1" else "0",
                     ))
                 }
         }
@@ -381,6 +490,7 @@ class LinkedChatServer(
         put("unread", c.unreadCount.toString())
         put("pinned", if (c.contact.isPinned) "1" else "0")
         if (c.contact.isMuted()) put("muted", "1")
+        if (c.contact.blocked) put("blocked", "1")
         // A new photo always gets a new key: its hash tells the computer to fetch it again.
         c.contact.avatarKey?.let { put("photo", photoVersion(it)) }
         // As in the phone's chat header: groups have no "online", blocked contacts show none.
@@ -426,6 +536,29 @@ class LinkedChatServer(
             if (onPhone(m)) put("media", "1")
             if (canSave(m)) put("save", "1")
             if (m.isAudio) m.transcript?.let { put("transcript", it.take(TRANSCRIPT_CHARS)) }
+        }
+        m.myReaction?.let { put("my", it) }
+        m.theirReaction?.let { put("their", it) }
+        m.groupReactions?.let { put("reacts", it) }
+        if (m.isReply) {
+            val q = m.quoted
+            // Never a "view once" or still-to-approve message, even as a quote.
+            if (q == null || q.isViewOnce || q.state == MessageState.PENDING_APPROVAL || q.hidden) put("qm", "1")
+            else {
+                if (q.outgoing) put("qo", "1")
+                q.senderName?.let { put("qs", it.take(NAME_CHARS)) }
+                val qc = content(q, preview = true)
+                put("qk", qc.getValue("kind"))
+                put("qt", qc.getValue("text"))
+            }
+        }
+        m.poll?.let { p ->
+            put("pm", if (p.poll.multi) "1" else "0")
+            p.poll.options.forEachIndexed { i, o ->
+                put("p$i", o)
+                put("pn$i", p.voters.getOrNull(i)?.size?.toString() ?: "0")
+            }
+            put("pmine", p.mine.sorted().joinToString(","))
         }
     }
 

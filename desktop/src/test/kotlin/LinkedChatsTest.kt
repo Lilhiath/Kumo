@@ -2,6 +2,7 @@ import app.kumo.desktop.link.LinkedChats
 import com.example.tuio.link.LinkProtocol
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertArrayEquals
@@ -156,5 +157,91 @@ class LinkedChatsTest {
         assertTrue(info.flag("m1a"))
         c.onFrame(mapOf("t" to LinkProtocol.T_INFO, "name" to "no chat"))
         assertEquals("a card without a chat is ignored", 5L, c.info.value!!.chat)
+    }
+
+    // ------------------------------------------------------------ Actions (phone 1.20.4)
+
+    private fun openWith(c: LinkedChats, vararg msgs: Map<String, String>, act: String? = "1") {
+        c.open(9)
+        c.onFrame(mapOf("t" to LinkProtocol.T_MSGS_BEGIN, "chat" to "9"))
+        msgs.forEach { c.onFrame(mapOf("t" to LinkProtocol.T_MSG, "chat" to "9") + it) }
+        c.onFrame(buildMap { put("t", LinkProtocol.T_MSGS_END); put("chat", "9"); act?.let { put("act", it) } })
+    }
+
+    @Test
+    fun `messages carry reactions, quotes and polls`() {
+        val c = chats(CopyOnWriteArrayList())
+        openWith(
+            c,
+            mapOf("id" to "1", "kind" to "text", "text" to "hi", "my" to "👍", "their" to "❤️"),
+            mapOf("id" to "2", "kind" to "text", "text" to "re", "qo" to "1", "qk" to "photo", "qt" to "beach"),
+            mapOf("id" to "3", "kind" to "text", "text" to "re", "qm" to "1"),
+            mapOf("id" to "4", "kind" to "poll", "text" to "When?", "pm" to "1", "p0" to "Mon", "pn0" to "2", "p1" to "Tue", "pn1" to "x", "pmine" to "1,7"),
+            mapOf("id" to "5", "kind" to "text", "text" to "old phone", "my" to "x".repeat(40)),
+        )
+        val m = c.messages.value!!
+        assertEquals("👍", m[0].my)
+        assertEquals("❤️", m[0].their)
+        assertNull(m[0].quote)
+        assertTrue(m[1].quote!!.mine)
+        assertEquals("photo", m[1].quote!!.kind)
+        assertEquals("beach", m[1].quote!!.text)
+        assertTrue(m[2].quote!!.missing)
+        val p = m[3].poll!!
+        assertTrue(p.multi)
+        assertEquals(listOf("Mon", "Tue"), p.options)
+        assertEquals(listOf(2, 0), p.votes)
+        assertEquals("choices out of range dropped", setOf(1), p.mine)
+        assertNull("oversized reaction ignored", m[4].my)
+        assertNull(m[4].poll)
+        assertTrue(c.canAct.value)
+    }
+
+    @Test
+    fun `older phones or read-only chats cannot act`() {
+        val c = chats(CopyOnWriteArrayList())
+        openWith(c, mapOf("id" to "1", "kind" to "text", "text" to "hi"), act = null)
+        assertFalse(c.canAct.value)
+        openWith(c, mapOf("id" to "1", "kind" to "text", "text" to "hi"), act = "0")
+        assertFalse(c.canAct.value)
+    }
+
+    @Test
+    fun `actions and replies name the chat and the message`() {
+        val sent = CopyOnWriteArrayList<Map<String, String>>()
+        val c = chats(sent)
+        openWith(c, mapOf("id" to "1", "kind" to "text", "text" to "hi"))
+        sent.clear()
+        assertTrue(c.sendText(" ok ", replyTo = 1))
+        assertEquals(mapOf("t" to LinkProtocol.T_SEND, "chat" to "9", "text" to "ok", "reply" to "1"), sent.last())
+        assertTrue(c.sendText("plain"))
+        assertNull("no reply field without a reply", sent.last()["reply"])
+        c.messageAction(1, LinkProtocol.A_REACT, mapOf("emoji" to "😂"))
+        assertEquals(mapOf("t" to LinkProtocol.T_MSG_ACT, "chat" to "9", "id" to "1", "a" to LinkProtocol.A_REACT, "emoji" to "😂"), sent.last())
+        c.chatAction(4, LinkProtocol.A_MUTE, mapOf("until" to "123"))
+        assertEquals(mapOf("t" to LinkProtocol.T_CHAT_ACT, "chat" to "4", "a" to LinkProtocol.A_MUTE, "until" to "123"), sent.last())
+    }
+
+    @Test
+    fun `refused actions are reported apart from refused sends`() = runBlocking {
+        val c = chats(CopyOnWriteArrayList())
+        val got = async { c.refusals.first() }
+        yield()
+        c.onFrame(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_CHAT_ACT, "a" to LinkProtocol.A_PIN))
+        val r = got.await()
+        assertEquals(LinkProtocol.T_CHAT_ACT, r.what)
+        assertEquals(LinkProtocol.A_PIN, r.a)
+        assertEquals("not counted as a failed message", 0, c.errors.value)
+    }
+
+    @Test
+    fun `blocked flag in the chat list`() {
+        val c = chats(CopyOnWriteArrayList())
+        c.onFrame(mapOf("t" to LinkProtocol.T_CHATS_BEGIN))
+        c.onFrame(mapOf("t" to LinkProtocol.T_CHAT, "id" to "1", "name" to "Anna", "blocked" to "1"))
+        c.onFrame(mapOf("t" to LinkProtocol.T_CHAT, "id" to "2", "name" to "Bob"))
+        c.onFrame(mapOf("t" to LinkProtocol.T_CHATS_END))
+        assertTrue(c.chats.value!![0].blocked)
+        assertFalse(c.chats.value!![1].blocked)
     }
 }
