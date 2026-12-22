@@ -106,6 +106,48 @@ class ProxyTest {
     }
 
     @Test
+    fun `PAC script - addresses with a path, saved, Tor follows what it says`() {
+        assertEquals("http://proxy2.pippo.it/proxy4.pac", Proxies.pacUrl("proxy2.pippo.it/proxy4.pac"))
+        assertEquals("https://wpad.corp/x.pac", Proxies.pacUrl(" https://wpad.corp/x.pac "))
+        assertEquals("file:///C:/pac/proxy.pac", Proxies.pacUrl("file:///C:/pac/proxy.pac"))
+        assertNull(Proxies.pacUrl("ftp://wpad/x.pac"))
+        assertNull(Proxies.pacUrl("proxy pippo/x.pac"))
+        assertNull(Proxies.pacUrl("wpad/x.pac\nmode=OFF"))
+        // Windows answers with lists: the first usable entry wins.
+        assertEquals(ProxyServer(ProxyType.HTTP, "a", 8080), Proxies.parseWindows("a:8080;b:8080"))
+        assertEquals(ProxyServer(ProxyType.HTTP, "a", 8080), Proxies.parseWindows("PROXY a:8080; DIRECT"))
+
+        val dir = TestDirs.create("kumo-pac")
+        val vault = SecretVault(dir, MemoryGuard())
+        val b = BridgeSettings(dir) { vault }
+        b.proxy.save(ProxyMode.PAC, null, "" to "", "proxy2.pippo.it/proxy4.pac")
+        assertEquals("http://proxy2.pippo.it/proxy4.pac", b.proxy.saved().pacUrl)
+        val found = ProxyServer(ProxyType.HTTP, "proxy4", 8080)
+        var asked: String? = null
+        assertEquals(ProxyPlan.Use(found), b.proxy.plan(script = { asked = it; Result.success(found) }) { error("not asked") })
+        assertEquals("http://proxy2.pippo.it/proxy4.pac", asked)
+        assertEquals("DIRECT", ProxyPlan.None, b.proxy.plan(script = { Result.success(null) }) { error("not asked") })
+        assertTrue("unreadable script keeps Tor off", b.proxy.plan(script = { Result.failure(java.io.IOException()) }) { error("not asked") } is ProxyPlan.Blocked)
+    }
+
+    @Test
+    fun `PAC script served over HTTP - evaluated as Windows does`() {
+        val pac = """function FindProxyForURL(url, host) { if (shExpMatch(host, "*.torproject.org")) return "PROXY proxy4.pippo.it:3128; DIRECT"; return "DIRECT"; }"""
+        val server = com.sun.net.httpserver.HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/proxy4.pac") { ex ->
+            val body = pac.toByteArray()
+            ex.responseHeaders.add("Content-Type", "application/x-ns-proxy-autoconfig")
+            ex.sendResponseHeaders(200, body.size.toLong()); ex.responseBody.use { it.write(body) }
+        }
+        server.start()
+        try {
+            val url = Proxies.pacUrl("127.0.0.1:${server.address.port}/proxy4.pac")!!
+            assertEquals(ProxyServer(ProxyType.HTTP, "proxy4.pippo.it", 3128), Proxies.fromScript(url).getOrThrow())
+            assertTrue(Proxies.fromScript("http://127.0.0.1:${server.address.port}/missing.pac").let { it.isFailure || it.getOrNull() == null })
+        } finally { server.stop(0) }
+    }
+
+    @Test
     fun `WebTunnel and meek modes`() {
         val dir = TestDirs.create("kumo-webtunnel")
         val vault = SecretVault(dir, MemoryGuard())

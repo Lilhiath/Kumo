@@ -35,11 +35,19 @@ class LinkProtocolTest {
     fun `QR round trip and rejection of foreign or damaged codes`() {
         val qr = LinkProtocol.Qr(random(32), random(32), random(LinkProtocol.SECRET_LEN))
         val text = qr.encode()
-        assertTrue(text.startsWith(LinkProtocol.QR_PREFIX))
-        val back = LinkProtocol.Qr.parse(text)!!
-        assertArrayEquals(qr.deviceKey, back.deviceKey)
-        assertArrayEquals(qr.onionKey, back.onionKey)
-        assertArrayEquals(qr.secret, back.secret)
+        // A link the phone's camera opens in Kumo; the data after '#' never reaches the website.
+        assertTrue(text.startsWith("https://kumo-messenger.netlify.app/l#"))
+        val payload = text.substringAfter('#')
+        // Every format: the new link, kumo://l/ (web page button), the old prefix (desktop 0.1.0-0.1.4).
+        for (form in listOf(text, " $text ", "kumo://l/$payload", LinkProtocol.QR_PREFIX + payload, "https://kumo-messenger.netlify.app/l.html#$payload")) {
+            val back = LinkProtocol.Qr.parse(form)!!
+            assertArrayEquals(qr.deviceKey, back.deviceKey)
+            assertArrayEquals(qr.onionKey, back.onionKey)
+            assertArrayEquals(qr.secret, back.secret)
+        }
+        assertNull(LinkProtocol.Qr.parse("https://evil.example/l#$payload"))
+        assertNull(LinkProtocol.Qr.parse("https://kumo-messenger.netlify.app/i#$payload"))
+        assertNull(LinkProtocol.Qr.parse("$text&x=1"))
         assertNull(LinkProtocol.Qr.parse("https://kumo.app/i/abc"))
         assertNull(LinkProtocol.Qr.parse(text.dropLast(4)))
         assertNull(LinkProtocol.Qr.parse(LinkProtocol.QR_PREFIX + "!!!"))

@@ -1,0 +1,2 @@
+• Pour associer l'ordinateur, il suffit de scanner son QR avec l'appareil photo du téléphone : Kumo s'ouvre et demande confirmation.
+• Kumo sur l'ordinateur 0.1.5 : proxy avec script de configuration (PAC), comme proxy.entreprise.fr/proxy.pac.

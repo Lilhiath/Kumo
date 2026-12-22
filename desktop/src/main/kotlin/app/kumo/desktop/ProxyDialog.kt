@@ -28,7 +28,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.kumo.desktop.tor.BridgeMode
@@ -40,13 +44,14 @@ import app.kumo.desktop.tor.ProxyType
 import app.kumo.desktop.tor.TorRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Saves the proxy choice and restarts Tor with it, in [scope] (which outlives the dialog). */
-fun saveProxy(scope: CoroutineScope, tor: TorRuntime, bridges: BridgeSettings, mode: ProxyMode, server: ProxyServer?, creds: Pair<String, String>?) {
+fun saveProxy(scope: CoroutineScope, tor: TorRuntime, bridges: BridgeSettings, mode: ProxyMode, server: ProxyServer?, creds: Pair<String, String>?, pacUrl: String?) {
     scope.launch {
-        val ok = withContext(Dispatchers.IO) { runCatching { bridges.proxy.save(mode, server, creds) }.isSuccess }
+        val ok = withContext(Dispatchers.IO) { runCatching { bridges.proxy.save(mode, server, creds, pacUrl) }.isSuccess }
         if (ok) tor.restart()
     }
 }
@@ -63,7 +68,7 @@ fun ProxyServer.label(): String = when (type) {
  * restarts Tor with it; once chosen, Tor never goes around it.
  */
 @Composable
-fun ProxyDialog(bridges: BridgeSettings, onSave: (ProxyMode, ProxyServer?, Pair<String, String>?) -> Unit, onClose: () -> Unit) {
+fun ProxyDialog(bridges: BridgeSettings, onSave: (ProxyMode, ProxyServer?, Pair<String, String>?, String?) -> Unit, onClose: () -> Unit) {
     val settings = bridges.proxy
     val saved = remember { settings.saved() }
     // null = sealed credentials, not readable now (portable version still locked).
@@ -76,12 +81,26 @@ fun ProxyDialog(bridges: BridgeSettings, onSave: (ProxyMode, ProxyServer?, Pair<
     var password by remember { mutableStateOf(storedCreds?.second.orEmpty()) }
     var detected by remember { mutableStateOf<Proxies.Detected?>(null) }
     LaunchedEffect(Unit) { detected = withContext(Dispatchers.IO) { runCatching { Proxies.detect() }.getOrNull() ?: Proxies.Detected(null, null) } }
+    var pacField by remember { mutableStateOf(TextFieldValue(saved.pacUrl.orEmpty())) }
+    val pac = pacField.text
+    val pacFocus = remember { FocusRequester() }
+    var focusPac by remember { mutableStateOf(false) }
+    LaunchedEffect(focusPac, mode) { if (focusPac && mode == ProxyMode.PAC) { runCatching { pacFocus.requestFocus() }; focusPac = false } }
+    val validPac = Proxies.pacUrl(pac)
+    // What the script answers for Tor: null = still asking, failure = can't be read, success null = DIRECT.
+    var pacAnswer by remember { mutableStateOf<Result<ProxyServer?>?>(null) }
+    LaunchedEffect(validPac, mode) {
+        pacAnswer = null
+        if (mode != ProxyMode.PAC || validPac == null) return@LaunchedEffect
+        delay(600)
+        pacAnswer = withContext(Dispatchers.IO) { Proxies.fromScript(validPac) }
+    }
 
     val validHost = Proxies.host(host)
     val validPort = Proxies.port(port)
     val manualOk = validHost != null && validPort != null
     val credsOk = user.isEmpty() || (Proxies.credential(user) && ':' !in user && (password.isEmpty() || Proxies.credential(password)))
-    val canAuth = type != ProxyType.SOCKS4 || mode == ProxyMode.SYSTEM
+    val canAuth = type != ProxyType.SOCKS4 || mode == ProxyMode.SYSTEM || mode == ProxyMode.PAC
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(t("Proxy")) },
@@ -107,6 +126,28 @@ fun ProxyDialog(bridges: BridgeSettings, onSave: (ProxyMode, ProxyServer?, Pair<
                     mode = ProxyMode.MANUAL
                     if (host.isEmpty()) found?.server?.let { host = it.host; port = it.port.toString(); type = it.type }
                 }
+                Option(mode == ProxyMode.PAC, t("Script di configurazione (PAC)"), t("Un indirizzo come proxy.azienda.it/proxy.pac: lo script dice a Windows quale proxy usare.")) {
+                    mode = ProxyMode.PAC
+                    if (pac.isEmpty()) found?.pacUrl?.let { pacField = TextFieldValue(it, TextRange(it.length)) }
+                }
+                if (mode == ProxyMode.PAC) Column(Modifier.padding(start = 40.dp)) {
+                    OutlinedTextField(
+                        pacField, { v -> pacField = if (v.text.length > 1000 || v.text.any(Char::isWhitespace)) v.copy(text = v.text.filterNot(Char::isWhitespace).take(1000)) else v },
+                        singleLine = true, label = { Text(t("Indirizzo dello script")) },
+                        placeholder = { Text("http://proxy.azienda.it/proxy.pac", color = TextSecondary) },
+                        isError = pac.isNotEmpty() && validPac == null, modifier = Modifier.fillMaxWidth().focusRequester(pacFocus),
+                    )
+                    val answer = pacAnswer
+                    if (validPac != null) Text(
+                        when {
+                            answer == null -> t("Lettura dello script…")
+                            answer.isFailure -> t("Lo script del proxy non si apre: controlla l'indirizzo")
+                            answer.getOrNull() == null -> t("Lo script non indica un proxy: Tor si collegherà direttamente.")
+                            else -> t("Lo script indica: {0}", answer.getOrNull()!!.label())
+                        },
+                        color = if (answer?.isFailure == true) Danger else TextSecondary, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 if (mode == ProxyMode.MANUAL) Column(Modifier.padding(start = 40.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         listOf(ProxyType.HTTP to "HTTP / HTTPS", ProxyType.SOCKS5 to "SOCKS5", ProxyType.SOCKS4 to "SOCKS4").forEach { (k, label) ->
@@ -118,7 +159,15 @@ fun ProxyDialog(bridges: BridgeSettings, onSave: (ProxyMode, ProxyServer?, Pair<
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
-                            host, { v -> host = v.trim().take(260) }, singleLine = true, label = { Text(t("Indirizzo")) },
+                            host, { v ->
+                                val text = v.trim()
+                                // A path or a .pac name is a configuration script, not a proxy: move it there.
+                                if ('/' in text || text.lowercase().endsWith(".pac")) {
+                                    val moved = text.take(1000)
+                                    pacField = TextFieldValue(moved, TextRange(moved.length)); host = ""; mode = ProxyMode.PAC; focusPac = true
+                                }
+                                else host = text.take(260)
+                            }, singleLine = true, label = { Text(t("Indirizzo")) },
                             placeholder = { Text("proxy.azienda.it", color = TextSecondary) },
                             isError = host.isNotEmpty() && validHost == null, modifier = Modifier.weight(1f),
                         )
@@ -174,9 +223,9 @@ fun ProxyDialog(bridges: BridgeSettings, onSave: (ProxyMode, ProxyServer?, Pair<
                         mode == ProxyMode.OFF || !canAuth -> "" to ""
                         else -> user to password
                     }
-                    onSave(mode, server, creds)
+                    onSave(mode, server, creds, validPac ?: saved.pacUrl)
                 },
-                enabled = (mode != ProxyMode.MANUAL || manualOk) && (storedCreds == null || credsOk),
+                enabled = (mode != ProxyMode.MANUAL || manualOk) && (mode != ProxyMode.PAC || validPac != null) && (storedCreds == null || credsOk),
             ) { Text(t("Salva e riconnetti"), color = Accent) }
         },
         dismissButton = { TextButton(onClose) { Text(t("Annulla")) } },

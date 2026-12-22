@@ -42,7 +42,7 @@ reads no message, contact, name, file, key, PIN or custom bridge. They can see o
 - that Kumo is used, the number, sizes and dates of the sealed files;
 - small plain settings: `window.close` (close-to-tray choice), `language`, `bridges.mode`
   (none / Snowflake / obfs4 / meek / WebTunnel / custom, not the pasted lines), `proxy.conf`
-  (proxy mode, type, host and port: not the user name or password), `update-check`;
+  (proxy mode, type, host and port, PAC script address: not the user name or password), `update-check`;
 - Tor's own folder `tor/`: guard and consensus state, torrc, control port and cookie (no onion key:
   it is given to Tor only in memory).
 Message notifications never carry a name or a text: always "Kumo" with "New message" (the
@@ -208,8 +208,13 @@ doesn't remove the data folder (it stays sealed).
 
 ## Proxy in front of Tor (office networks)
 - Off by default; "Proxy" in the status bar and Settings: the system proxy (Windows: Internet
-  Settings ProxyServer read with reg.exe; with only an auto-config script, its first PROXY entry;
-  elsewhere https_proxy/http_proxy/all_proxy) or a manual one (HTTP CONNECT, SOCKS5, SOCKS4),
+  per-user settings via WinHTTP (tor/WinProxy.kt): the auto-config script, then automatic
+  discovery (WPAD), then the fixed proxy, as Windows does; reg.exe as fallback; elsewhere
+  https_proxy/http_proxy/all_proxy), a manual one (HTTP CONNECT, SOCKS5, SOCKS4), or a PAC
+  script address (e.g. proxy.example/proxy.pac; an address with a '/' typed as a manual proxy
+  moves there). The script is run by Windows (WinHttpGetProxyForUrl, out of Kumo's process) for
+  https://www.torproject.org/, a fixed URL, so the script's server learns nothing about contacts;
+  if WinHTTP can't answer, Kumo reads the first PROXY entry itself (no JavaScript is run in Kumo),
   optional user name and password (Basic / SOCKS5 auth; NTLM and Kerberos are not supported by
   Tor).
 - Tor gets it as HTTPSProxy / Socks5Proxy / Socks4Proxy over the control port, never in the
@@ -224,8 +229,8 @@ doesn't remove the data folder (it stays sealed).
   without the random credential. It only copies tunnel bytes, it never reads them.
 - The proxy sees only TLS/obfuscated connections to Tor relays or bridges (or the CDN for meek,
   an ordinary website for WebTunnel): never what Kumo sends or to whom.
-- Fail-closed: a manual proxy that is invalid, or credentials sealed in a locked portable vault,
-  keep Tor off; Tor never goes around a chosen proxy (ProxyTest: with a proxy that refuses
+- Fail-closed: a manual proxy that is invalid, a PAC script that can't be read, or credentials
+  sealed in a locked portable vault, keep Tor off (a script answering DIRECT connects directly); Tor never goes around a chosen proxy (ProxyTest: with a proxy that refuses
   everything Tor stays offline). The system mode with no proxy configured on the computer
   connects directly, as the computer does.
 - Host, port and type are a plain file (the network sees them); user name and password are

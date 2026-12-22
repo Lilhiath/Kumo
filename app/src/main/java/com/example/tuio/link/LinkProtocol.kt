@@ -22,7 +22,14 @@ import java.util.Base64
  * can add some later.
  */
 object LinkProtocol {
+    /** First QR format (desktop 0.1.0 – 0.1.4): only Kumo's own scanner understood it. */
     const val QR_PREFIX = "kumo-link:"
+    /**
+     * QR format since desktop 0.1.5: a link the phone's camera opens in Kumo (App Link, see the
+     * manifest). The pairing data stays after the '#': a browser never sends it to the website.
+     */
+    const val QR_LINK = "https://kumo-messenger.netlify.app/l#"
+    private val QR_REGEX = Regex("""^(?:kumo-link:|kumo://l/|https://kumo-messenger\.netlify\.app/l(?:\.html)?/?#)([A-Za-z0-9_-]{100,120})$""")
     private const val QR_VERSION: Byte = 1
     const val KEY_LEN = 32
     const val SECRET_LEN = 16
@@ -114,12 +121,13 @@ object LinkProtocol {
 
     /** Content of the QR shown by the computer. */
     class Qr(val deviceKey: ByteArray, val onionKey: ByteArray, val secret: ByteArray) {
-        fun encode(): String = QR_PREFIX + b64(byteArrayOf(QR_VERSION) + deviceKey + onionKey + secret)
+        fun encode(): String = QR_LINK + b64(byteArrayOf(QR_VERSION) + deviceKey + onionKey + secret)
 
         companion object {
+            /** The QR text, in any of its formats (old prefix, kumo://l/, the https link). */
             fun parse(text: String): Qr? {
-                if (!text.startsWith(QR_PREFIX)) return null
-                val b = runCatching { Base64.getUrlDecoder().decode(text.removePrefix(QR_PREFIX).trim()) }.getOrNull() ?: return null
+                val payload = QR_REGEX.find(text.trim())?.groupValues?.get(1) ?: return null
+                val b = runCatching { Base64.getUrlDecoder().decode(payload) }.getOrNull() ?: return null
                 if (b.size != 1 + KEY_LEN + KEY_LEN + SECRET_LEN || b[0] != QR_VERSION) return null
                 return Qr(
                     b.copyOfRange(1, 1 + KEY_LEN),

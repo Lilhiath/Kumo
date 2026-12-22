@@ -1,0 +1,2 @@
+• Um den Computer zu verknüpfen, scanne einfach seinen QR mit der Kamera des Handys: Kumo öffnet sich und fragt nach Bestätigung.
+• Kumo auf dem Computer 0.1.5: Proxy mit Konfigurationsskript (PAC), etwa proxy.firma.de/proxy.pac.

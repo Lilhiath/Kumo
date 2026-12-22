@@ -93,6 +93,8 @@
                 <data android:scheme="kumo" />
                 <data android:scheme="tuio" />
                 <data android:host="i" />
+                <!-- kumo://l/<pairing>: "Open in Kumo" on the web page of the computer's QR. -->
+                <data android:host="l" />
             </intent-filter>
 
             <!-- Invite as a web link https://kumo-messenger.netlify.app/i#<invite> (SMS apps only make
@@ -110,6 +112,11 @@
                 <data android:path="/i" />
                 <data android:path="/i/" />
                 <data android:path="/i.html" />
+                <!-- QR of Kumo desktop to link a computer (/l#<pairing>): the phone's camera opens
+                     Kumo on the confirmation (Settings → Linked computers). -->
+                <data android:path="/l" />
+                <data android:path="/l/" />
+                <data android:path="/l.html" />
             </intent-filter>
 
             <!-- "Share" from other apps (gallery, browser, files...): Kumo appears in the list.

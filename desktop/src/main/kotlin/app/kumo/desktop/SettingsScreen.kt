@@ -410,6 +410,7 @@ private fun NetworkSection(tor: TorRuntime, bridges: BridgeSettings) {
                         app.kumo.desktop.tor.ProxyMode.OFF -> t("Proxy: nessuno")
                         app.kumo.desktop.tor.ProxyMode.SYSTEM -> t("Proxy: del sistema")
                         app.kumo.desktop.tor.ProxyMode.MANUAL -> t("Proxy: manuale")
+                        app.kumo.desktop.tor.ProxyMode.PAC -> t("Proxy: script PAC")
                     },
                     color = Accent,
                 )
@@ -430,7 +431,7 @@ private fun NetworkSection(tor: TorRuntime, bridges: BridgeSettings) {
     )
     if (proxyEditing) ProxyDialog(
         bridges,
-        onSave = { mode, server, creds -> proxyEditing = false; saveProxy(scope, tor, bridges, mode, server, creds) },
+        onSave = { mode, server, creds, pac -> proxyEditing = false; saveProxy(scope, tor, bridges, mode, server, creds, pac) },
         onClose = { proxyEditing = false },
     )
 }

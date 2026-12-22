@@ -104,3 +104,10 @@ es El ordenador olvida el teléfono. Quítalo también desde el teléfono (Ajust
 fr L'ordinateur oublie le téléphone. Retirez-le aussi du téléphone (Paramètres → Ordinateurs associés).
 de Der Computer vergisst das Handy. Entferne ihn auch auf dem Handy (Einstellungen → Verknüpfte Computer).
 pt O computador esquece o celular. Remova também no celular (Configurações → Computadores vinculados).
+
+Oppure inquadra il QR con la fotocamera del telefono: si apre Kumo (versione 1.20.2 o successiva).
+en Or scan the QR with your phone's camera: Kumo opens (version 1.20.2 or later).
+es O escanea el QR con la cámara del teléfono: se abre Kumo (versión 1.20.2 o posterior).
+fr Ou scannez le QR avec l'appareil photo du téléphone : Kumo s'ouvre (version 1.20.2 ou ultérieure).
+de Oder scanne den QR mit der Kamera des Handys: Kumo öffnet sich (Version 1.20.2 oder neuer).
+pt Ou escaneie o QR com a câmera do telefone: o Kumo abre (versão 1.20.2 ou posterior).

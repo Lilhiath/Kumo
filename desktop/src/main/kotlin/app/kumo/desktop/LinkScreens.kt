@@ -101,6 +101,10 @@ fun PairScreen(tor: TorRuntime, store: LinkStore, onLinked: (PhoneLink) -> Unit,
             ).withIndex()) {
                 Text("${i + 1}.  $step", color = TextSecondary, modifier = Modifier.padding(vertical = 4.dp))
             }
+            Text(
+                t("Oppure inquadra il QR con la fotocamera del telefono: si apre Kumo (versione 1.20.2 o successiva)."),
+                color = TextSecondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp),
+            )
             Spacer(Modifier.height(20.dp))
             Text(
                 t("Codice di questo computer: {0}", LinkProtocol.shortCode(store.deviceKey.publicKey)),

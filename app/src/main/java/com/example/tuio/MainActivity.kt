@@ -113,8 +113,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleIntent(intent: Intent) {
         // Invite kumo://i/… (or the old tuio://i/…) tapped in an SMS or another app.
-        intent.dataString?.takeIf { intent.action == Intent.ACTION_VIEW && Invite.parse(it) != null }
-            ?.let { pendingInviteLink = it }
+        // Also the QR of Kumo desktop (https link /l# or kumo://l/) framed with the phone's camera:
+        // it only opens the confirmation in Linked computers, nothing is linked without the user's OK.
+        intent.dataString?.takeIf {
+            intent.action == Intent.ACTION_VIEW && (Invite.parse(it) != null || com.example.tuio.link.LinkProtocol.Qr.parse(it) != null)
+        }?.let { pendingInviteLink = it }
         // "Share → Kumo" from another app: the chat is chosen afterwards (see ShareTargetScreen).
         parseShare(intent)?.let { (application as TuIoApp).container.pendingShare.value = it }
         // Opening a chat: only from our own notifications (see Notifier.LAUNCH_TOKEN).

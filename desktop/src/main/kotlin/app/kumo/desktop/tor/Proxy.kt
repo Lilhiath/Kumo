@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
  * Settings are given to Tor over the control port only (never in the torrc file). The server is a
  * plain file (the network sees it anyway); a user name and password are sealed in the vault.
  */
-enum class ProxyMode { OFF, SYSTEM, MANUAL }
+enum class ProxyMode { OFF, SYSTEM, MANUAL, PAC }
 
 enum class ProxyType { HTTP, SOCKS5, SOCKS4 }
 
@@ -78,7 +78,9 @@ object Proxies {
      */
     fun parseWindows(value: String): ProxyServer? {
         val v = value.trim()
-        if ('=' !in v) return parseServer(v)
+        // A list from a script or WinHTTP ("a:8080;b:8080" or "PROXY a:8080; DIRECT"): the first one.
+        if ('=' !in v) return v.split(';', ' ').map { it.trim() }.filter { it.isNotEmpty() && it.uppercase() != "PROXY" }
+            .firstNotNullOfOrNull { parseServer(it) }
         val parts = v.split(';').mapNotNull { p ->
             val k = p.substringBefore('=').trim().lowercase()
             val server = p.substringAfter('=', "").trim()
@@ -99,7 +101,43 @@ object Proxies {
     /** What the computer uses: Windows' proxy settings, or the usual variables elsewhere. */
     data class Detected(val server: ProxyServer?, val pacUrl: String?)
 
+    /** The address the proxy is asked for (Tor relays and bridges are reached like a website on 443). */
+    private const val PROBE_URL = "https://www.torproject.org/"
+
+    /**
+     * A script address as typed ("proxy2.example.it/proxy.pac" or with http://); null = not one.
+     * Only http, https and file.
+     */
+    fun pacUrl(text: String): String? {
+        val t = text.trim()
+        if (t.isEmpty() || t.length > 2000 || t.any { it.code !in 0x21..0x7E }) return null
+        val withScheme = if ("://" in t) t else "http://$t"
+        val u = runCatching { java.net.URI(withScheme) }.getOrNull() ?: return null
+        return when (u.scheme?.lowercase()) {
+            "http", "https" -> withScheme.takeIf { u.host?.let(::host) != null }
+            "file" -> withScheme
+            else -> null
+        }
+    }
+
+    /**
+     * The proxy the script at [url] gives for Tor's connections: run by Windows itself (WinHTTP)
+     * where possible, otherwise the first PROXY entry of the script. [Result.success] with null =
+     * the script says DIRECT; failure = the script could not be read.
+     */
+    fun fromScript(url: String): Result<ProxyServer?> {
+        WinProxy.proxyFor(PROBE_URL, url)?.let { list -> return Result.success(if (list.isEmpty()) null else parseWindows(list)) }
+        val text = fetchPac(url) ?: return Result.failure(java.io.IOException("PAC not readable"))
+        return Result.success(parsePac(text))
+    }
+
     fun detect(): Detected {
+        WinProxy.currentUser()?.let { ie ->
+            // As Windows does: script first, then automatic discovery, then the fixed proxy.
+            ie.pacUrl?.let { pac -> fromScript(pac).getOrNull()?.let { return Detected(it, pac) } }
+            if (ie.autoDetect) WinProxy.proxyFor(PROBE_URL, null)?.takeIf { it.isNotEmpty() }?.let(::parseWindows)?.let { return Detected(it, ie.pacUrl) }
+            return Detected(ie.proxy?.let(::parseWindows), ie.pacUrl)
+        }
         if (System.getProperty("os.name").orEmpty().startsWith("Windows")) {
             val key = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings"
             val enabled = reg(key, "ProxyEnable")?.let { it.removePrefix("0x").toIntOrNull(16) == 1 } == true
@@ -117,7 +155,9 @@ object Proxies {
      * Windows reads it (normally a server of the organisation), directly: Tor isn't running yet,
      * and nothing about Kumo is in the request.
      */
-    private fun fromPac(url: String): ProxyServer? = runCatching {
+    private fun fromPac(url: String): ProxyServer? = fetchPac(url)?.let(::parsePac)
+
+    private fun fetchPac(url: String): String? = runCatching {
         val u = java.net.URI(url)
         val text = when (u.scheme?.lowercase()) {
             "http", "https" -> {
@@ -132,7 +172,7 @@ object Proxies {
             "file" -> File(u).takeIf { it.isFile && it.length() < 512 * 1024 }?.readText(Charsets.ISO_8859_1)
             else -> null
         }
-        text?.let(::parsePac)
+        text
     }.getOrNull()
 
     /** One value under an HKCU key through reg.exe (read only), null if missing. */
@@ -177,7 +217,8 @@ object Proxies {
 class ProxySettings(private val dir: File, private val vault: () -> SecretVault) {
     private val file get() = File(dir, "proxy.conf")
 
-    data class Saved(val mode: ProxyMode, val server: ProxyServer?)
+    /** [pacUrl]: the script of the PAC mode. */
+    data class Saved(val mode: ProxyMode, val server: ProxyServer?, val pacUrl: String? = null)
 
     fun saved(): Saved {
         val map = runCatching { file.readLines() }.getOrDefault(emptyList())
@@ -186,7 +227,7 @@ class ProxySettings(private val dir: File, private val vault: () -> SecretVault)
         val type = runCatching { ProxyType.valueOf(map["type"].orEmpty()) }.getOrDefault(ProxyType.HTTP)
         val host = map["host"]?.let(Proxies::host)
         val port = map["port"]?.let(Proxies::port)
-        return Saved(mode, if (host != null && port != null) ProxyServer(type, host, port) else null)
+        return Saved(mode, if (host != null && port != null) ProxyServer(type, host, port) else null, map["pac"]?.let(Proxies::pacUrl))
     }
 
     val mode: ProxyMode get() = saved().mode
@@ -199,7 +240,7 @@ class ProxySettings(private val dir: File, private val vault: () -> SecretVault)
     }
 
     /** [credentials] null = leave the sealed ones as they are. */
-    fun save(mode: ProxyMode, server: ProxyServer?, credentials: Pair<String, String>?) {
+    fun save(mode: ProxyMode, server: ProxyServer?, credentials: Pair<String, String>?, pacUrl: String? = null) {
         when {
             credentials == null -> Unit
             credentials.first.isNotEmpty() -> vault().write(AUTH, (credentials.first + "\n" + credentials.second).toByteArray())
@@ -209,6 +250,7 @@ class ProxySettings(private val dir: File, private val vault: () -> SecretVault)
         val text = buildString {
             append("mode=").append(mode.name).append('\n')
             server?.let { append("type=").append(it.type.name).append("\nhost=").append(it.host).append("\nport=").append(it.port).append('\n') }
+            pacUrl?.let(Proxies::pacUrl)?.let { append("pac=").append(it).append('\n') }
         }
         val tmp = File(dir, "proxy.conf.tmp")
         tmp.writeText(text)
@@ -217,14 +259,24 @@ class ProxySettings(private val dir: File, private val vault: () -> SecretVault)
     }
 
     /** What Tor must use now. A chosen proxy that can't be used keeps Tor off (never around it). */
-    fun plan(detect: () -> Proxies.Detected = Proxies::detect): ProxyPlan {
+    fun plan(
+        script: (String) -> Result<ProxyServer?> = Proxies::fromScript,
+        detect: () -> Proxies.Detected = Proxies::detect,
+    ): ProxyPlan {
         val s = saved()
         if (s.mode == ProxyMode.OFF) return ProxyPlan.None
         val creds = credentials() ?: return ProxyPlan.Blocked(t("Sblocca Kumo per usare il proxy"))
         val server = when (s.mode) {
             ProxyMode.MANUAL -> s.server ?: return ProxyPlan.Blocked(t("Proxy non valido: controlla indirizzo e porta"))
+            // The script says which proxy (or DIRECT); one that can't be read keeps Tor off.
+            ProxyMode.PAC -> {
+                val pac = s.pacUrl ?: return ProxyPlan.Blocked(t("Proxy non valido: controlla indirizzo e porta"))
+                script(pac).getOrElse { return ProxyPlan.Blocked(t("Lo script del proxy non si apre: controlla l'indirizzo")) }
+                    ?: return ProxyPlan.None
+            }
             // The computer has no proxy now (e.g. a laptop at home): as the computer does, direct.
-            else -> detect().server ?: return ProxyPlan.None
+            ProxyMode.SYSTEM -> detect().server ?: return ProxyPlan.None
+            ProxyMode.OFF -> return ProxyPlan.None
         }
         return ProxyPlan.Use(server, creds.first.ifEmpty { null }, creds.second.ifEmpty { null })
     }

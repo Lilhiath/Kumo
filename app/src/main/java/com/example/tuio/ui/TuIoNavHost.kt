@@ -151,7 +151,15 @@ fun TuIoRoot(
                 else -> {
                     val nav = rememberNavController()
                     LaunchedEffect(pendingInviteLink) {
-                        val invite = pendingInviteLink?.let(Invite::parse) ?: return@LaunchedEffect
+                        val link = pendingInviteLink ?: return@LaunchedEffect
+                        // A computer's pairing QR opened with the camera: Linked computers asks to confirm.
+                        com.example.tuio.link.LinkProtocol.Qr.parse(link)?.let { qr ->
+                            onInviteLinkConsumed()
+                            com.example.tuio.ui.settings.PendingPairing.qr.value = qr
+                            nav.navigate(Routes.LINKED_DEVICES) { launchSingleTop = true }
+                            return@LaunchedEffect
+                        }
+                        val invite = Invite.parse(link) ?: return@LaunchedEffect
                         onInviteLinkConsumed()
                         if (!container.repository.isOwnInvite(invite)) {
                             nav.navigate(Routes.confirm(invite, VerificationMethod.NONE))

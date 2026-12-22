@@ -57,6 +57,11 @@ import java.util.Date
 /** Linked computers (Kumo desktop): released with the desktop app 0.1.0. The QR text field stays debug-only. */
 internal val LINKED_DEVICES_ENABLED = true
 
+/** A computer's QR opened from the camera (App Link), waiting for Linked computers to confirm it. */
+internal object PendingPairing {
+    val qr = kotlinx.coroutines.flow.MutableStateFlow<LinkProtocol.Qr?>(null)
+}
+
 private sealed interface Pairing {
     data class Confirm(val qr: LinkProtocol.Qr) : Pairing
     data object Working : Pairing
@@ -80,6 +85,12 @@ fun LinkedDevicesScreen(onBack: () -> Unit) {
     var pairing by remember { mutableStateOf<Pairing?>(null) }
     var removing by remember { mutableStateOf<LinkedDevice?>(null) }
     val fmt = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
+    val fromCamera by PendingPairing.qr.collectAsStateWithLifecycle()
+    LaunchedEffect(fromCamera) {
+        val qr = fromCamera ?: return@LaunchedEffect
+        PendingPairing.qr.value = null
+        if (pairing !is Pairing.Working) pairing = Pairing.Confirm(qr)
+    }
 
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
         val text = result.contents ?: return@rememberLauncherForActivityResult

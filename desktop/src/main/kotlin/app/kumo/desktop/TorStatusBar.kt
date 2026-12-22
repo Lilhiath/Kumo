@@ -73,7 +73,7 @@ fun TorStatusBar(tor: TorRuntime, bridges: BridgeSettings, modifier: Modifier = 
     }
     if (proxyEditing) ProxyDialog(
         bridges,
-        onSave = { mode, server, creds -> proxyEditing = false; saveProxy(scope, tor, bridges, mode, server, creds) },
+        onSave = { mode, server, creds, pac -> proxyEditing = false; saveProxy(scope, tor, bridges, mode, server, creds, pac) },
         onClose = { proxyEditing = false },
     )
     if (editing) BridgesDialog(

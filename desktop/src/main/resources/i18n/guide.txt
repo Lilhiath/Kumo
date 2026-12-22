@@ -316,12 +316,12 @@ fr Snowflake, obfs4 et meek sont déjà inclus ; vous pouvez aussi coller vos pr
 de Snowflake, obfs4 und meek sind schon dabei; du kannst auch eigene Brücken (zum Beispiel WebTunnel) von bridges.torproject.org einfügen.
 pt Snowflake, obfs4 e meek já vêm incluídos; você também pode colar suas próprias pontes (WebTunnel, por exemplo) de bridges.torproject.org.
 
-In ufficio, se si esce su Internet solo da un proxy: Impostazioni → Rete Tor → Proxy (quello del sistema o a mano), insieme a meek o WebTunnel.
-en At the office, if the only way to the internet is a proxy: Settings → Tor network → Proxy (the system's or a manual one), together with meek or WebTunnel.
-es En la oficina, si solo se sale a Internet a través de un proxy: Ajustes → Red Tor → Proxy (el del sistema o uno manual), junto con meek o WebTunnel.
-fr Au bureau, si l'accès à Internet passe uniquement par un proxy : Paramètres → Réseau Tor → Proxy (celui du système ou un manuel), avec meek ou WebTunnel.
-de Im Büro, wenn es nur über einen Proxy ins Internet geht: Einstellungen → Tor-Netzwerk → Proxy (der des Systems oder ein manueller), zusammen mit meek oder WebTunnel.
-pt No escritório, se a internet só é acessível por um proxy: Configurações → Rede Tor → Proxy (o do sistema ou um manual), junto com meek ou WebTunnel.
+In ufficio, se si esce su Internet solo da un proxy: Impostazioni → Rete Tor → Proxy (quello del sistema, a mano o uno script PAC), insieme a meek o WebTunnel.
+en At the office, if the only way to the internet is a proxy: Settings → Tor network → Proxy (the system's, a manual one or a PAC script), together with meek or WebTunnel.
+es En la oficina, si solo se sale a Internet a través de un proxy: Ajustes → Red Tor → Proxy (el del sistema, uno manual o un script PAC), junto con meek o WebTunnel.
+fr Au bureau, si l'accès à Internet passe uniquement par un proxy : Paramètres → Réseau Tor → Proxy (celui du système, un manuel ou un script PAC), avec meek ou WebTunnel.
+de Im Büro, wenn es nur über einen Proxy ins Internet geht: Einstellungen → Tor-Netzwerk → Proxy (der des Systems, ein manueller oder ein PAC-Skript), zusammen mit meek oder WebTunnel.
+pt No escritório, se a internet só é acessível por um proxy: Configurações → Rede Tor → Proxy (o do sistema, um manual ou um script PAC), junto com meek ou WebTunnel.
 
 Scelti i bridge, Kumo non si collega mai a Tor senza: se non funzionano, aspetta invece di passare in chiaro.
 en Once bridges are chosen, Kumo never connects to Tor without them: if they don't work, it waits instead of going in the clear.

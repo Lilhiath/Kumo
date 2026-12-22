@@ -1,0 +1,2 @@
+• Para conectar o computador, basta escanear o QR dele com a câmera do telefone: o Kumo abre e pede confirmação.
+• Kumo no computador 0.1.5: proxy com script de configuração (PAC), como proxy.empresa.com.br/proxy.pac.

@@ -1156,3 +1156,59 @@ es Pídelos en bridges.torproject.org eligiendo WebTunnel, al bot de Telegram @G
 fr Demandez-les sur bridges.torproject.org en choisissant WebTunnel, au bot Telegram @GetBridgesBot ou en écrivant à bridges@torproject.org : depuis le téléphone aussi, si cet ordinateur n'accède pas au site.
 de Fordere sie auf bridges.torproject.org an (WebTunnel wählen), beim Telegram-Bot @GetBridgesBot oder per Mail an bridges@torproject.org: auch vom Handy aus, wenn dieser Computer die Seite nicht erreicht.
 pt Peça em bridges.torproject.org escolhendo WebTunnel, ao bot do Telegram @GetBridgesBot ou escrevendo para bridges@torproject.org: também pelo celular, se este computador não chegar ao site.
+
+Lo script del proxy non si apre: controlla l'indirizzo
+en The proxy script can't be opened: check the address
+es No se puede abrir el script del proxy: revisa la dirección
+fr Impossible d'ouvrir le script du proxy : vérifiez l'adresse
+de Das Proxy-Skript lässt sich nicht öffnen: prüfe die Adresse
+pt Não foi possível abrir o script do proxy: confira o endereço
+
+Script di configurazione (PAC)
+en Configuration script (PAC)
+es Script de configuración (PAC)
+fr Script de configuration (PAC)
+de Konfigurationsskript (PAC)
+pt Script de configuração (PAC)
+
+Un indirizzo come proxy.azienda.it/proxy.pac: lo script dice a Windows quale proxy usare.
+en An address like proxy.company.com/proxy.pac: the script tells Windows which proxy to use.
+es Una dirección como proxy.empresa.es/proxy.pac: el script le dice a Windows qué proxy usar.
+fr Une adresse comme proxy.entreprise.fr/proxy.pac : le script indique à Windows quel proxy utiliser.
+de Eine Adresse wie proxy.firma.de/proxy.pac: Das Skript sagt Windows, welcher Proxy zu nutzen ist.
+pt Um endereço como proxy.empresa.com.br/proxy.pac: o script diz ao Windows qual proxy usar.
+
+Indirizzo dello script
+en Script address
+es Dirección del script
+fr Adresse du script
+de Adresse des Skripts
+pt Endereço do script
+
+Lettura dello script…
+en Reading the script…
+es Leyendo el script…
+fr Lecture du script…
+de Skript wird gelesen…
+pt Lendo o script…
+
+Lo script non indica un proxy: Tor si collegherà direttamente.
+en The script doesn't name a proxy: Tor will connect directly.
+es El script no indica ningún proxy: Tor se conectará directamente.
+fr Le script n'indique aucun proxy : Tor se connectera directement.
+de Das Skript nennt keinen Proxy: Tor verbindet sich direkt.
+pt O script não indica um proxy: o Tor vai se conectar diretamente.
+
+Lo script indica: {0}
+en The script says: {0}
+es El script indica: {0}
+fr Le script indique : {0}
+de Das Skript nennt: {0}
+pt O script indica: {0}
+
+Proxy: script PAC
+en Proxy: PAC script
+es Proxy: script PAC
+fr Proxy : script PAC
+de Proxy: PAC-Skript
+pt Proxy: script PAC

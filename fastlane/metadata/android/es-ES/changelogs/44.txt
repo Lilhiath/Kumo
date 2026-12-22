@@ -1,0 +1,2 @@
+• Para vincular el ordenador basta con escanear su QR con la cámara del teléfono: se abre Kumo y pide confirmación.
+• Kumo en el ordenador 0.1.5: proxy con script de configuración (PAC), como proxy.empresa.es/proxy.pac.
