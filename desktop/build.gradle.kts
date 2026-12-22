@@ -533,6 +533,9 @@ tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask
 // the package's runtime/release and runs the whole test suite on it, so a module missing at
 // runtime (loaded by reflection, invisible to jdeps) fails here and not on a user's computer.
 val trimmedRuntimeDir = layout.buildDirectory.dir("trimmed-runtime")
+// Used only by the tests themselves (ProxyTest serves a PAC script with the JDK's HTTP server),
+// never by Kumo: added to the test image, not to the package.
+val testOnlyModules = listOf("jdk.httpserver")
 val jlinkTrimmedRuntime = tasks.register("jlinkTrimmedRuntime") {
     dependsOn("createDistributable")
     val out = trimmedRuntimeDir
@@ -545,7 +548,7 @@ val jlinkTrimmedRuntime = tasks.register("jlinkTrimmedRuntime") {
         val target = out.get().asFile
         target.deleteRecursively()
         val jlink = File(jdkHome, "bin/jlink" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "")
-        val p = ProcessBuilder(jlink.absolutePath, "--add-modules", mods.joinToString(","), includeLocales, "--output", target.absolutePath)
+        val p = ProcessBuilder(jlink.absolutePath, "--add-modules", (mods + testOnlyModules).joinToString(","), includeLocales, "--output", target.absolutePath)
             .inheritIO().start()
         check(p.waitFor() == 0) { "jlink failed" }
         logger.lifecycle("Trimmed runtime: ${mods.size} modules")
