@@ -1,2 +1,2 @@
-• Kumo sul computer 0.1.6 mostra le foto e le schede di contatti e gruppi del telefono collegato.
-• Dal computer ora puoi inviare file, posizioni e sondaggi nelle chat del telefono.
+• Kumo sul computer 0.1.7: con il suo account fa chiamate e videochiamate cifrate con i telefoni, attraverso Tor.
+• Collegato al telefono mostra le foto e le schede di contatti e gruppi, e ora puoi inviare file, posizioni e sondaggi nelle chat del telefono.

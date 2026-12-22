@@ -1,2 +1,2 @@
-• Kumo sur l'ordinateur 0.1.6 affiche les photos et les fiches des contacts et des groupes du téléphone associé.
-• Depuis l'ordinateur, vous pouvez maintenant envoyer des fichiers, des positions et des sondages dans les discussions du téléphone.
+• Kumo sur l'ordinateur 0.1.7 : avec son propre compte, il passe des appels et des appels vidéo chiffrés avec les téléphones, via Tor.
+• Associé au téléphone, il affiche les photos et les fiches des contacts et des groupes, et vous pouvez maintenant envoyer des fichiers, des positions et des sondages dans les discussions du téléphone.

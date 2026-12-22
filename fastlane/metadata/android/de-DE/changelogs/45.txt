@@ -1,2 +1,2 @@
-• Kumo auf dem Computer 0.1.6 zeigt die Bilder und die Kontakt- und Gruppenkarten des verknüpften Handys.
-• Vom Computer aus kannst du jetzt Dateien, Standorte und Umfragen in die Chats des Handys senden.
+• Kumo auf dem Computer 0.1.7: Mit eigenem Konto führt er verschlüsselte Anrufe und Videoanrufe mit Handys, über Tor.
+• Mit dem Handy verknüpft zeigt er Bilder sowie Kontakt- und Gruppenkarten, und du kannst jetzt Dateien, Standorte und Umfragen in die Chats des Handys senden.
