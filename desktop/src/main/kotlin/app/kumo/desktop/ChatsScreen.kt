@@ -322,6 +322,12 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
                 ) else Viewer(session, chat.id, v) { viewing = null }
             }
         }
+        // A phone older than 1.20.5 takes no actions: say so instead of hiding them silently.
+        if (connected && !canActCap) Text(
+            t("Aggiorna Kumo sul telefono (1.20.5 o successiva) per reagire, modificare ed eliminare i messaggi da qui."),
+            color = TextSecondary, style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(start = 20.dp, top = 4.dp),
+        )
         if (failed) Text(
             t("Il telefono non ha accettato il messaggio."), color = Danger, style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(start = 20.dp, top = 4.dp),
@@ -443,7 +449,7 @@ private fun Bubble(
     val hover = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     val actions = @Composable {
-        if (acts) LinkedMessageActions(m, session, visible = hovered, canAct = canAct, onReply = onReply, onEdit = onEdit)
+        if (acts) LinkedMessageActions(m, session.chats, visible = hovered, canAct = canAct, onReply = onReply, onEdit = onEdit)
     }
     Row(
         Modifier.fillMaxWidth().hoverable(hover),

@@ -90,6 +90,9 @@ dependencies {
     }
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
+    // Clicks and hover on composables, offscreen (no window).
+    @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+    testImplementation(compose.uiTest)
 }
 
 // Tor and the pluggable-transport client lyrebird (obfs4, Snowflake, webtunnel, meek) from the Tor

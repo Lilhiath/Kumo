@@ -255,12 +255,12 @@ fun LinkedReactions(m: MsgItem) {
  */
 @Composable
 fun LinkedMessageActions(
-    m: MsgItem, session: PhoneSession, visible: Boolean, canAct: Boolean,
+    m: MsgItem, chats: app.kumo.desktop.link.LinkedChats, visible: Boolean, canAct: Boolean,
     onReply: (MsgItem) -> Unit, onEdit: (MsgItem) -> Unit,
 ) {
     var menu by remember(m.id) { mutableStateOf(false) }
     val shown = visible || menu
-    fun act(a: String, extra: Map<String, String> = emptyMap()) { session.chats.messageAction(m.id, a, extra) }
+    fun act(a: String, extra: Map<String, String> = emptyMap()) { chats.messageAction(m.id, a, extra) }
     val scheduled = m.state == "SCHEDULED"
     Box {
         Ic(DeskIcons.More, 20.dp, TextSecondary, Modifier.alpha(if (shown) 1f else 0f).clickable(enabled = shown) { menu = true }.padding(horizontal = 4.dp), t("Altre azioni"))

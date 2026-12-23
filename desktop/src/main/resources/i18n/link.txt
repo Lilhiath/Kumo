@@ -384,3 +384,10 @@ es Aceptar siempre
 fr Toujours accepter
 de Immer annehmen
 pt Aceitar sempre
+
+Aggiorna Kumo sul telefono (1.20.5 o successiva) per reagire, modificare ed eliminare i messaggi da qui.
+en Update Kumo on the phone (1.20.5 or later) to react to, edit and delete messages from here.
+es Actualiza Kumo en el teléfono (1.20.5 o posterior) para reaccionar, editar y eliminar mensajes desde aquí.
+fr Mettez à jour Kumo sur le téléphone (1.20.5 ou ultérieure) pour réagir aux messages, les modifier et les supprimer d'ici.
+de Aktualisiere Kumo auf dem Handy (1.20.5 oder neuer), um von hier aus auf Nachrichten zu reagieren, sie zu bearbeiten und zu löschen.
+pt Atualize o Kumo no celular (1.20.5 ou posterior) para reagir, editar e apagar mensagens daqui.
