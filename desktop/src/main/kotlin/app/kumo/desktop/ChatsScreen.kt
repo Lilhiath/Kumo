@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -229,7 +230,9 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
     val messages by session.chats.messages.collectAsState()
     val errors by session.chats.errors.collectAsState()
     val focused = LocalWindowInfo.current.isWindowFocused
-    var draft by remember(chat.id) { mutableStateOf("") }
+    // The draft of each chat stays while Kumo runs (memory only), as on the phone.
+    var draft by remember(chat.id) { mutableStateOf(session.chats.drafts[chat.id].orEmpty()) }
+    LaunchedEffect(chat.id, draft) { if (draft.isBlank()) session.chats.drafts.remove(chat.id) else session.chats.drafts[chat.id] = draft }
     var failed by remember(chat.id) { mutableStateOf(false) }
     LaunchedEffect(errors) { if (errors > 0) failed = true }
     // Messages seen here count as read on the phone (with receipts, if enabled there).
@@ -266,6 +269,13 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
         val pinned by session.chats.pinned.collectAsState()
         var forwarding by remember(chat.id) { mutableStateOf<MsgItem?>(null) }
         var infoFor by remember(chat.id) { mutableStateOf<MsgItem?>(null) }
+        var rescheduling by remember(chat.id) { mutableStateOf<MsgItem?>(null) }
+        rescheduling?.let { m ->
+            ScheduleDialog(onPick = { at ->
+                rescheduling = null
+                session.chats.messageAction(m.id, LinkProtocol.A_RESCHEDULE, mapOf("at" to at.toString()))
+            }, onClose = { rescheduling = null })
+        }
         forwarding?.let { f ->
             val all by session.chats.chats.collectAsState()
             LinkedForwardDialog(all.orEmpty(), chat.id, onPick = { target ->
@@ -335,7 +345,7 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
                             m, chat, session, connected, acts = connected && canActCap, canAct = canAct,
                             extra = extra, pinned = pinned?.id == m.id,
                             onView = { viewing = it }, onReply = { replying = it }, onEdit = { editing = it },
-                            onForward = { forwarding = it }, onInfo = { infoFor = it },
+                            onForward = { forwarding = it }, onInfo = { infoFor = it }, onReschedule = { rescheduling = it },
                             // The first one accepted: offer to accept the next ones without asking.
                             onAccepted = { if (!chat.group && !autoAccept) askAuto = true },
                         )
@@ -364,6 +374,22 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
         )
         val outgoing by session.chats.outgoing.collectAsState()
         for (o in outgoing.filter { it.chat == chat.id }) OutgoingRow(o, session)
+        // Timed and scheduled messages, voice notes (phone 1.20.5).
+        var timer by remember(chat.id) { mutableStateOf<Long?>(null) }
+        var timerMenu by remember { mutableStateOf(false) }
+        var scheduling by remember(chat.id) { mutableStateOf(false) }
+        val recording by app.kumo.desktop.account.VoiceRecorder.state.collectAsState()
+        DisposableEffect(chat.id) { onDispose { app.kumo.desktop.account.VoiceRecorder.cancel() } }
+        (recording as? app.kumo.desktop.account.VoiceRecorder.State.Failed)?.message?.let {
+            Text(it, color = Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 20.dp, top = 4.dp))
+        }
+        timer?.takeIf { extra }?.let { ms ->
+            Row(Modifier.padding(start = 20.dp, top = 4.dp).clickable { timer = null }, verticalAlignment = Alignment.CenterVertically) {
+                Ic(com.example.tuio.ui.components.KumoIcons.Timer, 15.dp, Accent)
+                Spacer(Modifier.width(6.dp))
+                Text(t("I prossimi messaggi spariscono {0} dopo la lettura", timerLabel(ms)), color = Accent, style = MaterialTheme.typography.bodySmall)
+            }
+        }
         val scope = rememberCoroutineScope()
         val caps = (session.state.collectAsState().value as? PhoneState.Connected)?.caps.orEmpty()
         val canPut = LinkProtocol.CAP_PUT in caps
@@ -380,9 +406,28 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
                 IconAction(DeskIcons.Close, t("Annulla la risposta"), { replying = null }, tint = TextSecondary, size = 18.dp)
             }
         }
-        Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        val r = recording as? app.kumo.desktop.account.VoiceRecorder.State.Recording
+        if (r != null) Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(12.dp).background(Danger, CircleShape))
+            Spacer(Modifier.width(10.dp))
+            Text("%d:%02d".format(r.seconds / 60, r.seconds % 60), color = TextPrimary, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.weight(1f).height(6.dp).background(SurfaceColor, RoundedCornerShape(3.dp))) {
+                Box(Modifier.fillMaxWidth(kotlin.math.sqrt(r.level).coerceIn(0.02f, 1f)).fillMaxHeight().background(Accent, RoundedCornerShape(3.dp)))
+            }
+            Spacer(Modifier.width(12.dp))
+            if (r.seconds >= app.kumo.desktop.account.VoiceRecorder.MAX_SECONDS) Text(t("Durata massima  "), color = TextSecondary)
+            TextButton({ app.kumo.desktop.account.VoiceRecorder.cancel() }) { Text(t("Annulla"), color = TextSecondary) }
+            Button({
+                val ogg = app.kumo.desktop.account.VoiceRecorder.finish()
+                // In memory to the phone, then wiped: never a file on this computer.
+                if (ogg != null) scope.launch {
+                    try { if (!session.chats.sendVoice(chat.id, ogg)) failed = true } finally { ogg.fill(0) }
+                }
+            }, enabled = connected, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text(t("Invia")) }
+        } else Row(Modifier.fillMaxWidth().background(Bar).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             val send = {
-                if (connected && session.chats.sendText(draft, replying?.id)) { draft = ""; failed = false; replying = null }
+                if (connected && session.chats.sendText(draft, replying?.id, expireMs = timer.takeIf { extra })) { draft = ""; failed = false; replying = null }
             }
             var emoji by remember { mutableStateOf(false) }
             Box {
@@ -397,6 +442,23 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
             }, enabled = connected && canPut)
             if (chat.group) IconAction(kumoIcons.Poll, if (connected && !canPut) older else t("Sondaggio"), { polling = true }, enabled = connected && canPut)
             IconAction(kumoIcons.Location, if (connected && !canPut) older else t("Invia una posizione"), { locating = true }, enabled = connected && canPut)
+            if (extra) Box {
+                IconAction(kumoIcons.Timer, t("Timer e invio programmato"), { timerMenu = true }, tint = if (timer != null) Accent else null)
+                androidx.compose.material3.DropdownMenu(timerMenu, { timerMenu = false }) {
+                    androidx.compose.material3.DropdownMenuItem(text = { Text(t("Senza timer")) }, onClick = { timer = null; timerMenu = false })
+                    TIMER_CHOICES.forEach { ms ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(t("Sparisce {0} dopo la lettura", timerLabel(ms)), color = if (timer == ms) Accent else TextPrimary) },
+                            onClick = { timer = ms; timerMenu = false },
+                        )
+                    }
+                    androidx.compose.material3.HorizontalDivider()
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(t("Programma l'invio…")) }, enabled = draft.isNotBlank(),
+                        onClick = { timerMenu = false; scheduling = true },
+                    )
+                }
+            }
             OutlinedTextField(
                 value = draft, onValueChange = { draft = it.take(10_000) },
                 placeholder = { Text(if (connected) t("Scrivi un messaggio") else t("Il telefono non è raggiungibile"), color = TextSecondary) },
@@ -409,14 +471,19 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
                 },
             )
             Spacer(Modifier.width(10.dp))
-            Button(send, enabled = connected && draft.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
+            if (draft.isBlank() && extra && canPut) RoundAction(kumoIcons.MicWhite, t("Registra un vocale"), { app.kumo.desktop.account.VoiceRecorder.start() })
+            else Button(send, enabled = connected && draft.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
                 Text(t("Invia"))
             }
         }
+        if (scheduling) ScheduleDialog(onPick = { at ->
+            scheduling = false
+            if (connected && session.chats.sendText(draft, replying?.id, at = at)) { draft = ""; failed = false; replying = null }
+        }, onClose = { scheduling = false })
         sendingFile?.let { f ->
-            FileSendDialog(f, options = false, onSend = { opts ->
+            FileSendDialog(f, options = extra, onSend = { opts ->
                 sendingFile = null
-                scope.launch { session.chats.sendFile(chat.id, f, opts.caption) }
+                scope.launch { session.chats.sendFile(chat.id, f, opts.caption, opts.expireMs, opts.viewOnce) }
             }, onClose = { sendingFile = null })
         }
         if (polling) NewPollDialog(
@@ -459,7 +526,7 @@ private fun Bubble(
     m: MsgItem, chatItem: ChatItem, session: PhoneSession, connected: Boolean, acts: Boolean, canAct: Boolean,
     extra: Boolean, pinned: Boolean,
     onView: (MsgItem) -> Unit, onReply: (MsgItem) -> Unit, onEdit: (MsgItem) -> Unit,
-    onForward: (MsgItem) -> Unit, onInfo: (MsgItem) -> Unit, onAccepted: () -> Unit,
+    onForward: (MsgItem) -> Unit, onInfo: (MsgItem) -> Unit, onReschedule: (MsgItem) -> Unit, onAccepted: () -> Unit,
 ) {
     val group = chatItem.group
     val chat = chatItem.id
@@ -483,7 +550,7 @@ private fun Bubble(
     val actions = @Composable {
         if (acts) LinkedMessageActions(
             m, session.chats, visible = hovered, canAct = canAct, onReply = onReply, onEdit = onEdit,
-            extra = extra, pinned = pinned, onForward = onForward, onInfo = onInfo,
+            extra = extra, pinned = pinned, onForward = onForward, onInfo = onInfo, onReschedule = onReschedule,
         )
     }
     Row(
@@ -515,6 +582,9 @@ private fun Bubble(
             }
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (m.starred) Ic(com.example.tuio.ui.components.KumoIcons.Star, 13.dp, TextSecondary, Modifier.padding(end = 4.dp), t("Importante"))
+                m.expireMs?.let { ms ->
+                    Ic(com.example.tuio.ui.components.KumoIcons.Timer, 13.dp, TextSecondary, Modifier.padding(end = 4.dp), t("Sparisce {0} dopo la lettura", timerLabel(ms)))
+                }
                 // A click shows the earlier versions (phone 1.20.5).
                 if (m.edited) Text(
                     t("modificato  "), color = TextSecondary, style = MaterialTheme.typography.labelSmall,

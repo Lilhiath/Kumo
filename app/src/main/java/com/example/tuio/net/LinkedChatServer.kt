@@ -75,6 +75,7 @@ class LinkedChatServer(
     /** A file arriving from the computer, written encrypted into the store as it comes ([staged]). */
     private class Upload(
         val chat: Long, val name: String, val caption: String?, val size: Long, val staged: String, val out: OutputStream,
+        val expireMs: Long? = null, val viewOnce: Boolean = false,
     ) {
         var received = 0L
     }
@@ -108,10 +109,14 @@ class LinkedChatServer(
                 val replyTo = msg["reply"]?.let { id ->
                     id.toLongOrNull()?.let { servedMessage(chat, it) }?.takeIf { it.state != MessageState.PENDING_APPROVAL }?.uuid ?: ""
                 }
-                if (chat == null || chat !in visible || decoy.value || text.isEmpty() || text.length > TuIoRepository.MAX_TEXT_CHARS || replyTo == "") {
+                // Timed and scheduled (CAP_EXTRA): out of range is refused, never sent without them.
+                val exp = msg["exp"]?.let { it.toLongOrNull()?.takeIf(::validTimer) ?: -1L }
+                val at = msg["at"]?.let { it.toLongOrNull()?.takeIf(::validSchedule) ?: -1L }
+                if (chat == null || chat !in visible || decoy.value || text.isEmpty() || text.length > TuIoRepository.MAX_TEXT_CHARS ||
+                    replyTo == "" || exp == -1L || at == -1L || (exp != null && at != null)) {
                     send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_SEND))
                 } else scope.launch {
-                    runCatching { repo.sendText(chat, text, replyTo = replyTo) }
+                    runCatching { repo.sendText(chat, text, replyTo = replyTo, expireMs = exp, scheduledAt = at) }
                         .onFailure { send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_SEND)) }
                 }
             }
@@ -254,9 +259,13 @@ class LinkedChatServer(
             }
             return
         }
-        // Notices can only be deleted; scheduled messages deleted (their send cancelled) or starred.
+        // Notices can only be deleted; scheduled messages deleted (their send cancelled), starred,
+        // sent now or moved; "send now" and "reschedule" are only for them.
         if (m.kind == MessageKind.EVENT && a != LinkProtocol.A_DELETE_ME) return refuse()
-        if (m.isScheduled && a != LinkProtocol.A_DELETE_ME && a != LinkProtocol.A_STAR && a != LinkProtocol.A_UNSTAR) return refuse()
+        val forScheduled = setOf(LinkProtocol.A_DELETE_ME, LinkProtocol.A_STAR, LinkProtocol.A_UNSTAR, LinkProtocol.A_SEND_NOW, LinkProtocol.A_RESCHEDULE)
+        if (m.isScheduled && a !in forScheduled) return refuse()
+        if (!m.isScheduled && (a == LinkProtocol.A_SEND_NOW || a == LinkProtocol.A_RESCHEDULE)) return refuse()
+        val at = msg["at"]?.toLongOrNull()
         val target = msg["to"]?.toLongOrNull()?.let { visibleContacts[it] }
         val emoji = msg["emoji"]?.trim().orEmpty()
         val text = msg["text"]?.trim().orEmpty()
@@ -275,6 +284,8 @@ class LinkedChatServer(
             LinkProtocol.A_PIN_MSG -> m.state !in NOT_PINNABLE
             // Same rules as the phone's Forward: complete, never timed; to another chat I can write in.
             LinkProtocol.A_FORWARD -> forwardable(m) && target != null && target.id != c.id && target.id in visible && canAct(target)
+            LinkProtocol.A_SEND_NOW -> true
+            LinkProtocol.A_RESCHEDULE -> at != null && validSchedule(at)
             else -> false
         }
         // Delete for me, stars, downloads and forwarding work in read-only chats too, like on the phone.
@@ -295,6 +306,8 @@ class LinkedChatServer(
                     LinkProtocol.A_STAR, LinkProtocol.A_UNSTAR -> repo.setStarred(listOf(m.id), a == LinkProtocol.A_STAR)
                     LinkProtocol.A_PIN_MSG -> repo.setPinnedMessage(m.contactId, m.uuid)
                     LinkProtocol.A_FORWARD -> if (repo.forwardMessages(listOf(m.id), target!!.id) != 1) error("not forwarded")
+                    LinkProtocol.A_SEND_NOW -> repo.sendScheduledNow(m.id)
+                    LinkProtocol.A_RESCHEDULE -> repo.reschedule(m.id, at!!)
                 }
             }.isSuccess
             if (!ok) refuse()
@@ -309,13 +322,17 @@ class LinkedChatServer(
         val size = msg["size"]?.toLongOrNull() ?: -1
         val name = msg["name"].orEmpty().trim().take(MAX_NAME)
         val caption = msg["caption"]?.trim()?.take(TuIoRepository.MAX_TEXT_CHARS)?.takeIf { it.isNotEmpty() }
+        // Timed or "view once" (CAP_EXTRA): checked again when imported (photos and videos only).
+        val exp = msg["exp"]?.let { it.toLongOrNull()?.takeIf(::validTimer) ?: return putError(req) }
+        val once = msg["once"] == "1"
+        if (exp != null && once) return putError(req)
         val ok = chat != null && chat in visible && !decoy.value && name.isNotEmpty() && !uploads.containsKey(req) &&
             size in 1..minOf(LinkProtocol.PUT_MAX_BYTES, TuIoRepository.MAX_FILE_SIZE) &&
             uploads.size < MAX_UPLOADS && attachments.hasRoomFor(size * 2) // staged copy + the attachment
         if (!ok) return putError(req)
         val staged = STAGED_PREFIX + java.util.UUID.randomUUID().toString().replace("-", "")
         val out = runCatching { attachments.openOutput(staged) }.getOrNull() ?: return putError(req)
-        uploads[req] = Upload(chat, name, caption, size, staged, out)
+        uploads[req] = Upload(chat, name, caption, size, staged, out, exp, once)
     }
 
     private fun putData(msg: Map<String, String>) {
@@ -335,7 +352,7 @@ class LinkedChatServer(
             return putError(req)
         }
         scope.launch {
-            runCatching { repo.sendStaged(u.chat, u.staged, u.name, u.caption) }
+            runCatching { repo.sendStaged(u.chat, u.staged, u.name, u.caption, u.expireMs, u.viewOnce) }
                 .onSuccess { send(mapOf("t" to LinkProtocol.T_PUT_OK, "req" to req)) }
                 .onFailure { putError(req) }
         }
@@ -607,6 +624,7 @@ class LinkedChatServer(
             if (m.isAudio) m.transcript?.let { put("transcript", it.take(TRANSCRIPT_CHARS)) }
         }
         if (m.starred) put("star", "1")
+        m.expireMs?.let { put("exp", it.toString()) }
         if (forwardable(m)) put("fw", "1")
         m.myReaction?.let { put("my", it) }
         m.theirReaction?.let { put("their", it) }
@@ -705,6 +723,12 @@ class LinkedChatServer(
         }
         if (LinkProtocol.encode(f).size <= INFO_MAX_BYTES) send(f)
     }
+
+    /** A timer the phone offers for timed messages. */
+    private fun validTimer(ms: Long) = ms in com.example.tuio.data.MIN_DISAPPEAR_MS..com.example.tuio.data.MAX_DISAPPEAR_MS
+
+    /** A send time the phone accepts: up to [TuIoRepository.MAX_SCHEDULE_AHEAD_MS] from now (a past one sends now). */
+    private fun validSchedule(at: Long) = at > 0 && at <= System.currentTimeMillis() + TuIoRepository.MAX_SCHEDULE_AHEAD_MS
 
     /** What msgs-end tells about the open chat is the same (a new lastSeen alone doesn't resend the window). */
     private fun sameChatState(a: com.example.tuio.data.Contact?, b: com.example.tuio.data.Contact?) =

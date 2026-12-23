@@ -266,7 +266,39 @@ class PhoneInteropTest {
                 check(chats.messageAction(copy.id, P.A_DELETE_ME))
                 withTimeout(120_000) { chats.messages.first { l -> l != null && l.none { it.id == copy.id } } }
                 step("forwarded copy deleted there")
+                chats.open(chat.id)
+                withTimeout(120_000) { chats.messages.first { l -> l?.any { it.text == texts[0] } == true } }
             }
+
+            // Send options: a timed text, a scheduled one moved then sent now, a voice note from memory.
+            val timed = "a tempo ${System.nanoTime()}"
+            check(chats.sendText(timed, expireMs = 5 * 60_000L))
+            until("timed text sent from here") { l -> l.any { it.outgoing && it.text == timed && it.expireMs == 5 * 60_000L } }
+            withTimeout(300_000) { while (store.messages(contact.id).none { it.body == timed }) delay(2_000) }
+            step("timed text reached this account, timer=${store.messages(contact.id).first { it.body == timed }.expireMs}")
+            val later = "programmato ${System.nanoTime()}"
+            check(chats.sendText(later, at = System.currentTimeMillis() + 3_600_000L))
+            until("scheduled on the phone") { l -> l.any { it.text == later && it.state == "SCHEDULED" } }
+            val sched = chats.messages.value!!.first { it.text == later }
+            val moved = System.currentTimeMillis() + 7_200_000L
+            check(chats.messageAction(sched.id, P.A_RESCHEDULE, mapOf("at" to moved.toString())))
+            until("rescheduled") { l -> l.first { it.id == sched.id }.at == moved }
+            check(store.messages(contact.id).none { it.body == later }) { "scheduled text left early" }
+            check(chats.messageAction(sched.id, P.A_SEND_NOW))
+            until("sent now") { l -> l.firstOrNull { it.text == later }?.state.let { it != null && it != "SCHEDULED" } }
+            withTimeout(300_000) { while (store.messages(contact.id).none { it.body == later }) delay(2_000) }
+            step("scheduled text reached this account after send-now")
+            val w = app.kumo.desktop.account.OggOpus.Writer()
+            val frame = ShortArray(app.kumo.desktop.account.OggOpus.FRAME)
+            var n = 0L
+            repeat(2 * 50) {
+                for (i in frame.indices) frame[i] = (kotlin.math.sin(2 * Math.PI * 440 * n++ / 48_000) * 10_000).toInt().toShort()
+                w.frame(frame)
+            }
+            check(chats.sendVoice(chat.id, w.finish())) { "voice note refused by the phone" }
+            until("voice note queued on the phone") { l -> l.any { it.outgoing && it.kind == P.K_VOICE } }
+            withTimeout(300_000) { while (store.messages(contact.id).none { !it.outgoing && it.file?.mime?.startsWith("audio/") == true }) delay(2_000) }
+            step("voice note reached this account")
         } finally {
             session.stop()
         }

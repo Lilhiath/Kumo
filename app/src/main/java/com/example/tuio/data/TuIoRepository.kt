@@ -644,13 +644,21 @@ class TuIoRepository(
     /**
      * A file sent from a linked computer, already encrypted in the store under [staged]: imported
      * as a normal attachment (type from the name, metadata stripped) and queued. [staged] is deleted.
+     * [expireMs] (timed) and [viewOnce] as in [sendFile]: photos and videos only.
      */
-    suspend fun sendStaged(contactId: Long, staged: String, name: String, caption: String?) = io {
+    suspend fun sendStaged(
+        contactId: Long, staged: String, name: String, caption: String?, expireMs: Long? = null, viewOnce: Boolean = false,
+    ) = io {
         try {
             val uuid = UUID.randomUUID().toString()
             val f = attachments.importStaged(staged, uuid, Sanitize.fileName(name), Sanitize.mimeFor(name), MAX_FILE_SIZE)
             try {
-                insertOutgoing(contactId, uuid, MessageKind.FILE, f.name, f.mime, f.size, f.sha256, caption = cleanCaption(caption))
+                val media = f.mime.startsWith("image/") || f.mime.startsWith("video/")
+                require(media || (expireMs == null && !viewOnce)) { "Solo foto e video a tempo" }
+                insertOutgoing(
+                    contactId, uuid, MessageKind.FILE, f.name, f.mime, f.size, f.sha256, caption = cleanCaption(caption),
+                    viewOnce = viewOnce && !isVault(contactId), expireMs = expireMs,
+                )
             } catch (e: Exception) {
                 attachments.delete(uuid)
                 throw e

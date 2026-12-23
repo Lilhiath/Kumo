@@ -291,6 +291,36 @@ class LinkedChatsTest {
     }
 
     @Test
+    fun `timed and scheduled texts carry their fields, plain ones none`() {
+        val sent = CopyOnWriteArrayList<Map<String, String>>()
+        val c = chats(sent)
+        c.open(4)
+        assertTrue(c.sendText("a"))
+        assertFalse(sent.last().containsKey("exp") || sent.last().containsKey("at"))
+        assertTrue(c.sendText("b", expireMs = 60_000))
+        assertEquals("60000", sent.last()["exp"])
+        assertTrue(c.sendText("c", at = 1_900_000_000_000))
+        assertEquals("1900000000000", sent.last()["at"])
+    }
+
+    @Test
+    fun `a voice note goes from memory, with its own name`() = runBlocking {
+        val sent = CopyOnWriteArrayList<Map<String, String>>()
+        val c = chats(sent)
+        val ogg = ByteArray(70_000) { it.toByte() }
+        val done = async { c.sendVoice(4, ogg) }
+        while (sent.none { it["t"] == LinkProtocol.T_PUT_END }) yield()
+        val begin = sent.first { it["t"] == LinkProtocol.T_PUT }
+        assertTrue(begin["name"]!!.matches(Regex("Vocale_\\d{8}_\\d{6}\\.ogg")))
+        assertEquals("70000", begin["size"])
+        assertNull(begin["exp"])
+        val data = sent.filter { it["t"] == LinkProtocol.T_PUT_DATA }.flatMap { LinkProtocol.unb64(it["data"]!!).toList() }
+        assertArrayEquals(ogg, data.toByteArray())
+        c.onFrame(mapOf("t" to LinkProtocol.T_PUT_OK, "req" to begin["req"]!!))
+        assertTrue(done.await())
+    }
+
+    @Test
     fun `message info is asked for and read`() {
         val sent = CopyOnWriteArrayList<Map<String, String>>()
         val c = chats(sent)

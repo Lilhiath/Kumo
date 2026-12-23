@@ -97,7 +97,8 @@ object LinkProtocol {
      * there; a poll has pm (0/1 multiple answers), p<i> (option), pn<i> (votes), pmine (my choices, "0,2").
      * A message still to approve (kind [K_PENDING], only when asked with pend) has no content at all,
      * only pf = 1 for a file and its size: accepted or rejected with [A_ACCEPT] / [A_REJECT].
-     * Since 1.20.5 ([CAP_EXTRA]) also star (1 = starred on the phone) and fw (1 = can be forwarded).
+     * Since 1.20.5 ([CAP_EXTRA]) also star (1 = starred on the phone), fw (1 = can be forwarded) and
+     * exp (a timed message: ms after reading).
      */
     const val T_MSG = "msg"
     /**
@@ -136,7 +137,8 @@ object LinkProtocol {
      * [A_DELETE_ME], [A_DELETE_ALL] (mine only), [A_VOTE] (c = choices, "0,2"; groups); since 1.20.5
      * [A_ACCEPT] and [A_REJECT], the only actions on a message still to approve; with [CAP_EXTRA]
      * [A_DOWNLOAD] (a file offered by the contact), [A_STAR] / [A_UNSTAR], [A_PIN_MSG] (at the top of
-     * the chat) and [A_FORWARD] (to = chat of the list).
+     * the chat), [A_FORWARD] (to = chat of the list); on a scheduled message [A_SEND_NOW] and
+     * [A_RESCHEDULE] (at = ms).
      * Refused: [T_ERROR] with what = [T_MSG_ACT] and a. Since phone 1.20.4.
      */
     const val T_MSG_ACT = "msg-act"
@@ -152,6 +154,8 @@ object LinkProtocol {
     const val A_UNSTAR = "unstar"
     const val A_PIN_MSG = "pin-msg"
     const val A_FORWARD = "forward"
+    const val A_SEND_NOW = "send-now"
+    const val A_RESCHEDULE = "reschedule"
 
     /**
      * Computer → phone: details of a message on screen (fields chat, id). Answer, one frame of the same
@@ -202,7 +206,8 @@ object LinkProtocol {
      * followed by [T_PUT_DATA] frames (req, data: base64url, at most [DATA_CHUNK] bytes) and
      * [T_PUT_END] (req). The phone answers [T_PUT_OK] (req) once the message is queued, or
      * [T_ERROR] with what = [T_PUT] and req (refused, too big, no space, broken); [T_CANCEL] stops it.
-     * Since phone 1.20.3.
+     * Since phone 1.20.3; with [CAP_EXTRA] also exp (timed, ms) or once = 1 ("view once"), photos
+     * and videos only.
      */
     const val T_PUT = "put"
     const val T_PUT_DATA = "put-data"
@@ -219,7 +224,9 @@ object LinkProtocol {
     const val PCM_RATE = 16_000
     /**
      * Computer → phone: send a text (fields chat, text); since phone 1.20.4 ([CAP_ACT]) also
-     * reply = id of the message on screen it answers.
+     * reply = id of the message on screen it answers; with [CAP_EXTRA] exp (timed: gone this many ms
+     * after reading) or at (scheduled: sent then by the phone, ms). Older phones ignore them, so the
+     * computer offers them only with [CAP_EXTRA].
      */
     const val T_SEND = "send"
     /** Computer → phone: the open chat was seen on the computer (field chat). */

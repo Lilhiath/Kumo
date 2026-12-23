@@ -55,6 +55,8 @@ data class MsgItem(
     val poll: PollItem? = null,
     /** Starred on the phone; can be forwarded (phones from 1.20.5). */
     val starred: Boolean = false, val forwardable: Boolean = false,
+    /** Timed: disappears this long after it is read (phones from 1.20.5). */
+    val expireMs: Long? = null,
 ) {
     /** Still to approve on the phone (kind K_PENDING): no content, accept or reject. */
     val pending: Boolean get() = kind == LinkProtocol.K_PENDING
@@ -200,15 +202,23 @@ class LinkedChats {
         // pend: messages still to approve come too (as placeholders), to accept them from here.
         request(mapOf("t" to LinkProtocol.T_OPEN, "chat" to chat.toString(), "limit" to limit.toString(), "pend" to "1"))
 
-    /** [replyTo] = id of a message on screen this text answers. */
-    fun sendText(text: String, replyTo: Long? = null): Boolean {
+    /**
+     * [replyTo] = id of a message on screen this text answers; [expireMs] = timed, [at] = scheduled
+     * (only for phones with CAP_EXTRA: older ones would send it right away, without them).
+     */
+    fun sendText(text: String, replyTo: Long? = null, expireMs: Long? = null, at: Long? = null): Boolean {
         val chat = _openChat.value ?: return false
         val t = text.trim()
         if (t.isEmpty()) return false
         val fields = mutableMapOf("t" to LinkProtocol.T_SEND, "chat" to chat.toString(), "text" to t)
         replyTo?.let { fields["reply"] = it.toString() }
+        expireMs?.let { fields["exp"] = it.toString() }
+        at?.let { fields["at"] = it.toString() }
         return request(fields)
     }
+
+    /** What I was writing in each chat, kept while Kumo runs (memory only, like the phone's drafts). */
+    val drafts: MutableMap<Long, String> = ConcurrentHashMap()
 
     /** An action on a chat of the list (LinkProtocol.A_PIN…): the new state comes with the list. */
     fun chatAction(chat: Long, a: String, extra: Map<String, String> = emptyMap()): Boolean =
@@ -242,11 +252,22 @@ class LinkedChats {
      * Sends [file] to the phone, which then sends it in [chat] like a file chosen there. The bytes
      * go only through the session; nothing is copied on this computer. True = queued on the phone.
      */
-    suspend fun sendFile(chat: Long, file: java.io.File, caption: String?): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val size = file.length()
+    suspend fun sendFile(chat: Long, file: java.io.File, caption: String?, expireMs: Long? = null, viewOnce: Boolean = false): Boolean =
+        if (!file.isFile) { _outgoing.value = _outgoing.value + Outgoing("u" + reqSeq.incrementAndGet(), chat, file.name.take(255), 0, failed = true); false }
+        else send(chat, file.name, file.length(), caption, expireMs, viewOnce) { file.inputStream() }
+
+    /** A voice note recorded here (Ogg Opus, in memory): it goes to the phone without touching the disk. */
+    suspend fun sendVoice(chat: Long, ogg: ByteArray): Boolean {
+        val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss").format(java.util.Date())
+        return send(chat, "Vocale_$stamp.ogg", ogg.size.toLong(), null, null, false) { ogg.inputStream() }
+    }
+
+    private suspend fun send(
+        chat: Long, name: String, size: Long, caption: String?, expireMs: Long?, viewOnce: Boolean, open: () -> java.io.InputStream,
+    ): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val req = "u" + reqSeq.incrementAndGet()
-        val item = Outgoing(req, chat, file.name.take(255), size)
-        if (size !in 1..LinkProtocol.PUT_MAX_BYTES || !file.isFile) { _outgoing.value = _outgoing.value + item.copy(failed = true); return@withContext false }
+        val item = Outgoing(req, chat, name.take(255), size)
+        if (size !in 1..LinkProtocol.PUT_MAX_BYTES) { _outgoing.value = _outgoing.value + item.copy(failed = true); return@withContext false }
         val answer = kotlinx.coroutines.CompletableDeferred<Boolean>()
         putWaits[req] = answer
         _outgoing.value = _outgoing.value + item
@@ -255,9 +276,11 @@ class LinkedChats {
         }
         val begin = mutableMapOf("t" to LinkProtocol.T_PUT, "req" to req, "chat" to chat.toString(), "name" to item.name, "size" to size.toString())
         caption?.trim()?.takeIf { it.isNotEmpty() }?.let { begin["caption"] = it.take(10_000) }
+        expireMs?.let { begin["exp"] = it.toString() }
+        if (viewOnce) begin["once"] = "1"
         var ok = request(begin)
         try {
-            if (ok) file.inputStream().use { input ->
+            if (ok) open().use { input ->
                 val buf = ByteArray(LinkProtocol.DATA_CHUNK)
                 var sent = 0L
                 var lastShown = 0L
@@ -457,7 +480,7 @@ class LinkedChats {
                 else -> null
             },
             poll = pollItem(f),
-            starred = f["star"] == "1", forwardable = f["fw"] == "1",
+            starred = f["star"] == "1", forwardable = f["fw"] == "1", expireMs = f["exp"]?.toLongOrNull()?.takeIf { it > 0 },
         )
     }
 

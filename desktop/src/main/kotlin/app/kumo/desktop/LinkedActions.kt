@@ -264,7 +264,7 @@ fun LinkedMessageActions(
     m: MsgItem, chats: app.kumo.desktop.link.LinkedChats, visible: Boolean, canAct: Boolean,
     onReply: (MsgItem) -> Unit, onEdit: (MsgItem) -> Unit,
     extra: Boolean = false, pinned: Boolean = false,
-    onForward: (MsgItem) -> Unit = {}, onInfo: (MsgItem) -> Unit = {},
+    onForward: (MsgItem) -> Unit = {}, onInfo: (MsgItem) -> Unit = {}, onReschedule: (MsgItem) -> Unit = {},
 ) {
     var menu by remember(m.id) { mutableStateOf(false) }
     val shown = visible || menu
@@ -293,6 +293,11 @@ fun LinkedMessageActions(
                 act(if (m.starred) LinkProtocol.A_UNSTAR else LinkProtocol.A_STAR)
             }
             if (extra && hasInfo(m)) item(t("Info messaggio"), KumoIcons.Info) { onInfo(m) }
+            // A scheduled message: out now, or at another time (as on the phone).
+            if (extra && canAct && scheduled) {
+                item(t("Invia ora"), KumoIcons.Send) { act(LinkProtocol.A_SEND_NOW) }
+                item(t("Cambia orario…"), KumoIcons.Scheduled) { onReschedule(m) }
+            }
             item(if (scheduled) t("Annulla l'invio") else t("Elimina per me"), KumoIcons.Delete, danger = true) { act(LinkProtocol.A_DELETE_ME) }
             if (canAct && m.outgoing && !scheduled && m.state != "QUEUED") item(t("Elimina per tutti"), KumoIcons.Delete, danger = true) { act(LinkProtocol.A_DELETE_ALL) }
         }
