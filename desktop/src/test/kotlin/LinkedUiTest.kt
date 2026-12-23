@@ -20,12 +20,20 @@ import app.kumo.desktop.link.LinkedChats
 import app.kumo.desktop.link.MsgItem
 import com.example.tuio.link.LinkProtocol
 import java.util.concurrent.CopyOnWriteArrayList
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
 
 /** The linked chat's message actions, driven with a mouse offscreen, as laid out in the chat. */
 @OptIn(ExperimentalTestApi::class)
 class LinkedUiTest {
+    // The items are found by their Italian text: on a computer in another language (the Linux
+    // build runs in English) they would be translated.
+    @Before fun italian() = app.kumo.desktop.Lang.set("it")
+
+    @After fun systemLanguage() = app.kumo.desktop.Lang.set(null)
+
     @Test
     fun `a quick reaction under the mouse goes to the phone`() = runComposeUiTest {
         val sent = CopyOnWriteArrayList<Map<String, String>>()
@@ -57,7 +65,7 @@ class LinkedUiTest {
     }
 
     @Test
-    fun `the more menu stars, pins and forwards (phone 1_20_5)`() = runComposeUiTest {
+    fun `the more menu stars, pins and forwards (phone 1_20_6)`() = runComposeUiTest {
         val sent = CopyOnWriteArrayList<Map<String, String>>()
         val chats = LinkedChats().apply { sendFrame = { sent += it; true } }
         chats.open(9)
