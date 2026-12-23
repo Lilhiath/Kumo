@@ -270,4 +270,47 @@ class LinkedChatsTest {
         assertTrue(c.chats.value!![0].blocked)
         assertFalse(c.chats.value!![1].blocked)
     }
+
+    @Test
+    fun `star, forward flag and the pinned message (phone 1_20_5)`() {
+        val c = chats(CopyOnWriteArrayList())
+        c.open(4)
+        c.onFrame(mapOf("t" to LinkProtocol.T_MSGS_BEGIN, "chat" to "4"))
+        c.onFrame(mapOf("t" to LinkProtocol.T_MSG, "chat" to "4", "id" to "1", "kind" to "text", "text" to "a", "star" to "1", "fw" to "1"))
+        c.onFrame(mapOf("t" to LinkProtocol.T_MSG, "chat" to "4", "id" to "2", "kind" to "text", "text" to "b"))
+        c.onFrame(mapOf("t" to LinkProtocol.T_MSGS_END, "chat" to "4", "pin" to "2", "pk" to "text", "pt" to "b"))
+        val (a, b) = c.messages.value!!
+        assertTrue(a.starred && a.forwardable)
+        assertFalse(b.starred || b.forwardable)
+        assertEquals(app.kumo.desktop.link.PinnedItem(2, "text", "b"), c.pinned.value)
+        // Pinned but outside the messages sent: banner without a jump; none = no banner.
+        c.onFrame(mapOf("t" to LinkProtocol.T_MSGS_END, "chat" to "4", "pk" to "photo", "pt" to ""))
+        assertEquals(app.kumo.desktop.link.PinnedItem(null, "photo", ""), c.pinned.value)
+        c.onFrame(mapOf("t" to LinkProtocol.T_MSGS_END, "chat" to "4"))
+        assertNull(c.pinned.value)
+    }
+
+    @Test
+    fun `message info is asked for and read`() {
+        val sent = CopyOnWriteArrayList<Map<String, String>>()
+        val c = chats(sent)
+        c.open(4)
+        assertTrue(c.requestMsgInfo(9))
+        assertEquals(mapOf("t" to LinkProtocol.T_MSG_INFO, "chat" to "4", "id" to "9"), sent.last())
+        // Another chat's answer is ignored.
+        c.onFrame(mapOf("t" to LinkProtocol.T_MSG_INFO, "chat" to "5", "id" to "9"))
+        assertNull(c.msgInfo.value)
+        c.onFrame(mapOf(
+            "t" to LinkProtocol.T_MSG_INFO, "chat" to "4", "id" to "9", "sent" to "100",
+            "m0n" to "Anna", "m0s" to "READ", "m0r" to "300", "m1n" to "Bob", "m1s" to "QUEUED",
+            "r0e" to "👍", "r1n" to "Anna", "r1e" to "❤️",
+            "h0t" to "first", "h0a" to "50",
+        ))
+        val info = c.msgInfo.value!!
+        assertEquals(100L, info.long("sent"))
+        assertEquals(listOf("Anna" to "READ", "Bob" to "QUEUED"), info.members.map { it.name to it.state })
+        assertEquals(300L, info.members[0].read)
+        assertEquals(listOf(null to "👍", "Anna" to "❤️"), info.reactions.map { it.name to it.emoji })
+        assertEquals("first", info.history.single().text)
+    }
 }

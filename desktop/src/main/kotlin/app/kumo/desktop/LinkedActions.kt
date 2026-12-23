@@ -5,7 +5,12 @@ import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -251,12 +256,15 @@ fun LinkedReactions(m: MsgItem) {
 
 /**
  * Next to the bubble under the mouse: reactions, reply and the "more" menu (copy, edit, delete).
- * [canAct] = I can still write in the chat (otherwise only copy and delete for me).
+ * [canAct] = I can still write in the chat (otherwise only copy and delete for me). [extra] = the
+ * phone takes forward, pin, star and message info (1.20.5); [pinned] = this one is at the top.
  */
 @Composable
 fun LinkedMessageActions(
     m: MsgItem, chats: app.kumo.desktop.link.LinkedChats, visible: Boolean, canAct: Boolean,
     onReply: (MsgItem) -> Unit, onEdit: (MsgItem) -> Unit,
+    extra: Boolean = false, pinned: Boolean = false,
+    onForward: (MsgItem) -> Unit = {}, onInfo: (MsgItem) -> Unit = {},
 ) {
     var menu by remember(m.id) { mutableStateOf(false) }
     val shown = visible || menu
@@ -277,6 +285,14 @@ fun LinkedMessageActions(
                 }
             }
             if (canAct && editable(m)) item(if (isCaptioned(m)) t("Modifica la didascalia") else t("Modifica"), KumoIcons.Edit) { onEdit(m) }
+            if (extra && m.forwardable) item(t("Inoltra…"), KumoIcons.Forward) { onForward(m) }
+            if (extra && canAct && !scheduled && m.state !in NOT_PINNABLE) item(if (pinned) t("Togli dall'alto") else t("Fissa in alto"), KumoIcons.Pin) {
+                if (pinned) chats.openChat.value?.let { chats.chatAction(it, LinkProtocol.A_UNPIN_MSG) } else act(LinkProtocol.A_PIN_MSG)
+            }
+            if (extra) item(if (m.starred) t("Togli da importanti") else t("Segna come importante"), KumoIcons.Star) {
+                act(if (m.starred) LinkProtocol.A_UNSTAR else LinkProtocol.A_STAR)
+            }
+            if (extra && hasInfo(m)) item(t("Info messaggio"), KumoIcons.Info) { onInfo(m) }
             item(if (scheduled) t("Annulla l'invio") else t("Elimina per me"), KumoIcons.Delete, danger = true) { act(LinkProtocol.A_DELETE_ME) }
             if (canAct && m.outgoing && !scheduled && m.state != "QUEUED") item(t("Elimina per tutti"), KumoIcons.Delete, danger = true) { act(LinkProtocol.A_DELETE_ALL) }
         }
@@ -297,6 +313,99 @@ fun LinkedMessageActions(
 }
 
 private fun isCaptioned(m: MsgItem) = m.kind == LinkProtocol.K_PHOTO || m.kind == LinkProtocol.K_VIDEO
+
+/** As the phone's "Pin": not for messages still arriving or rejected (scheduled ones are checked apart). */
+private val NOT_PINNABLE = setOf("RECEIVING", "REJECTED", "PENDING_APPROVAL")
+
+/** Something to show in the info: my sent message's times, reactions, earlier versions. */
+fun hasInfo(m: MsgItem) = (m.outgoing && m.state != "SCHEDULED") || m.edited || m.my != null || m.their != null || m.reacts != null
+
+/** Where to forward: the other chats of the phone's list (the phone checks again). */
+@Composable
+fun LinkedForwardDialog(chats: List<ChatItem>, from: Long, onPick: (ChatItem) -> Unit, onClose: () -> Unit) {
+    val targets = chats.filter { it.id != from && !it.blocked }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(t("Inoltra a…")) },
+        text = {
+            Column(Modifier.width(380.dp).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                targets.forEach { c ->
+                    IconLabel(
+                        (if (c.group) "👥 " else "") + c.name, color = TextPrimary, maxLines = 1, iconTint = TextSecondary,
+                        modifier = Modifier.fillMaxWidth().clickable { onPick(c) }.padding(vertical = 9.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClose) { Text(t("Annulla")) } },
+    )
+}
+
+/**
+ * Info about a message, from the phone: when mine was sent, delivered and read (in groups, by whom),
+ * who reacted, and the earlier versions of an edited one.
+ */
+@Composable
+fun LinkedMessageInfoDialog(m: MsgItem, info: app.kumo.desktop.link.MsgInfo?, group: Boolean, chatName: String, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(t("Info messaggio")) },
+        text = {
+            Column(Modifier.width(420.dp).heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (info == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
+                else {
+                    @Composable fun line(label: String, at: Long?) = Row(Modifier.fillMaxWidth()) {
+                        Text(label, color = Accent, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(at?.let(::dateTime) ?: t("Non ancora"), color = TextPrimary)
+                    }
+                    @Composable fun title(text: String) = Text(text, color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                    if (m.outgoing && m.state != "SCHEDULED") {
+                        line(t("Inviato"), info.long("sent"))
+                        if (!group) {
+                            line(t("Consegnato"), info.long("delivered"))
+                            line(t("Letto"), info.long("read"))
+                            Text(t("Se {0} ha disattivato le conferme di lettura, «Letto» non compare.", chatName), color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            listOf(
+                                "READ" to t("Letto da"), "DELIVERED" to t("Consegnato a"), "SENT" to t("Inviato a"), "QUEUED" to t("In attesa"),
+                            ).forEach { (state, label) ->
+                                val people = info.members.filter { it.state == state }
+                                if (people.isNotEmpty()) Column {
+                                    title(label)
+                                    people.forEach { p ->
+                                        val at = if (state == "READ") p.read else if (state == "DELIVERED") p.delivered else null
+                                        Text(p.name + (at?.let { " · " + dateTime(it) }.orEmpty()), color = TextPrimary, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (info.reactions.isNotEmpty()) Column {
+                        title(t("Reazioni"))
+                        info.reactions.forEach { r ->
+                            Row(Modifier.padding(start = 8.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(r.emoji, fontSize = 16.sp)
+                                Spacer(Modifier.width(8.dp))
+                                Text(r.name ?: t("Tu"), color = TextPrimary)
+                            }
+                        }
+                    }
+                    if (info.history.isNotEmpty()) Column {
+                        title(t("Versioni precedenti"))
+                        info.history.asReversed().forEach { v ->
+                            Column(Modifier.padding(start = 8.dp, top = 4.dp)) {
+                                Text(t("Sostituito {0}", dateTime(v.at)), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                                Text(v.text, color = TextPrimary)
+                            }
+                        }
+                    }
+                    if (info.fields["cut"] == "1") Text(t("Elenco accorciato: il resto è sul telefono."), color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClose) { Text(t("Chiudi")) } },
+    )
+}
 
 /** My texts, and captions that exist (the phone checks again: a caption is changed, not added). */
 private fun editable(m: MsgItem) = m.outgoing && m.state != "SCHEDULED" &&

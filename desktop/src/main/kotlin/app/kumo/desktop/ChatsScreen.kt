@@ -258,8 +258,26 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
         }
         if (details) PhoneInfoDialog(session, chat) { details = false }
         val list = messages
-        val canActCap = LinkProtocol.CAP_ACT in (session.state.collectAsState().value as? PhoneState.Connected)?.caps.orEmpty()
+        val phoneCaps = (session.state.collectAsState().value as? PhoneState.Connected)?.caps.orEmpty()
+        val canActCap = LinkProtocol.CAP_ACT in phoneCaps
+        // Forward, pin, star, message info, downloads (phone 1.20.5).
+        val extra = connected && LinkProtocol.CAP_EXTRA in phoneCaps
         val canAct by session.chats.canAct.collectAsState()
+        val pinned by session.chats.pinned.collectAsState()
+        var forwarding by remember(chat.id) { mutableStateOf<MsgItem?>(null) }
+        var infoFor by remember(chat.id) { mutableStateOf<MsgItem?>(null) }
+        forwarding?.let { f ->
+            val all by session.chats.chats.collectAsState()
+            LinkedForwardDialog(all.orEmpty(), chat.id, onPick = { target ->
+                forwarding = null
+                session.chats.messageAction(f.id, LinkProtocol.A_FORWARD, mapOf("to" to target.id.toString()))
+            }) { forwarding = null }
+        }
+        infoFor?.let { m ->
+            LaunchedEffect(m.id) { session.chats.requestMsgInfo(m.id) }
+            val info by session.chats.msgInfo.collectAsState()
+            LinkedMessageInfoDialog(m, info?.takeIf { it.id == m.id }, chat.group, chat.name) { infoFor = null }
+        }
         var replying by remember(chat.id) { mutableStateOf<MsgItem?>(null) }
         var editing by remember(chat.id) { mutableStateOf<MsgItem?>(null) }
         editing?.let { e ->
@@ -288,6 +306,16 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
                 if (behind && !listState.isScrollInProgress) listState.scrollToItem(listState.layoutInfo.totalItemsCount - 1)
             }
         }
+        pinned?.let { p ->
+            val index = p.id?.let { id -> list?.indexOfFirst { it.id == id }?.takeIf { it >= 0 } }
+            val scope = rememberCoroutineScope()
+            PinnedBar(
+                label(p.kind, p.text).lineSequence().firstOrNull().orEmpty(),
+                // +1: the "older messages" row comes first.
+                onJump = { index?.let { scope.launch { stick = false; listState.animateScrollToItem(it + 1) } } },
+                onUnpin = { if (extra && canAct) session.chats.chatAction(chat.id, LinkProtocol.A_UNPIN_MSG) },
+            )
+        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (list == null) CircularProgressIndicator(color = Accent, modifier = Modifier.align(Alignment.Center))
             else SelectionContainer {
@@ -305,7 +333,9 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
                     items(list, key = { it.id }) { m ->
                         Bubble(
                             m, chat, session, connected, acts = connected && canActCap, canAct = canAct,
+                            extra = extra, pinned = pinned?.id == m.id,
                             onView = { viewing = it }, onReply = { replying = it }, onEdit = { editing = it },
+                            onForward = { forwarding = it }, onInfo = { infoFor = it },
                             // The first one accepted: offer to accept the next ones without asking.
                             onAccepted = { if (!chat.group && !autoAccept) askAuto = true },
                         )
@@ -427,7 +457,9 @@ private fun OutgoingRow(o: app.kumo.desktop.link.Outgoing, session: PhoneSession
 @Composable
 private fun Bubble(
     m: MsgItem, chatItem: ChatItem, session: PhoneSession, connected: Boolean, acts: Boolean, canAct: Boolean,
-    onView: (MsgItem) -> Unit, onReply: (MsgItem) -> Unit, onEdit: (MsgItem) -> Unit, onAccepted: () -> Unit,
+    extra: Boolean, pinned: Boolean,
+    onView: (MsgItem) -> Unit, onReply: (MsgItem) -> Unit, onEdit: (MsgItem) -> Unit,
+    onForward: (MsgItem) -> Unit, onInfo: (MsgItem) -> Unit, onAccepted: () -> Unit,
 ) {
     val group = chatItem.group
     val chat = chatItem.id
@@ -449,7 +481,10 @@ private fun Bubble(
     val hover = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     val actions = @Composable {
-        if (acts) LinkedMessageActions(m, session.chats, visible = hovered, canAct = canAct, onReply = onReply, onEdit = onEdit)
+        if (acts) LinkedMessageActions(
+            m, session.chats, visible = hovered, canAct = canAct, onReply = onReply, onEdit = onEdit,
+            extra = extra, pinned = pinned, onForward = onForward, onInfo = onInfo,
+        )
     }
     Row(
         Modifier.fillMaxWidth().hoverable(hover),
@@ -476,15 +511,21 @@ private fun Bubble(
                 }
                 place != null -> LocationBody(place, session.http) { showPlace = true }
                 !isAttachment(m.kind) -> IconLabel(label(m.kind, m.text), color = TextPrimary)
-                else -> Attachment(m, chat, session, connected, onView)
+                else -> Attachment(m, chat, session, connected, extra, onView)
             }
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                if (m.edited) Text(t("modificato  "), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                if (m.starred) Ic(com.example.tuio.ui.components.KumoIcons.Star, 13.dp, TextSecondary, Modifier.padding(end = 4.dp), t("Importante"))
+                // A click shows the earlier versions (phone 1.20.5).
+                if (m.edited) Text(
+                    t("modificato  "), color = TextSecondary, style = MaterialTheme.typography.labelSmall,
+                    modifier = if (extra) Modifier.clickable { onInfo(m) } else Modifier,
+                )
                 Text(time(m.at), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
                 if (m.outgoing) TickMark(m.state, 16.dp, Modifier.padding(start = 4.dp))
             }
         }
-            LinkedReactions(m)
+            // A click shows who reacted (phone 1.20.5).
+            Box(if (extra) Modifier.clickable { onInfo(m) } else Modifier) { LinkedReactions(m) }
         }
         if (!m.outgoing) actions()
     }
@@ -498,7 +539,7 @@ private fun isAttachment(kind: String) = kind == LinkProtocol.K_PHOTO || kind ==
 
 /** Photo / video thumbnail, voice note player or file, fetched from the phone on demand (memory only). */
 @Composable
-private fun Attachment(m: MsgItem, chat: Long, session: PhoneSession, connected: Boolean, onView: (MsgItem) -> Unit) {
+private fun Attachment(m: MsgItem, chat: Long, session: PhoneSession, connected: Boolean, extra: Boolean, onView: (MsgItem) -> Unit) {
     val chats = session.chats
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         when (m.kind) {
@@ -571,6 +612,22 @@ private fun Attachment(m: MsgItem, chat: Long, session: PhoneSession, connected:
             else -> IconLabel("📄 ${Saves.displayName(m)}" + humanSize(m.size).let { if (it.isEmpty()) "" else "  ·  $it" }, color = TextPrimary)
         }
         if (m.media && m.save) SaveRow(m, chats, connected)
+        if (!m.outgoing) PhoneDownloadRow(m, chats, connected && extra)
+    }
+}
+
+/** A file the contact offered and the phone hasn't downloaded: fetched there, then shown here. */
+@Composable
+private fun PhoneDownloadRow(m: MsgItem, chats: app.kumo.desktop.link.LinkedChats, canAsk: Boolean) {
+    when (m.state) {
+        "OFFERED", "NO_SPACE" -> Row(verticalAlignment = Alignment.CenterVertically) {
+            if (canAsk) OutlinedButton({ chats.messageAction(m.id, LinkProtocol.A_DOWNLOAD) }) {
+                Text(t("Scarica sul telefono"), color = TextPrimary)
+            }
+            if (m.size > 0) Text("  ${humanSize(m.size)}", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+            if (m.state == "NO_SPACE") Text(t("  Spazio esaurito sul telefono"), color = Danger, style = MaterialTheme.typography.labelSmall)
+        }
+        "REQUESTED", "RECEIVING" -> Text(t("Download sul telefono…"), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
     }
 }
 

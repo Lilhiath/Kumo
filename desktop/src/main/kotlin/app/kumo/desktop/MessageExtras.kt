@@ -262,7 +262,8 @@ fun PinnedBar(text: String, onJump: () -> Unit, onUnpin: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Ic(KumoIcons.Pin, 16.dp, Accent)
-        Text(text, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+        // A leading emoji (photo, place…) becomes the phone's line icon.
+        IconLabel(text, color = TextSecondary, maxLines = 1, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, iconSize = 14.dp)
         IconAction(DeskIcons.Close, t("Togli dai fissati"), onUnpin, tint = TextSecondary, size = 18.dp)
     }
 }

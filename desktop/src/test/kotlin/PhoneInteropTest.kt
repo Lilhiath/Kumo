@@ -178,6 +178,101 @@ class PhoneInteropTest {
     }
 
     /**
+     * The phone 1.20.5 message actions from a linked computer (KUMO_INTEROP_EXTRA=1): this account sends
+     * two texts and a small document; a second identity of this computer links as the phone's screen
+     * (paste pair.txt into the phone's debug field), accepts them, then stars, pins, reacts, reads the
+     * info, asks the phone to download the document and forwards a text to another chat (deleted
+     * there afterwards). Texts are checked, never logged.
+     */
+    private suspend fun extraMode(
+        service: AccountService, tor: TorRuntime, contact: app.kumo.desktop.peer.Contact, dir: File, out: File,
+        scope: CoroutineScope, step: (String) -> Unit,
+    ) {
+        val P = com.example.tuio.link.LinkProtocol
+        val store = service.store
+        val texts = List(2) { "extra ${it + 1} ${System.nanoTime()}" }
+        texts.forEach { store.sendText(contact.id, it) }
+        val doc = File(dir, "nota-${System.nanoTime() % 100000}.txt").apply { writeText("prova ".repeat(2000)) }
+        app.kumo.desktop.account.AccountFiles.send(store, contact.id, doc)
+        service.node.wake(contact.id)
+        withTimeout(900_000) {
+            while (store.messages(contact.id).count { it.outgoing && it.state in setOf("DELIVERED", "READ") } < 3) delay(2_000)
+        }
+        step("2 texts + 1 document delivered to the phone")
+        val links = app.kumo.desktop.link.LinkStore(SecretVault(File(dir, "link").apply { mkdirs() }, MemoryGuard()))
+        val pairing = app.kumo.desktop.link.Pairing.start(tor, links)
+        File(out, "pair.txt").writeText(pairing.qr.encode())
+        step("pair.txt written")
+        val phone = try { withTimeout(900_000) { pairing.await() } } finally { pairing.close() }
+        step("paired with the phone")
+        val session = app.kumo.desktop.link.PhoneSession(tor, links, phone)
+        session.start(scope)
+        try {
+            val connected = withTimeout(600_000) { session.state.first { it is app.kumo.desktop.link.PhoneState.Connected } } as app.kumo.desktop.link.PhoneState.Connected
+            step("linked session connected, caps=${connected.caps}")
+            check(P.CAP_EXTRA in connected.caps) { "phone without CAP_EXTRA" }
+            val chats = session.chats
+            fun ours(c: app.kumo.desktop.link.ChatItem) = !c.group && c.unread >= 3
+            val chat = withTimeout(120_000) { chats.chats.first { l -> l?.any(::ours) == true }!!.first(::ours) }
+            chats.open(chat.id)
+            withTimeout(120_000) { chats.messages.first { l -> l != null && l.count { it.pending } >= 3 } }
+            check(chats.chatAction(chat.id, P.A_ACCEPT_ALL))
+            suspend fun until(label: String, ok: (List<app.kumo.desktop.link.MsgItem>) -> Boolean) {
+                withTimeoutOrNull(120_000) { chats.messages.first { l -> l != null && ok(l) } } ?: error("timeout: $label")
+                step(label)
+            }
+            until("accepted: 2 texts and the document") { l -> l.none { it.pending } && texts.all { t -> l.any { it.text == t } } && l.any { it.kind == P.K_FILE } }
+            val first = chats.messages.value!!.first { it.text == texts[0] }
+            val second = chats.messages.value!!.first { it.text == texts[1] }
+            check(first.forwardable) { "text not forwardable" }
+
+            check(chats.messageAction(first.id, P.A_STAR))
+            until("starred") { l -> l.first { it.id == first.id }.starred }
+            check(chats.messageAction(first.id, P.A_UNSTAR))
+            until("unstarred") { l -> !l.first { it.id == first.id }.starred }
+
+            check(chats.messageAction(first.id, P.A_PIN_MSG))
+            withTimeout(120_000) { chats.pinned.first { it?.id == first.id && it.text == texts[0] } }
+            step("pinned at the top")
+            check(chats.chatAction(chat.id, P.A_UNPIN_MSG))
+            withTimeout(120_000) { chats.pinned.first { it == null } }
+            step("unpinned")
+
+            check(chats.messageAction(first.id, P.A_REACT, mapOf("emoji" to "👍")))
+            until("reacted") { l -> l.first { it.id == first.id }.my == "👍" }
+            check(chats.requestMsgInfo(first.id))
+            val info = withTimeout(60_000) { chats.msgInfo.first { it?.id == first.id }!! }
+            step("info: reactions=${info.reactions.map { (it.name == null) to it.emoji }}")
+            check(info.reactions.any { it.name == null && it.emoji == "👍" }) { "my reaction missing in the info" }
+            withTimeout(300_000) { while (store.messages(contact.id).none { it.body == texts[0] && it.peerReaction == "👍" }) delay(2_000) }
+            step("the reaction reached this account")
+
+            val file = chats.messages.value!!.first { it.kind == P.K_FILE }
+            step("document state on the phone: ${file.state}")
+            if (file.state == "OFFERED") {
+                check(chats.messageAction(file.id, P.A_DOWNLOAD))
+                until("download asked: document on the phone") { l -> l.first { it.id == file.id }.media }
+            }
+
+            val target = chats.chats.value!!.firstOrNull { it.id != chat.id && !it.group && !it.blocked }
+            if (target == null) step("no other chat to forward to: skipped")
+            else {
+                check(chats.messageAction(second.id, P.A_FORWARD, mapOf("to" to target.id.toString())))
+                delay(3_000)
+                chats.open(target.id)
+                val copy = withTimeout(120_000) { chats.messages.first { l -> l?.any { it.outgoing && it.text == texts[1] } == true }!! }
+                    .last { it.outgoing && it.text == texts[1] }
+                step("forwarded to another chat")
+                check(chats.messageAction(copy.id, P.A_DELETE_ME))
+                withTimeout(120_000) { chats.messages.first { l -> l != null && l.none { it.id == copy.id } } }
+                step("forwarded copy deleted there")
+            }
+        } finally {
+            session.stop()
+        }
+    }
+
+    /**
      * Voice calls with the phone, both directions: the computer calls (answer on the phone), then
      * waits for a call from the phone (answered here). Only counters are logged, never audio.
      */
@@ -301,7 +396,9 @@ class PhoneInteropTest {
                 @Suppress("UNREACHABLE_CODE") error("")
             }
             step("contact connected: name='${contact.name}' pq=${contact.pq}")
-            if (System.getenv("KUMO_INTEROP_APPROVE") == "1") {
+            if (System.getenv("KUMO_INTEROP_EXTRA") == "1") {
+                extraMode(service, tor, contact, dir, out, scope, ::step)
+            } else if (System.getenv("KUMO_INTEROP_APPROVE") == "1") {
                 approveMode(service, tor, contact, dir, out, scope, ::step)
             } else if (System.getenv("KUMO_INTEROP_VIDEO") == "1") {
                 videoMode(service, ::step)

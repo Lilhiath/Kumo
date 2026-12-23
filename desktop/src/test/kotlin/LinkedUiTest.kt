@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.runComposeUiTest
@@ -53,5 +54,50 @@ class LinkedUiTest {
         waitForIdle()
         val react = sent.lastOrNull { it["t"] == LinkProtocol.T_MSG_ACT }
         assertEquals(mapOf("t" to LinkProtocol.T_MSG_ACT, "chat" to "9", "id" to "5", "a" to LinkProtocol.A_REACT, "emoji" to emoji), react)
+    }
+
+    @Test
+    fun `the more menu stars, pins and forwards (phone 1_20_5)`() = runComposeUiTest {
+        val sent = CopyOnWriteArrayList<Map<String, String>>()
+        val chats = LinkedChats().apply { sendFrame = { sent += it; true } }
+        chats.open(9)
+        val m = MsgItem(id = 5, outgoing = true, kind = LinkProtocol.K_TEXT, text = "ciao", at = 0, state = "READ", sender = null, edited = false, forwardable = true)
+        var forwarded: MsgItem? = null
+        var info: MsgItem? = null
+        setContent {
+            Row {
+                LinkedMessageActions(
+                    m, chats, visible = true, canAct = true, onReply = {}, onEdit = {},
+                    extra = true, onForward = { forwarded = it }, onInfo = { info = it },
+                )
+            }
+        }
+        fun menu(item: String) {
+            onNodeWithContentDescription("Altre azioni").performMouseInput { click() }
+            waitForIdle()
+            onNodeWithText(item).performMouseInput { click() }
+            waitForIdle()
+        }
+        menu("Segna come importante")
+        assertEquals(LinkProtocol.A_STAR, sent.last()["a"])
+        menu("Fissa in alto")
+        assertEquals(LinkProtocol.A_PIN_MSG, sent.last()["a"])
+        menu("Inoltra…")
+        assertEquals(5L, forwarded?.id)
+        menu("Info messaggio")
+        assertEquals(5L, info?.id)
+    }
+
+    @Test
+    fun `an older phone shows none of the new items`() = runComposeUiTest {
+        val chats = LinkedChats().apply { sendFrame = { true } }
+        chats.open(9)
+        val m = MsgItem(id = 5, outgoing = true, kind = LinkProtocol.K_TEXT, text = "ciao", at = 0, state = "READ", sender = null, edited = false, forwardable = true)
+        setContent { Row { LinkedMessageActions(m, chats, visible = true, canAct = true, onReply = {}, onEdit = {}) } }
+        onNodeWithContentDescription("Altre azioni").performMouseInput { click() }
+        waitForIdle()
+        onNodeWithText("Elimina per me").assertExists()
+        onNodeWithText("Inoltra…").assertDoesNotExist()
+        onNodeWithText("Segna come importante").assertDoesNotExist()
     }
 }

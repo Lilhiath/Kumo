@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -116,6 +117,15 @@ class LinkedChatServer(
             }
             LinkProtocol.T_CHAT_ACT -> chatAction(msg)
             LinkProtocol.T_MSG_ACT -> messageAction(msg)
+            LinkProtocol.T_MSG_INFO -> {
+                val chat = msg["chat"]?.toLongOrNull()
+                val m = msg["id"]?.toLongOrNull()?.let { servedMessage(chat, it) }
+                if (chat == null || m == null || m.state == MessageState.PENDING_APPROVAL || m.kind == MessageKind.EVENT) {
+                    send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_MSG_INFO))
+                } else scope.launch {
+                    runCatching { messageInfo(chat, m) }.onFailure { send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_MSG_INFO)) }
+                }
+            }
             LinkProtocol.T_SEEN -> {
                 val chat = msg["chat"]?.toLongOrNull() ?: return
                 if (chat in visible) scope.launch { runCatching { repo.markChatSeen(chat, readReceipts()) } }
@@ -192,6 +202,7 @@ class LinkedChatServer(
             LinkProtocol.A_UNBLOCK -> !c.isGroup && c.blocked
             LinkProtocol.A_RENAME -> !c.isGroup && name.isNotEmpty() && name.length <= LinkProtocol.NAME_MAX
             LinkProtocol.A_ACCEPT_ALL -> !c.isGroup
+            LinkProtocol.A_UNPIN_MSG -> c.pinnedMessage != null && canAct(c)
             else -> false
         }
         if (!valid) return refuse()
@@ -217,6 +228,7 @@ class LinkedChatServer(
                     LinkProtocol.A_UNBLOCK -> { repo.setBlocked(chat, false); true }
                     LinkProtocol.A_RENAME -> { repo.renameContact(chat, name); true }
                     LinkProtocol.A_ACCEPT_ALL -> { repo.approveAllAndTrust(chat, autoDownload); true }
+                    LinkProtocol.A_UNPIN_MSG -> { repo.setPinnedMessage(chat, null); true }
                     else -> false
                 }
             }.getOrDefault(false)
@@ -242,8 +254,10 @@ class LinkedChatServer(
             }
             return
         }
-        // Notices and scheduled messages can only be deleted (for a scheduled one: its send cancelled).
-        if ((m.kind == MessageKind.EVENT || m.isScheduled) && a != LinkProtocol.A_DELETE_ME) return refuse()
+        // Notices can only be deleted; scheduled messages deleted (their send cancelled) or starred.
+        if (m.kind == MessageKind.EVENT && a != LinkProtocol.A_DELETE_ME) return refuse()
+        if (m.isScheduled && a != LinkProtocol.A_DELETE_ME && a != LinkProtocol.A_STAR && a != LinkProtocol.A_UNSTAR) return refuse()
+        val target = msg["to"]?.toLongOrNull()?.let { visibleContacts[it] }
         val emoji = msg["emoji"]?.trim().orEmpty()
         val text = msg["text"]?.trim().orEmpty()
         val choices = msg["c"].orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }.distinct().take(LinkProtocol.POLL_MAX_OPTIONS)
@@ -255,10 +269,17 @@ class LinkedChatServer(
                     (m.kind == MessageKind.FILE && m.caption != null))
             LinkProtocol.A_DELETE_ME, LinkProtocol.A_DELETE_ALL -> true
             LinkProtocol.A_VOTE -> c.isGroup && Polls.parse(m.body) != null
+            // A file the contact offered: fetched by the phone as soon as the sender is reachable.
+            LinkProtocol.A_DOWNLOAD -> !m.outgoing && m.kind == MessageKind.FILE && m.state in DOWNLOADABLE
+            LinkProtocol.A_STAR, LinkProtocol.A_UNSTAR -> true
+            LinkProtocol.A_PIN_MSG -> m.state !in NOT_PINNABLE
+            // Same rules as the phone's Forward: complete, never timed; to another chat I can write in.
+            LinkProtocol.A_FORWARD -> forwardable(m) && target != null && target.id != c.id && target.id in visible && canAct(target)
             else -> false
         }
-        // Delete for me is allowed in read-only chats too, like on the phone.
-        if (!valid || (a != LinkProtocol.A_DELETE_ME && !canAct(c))) return refuse()
+        // Delete for me, stars, downloads and forwarding work in read-only chats too, like on the phone.
+        val readOnly = a in setOf(LinkProtocol.A_DELETE_ME, LinkProtocol.A_STAR, LinkProtocol.A_UNSTAR, LinkProtocol.A_DOWNLOAD, LinkProtocol.A_FORWARD)
+        if (!valid || (!readOnly && !canAct(c))) return refuse()
         scope.launch {
             val ok = runCatching {
                 when (a) {
@@ -270,6 +291,10 @@ class LinkedChatServer(
                         repo.deleteForEveryone(m.contactId, listOf(m.id))
                     }
                     LinkProtocol.A_VOTE -> repo.groups.vote(m.id, choices)
+                    LinkProtocol.A_DOWNLOAD -> repo.requestDownload(m.id)
+                    LinkProtocol.A_STAR, LinkProtocol.A_UNSTAR -> repo.setStarred(listOf(m.id), a == LinkProtocol.A_STAR)
+                    LinkProtocol.A_PIN_MSG -> repo.setPinnedMessage(m.contactId, m.uuid)
+                    LinkProtocol.A_FORWARD -> if (repo.forwardMessages(listOf(m.id), target!!.id) != 1) error("not forwarded")
                 }
             }.isSuccess
             if (!ok) refuse()
@@ -359,22 +384,33 @@ class LinkedChatServer(
         if (chat == null) return
         openJob = scope.launch {
             combine(repo.observeMessages(chat), decoy) { list, d -> if (d || chat !in visible) emptyList() else list }
-                .distinctUntilChanged().debounce(DEBOUNCE_MS).conflate()
-                .collect { list ->
+                // Read with the messages: a pin, "always accept" or a block changes the contact, not them.
+                .map { list -> list to runCatching { repo.getContact(chat) }.getOrNull() }
+                .distinctUntilChanged { a, b -> a.first == b.first && sameChatState(a.second, b.second) }
+                .debounce(DEBOUNCE_MS).conflate()
+                .collect { (list, fresh) ->
                     val all = list.filter { (pend || it.state != MessageState.PENDING_APPROVAL) && it.viewOnce == 0 && !it.hidden }
                     val shown = all.takeLast(limit)
                     served = shown.associateBy { it.id }
                     send(mapOf("t" to LinkProtocol.T_MSGS_BEGIN, "chat" to chat.toString()))
                     for (m in shown) send(messageFields(chat, m))
-                    // Read now: the list's copy can be older than this change ("always accept" just set).
-                    val contact = runCatching { repo.getContact(chat) }.getOrNull() ?: visibleContacts[chat]
+                    // Read with the messages: the list's copy can be older ("always accept" just set).
+                    val contact = fresh ?: visibleContacts[chat]
                     val act = contact?.let { runCatching { canAct(it) }.getOrDefault(false) } == true
-                    send(mapOf(
+                    val end = mutableMapOf(
                         "t" to LinkProtocol.T_MSGS_END, "chat" to chat.toString(),
                         "more" to if (all.size > shown.size) "1" else "0",
                         "act" to if (act) "1" else "0",
                         "auto" to if (contact?.autoAccept == true) "1" else "0",
-                    ))
+                    )
+                    // The message pinned at the top, as the phone's banner shows it.
+                    contact?.pinnedMessage?.let { uuid -> all.lastOrNull { it.uuid == uuid } }?.let { p ->
+                        if (p.id in served) end["pin"] = p.id.toString()
+                        val pc = content(p, preview = true)
+                        end["pk"] = pc.getValue("kind")
+                        end["pt"] = pc.getValue("text")
+                    }
+                    send(end)
                 }
         }
     }
@@ -570,6 +606,8 @@ class LinkedChatServer(
             if (canSave(m)) put("save", "1")
             if (m.isAudio) m.transcript?.let { put("transcript", it.take(TRANSCRIPT_CHARS)) }
         }
+        if (m.starred) put("star", "1")
+        if (forwardable(m)) put("fw", "1")
         m.myReaction?.let { put("my", it) }
         m.theirReaction?.let { put("their", it) }
         m.groupReactions?.let { put("reacts", it) }
@@ -668,6 +706,62 @@ class LinkedChatServer(
         if (LinkProtocol.encode(f).size <= INFO_MAX_BYTES) send(f)
     }
 
+    /** What msgs-end tells about the open chat is the same (a new lastSeen alone doesn't resend the window). */
+    private fun sameChatState(a: com.example.tuio.data.Contact?, b: com.example.tuio.data.Contact?) =
+        a?.pinnedMessage == b?.pinnedMessage && a?.autoAccept == b?.autoAccept && a?.blocked == b?.blocked &&
+            a?.isInvited == b?.isInvited && a?.status == b?.status
+
+    /** Forward allowed as on the phone: complete messages, never timed or "view once", not notices. */
+    private fun forwardable(m: Message) = m.kind != MessageKind.EVENT && m.state !in NOT_FORWARDABLE &&
+        !m.isViewOnce && m.expireMs == null && !m.isScheduled &&
+        (m.kind != MessageKind.FILE || attachments.exists(m.storageKey))
+
+    /**
+     * What the phone's message info, reactions list and edit history show, in one frame (see
+     * [LinkProtocol.T_MSG_INFO]); the longest lists are cut to fit.
+     */
+    private suspend fun messageInfo(chat: Long, m: Message) {
+        val group = visibleContacts[chat]?.isGroup == true
+        val f = LinkedHashMap<String, String>()
+        f["t"] = LinkProtocol.T_MSG_INFO
+        f["chat"] = chat.toString()
+        f["id"] = m.id.toString()
+        if (m.outgoing && !m.isScheduled) {
+            repo.messageTimes(m.id)?.let { t ->
+                t.sent?.let { f["sent"] = it.toString() }
+                if (!group) {
+                    t.delivered?.let { f["delivered"] = it.toString() }
+                    t.read?.let { f["read"] = it.toString() }
+                }
+            }
+            if (group) repo.groups.deliveryInfo(m.id).take(LinkProtocol.INFO_MAX_MEMBERS).forEachIndexed { i, d ->
+                f["m${i}n"] = d.name.take(NAME_CHARS)
+                f["m${i}s"] = d.state.name
+                d.deliveredAt?.let { f["m${i}d"] = it.toString() }
+                d.readAt?.let { f["m${i}r"] = it.toString() }
+            }
+        }
+        repo.reactionDetails(m.id).take(LinkProtocol.INFO_MAX_MEMBERS).forEachIndexed { i, r ->
+            r.name?.let { f["r${i}n"] = it.take(NAME_CHARS) }
+            f["r${i}e"] = r.emoji.take(LinkProtocol.REACTION_MAX)
+        }
+        m.editHistory.takeLast(MAX_HISTORY).forEachIndexed { i, v ->
+            f["h${i}t"] = (if (group) repo.groups.plainMentions(chat, v.text) else v.text).take(TuIoRepository.MAX_TEXT_CHARS)
+            f["h${i}a"] = v.replacedAt.toString()
+        }
+        if (chat != servedChat || chat !in visible || decoy.value) return
+        // One frame: drop the oldest versions, then the last members, until it fits.
+        for (prefix in listOf("h", "m", "r")) {
+            while (LinkProtocol.encode(f).size > INFO_MAX_BYTES) {
+                val last = f.keys.mapNotNull { k -> if (k.startsWith(prefix)) k.drop(1).takeWhile(Char::isDigit).toIntOrNull() else null }.maxOrNull() ?: break
+                val p = "$prefix$last"
+                f.keys.removeAll { it.startsWith(p) && it.drop(p.length).firstOrNull()?.isDigit() != true }
+                f["cut"] = "1"
+            }
+        }
+        if (LinkProtocol.encode(f).size <= INFO_MAX_BYTES) send(f)
+    }
+
     private fun photoVersion(key: String): String =
         LinkProtocol.b64(java.security.MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).copyOf(9))
 
@@ -695,6 +789,15 @@ class LinkedChatServer(
         const val THUMB_PX = 480
         const val VIEW_PX = 1600
         const val JPEG_QUALITY = 85
+        /** Earlier versions of an edited message sent with its info (the phone keeps them all). */
+        const val MAX_HISTORY = 50
+        val DOWNLOADABLE = setOf(MessageState.OFFERED, MessageState.NO_SPACE)
+        /** As the phone's "Pin": not for messages still arriving, to approve, rejected or scheduled. */
+        val NOT_PINNABLE = setOf(MessageState.PENDING_APPROVAL, MessageState.RECEIVING, MessageState.REJECTED, MessageState.SCHEDULED)
+        val NOT_FORWARDABLE = setOf(
+            MessageState.PENDING_APPROVAL, MessageState.REJECTED, MessageState.OFFERED,
+            MessageState.REQUESTED, MessageState.RECEIVING, MessageState.NO_SPACE,
+        )
         val NOT_ON_DEVICE = setOf(
             MessageState.OFFERED, MessageState.REQUESTED, MessageState.RECEIVING, MessageState.NO_SPACE,
             MessageState.PENDING_APPROVAL, MessageState.REJECTED,

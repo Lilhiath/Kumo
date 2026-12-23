@@ -53,6 +53,8 @@ data class MsgItem(
     val quote: QuoteItem? = null,
     /** A group poll with its votes (null = not a poll, or a phone older than 1.20.4). */
     val poll: PollItem? = null,
+    /** Starred on the phone; can be forwarded (phones from 1.20.5). */
+    val starred: Boolean = false, val forwardable: Boolean = false,
 ) {
     /** Still to approve on the phone (kind K_PENDING): no content, accept or reject. */
     val pending: Boolean get() = kind == LinkProtocol.K_PENDING
@@ -60,6 +62,29 @@ data class MsgItem(
 
 /** The quoted message of a reply; [missing] = no longer on the phone (or not shown on computers). */
 data class QuoteItem(val missing: Boolean, val mine: Boolean = false, val sender: String? = null, val kind: String = LinkProtocol.K_TEXT, val text: String = "")
+
+/** The message pinned at the top of the open chat: [id] when it is among those shown. */
+data class PinnedItem(val id: Long?, val kind: String, val text: String)
+
+/** Details of a message (LinkProtocol.T_MSG_INFO), as the phone sent them. */
+class MsgInfo(val chat: Long, val id: Long, val fields: Map<String, String>) {
+    fun long(k: String) = fields[k]?.toLongOrNull()
+    /** Group members: name, state, delivered at, read at. */
+    val members: List<Member> = indices("m", "n").map { i ->
+        Member(fields["m${i}n"].orEmpty(), fields["m${i}s"].orEmpty(), long("m${i}d"), long("m${i}r"))
+    }
+    /** Who reacted ([Reaction.name] null = me). */
+    val reactions: List<Reaction> = indices("r", "e").map { i -> Reaction(fields["r${i}n"], fields["r${i}e"].orEmpty()) }
+    /** Earlier versions of an edited message, oldest first. */
+    val history: List<Version> = indices("h", "t").map { i -> Version(fields["h${i}t"].orEmpty(), long("h${i}a") ?: 0) }
+
+    private fun indices(prefix: String, suffix: String) =
+        generateSequence(0) { it + 1 }.takeWhile { fields.containsKey("$prefix$it$suffix") }.take(1000).toList()
+
+    class Member(val name: String, val state: String, val delivered: Long?, val read: Long?)
+    class Reaction(val name: String?, val emoji: String)
+    class Version(val text: String, val at: Long)
+}
 
 /** A poll: options with their vote counts, and my choices. */
 data class PollItem(val multi: Boolean, val options: List<String>, val votes: List<Int>, val mine: Set<Int>)
@@ -105,6 +130,14 @@ class LinkedChats {
     /** The open chat's contact is trusted: its messages arrive without asking (phones from 1.20.5). */
     val autoAccept: StateFlow<Boolean> = _autoAccept.asStateFlow()
 
+    private val _pinned = MutableStateFlow<PinnedItem?>(null)
+    /** The message pinned at the top of the open chat (phones from 1.20.5). */
+    val pinned: StateFlow<PinnedItem?> = _pinned.asStateFlow()
+
+    private val _msgInfo = MutableStateFlow<MsgInfo?>(null)
+    /** The last message details received (check [MsgInfo.id]). */
+    val msgInfo: StateFlow<MsgInfo?> = _msgInfo.asStateFlow()
+
     private val _refusals = MutableSharedFlow<Refusal>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     /** Chat and message actions the phone refused. */
     val refusals: SharedFlow<Refusal> = _refusals.asSharedFlow()
@@ -149,6 +182,8 @@ class LinkedChats {
         _more.value = false
         _canAct.value = false
         _autoAccept.value = false
+        _pinned.value = null
+        _msgInfo.value = null
         limit = LinkProtocol.MSG_WINDOW
         if (chat != null) openRequest(chat) else request(mapOf("t" to LinkProtocol.T_OPEN, "chat" to ""))
     }
@@ -183,6 +218,13 @@ class LinkedChats {
     fun messageAction(id: Long, a: String, extra: Map<String, String> = emptyMap()): Boolean {
         val chat = _openChat.value ?: return false
         return request(mapOf("t" to LinkProtocol.T_MSG_ACT, "chat" to chat.toString(), "id" to id.toString(), "a" to a) + extra)
+    }
+
+    /** Asks for the details of a message of the open chat; they arrive in [msgInfo]. */
+    fun requestMsgInfo(id: Long): Boolean {
+        val chat = _openChat.value ?: return false
+        _msgInfo.value = null
+        return request(mapOf("t" to LinkProtocol.T_MSG_INFO, "chat" to chat.toString(), "id" to id.toString()))
     }
 
     /** A poll in a group chat (the phone checks it like its own). */
@@ -328,6 +370,14 @@ class LinkedChats {
                 _more.value = f["more"] == "1"
                 _canAct.value = f["act"] == "1"
                 _autoAccept.value = f["auto"] == "1"
+                _pinned.value = f["pk"]?.let { kind ->
+                    PinnedItem(f["pin"]?.toLongOrNull(), kind.take(16), f["pt"].orEmpty().take(200))
+                }
+            }
+            LinkProtocol.T_MSG_INFO -> {
+                val chat = f["chat"]?.toLongOrNull() ?: return
+                val id = f["id"]?.toLongOrNull() ?: return
+                if (chat == _openChat.value) _msgInfo.value = MsgInfo(chat, id, f)
             }
             LinkProtocol.T_NOTIFY -> {
                 val chat = f["chat"]?.toLongOrNull() ?: return
@@ -350,7 +400,7 @@ class LinkedChats {
             LinkProtocol.T_ERROR -> when (f["what"]) {
                 LinkProtocol.T_GET -> f["req"]?.let(transfers::remove)?.fail()
                 LinkProtocol.T_PUT -> f["req"]?.let(putWaits::get)?.complete(false)
-                LinkProtocol.T_CHAT_ACT, LinkProtocol.T_MSG_ACT -> _refusals.tryEmit(Refusal(f["what"]!!, f["a"].orEmpty().take(32)))
+                LinkProtocol.T_CHAT_ACT, LinkProtocol.T_MSG_ACT, LinkProtocol.T_MSG_INFO -> _refusals.tryEmit(Refusal(f["what"]!!, f["a"].orEmpty().take(32)))
                 else -> _errors.value++
             }
         }
@@ -407,6 +457,7 @@ class LinkedChats {
                 else -> null
             },
             poll = pollItem(f),
+            starred = f["star"] == "1", forwardable = f["fw"] == "1",
         )
     }
 

@@ -42,12 +42,13 @@ class CallVideoTest {
         return VideoTools(dec, cam, testPattern = true)
     }
 
-    private fun <T : Any> waitFor(ms: Long = 20_000, what: () -> T?): T = runBlocking {
-        withTimeout(ms) {
+    /** [label] names the step in the failure (the stack trace doesn't show it). */
+    private fun <T : Any> waitFor(label: String = "", ms: Long = 20_000, what: () -> T?): T = runBlocking {
+        kotlinx.coroutines.withTimeoutOrNull(ms) {
             var v = what()
             while (v == null) { kotlinx.coroutines.delay(50); v = what() }
             v
-        }
+        } ?: throw AssertionError("timed out after $ms ms: $label")
     }
 
     @Test
@@ -60,37 +61,40 @@ class CallVideoTest {
         val asks = AtomicInteger()
         val sending = AtomicBoolean(false)
         val pieces = AtomicInteger()
+        val droppedFrames: MutableSet<Int> = Collections.synchronizedSet(HashSet())
         a = CallVideo(t!!, send = { f ->
             assertEquals(CallWire.CALL_VIDEO, f[0])
             pieces.incrementAndGet()
             if (!drop.get()) b.onPacket(f)
+            else droppedFrames += (f[1].toInt() and 0xFF shl 8) or (f[2].toInt() and 0xFF)
             true
         }, askKeyFrame = { b.requestKeyFrame() }, onSending = { sending.set(it) })
         b = CallVideo(t, send = { f -> a.onPacket(f); true }, askKeyFrame = { asks.incrementAndGet(); a.requestKeyFrame() }, onSending = {})
         try {
             a.setCamera(true)
-            val first = waitFor { b.remote.value }
+            val first = waitFor("first picture") { b.remote.value }
             assertEquals(320, first.width)
             assertEquals(240, first.height)
             assertEquals(0, first.rotation)
             assertTrue("camera reported as sending", sending.get())
-            assertNotNull("my own preview", waitFor { a.local.value })
+            assertNotNull("my own preview", waitFor("preview") { a.local.value })
             assertNull(a.problem.value)
 
             // A few frames never arrive: the other side asks for a full frame, and the picture
             // comes back (never a broken one in between).
             val before = asks.get()
+            // Until whole frames are really lost: a busy computer's camera can send none for a while.
             drop.set(true)
-            Thread.sleep(600)
+            waitFor("frames dropped") { if (droppedFrames.size >= 3) true else null }
             drop.set(false)
             val stuck = b.remote.value
-            waitFor { if (asks.get() > before) true else null }
-            val again = waitFor { b.remote.value?.takeIf { it !== stuck } }
+            waitFor("key frame asked") { if (asks.get() > before) true else null }
+            val again = waitFor("picture back after the loss") { b.remote.value?.takeIf { it !== stuck } }
             assertEquals(320, again.width)
 
             // Camera off: no more pieces, and it says so.
             a.setCamera(false)
-            waitFor { if (!sending.get()) true else null }
+            waitFor("camera off") { if (!sending.get()) true else null }
             Thread.sleep(300)
             val n = pieces.get()
             Thread.sleep(800)

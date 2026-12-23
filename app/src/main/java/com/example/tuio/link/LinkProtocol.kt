@@ -53,7 +53,12 @@ object LinkProtocol {
      * message fields they need (reactions, quotes, polls). Since phone 1.20.4.
      */
     const val CAP_ACT = "act"
-    val CAPS = listOf(CAP_INFO, CAP_PUT, CAP_ACT)
+    /**
+     * More message actions ([A_DOWNLOAD], [A_STAR], [A_PIN_MSG], [A_FORWARD], [A_UNPIN_MSG]), message
+     * info ([T_MSG_INFO]), the star and pinned-message fields. Since phone 1.20.5.
+     */
+    const val CAP_EXTRA = "extra"
+    val CAPS = listOf(CAP_INFO, CAP_PUT, CAP_ACT, CAP_EXTRA)
     const val T_PING = "ping"
     const val T_PONG = "pong"
 
@@ -92,12 +97,14 @@ object LinkProtocol {
      * there; a poll has pm (0/1 multiple answers), p<i> (option), pn<i> (votes), pmine (my choices, "0,2").
      * A message still to approve (kind [K_PENDING], only when asked with pend) has no content at all,
      * only pf = 1 for a file and its size: accepted or rejected with [A_ACCEPT] / [A_REJECT].
+     * Since 1.20.5 ([CAP_EXTRA]) also star (1 = starred on the phone) and fw (1 = can be forwarded).
      */
     const val T_MSG = "msg"
     /**
      * Fields: chat, more (1 = older messages exist beyond the limit); since phone 1.20.4 also
      * act (1 = I can still write in this chat: react, edit, delete for everyone, vote); since
-     * 1.20.5 auto (1 = this contact's messages are accepted without asking).
+     * 1.20.5 auto (1 = this contact's messages are accepted without asking) and, when a message is
+     * pinned at the top of the chat, pin (its id, if among those sent), pk and pt (its kind and text).
      */
     const val T_MSGS_END = "msgs-end"
 
@@ -118,6 +125,8 @@ object LinkProtocol {
     const val A_UNBLOCK = "unblock"
     const val A_RENAME = "rename"
     const val A_ACCEPT_ALL = "accept-all"
+    /** Removes the message pinned at the top of the chat (since 1.20.5, [CAP_EXTRA]). */
+    const val A_UNPIN_MSG = "unpin-msg"
     /** Longest name the computer may give a contact (as on the phone). */
     const val NAME_MAX = 40
 
@@ -125,7 +134,9 @@ object LinkProtocol {
      * Computer → phone: an action on a message of the open chat (fields chat, id, a).
      * a = [A_REACT] (emoji, empty = remove), [A_EDIT] (text: one of my texts or captions),
      * [A_DELETE_ME], [A_DELETE_ALL] (mine only), [A_VOTE] (c = choices, "0,2"; groups); since 1.20.5
-     * [A_ACCEPT] and [A_REJECT], the only actions on a message still to approve.
+     * [A_ACCEPT] and [A_REJECT], the only actions on a message still to approve; with [CAP_EXTRA]
+     * [A_DOWNLOAD] (a file offered by the contact), [A_STAR] / [A_UNSTAR], [A_PIN_MSG] (at the top of
+     * the chat) and [A_FORWARD] (to = chat of the list).
      * Refused: [T_ERROR] with what = [T_MSG_ACT] and a. Since phone 1.20.4.
      */
     const val T_MSG_ACT = "msg-act"
@@ -136,6 +147,20 @@ object LinkProtocol {
     const val A_VOTE = "vote"
     const val A_ACCEPT = "accept"
     const val A_REJECT = "reject"
+    const val A_DOWNLOAD = "download"
+    const val A_STAR = "star"
+    const val A_UNSTAR = "unstar"
+    const val A_PIN_MSG = "pin-msg"
+    const val A_FORWARD = "forward"
+
+    /**
+     * Computer → phone: details of a message on screen (fields chat, id). Answer, one frame of the same
+     * type: chat, id; my messages sent / delivered / read (ms, 1:1) or, in groups, per member m<i>n
+     * (name), m<i>s (state), m<i>d / m<i>r (delivered / read, ms); reactions r<i>n (name, absent = me)
+     * and r<i>e (emoji); earlier versions h<i>t (text) and h<i>a (replaced at, ms); cut = 1 when
+     * shortened to fit. Refused: [T_ERROR] with what = [T_MSG_INFO]. Since phone 1.20.5 ([CAP_EXTRA]).
+     */
+    const val T_MSG_INFO = "msg-info"
     /** Longest reaction accepted (one emoji, possibly with modifiers). */
     const val REACTION_MAX = 16
 

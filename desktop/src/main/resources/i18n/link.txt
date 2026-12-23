@@ -391,3 +391,136 @@ es Actualiza Kumo en el teléfono (1.20.5 o posterior) para reaccionar, editar y
 fr Mettez à jour Kumo sur le téléphone (1.20.5 ou ultérieure) pour réagir aux messages, les modifier et les supprimer d'ici.
 de Aktualisiere Kumo auf dem Handy (1.20.5 oder neuer), um von hier aus auf Nachrichten zu reagieren, sie zu bearbeiten und zu löschen.
 pt Atualize o Kumo no celular (1.20.5 ou posterior) para reagir, editar e apagar mensagens daqui.
+
+Importante
+en Starred
+es Destacado
+fr Important
+de Markiert
+pt Favorita
+
+Scarica sul telefono
+en Download on the phone
+es Descargar en el teléfono
+fr Télécharger sur le téléphone
+de Auf dem Handy herunterladen
+pt Baixar no celular
+
+Spazio esaurito sul telefono
+en Phone storage full
+es Almacenamiento del teléfono lleno
+fr Stockage du téléphone plein
+de Handyspeicher voll
+pt Armazenamento do celular cheio
+
+Download sul telefono…
+en Downloading on the phone…
+es Descargando en el teléfono…
+fr Téléchargement sur le téléphone…
+de Wird auf dem Handy heruntergeladen…
+pt Baixando no celular…
+
+Togli da importanti
+en Unstar
+es Quitar de destacados
+fr Retirer des importants
+de Markierung entfernen
+pt Desmarcar como favorita
+
+Info messaggio
+en Message info
+es Info. del mensaje
+fr Infos du message
+de Nachrichteninfo
+pt Dados da mensagem
+
+Non ancora
+en Not yet
+es Todavía no
+fr Pas encore
+de Noch nicht
+pt Ainda não
+
+Inviato
+en Sent
+es Enviado
+fr Envoyé
+de Gesendet
+pt Enviada
+
+Consegnato
+en Delivered
+es Entregado
+fr Distribué
+de Zugestellt
+pt Entregue
+
+Letto
+en Read
+es Leído
+fr Lu
+de Gelesen
+pt Lida
+
+Se {0} ha disattivato le conferme di lettura, «Letto» non compare.
+en If {0} turned off read receipts, "Read" doesn't appear.
+es Si {0} desactivó las confirmaciones de lectura, «Leído» no aparece.
+fr Si {0} a désactivé les confirmations de lecture, « Lu » n'apparaît pas.
+de Wenn {0} die Lesebestätigungen ausgeschaltet hat, erscheint „Gelesen“ nicht.
+pt Se {0} desativou as confirmações de leitura, "Lida" não aparece.
+
+Letto da
+en Read by
+es Leído por
+fr Lu par
+de Gelesen von
+pt Lida por
+
+Consegnato a
+en Delivered to
+es Entregado a
+fr Distribué à
+de Zugestellt an
+pt Entregue a
+
+Inviato a
+en Sent to
+es Enviado a
+fr Envoyé à
+de Gesendet an
+pt Enviada para
+
+In attesa
+en Waiting
+es En espera
+fr En attente
+de Wartet
+pt Aguardando
+
+Reazioni
+en Reactions
+es Reacciones
+fr Réactions
+de Reaktionen
+pt Reações
+
+Versioni precedenti
+en Earlier versions
+es Versiones anteriores
+fr Versions précédentes
+de Frühere Versionen
+pt Versões anteriores
+
+Sostituito {0}
+en Replaced {0}
+es Sustituido {0}
+fr Remplacé {0}
+de Ersetzt {0}
+pt Substituída {0}
+
+Elenco accorciato: il resto è sul telefono.
+en List shortened: the rest is on the phone.
+es Lista acortada: el resto está en el teléfono.
+fr Liste raccourcie : le reste est sur le téléphone.
+de Liste gekürzt: der Rest ist auf dem Handy.
+pt Lista encurtada: o resto está no celular.
