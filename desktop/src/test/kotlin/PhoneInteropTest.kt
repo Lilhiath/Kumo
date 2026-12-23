@@ -282,7 +282,8 @@ class PhoneInteropTest {
             val sched = chats.messages.value!!.first { it.text == later }
             val moved = System.currentTimeMillis() + 7_200_000L
             check(chats.messageAction(sched.id, P.A_RESCHEDULE, mapOf("at" to moved.toString())))
-            until("rescheduled") { l -> l.first { it.id == sched.id }.at == moved }
+            // The phone moves it onto its own clock: equal within the trip's time.
+            until("rescheduled") { l -> kotlin.math.abs(l.first { it.id == sched.id }.at - moved) < 60_000 }
             check(store.messages(contact.id).none { it.body == later }) { "scheduled text left early" }
             check(chats.messageAction(sched.id, P.A_SEND_NOW))
             until("sent now") { l -> l.firstOrNull { it.text == later }?.state.let { it != null && it != "SCHEDULED" } }
@@ -392,11 +393,44 @@ class PhoneInteropTest {
             check(chats.chatAction(theirs.id, P.A_DELETE_CHAT))
             poll("left and deleted on the phone") { chats.chats.value?.takeIf { l -> l.none { it.id == theirs.id } } }
 
-            check(chats.chatAction(chat.id, P.A_CLEAR))
-            until("chat cleared") { l -> l.none { it.text in texts } }
-            check(chats.chatAction(chat.id, P.A_DELETE_CHAT))
-            withTimeout(120_000) { chats.chats.first { l -> l != null && l.none { it.id == chat.id } } }
-            step("chat deleted on the phone")
+            // The draft is kept by the phone.
+            check(chats.chatAction(chat.id, P.A_DRAFT, mapOf("text" to "bozza dal pc")))
+            poll("draft kept on the phone") { chats.chats.value?.firstOrNull { it.id == chat.id && it.draft == "bozza dal pc" } }
+            check(chats.chatAction(chat.id, P.A_DRAFT, mapOf("text" to "")))
+            poll("draft removed") { chats.chats.value?.firstOrNull { it.id == chat.id && it.draft == null } }
+
+            // Scheduled from here, then this computer goes away: the phone sends it on its own. The
+            // time is given with a computer clock 10 minutes behind: the phone corrects it (without
+            // the correction it would be in the past and leave at once, never SCHEDULED).
+            val alone = "senza pc ${System.nanoTime()}"
+            val skew = 10 * 60_000L
+            check(chats.sendFrame?.invoke(mapOf(
+                "t" to P.T_SEND, "chat" to chat.id.toString(), "text" to alone,
+                "at" to (System.currentTimeMillis() - skew + 40_000).toString(), "now" to (System.currentTimeMillis() - skew).toString(),
+            )) == true)
+            until("scheduled with a wrong computer clock") { l -> l.any { it.text == alone && it.state == "SCHEDULED" } }
+            session.stop()
+            step("linked session closed (computer off)")
+            withTimeout(300_000) { while (store.messages(contact.id).none { it.body == alone }) delay(2_000) }
+            step("the phone sent the scheduled text on its own")
+
+            val again = app.kumo.desktop.link.PhoneSession(tor, links, phone)
+            again.start(scope)
+            try {
+                withTimeout(600_000) { again.state.first { it is app.kumo.desktop.link.PhoneState.Connected } }
+                step("linked session back")
+                val c2 = again.chats
+                withTimeout(120_000) { c2.chats.first { l -> l?.any { it.id == chat.id } == true } }
+                c2.open(chat.id)
+                check(c2.chatAction(chat.id, P.A_CLEAR))
+                withTimeoutOrNull(120_000) { c2.messages.first { l -> l != null && l.none { it.text in texts } } } ?: error("timeout: chat cleared")
+                step("chat cleared")
+                check(c2.chatAction(chat.id, P.A_DELETE_CHAT))
+                withTimeout(120_000) { c2.chats.first { l -> l != null && l.none { it.id == chat.id } } }
+                step("chat deleted on the phone")
+            } finally {
+                again.stop()
+            }
         } finally {
             session.stop()
         }

@@ -117,7 +117,7 @@ class LinkedChatServer(
                 }
                 // Timed and scheduled (CAP_EXTRA): out of range is refused, never sent without them.
                 val exp = msg["exp"]?.let { it.toLongOrNull()?.takeIf(::validTimer) ?: -1L }
-                val at = msg["at"]?.let { it.toLongOrNull()?.takeIf(::validSchedule) ?: -1L }
+                val at = msg["at"]?.let { phoneTime(msg, "at")?.takeIf(::validSchedule) ?: -1L }
                 if (chat == null || chat !in visible || decoy.value || text.isEmpty() || text.length > TuIoRepository.MAX_TEXT_CHARS ||
                     replyTo == "" || exp == -1L || at == -1L || (exp != null && at != null)) {
                     send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_SEND))
@@ -204,7 +204,7 @@ class LinkedChatServer(
         fun refuse() = send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_CHAT_ACT, "a" to a.take(MAX_REQ)))
         if (chat == null || c == null || chat !in visible || decoy.value) return refuse()
         if (a in GROUP_ACTIONS) return groupAction(chat, c, a, msg, ::refuse)
-        val until = msg["until"]?.toLongOrNull()
+        val until = phoneTime(msg, "until")
         val name = msg["name"]?.trim().orEmpty()
         val valid = when (a) {
             LinkProtocol.A_PIN, LinkProtocol.A_UNPIN, LinkProtocol.A_ARCHIVE, LinkProtocol.A_UNMUTE -> true
@@ -219,6 +219,7 @@ class LinkedChatServer(
             LinkProtocol.A_CLEAR, LinkProtocol.A_DELETE_CHAT -> true
             LinkProtocol.A_AUTO_ON, LinkProtocol.A_AUTO_OFF, LinkProtocol.A_CALLS_OFF, LinkProtocol.A_CALLS_ON -> !c.isGroup
             LinkProtocol.A_NOTES -> !c.isGroup && notes(msg) != null
+            LinkProtocol.A_DRAFT -> msg["text"].orEmpty().length <= TuIoRepository.MAX_TEXT_CHARS
             else -> false
         }
         if (!valid) return refuse()
@@ -251,6 +252,7 @@ class LinkedChatServer(
                     LinkProtocol.A_AUTO_ON, LinkProtocol.A_AUTO_OFF -> { repo.setAutoAccept(chat, a == LinkProtocol.A_AUTO_ON); true }
                     LinkProtocol.A_CALLS_OFF, LinkProtocol.A_CALLS_ON -> { repo.setCallsDisabled(chat, a == LinkProtocol.A_CALLS_OFF); true }
                     LinkProtocol.A_NOTES -> { repo.setExtraInfo(chat, notes(msg)!!); true }
+                    LinkProtocol.A_DRAFT -> { repo.saveDraft(chat, msg["text"].orEmpty()); true }
                     else -> false
                 }
             }.getOrDefault(false)
@@ -404,7 +406,7 @@ class LinkedChatServer(
         val forScheduled = setOf(LinkProtocol.A_DELETE_ME, LinkProtocol.A_STAR, LinkProtocol.A_UNSTAR, LinkProtocol.A_SEND_NOW, LinkProtocol.A_RESCHEDULE)
         if (m.isScheduled && a !in forScheduled) return refuse()
         if (!m.isScheduled && (a == LinkProtocol.A_SEND_NOW || a == LinkProtocol.A_RESCHEDULE)) return refuse()
-        val at = msg["at"]?.toLongOrNull()
+        val at = phoneTime(msg, "at")
         val target = msg["to"]?.toLongOrNull()?.let { visibleContacts[it] }
         val emoji = msg["emoji"]?.trim().orEmpty()
         val text = msg["text"]?.trim().orEmpty()
@@ -760,6 +762,8 @@ class LinkedChatServer(
         if (c.contact.isMuted()) put("muted", "1")
         if (c.contact.archived) put("archived", "1")
         if (c.contact.blocked) put("blocked", "1")
+        // The text left unsent (written here or on a computer), to go on writing it there.
+        c.draft?.let { put("draft", it) }
         // A new photo always gets a new key: its hash tells the computer to fetch it again.
         c.contact.avatarKey?.let { put("photo", photoVersion(it)) }
         // As in the phone's chat header: groups have no "online", blocked contacts show none.
@@ -932,6 +936,19 @@ class LinkedChatServer(
     private fun validTimer(ms: Long) = ms in com.example.tuio.data.MIN_DISAPPEAR_MS..com.example.tuio.data.MAX_DISAPPEAR_MS
 
     /** A send time the phone accepts: up to [TuIoRepository.MAX_SCHEDULE_AHEAD_MS] from now (a past one sends now). */
+    /**
+     * A time chosen on the computer ([key], ms), on this phone's clock: with "now" (the computer's
+     * clock when it asked, since 1.20.5) a computer clock that is wrong moves nothing. Clocks more
+     * than a year apart are not trusted (the value is used as sent).
+     */
+    private fun phoneTime(msg: Map<String, String>, key: String): Long? {
+        val at = msg[key]?.toLongOrNull() ?: return null
+        // "Always" (muted forever) is no time.
+        if (at == Long.MAX_VALUE || at <= 0) return at
+        val skew = msg["now"]?.toLongOrNull()?.let { System.currentTimeMillis() - it } ?: return at
+        return if (kotlin.math.abs(skew) <= MAX_CLOCK_SKEW_MS) at + skew else at
+    }
+
     private fun validSchedule(at: Long) = at > 0 && at <= System.currentTimeMillis() + TuIoRepository.MAX_SCHEDULE_AHEAD_MS
 
     /** What msgs-end tells about the open chat is the same (a new lastSeen alone doesn't resend the window). */
@@ -999,6 +1016,7 @@ class LinkedChatServer(
     }
 
     private companion object {
+        const val MAX_CLOCK_SKEW_MS = 366L * 24 * 3_600_000
         val GROUP_ACTIONS = setOf(
             LinkProtocol.A_GROUP_RENAME, LinkProtocol.A_GROUP_ADMIN, LinkProtocol.A_GROUP_REMOVE,
             LinkProtocol.A_GROUP_INVITE, LinkProtocol.A_GROUP_CANCEL, LinkProtocol.A_GROUP_LEAVE,

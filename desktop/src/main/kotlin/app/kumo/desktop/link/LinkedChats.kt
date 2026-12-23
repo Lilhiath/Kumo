@@ -27,15 +27,17 @@ data class ChatItem(
     val blocked: Boolean = false,
     /** In the phone's archive (listed by phones from 1.20.5 only). */
     val archived: Boolean = false,
+    /** Text left unsent on the phone (or from a computer), phones from 1.20.5. */
+    val draft: String? = null,
 )
 
-/** A message found on the phone (search, starred). */
 /** A group invite received on the phone; [accepted] = waiting for the group to answer. */
 data class GroupInviteItem(val id: Long, val from: String, val group: String, val members: Int, val accepted: Boolean)
 
 /** The phone's answer to LinkedChats.people: [reason] = LinkProtocol.R_OWN / R_BAD when refused. */
 data class PeopleResult(val ok: Boolean, val link: String? = null, val text: String? = null, val chat: Long? = null, val reason: String? = null)
 
+/** A message found on the phone (search, starred). */
 data class FoundItem(val chat: Long, val id: Long, val at: Long, val outgoing: Boolean, val sender: String?, val kind: String, val text: String)
 
 /** A chat's card as the phone sent it (see LinkedChatServer.info): raw fields, read by the UI. */
@@ -425,7 +427,12 @@ class LinkedChats {
         cont.invokeOnCancellation { req?.let(::cancel) }
     }
 
-    private fun request(fields: Map<String, String>) = sendFrame?.invoke(fields) ?: false
+    /**
+     * A time chosen here (at, until) travels with this computer's clock (now): the phone moves it
+     * onto its own clock, so a computer clock that is wrong does not send or unmute at the wrong time.
+     */
+    private fun request(fields: Map<String, String>) =
+        sendFrame?.invoke(if ("at" in fields || "until" in fields) fields + ("now" to System.currentTimeMillis().toString()) else fields) ?: false
 
     /** A frame from the phone. */
     fun onFrame(f: Map<String, String>) {
@@ -535,6 +542,7 @@ class LinkedChats {
             online = f["online"]?.let { it == "1" }, seen = f["seen"]?.toLongOrNull(),
             photo = f["photo"]?.takeIf { it.isNotEmpty() && it.length <= 32 }, muted = f["muted"] == "1",
             blocked = f["blocked"] == "1", archived = f["archived"] == "1",
+            draft = f["draft"]?.takeIf { it.isNotBlank() }?.take(10_000),
         )
     }
 

@@ -278,8 +278,19 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
     val errors by session.chats.errors.collectAsState()
     val focused = LocalWindowInfo.current.isWindowFocused
     // The draft of each chat stays while Kumo runs (memory only), as on the phone.
-    var draft by remember(chat.id) { mutableStateOf(session.chats.drafts[chat.id].orEmpty()) }
+    var draft by remember(chat.id) { mutableStateOf(session.chats.drafts[chat.id] ?: chat.draft.orEmpty()) }
     LaunchedEffect(chat.id, draft) { if (draft.isBlank()) session.chats.drafts.remove(chat.id) else session.chats.drafts[chat.id] = draft }
+    // With a 1.20.5 phone the draft is kept there too (after a pause in typing, and when leaving
+    // the chat): turning this computer off loses nothing, and it can be finished on the phone.
+    val keepsDrafts = (session.state.collectAsState().value as? PhoneState.Connected)?.caps.orEmpty().contains(LinkProtocol.CAP_EXTRA)
+    val phoneDraft by rememberUpdatedState(chat.draft)
+    val current by rememberUpdatedState(draft)
+    val keeps by rememberUpdatedState(keepsDrafts)
+    fun saveDraft() {
+        if (keeps && current.ifBlank { null } != phoneDraft) session.chats.chatAction(chat.id, LinkProtocol.A_DRAFT, mapOf("text" to current))
+    }
+    LaunchedEffect(chat.id, draft, keepsDrafts) { delay(800); saveDraft() }
+    DisposableEffect(chat.id) { onDispose { saveDraft() } }
     var failed by remember(chat.id) { mutableStateOf(false) }
     LaunchedEffect(errors) { if (errors > 0) failed = true }
     // Messages seen here count as read on the phone (with receipts, if enabled there).

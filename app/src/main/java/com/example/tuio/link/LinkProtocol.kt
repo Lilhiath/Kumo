@@ -141,6 +141,11 @@ object LinkProtocol {
     const val A_CALLS_OFF = "calls-off"
     const val A_CALLS_ON = "calls-on"
     const val A_NOTES = "notes"
+    /**
+     * The text left in the computer's input field (text, empty = none), kept by the phone as its
+     * own draft: it survives the computer being turned off and comes back in the list (field draft).
+     */
+    const val A_DRAFT = "draft"
     /** Most notes on a contact (TuIoRepository.MAX_EXTRA_FIELDS). */
     const val NOTES_MAX = 30
     /** Longest name the computer may give a contact (as on the phone). */

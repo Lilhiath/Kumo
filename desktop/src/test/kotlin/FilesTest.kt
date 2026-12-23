@@ -154,9 +154,9 @@ class FilesTest {
             val photo = jpeg()
             val uuid = UUID.randomUUID().toString()
             s.offer(uuid, "../../Windows/foto.jpg", photo)
-            val ack = s.next()
+            // The partial ack and the request leave from different coroutines: either may come first.
+            val (ack, req) = listOf(s.next(), s.next()).sortedBy { it[0] }
             assertEquals(PeerWire.ACK, ack[0]); assertEquals(1, PeerWire.json(ack).getInt("p")) // auto-download: partial ack
-            val req = s.next()
             assertEquals(PeerWire.FILE_REQUEST, req[0]); assertEquals(uuid, PeerWire.json(req).getString("id"))
             s.sendData(uuid, "foto.jpg", photo)
             val done = s.next()

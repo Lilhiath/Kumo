@@ -246,7 +246,7 @@ class LinkedChatsTest {
         c.messageAction(1, LinkProtocol.A_REACT, mapOf("emoji" to "😂"))
         assertEquals(mapOf("t" to LinkProtocol.T_MSG_ACT, "chat" to "9", "id" to "1", "a" to LinkProtocol.A_REACT, "emoji" to "😂"), sent.last())
         c.chatAction(4, LinkProtocol.A_MUTE, mapOf("until" to "123"))
-        assertEquals(mapOf("t" to LinkProtocol.T_CHAT_ACT, "chat" to "4", "a" to LinkProtocol.A_MUTE, "until" to "123"), sent.last())
+        assertEquals(mapOf("t" to LinkProtocol.T_CHAT_ACT, "chat" to "4", "a" to LinkProtocol.A_MUTE, "until" to "123"), sent.last() - "now")
     }
 
     @Test
@@ -302,6 +302,22 @@ class LinkedChatsTest {
         assertEquals("60000", sent.last()["exp"])
         assertTrue(c.sendText("c", at = 1_900_000_000_000))
         assertEquals("1900000000000", sent.last()["at"])
+        // This computer's clock goes along, so the phone can correct a wrong one.
+        val now = sent.last()["now"]!!.toLong()
+        assertTrue(kotlin.math.abs(System.currentTimeMillis() - now) < 60_000)
+        assertFalse("no clock without a time", sent[0].containsKey("now"))
+        assertTrue(c.chatAction(4, LinkProtocol.A_MUTE, mapOf("until" to "5")))
+        assertTrue(sent.last().containsKey("now"))
+    }
+
+    @Test
+    fun `the phone's draft comes with the chat list`() {
+        val c = chats(CopyOnWriteArrayList())
+        c.onFrame(mapOf("t" to LinkProtocol.T_CHATS_BEGIN))
+        c.onFrame(mapOf("t" to LinkProtocol.T_CHAT, "id" to "1", "name" to "Anna", "draft" to "a metà"))
+        c.onFrame(mapOf("t" to LinkProtocol.T_CHAT, "id" to "2", "name" to "Bob", "draft" to " "))
+        c.onFrame(mapOf("t" to LinkProtocol.T_CHATS_END))
+        assertEquals(listOf("a metà", null), c.chats.value!!.map { it.draft })
     }
 
     @Test
