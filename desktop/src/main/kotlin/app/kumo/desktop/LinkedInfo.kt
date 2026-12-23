@@ -113,7 +113,7 @@ fun PhoneAvatar(session: PhoneSession, chat: ChatItem, size: Dp, modifier: Modif
 fun PhoneInfoDialog(session: PhoneSession, chat: ChatItem, onClose: () -> Unit) {
     val state by session.state.collectAsState()
     val connected = state is PhoneState.Connected
-    // Phone 1.20.5 or later: a contact's settings and notes are changed from here too.
+    // Phone 1.20.6 or later: a contact's settings and notes are changed from here too.
     val extra = (state as? PhoneState.Connected)?.caps.orEmpty().contains(LinkProtocol.CAP_EXTRA)
     var asked by remember { mutableStateOf(0) }
     LaunchedEffect(chat, connected, asked) {
@@ -171,7 +171,7 @@ private fun ContactCard(info: ChatInfo, chat: ChatItem, change: ((String, Map<St
     }
 }
 
-/** A contact's settings and my notes on it, changed on the phone from here (phone 1.20.5). */
+/** A contact's settings and my notes on it, changed on the phone from here (phone 1.20.6). */
 @Composable
 private fun ContactSettings(info: ChatInfo, change: (String, Map<String, String>) -> Unit) {
     var editing by remember { mutableStateOf(false) }
@@ -285,7 +285,7 @@ private fun GroupTop(info: ChatInfo) {
     HorizontalDivider(color = Bar, modifier = Modifier.padding(vertical = 10.dp))
 }
 
-/** With a 1.20.5 phone: the group is managed from here (see LinkedGroupManage). */
+/** With a 1.20.6 phone: the group is managed from here (see LinkedGroupManage). */
 @Composable
 private fun ManagedGroupCard(info: ChatInfo, chats: List<ChatItem>, change: (String, Map<String, String>) -> Unit) {
     GroupTop(info)

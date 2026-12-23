@@ -1,0 +1,3 @@
+• Kumo en el ordenador 0.1.10, vinculado al teléfono: reenvía, fija y destaca mensajes, mensajes temporales y programados, notas de voz, búsqueda, archivo, nuevos grupos y contactos, invitaciones.
+• Los mensajes programados desde el ordenador se envían aunque esté apagado, a la hora correcta del teléfono.
+• Los borradores escritos en el ordenador se guardan en el teléfono.

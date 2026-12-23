@@ -25,9 +25,9 @@ data class ChatItem(
     val photo: String? = null, val muted: Boolean = false,
     /** 1:1: blocked on the phone (phones from 1.20.4 say so). */
     val blocked: Boolean = false,
-    /** In the phone's archive (listed by phones from 1.20.5 only). */
+    /** In the phone's archive (listed by phones from 1.20.6 only). */
     val archived: Boolean = false,
-    /** Text left unsent on the phone (or from a computer), phones from 1.20.5. */
+    /** Text left unsent on the phone (or from a computer), phones from 1.20.6. */
     val draft: String? = null,
 )
 
@@ -66,9 +66,9 @@ data class MsgItem(
     val quote: QuoteItem? = null,
     /** A group poll with its votes (null = not a poll, or a phone older than 1.20.4). */
     val poll: PollItem? = null,
-    /** Starred on the phone; can be forwarded (phones from 1.20.5). */
+    /** Starred on the phone; can be forwarded (phones from 1.20.6). */
     val starred: Boolean = false, val forwardable: Boolean = false,
-    /** Timed: disappears this long after it is read (phones from 1.20.5). */
+    /** Timed: disappears this long after it is read (phones from 1.20.6). */
     val expireMs: Long? = null,
 ) {
     /** Still to approve on the phone (kind K_PENDING): no content, accept or reject. */
@@ -146,7 +146,7 @@ class LinkedChats {
     val autoAccept: StateFlow<Boolean> = _autoAccept.asStateFlow()
 
     private val _pinned = MutableStateFlow<PinnedItem?>(null)
-    /** The message pinned at the top of the open chat (phones from 1.20.5). */
+    /** The message pinned at the top of the open chat (phones from 1.20.6). */
     val pinned: StateFlow<PinnedItem?> = _pinned.asStateFlow()
 
     private val _msgInfo = MutableStateFlow<MsgInfo?>(null)
@@ -263,7 +263,7 @@ class LinkedChats {
     }
 
     private val _invites = MutableStateFlow<List<GroupInviteItem>>(emptyList())
-    /** Group invites received on the phone (phone 1.20.5). */
+    /** Group invites received on the phone (phone 1.20.6). */
     val invites: StateFlow<List<GroupInviteItem>> = _invites.asStateFlow()
 
     private val peopleWaits = ConcurrentHashMap<String, kotlinx.coroutines.CompletableDeferred<PeopleResult>>()

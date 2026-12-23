@@ -1,0 +1,3 @@
+• Kumo sur l'ordinateur 0.1.10, associé au téléphone : transférez, épinglez et marquez les messages, messages éphémères et programmés, messages vocaux, recherche, archives, nouveaux groupes et contacts, invitations.
+• Les messages programmés depuis l'ordinateur partent même ordinateur éteint, à l'heure du téléphone.
+• Les brouillons écrits sur l'ordinateur sont gardés sur le téléphone.

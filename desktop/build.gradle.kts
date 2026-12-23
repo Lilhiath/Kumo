@@ -12,7 +12,7 @@ plugins {
 }
 
 group = "app.kumo"
-version = "0.1.9"
+version = "0.1.10"
 
 // Java 21: Gradle runs on Android Studio's JBR 25, but packaging needs a JDK with jpackage (that
 // JBR has none): a JetBrains Runtime / any JDK 21 found by Gradle (e.g. ~/.jdks/jbr-21) is used to
@@ -573,7 +573,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             packageName = "Kumo"
-            packageVersion = "0.1.9"
+            packageVersion = "0.1.10"
             // Shown as the publisher in Windows' list of installed apps (otherwise "Unknown").
             vendor = "Kumo"
             // Only the Java modules Kumo uses (the plugin adds java.base/desktop/logging), not the

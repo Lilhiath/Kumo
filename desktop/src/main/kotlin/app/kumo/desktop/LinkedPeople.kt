@@ -62,7 +62,7 @@ private fun pickedFields(ids: Collection<Long>): Map<String, String> = buildMap 
 }
 
 /**
- * The "+" of the phone's chat list (phone 1.20.5): a new group, an invite to send, an invite
+ * The "+" of the phone's chat list (phone 1.20.6): a new group, an invite to send, an invite
  * received. Everything is done by the phone, as from its own screens.
  */
 @Composable
@@ -278,7 +278,7 @@ private fun LinkedInviteRow(inv: GroupInviteItem, onAnswer: (Boolean) -> Unit) {
 }
 
 /**
- * The group screen's actions on the card of a group (phone 1.20.5): admins rename, invite,
+ * The group screen's actions on the card of a group (phone 1.20.6): admins rename, invite,
  * make admin, remove and cancel invites; anyone leaves.
  */
 @Composable

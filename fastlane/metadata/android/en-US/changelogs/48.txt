@@ -1,0 +1,3 @@
+• Kumo on the computer 0.1.10, linked to the phone: forward, pin and star messages, timed and scheduled messages, voice notes, search, archive, new groups and contacts, invites.
+• Messages scheduled from the computer are sent even with the computer off, on time by the phone's clock.
+• Drafts written on the computer are kept on the phone.

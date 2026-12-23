@@ -55,7 +55,7 @@ object LinkProtocol {
     const val CAP_ACT = "act"
     /**
      * More message actions ([A_DOWNLOAD], [A_STAR], [A_PIN_MSG], [A_FORWARD], [A_UNPIN_MSG]), message
-     * info ([T_MSG_INFO]), the star and pinned-message fields. Since phone 1.20.5.
+     * info ([T_MSG_INFO]), the star and pinned-message fields. Since phone 1.20.6.
      */
     const val CAP_EXTRA = "extra"
     val CAPS = listOf(CAP_INFO, CAP_PUT, CAP_ACT, CAP_EXTRA)
@@ -65,7 +65,7 @@ object LinkProtocol {
     // Chats (linked session). The computer asks, the phone pushes the current state now and again
     // at every change, as a list framed by begin/end (one frame per item).
     /**
-     * Computer → phone: send the chat list, and again whenever it changes. arch = 1 (since 1.20.5,
+     * Computer → phone: send the chat list, and again whenever it changes. arch = 1 (since 1.20.6,
      * [CAP_EXTRA]): archived chats too, after the others, with archived = 1 (older phones ignore it).
      */
     const val T_SUB_CHATS = "sub-chats"
@@ -100,15 +100,16 @@ object LinkProtocol {
      * there; a poll has pm (0/1 multiple answers), p<i> (option), pn<i> (votes), pmine (my choices, "0,2").
      * A message still to approve (kind [K_PENDING], only when asked with pend) has no content at all,
      * only pf = 1 for a file and its size: accepted or rejected with [A_ACCEPT] / [A_REJECT].
-     * Since 1.20.5 ([CAP_EXTRA]) also star (1 = starred on the phone), fw (1 = can be forwarded) and
+     * Since 1.20.6 ([CAP_EXTRA]) also star (1 = starred on the phone), fw (1 = can be forwarded) and
      * exp (a timed message: ms after reading).
      */
     const val T_MSG = "msg"
     /**
      * Fields: chat, more (1 = older messages exist beyond the limit); since phone 1.20.4 also
      * act (1 = I can still write in this chat: react, edit, delete for everyone, vote); since
-     * 1.20.5 auto (1 = this contact's messages are accepted without asking) and, when a message is
-     * pinned at the top of the chat, pin (its id, if among those sent), pk and pt (its kind and text).
+     * 1.20.5 auto (1 = this contact's messages are accepted without asking); since 1.20.6, when a
+     * message is pinned at the top of the chat, pin (its id, if among those sent), pk and pt (its kind
+     * and text).
      */
     const val T_MSGS_END = "msgs-end"
 
@@ -129,9 +130,9 @@ object LinkProtocol {
     const val A_UNBLOCK = "unblock"
     const val A_RENAME = "rename"
     const val A_ACCEPT_ALL = "accept-all"
-    /** Removes the message pinned at the top of the chat (since 1.20.5, [CAP_EXTRA]). */
+    /** Removes the message pinned at the top of the chat (since 1.20.6, [CAP_EXTRA]). */
     const val A_UNPIN_MSG = "unpin-msg"
-    // Since 1.20.5 ([CAP_EXTRA]): out of the archive; clear all messages; delete the chat (a group is
+    // Since 1.20.6 ([CAP_EXTRA]): out of the archive; clear all messages; delete the chat (a group is
     // left first); 1:1 only: always accept on/off, calls off/on, my notes (n = count, l<i> / v<i>).
     const val A_UNARCHIVE = "unarchive"
     const val A_CLEAR = "clear"
@@ -150,7 +151,7 @@ object LinkProtocol {
     const val NOTES_MAX = 30
     /** Longest name the computer may give a contact (as on the phone). */
     const val NAME_MAX = 40
-    // Groups, since 1.20.5 ([CAP_EXTRA]); the phone's rules apply (admins only, except leaving):
+    // Groups, since 1.20.6 ([CAP_EXTRA]); the phone's rules apply (admins only, except leaving):
     // rename (name), make admin / remove a member (k = member key, as in the card's m<i>k), invite
     // contacts (n = count, c<i> = chat ids of the list), cancel an invite (c), leave.
     const val A_GROUP_RENAME = "g-rename"
@@ -168,7 +169,7 @@ object LinkProtocol {
      * [P_NEW_GROUP] (name, n, c<i> = chat ids to invite; answer chat), [P_INVITE_ACCEPT] /
      * [P_INVITE_DECLINE] (id of a group invite in [T_GROUP_INVITES]). Answer [T_PEOPLE_OK] (req,
      * then link or chat); refused: [T_ERROR] with what = [T_PEOPLE] and req (reason = [R_OWN] for my
-     * own invite, [R_BAD] for a link that is not an invite). Since phone 1.20.5 ([CAP_EXTRA]).
+     * own invite, [R_BAD] for a link that is not an invite). Since phone 1.20.6 ([CAP_EXTRA]).
      */
     const val T_PEOPLE = "people"
     const val T_PEOPLE_OK = "people-ok"
@@ -183,7 +184,7 @@ object LinkProtocol {
     /**
      * Phone → computer (to computers that asked for archived chats too): group invites received,
      * sent again whenever they change. Per invite i<i>i (id), i<i>f (from), i<i>n (group name),
-     * i<i>c (members), i<i>a (1 = accepted, waiting for the group). Since phone 1.20.5.
+     * i<i>c (members), i<i>a (1 = accepted, waiting for the group). Since phone 1.20.6.
      */
     const val T_GROUP_INVITES = "g-invites"
     /** Most invites listed. */
@@ -220,7 +221,7 @@ object LinkProtocol {
      * type: chat, id; my messages sent / delivered / read (ms, 1:1) or, in groups, per member m<i>n
      * (name), m<i>s (state), m<i>d / m<i>r (delivered / read, ms); reactions r<i>n (name, absent = me)
      * and r<i>e (emoji); earlier versions h<i>t (text) and h<i>a (replaced at, ms); cut = 1 when
-     * shortened to fit. Refused: [T_ERROR] with what = [T_MSG_INFO]. Since phone 1.20.5 ([CAP_EXTRA]).
+     * shortened to fit. Refused: [T_ERROR] with what = [T_MSG_INFO]. Since phone 1.20.6 ([CAP_EXTRA]).
      */
     const val T_MSG_INFO = "msg-info"
 
@@ -228,7 +229,7 @@ object LinkProtocol {
      * Computer → phone: messages to list (fields req, what = [W_SEARCH] with q, or [W_STARRED]),
      * from the chats the computer sees. Answer, one frame [T_FOUND]: req, then per message f<i>c (chat),
      * f<i>i (id), f<i>a (at), f<i>o (1 = mine), f<i>s (sender), f<i>k (kind), f<i>t (start of the text);
-     * cut = 1 when shortened. Since phone 1.20.5 ([CAP_EXTRA]).
+     * cut = 1 when shortened. Since phone 1.20.6 ([CAP_EXTRA]).
      */
     const val T_FIND = "find"
     const val T_FOUND = "found"

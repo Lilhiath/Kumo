@@ -139,7 +139,7 @@ fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
                     if (state is PhoneState.Connected) CircularProgressIndicator(color = Accent)
                     else Text(t("Le chat compariranno quando il telefono è raggiungibile."), color = TextSecondary, modifier = Modifier.padding(24.dp))
                 }
-                // A 1.20.5 phone gets the list anyway: new chats and groups start from there.
+                // A 1.20.6 phone gets the list anyway: new chats and groups start from there.
                 list.isEmpty() && (state as? PhoneState.Connected)?.caps?.contains(LinkProtocol.CAP_EXTRA) != true -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(t("Nessuna chat"), color = TextSecondary)
                 }
@@ -150,7 +150,7 @@ fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
                     var query by remember { mutableStateOf("") }
                     var starred by remember { mutableStateOf(false) }
                     var archive by remember { mutableStateOf(false) }
-                    // Search and starred messages need a phone from 1.20.5.
+                    // Search and starred messages need a phone from 1.20.6.
                     if (extra) Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(
                             query, { query = it.take(200) }, singleLine = true,
@@ -280,7 +280,7 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
     // The draft of each chat stays while Kumo runs (memory only), as on the phone.
     var draft by remember(chat.id) { mutableStateOf(session.chats.drafts[chat.id] ?: chat.draft.orEmpty()) }
     LaunchedEffect(chat.id, draft) { if (draft.isBlank()) session.chats.drafts.remove(chat.id) else session.chats.drafts[chat.id] = draft }
-    // With a 1.20.5 phone the draft is kept there too (after a pause in typing, and when leaving
+    // With a 1.20.6 phone the draft is kept there too (after a pause in typing, and when leaving
     // the chat): turning this computer off loses nothing, and it can be finished on the phone.
     val keepsDrafts = (session.state.collectAsState().value as? PhoneState.Connected)?.caps.orEmpty().contains(LinkProtocol.CAP_EXTRA)
     val phoneDraft by rememberUpdatedState(chat.draft)
@@ -321,7 +321,7 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
         val list = messages
         val phoneCaps = (session.state.collectAsState().value as? PhoneState.Connected)?.caps.orEmpty()
         val canActCap = LinkProtocol.CAP_ACT in phoneCaps
-        // Forward, pin, star, message info, downloads (phone 1.20.5).
+        // Forward, pin, star, message info, downloads (phone 1.20.6).
         val extra = connected && LinkProtocol.CAP_EXTRA in phoneCaps
         val canAct by session.chats.canAct.collectAsState()
         val pinned by session.chats.pinned.collectAsState()
@@ -432,7 +432,7 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
         )
         val outgoing by session.chats.outgoing.collectAsState()
         for (o in outgoing.filter { it.chat == chat.id }) OutgoingRow(o, session)
-        // Timed and scheduled messages, voice notes (phone 1.20.5).
+        // Timed and scheduled messages, voice notes (phone 1.20.6).
         var timer by remember(chat.id) { mutableStateOf<Long?>(null) }
         var timerMenu by remember { mutableStateOf(false) }
         var scheduling by remember(chat.id) { mutableStateOf(false) }
@@ -643,7 +643,7 @@ private fun Bubble(
                 m.expireMs?.let { ms ->
                     Ic(com.example.tuio.ui.components.KumoIcons.Timer, 13.dp, TextSecondary, Modifier.padding(end = 4.dp), t("Sparisce {0} dopo la lettura", timerLabel(ms)))
                 }
-                // A click shows the earlier versions (phone 1.20.5).
+                // A click shows the earlier versions (phone 1.20.6).
                 if (m.edited) Text(
                     t("modificato  "), color = TextSecondary, style = MaterialTheme.typography.labelSmall,
                     modifier = if (extra) Modifier.clickable { onInfo(m) } else Modifier,
@@ -652,7 +652,7 @@ private fun Bubble(
                 if (m.outgoing) TickMark(m.state, 16.dp, Modifier.padding(start = 4.dp))
             }
         }
-            // A click shows who reacted (phone 1.20.5).
+            // A click shows who reacted (phone 1.20.6).
             Box(if (extra) Modifier.clickable { onInfo(m) } else Modifier) { LinkedReactions(m) }
         }
         if (!m.outgoing) actions()

@@ -1,0 +1,3 @@
+• Kumo sul computer 0.1.10, collegato al telefono: inoltra, fissa e metti la stella ai messaggi, messaggi a tempo e programmati, vocali, ricerca, archivio, nuovi gruppi e contatti, inviti.
+• I messaggi programmati dal computer partono anche a computer spento, all'ora giusta del telefono.
+• Le bozze scritte sul computer restano sul telefono.

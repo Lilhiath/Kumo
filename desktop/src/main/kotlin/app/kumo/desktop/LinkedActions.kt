@@ -60,7 +60,7 @@ private const val PHONE_MAX_PINNED = 4
 
 /**
  * Right click on a chat of the linked phone: the phone's long-press actions (pin, archive, mute,
- * rename, block; with [extra], phone 1.20.5 or later, also take out of the archive, clear and
+ * rename, block; with [extra], phone 1.20.6 or later, also take out of the archive, clear and
  * delete). [enabled] = connected to a phone that takes them (1.20.4 or later).
  */
 @Composable
@@ -285,7 +285,7 @@ fun LinkedReactions(m: MsgItem) {
 /**
  * Next to the bubble under the mouse: reactions, reply and the "more" menu (copy, edit, delete).
  * [canAct] = I can still write in the chat (otherwise only copy and delete for me). [extra] = the
- * phone takes forward, pin, star and message info (1.20.5); [pinned] = this one is at the top.
+ * phone takes forward, pin, star and message info (1.20.6); [pinned] = this one is at the top.
  */
 @Composable
 fun LinkedMessageActions(

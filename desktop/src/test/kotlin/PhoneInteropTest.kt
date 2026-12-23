@@ -178,7 +178,7 @@ class PhoneInteropTest {
     }
 
     /**
-     * The phone 1.20.5 message actions from a linked computer (KUMO_INTEROP_EXTRA=1): this account sends
+     * The phone 1.20.6 message actions from a linked computer (KUMO_INTEROP_EXTRA=1): this account sends
      * two texts and a small document; a second identity of this computer links as the phone's screen
      * (paste pair.txt into the phone's debug field), accepts them, then stars, pins, reacts, reads the
      * info, asks the phone to download the document and forwards a text to another chat (deleted

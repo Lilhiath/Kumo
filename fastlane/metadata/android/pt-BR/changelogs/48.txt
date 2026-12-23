@@ -1,0 +1,3 @@
+• Kumo no computador 0.1.10, conectado ao celular: encaminhe, fixe e marque mensagens com estrela, mensagens temporárias e programadas, mensagens de voz, busca, arquivo, novos grupos e contatos, convites.
+• As mensagens programadas no computador são enviadas mesmo com ele desligado, na hora certa do celular.
+• Os rascunhos escritos no computador ficam no celular.

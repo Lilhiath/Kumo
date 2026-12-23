@@ -509,7 +509,7 @@ class LinkedChatServer(
     private fun putError(req: String) = send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_PUT, "req" to req))
 
     /**
-     * The main list, then (if the computer asked: a 1.20.5 computer) the archived chats, with the
+     * The main list, then (if the computer asked: a 1.20.6 computer) the archived chats, with the
      * group invites received.
      */
     private fun chats(archived: Boolean) = combine(
@@ -887,7 +887,7 @@ class LinkedChatServer(
             val g = repo.groups.group(chat) ?: return
             f["state"] = g.state.name
             f["members"] = g.members.size.toString()
-            // What a 1.20.5 computer needs to manage the group: am I admin, room left, member keys
+            // What a 1.20.6 computer needs to manage the group: am I admin, room left, member keys
             // (public, to name a member in an action) and the invites still pending.
             if (g.iAmAdmin) f["admin"] = "1"
             f["free"] = g.freeSlots.coerceAtLeast(0).toString()
@@ -938,7 +938,7 @@ class LinkedChatServer(
     /** A send time the phone accepts: up to [TuIoRepository.MAX_SCHEDULE_AHEAD_MS] from now (a past one sends now). */
     /**
      * A time chosen on the computer ([key], ms), on this phone's clock: with "now" (the computer's
-     * clock when it asked, since 1.20.5) a computer clock that is wrong moves nothing. Clocks more
+     * clock when it asked, since 1.20.6) a computer clock that is wrong moves nothing. Clocks more
      * than a year apart are not trusted (the value is used as sent).
      */
     private fun phoneTime(msg: Map<String, String>, key: String): Long? {

@@ -1,0 +1,3 @@
+• Kumo auf dem Computer 0.1.10, mit dem Handy verknüpft: Nachrichten weiterleiten, anheften und markieren, selbstlöschende und geplante Nachrichten, Sprachnachrichten, Suche, Archiv, neue Gruppen und Kontakte, Einladungen.
+• Vom Computer geplante Nachrichten werden auch bei ausgeschaltetem Computer gesendet, pünktlich nach der Uhr des Handys.
+• Auf dem Computer geschriebene Entwürfe bleiben auf dem Handy.
