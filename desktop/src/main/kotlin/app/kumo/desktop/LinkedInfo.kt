@@ -29,6 +29,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -105,9 +113,16 @@ fun PhoneAvatar(session: PhoneSession, chat: ChatItem, size: Dp, modifier: Modif
 fun PhoneInfoDialog(session: PhoneSession, chat: ChatItem, onClose: () -> Unit) {
     val state by session.state.collectAsState()
     val connected = state is PhoneState.Connected
-    LaunchedEffect(chat, connected) { if (connected) session.chats.requestInfo(chat.id) }
+    // Phone 1.20.5 or later: a contact's settings and notes are changed from here too.
+    val extra = (state as? PhoneState.Connected)?.caps.orEmpty().contains(LinkProtocol.CAP_EXTRA)
+    var asked by remember { mutableStateOf(0) }
+    LaunchedEffect(chat, connected, asked) {
+        if (asked > 0) delay(700) // the phone saves the change first
+        if (connected) session.chats.requestInfo(chat.id)
+    }
     val last by session.chats.info.collectAsState()
     val info = last?.takeIf { it.chat == chat.id }
+    val change: ((String, Map<String, String>) -> Unit)? = if (extra) { a, fields -> session.chats.chatAction(chat.id, a, fields); asked++ } else null
     AlertDialog(
         onDismissRequest = onClose,
         title = {
@@ -123,12 +138,14 @@ fun PhoneInfoDialog(session: PhoneSession, chat: ChatItem, onClose: () -> Unit) 
         text = {
             Column(Modifier.width(520.dp).heightIn(max = 600.dp).verticalScroll(rememberScrollState())) {
                 when {
-                    info != null -> SelectionContainer { Column { if (info.flag("group")) GroupCard(info) else ContactCard(info, chat) } }
+                    info != null -> if (info.flag("group")) SelectionContainer { GroupCard(info) } else ContactCard(info, chat, change)
                     connected -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
                     else -> Text(t("Il telefono non è raggiungibile"), color = TextSecondary)
                 }
-                Spacer(Modifier.height(16.dp))
-                Text(t("Le impostazioni di questa chat si cambiano dal telefono."), color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                if (change == null) {
+                    Spacer(Modifier.height(16.dp))
+                    Text(t("Le impostazioni di questa chat si cambiano dal telefono."), color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                }
             }
         },
         confirmButton = { TextButton(onClose) { Text(t("Chiudi")) } },
@@ -141,7 +158,84 @@ private fun Line(text: String, color: androidx.compose.ui.graphics.Color = TextP
 }
 
 @Composable
-private fun ContactCard(info: ChatInfo, chat: ChatItem) {
+private fun ContactCard(info: ChatInfo, chat: ChatItem, change: ((String, Map<String, String>) -> Unit)?) {
+    if (change == null) SelectionContainer { Column { ContactLines(info, chat) } }
+    else {
+        SelectionContainer { Column { ContactLines(info, chat, settings = false) } }
+        ContactSettings(info, change)
+        CommonLines(info)
+    }
+}
+
+/** A contact's settings and my notes on it, changed on the phone from here (phone 1.20.5). */
+@Composable
+private fun ContactSettings(info: ChatInfo, change: (String, Map<String, String>) -> Unit) {
+    var editing by remember { mutableStateOf(false) }
+    val notes = notesOf(info)
+    // A list the phone cut, or longer than a frame takes, is edited on the phone (nothing is lost).
+    val notesEditable = !info.flag("cut") && notes.size <= LinkProtocol.NOTES_MAX
+    if (notesEditable) TextButton({ editing = true }) {
+        Text(if (notes.isEmpty()) t("Aggiungi informazioni…") else t("Modifica le informazioni…"), color = Accent)
+    }
+    HorizontalDivider(color = Bar, modifier = Modifier.padding(vertical = 10.dp))
+    if (info["status"] != "INVITED") {
+        @Composable fun toggle(label: String, on: Boolean, set: (Boolean) -> Unit) = Row(
+            Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, color = TextPrimary, modifier = Modifier.weight(1f))
+            Switch(on, set, colors = SwitchDefaults.colors(checkedTrackColor = Accent))
+        }
+        toggle(t("Ricevi automaticamente i file"), info.flag("auto")) { change(if (it) LinkProtocol.A_AUTO_ON else LinkProtocol.A_AUTO_OFF, emptyMap()) }
+        toggle(t("Chiamate da questo contatto"), !info.flag("callsOff")) { change(if (it) LinkProtocol.A_CALLS_ON else LinkProtocol.A_CALLS_OFF, emptyMap()) }
+    }
+    if (editing) NotesDialog(notes, onSave = { list ->
+        editing = false
+        val fields = mutableMapOf("n" to list.size.toString())
+        list.forEachIndexed { i, (l, v) -> fields["l$i"] = l; fields["v$i"] = v }
+        change(LinkProtocol.A_NOTES, fields)
+    }) { editing = false }
+}
+
+/** My notes on a contact (label, value), as on the phone: kept only there, never sent to the contact. */
+@Composable
+private fun NotesDialog(start: List<Pair<String, String>>, onSave: (List<Pair<String, String>>) -> Unit, onClose: () -> Unit) {
+    val rows = remember { start.toMutableStateList() }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(t("Le tue informazioni")) },
+        text = {
+            Column(Modifier.width(480.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t("Restano solo sul telefono: il contatto non le vede."), color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                rows.forEachIndexed { i, (l, v) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(l, { rows[i] = it.take(NOTE_LABEL_MAX) to v }, label = { Text(t("Etichetta")) }, singleLine = true, modifier = Modifier.width(150.dp))
+                        Spacer(Modifier.width(8.dp))
+                        OutlinedTextField(v, { rows[i] = l to it.take(NOTE_VALUE_MAX) }, label = { Text(t("Valore")) }, maxLines = 4, modifier = Modifier.weight(1f))
+                        TextButton({ rows.removeAt(i) }) { Text(t("Rimuovi"), color = Danger) }
+                    }
+                }
+                if (rows.size < LinkProtocol.NOTES_MAX) TextButton({ rows.add("" to "") }) { Text(t("Aggiungi"), color = Accent) }
+            }
+        },
+        confirmButton = {
+            val clean = rows.map { (l, v) -> l.trim() to v.trim() }.filter { it.first.isNotEmpty() || it.second.isNotEmpty() }
+            TextButton({ onSave(clean) }, enabled = clean != start) { Text(t("Salva"), color = Accent) }
+        },
+        dismissButton = { TextButton(onClose) { Text(t("Annulla")) } },
+    )
+}
+
+private fun notesOf(info: ChatInfo) = (0 until MAX_NOTES).mapNotNull { i ->
+    val l = info["x${i}l"].orEmpty(); val v = info["x${i}v"].orEmpty()
+    if (l.isEmpty() && v.isEmpty()) null else l to v
+}
+
+/** TuIoRepository.setExtraInfo keeps at most these. */
+private const val NOTE_LABEL_MAX = 40
+private const val NOTE_VALUE_MAX = 1000
+
+@Composable
+private fun ContactLines(info: ChatInfo, chat: ChatItem, settings: Boolean = true) {
     val name = info["name"] ?: chat.name
     val mode = if (info["mode"] == "FAST") t("Veloce") else t("Invisibile")
     val status = when {
@@ -164,16 +258,14 @@ private fun ContactCard(info: ChatInfo, chat: ChatItem) {
         Text(code, fontSize = 30.sp, modifier = Modifier.padding(vertical = 4.dp))
         Text(t("Deve essere uguale a quello che {0} vede sul suo telefono.", name), color = TextSecondary, style = MaterialTheme.typography.bodySmall)
     }
-    val notes = (0 until MAX_NOTES).mapNotNull { i ->
-        val l = info["x${i}l"].orEmpty(); val v = info["x${i}v"].orEmpty()
-        if (l.isEmpty() && v.isEmpty()) null else l to v
-    }
+    val notes = notesOf(info)
     if (notes.isNotEmpty()) {
         HorizontalDivider(color = Bar, modifier = Modifier.padding(vertical = 10.dp))
         Text(t("Le tue informazioni (solo sul telefono)"), color = TextSecondary, style = MaterialTheme.typography.labelMedium)
         for ((l, v) in notes) Line(if (l.isEmpty()) v else "$l: $v")
         if (info.flag("cut")) Line(t("Elenco incompleto: il resto è sul telefono."), TextSecondary)
     }
+    if (!settings) return
     HorizontalDivider(color = Bar, modifier = Modifier.padding(vertical = 10.dp))
     if (info["status"] != "INVITED") {
         Line(if (info.flag("auto")) t("Ricezione automatica dei file: attiva") else t("Ricezione automatica dei file: spenta"))

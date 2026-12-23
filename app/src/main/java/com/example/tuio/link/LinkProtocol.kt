@@ -64,7 +64,10 @@ object LinkProtocol {
 
     // Chats (linked session). The computer asks, the phone pushes the current state now and again
     // at every change, as a list framed by begin/end (one frame per item).
-    /** Computer → phone: send the chat list, and again whenever it changes. */
+    /**
+     * Computer → phone: send the chat list, and again whenever it changes. arch = 1 (since 1.20.5,
+     * [CAP_EXTRA]): archived chats too, after the others, with archived = 1 (older phones ignore it).
+     */
     const val T_SUB_CHATS = "sub-chats"
     const val T_CHATS_BEGIN = "chats-begin"
     /**
@@ -128,6 +131,18 @@ object LinkProtocol {
     const val A_ACCEPT_ALL = "accept-all"
     /** Removes the message pinned at the top of the chat (since 1.20.5, [CAP_EXTRA]). */
     const val A_UNPIN_MSG = "unpin-msg"
+    // Since 1.20.5 ([CAP_EXTRA]): out of the archive; clear all messages; delete the chat (a group is
+    // left first); 1:1 only: always accept on/off, calls off/on, my notes (n = count, l<i> / v<i>).
+    const val A_UNARCHIVE = "unarchive"
+    const val A_CLEAR = "clear"
+    const val A_DELETE_CHAT = "delete"
+    const val A_AUTO_ON = "auto-on"
+    const val A_AUTO_OFF = "auto-off"
+    const val A_CALLS_OFF = "calls-off"
+    const val A_CALLS_ON = "calls-on"
+    const val A_NOTES = "notes"
+    /** Most notes on a contact (TuIoRepository.MAX_EXTRA_FIELDS). */
+    const val NOTES_MAX = 30
     /** Longest name the computer may give a contact (as on the phone). */
     const val NAME_MAX = 40
 
@@ -165,6 +180,17 @@ object LinkProtocol {
      * shortened to fit. Refused: [T_ERROR] with what = [T_MSG_INFO]. Since phone 1.20.5 ([CAP_EXTRA]).
      */
     const val T_MSG_INFO = "msg-info"
+
+    /**
+     * Computer → phone: messages to list (fields req, what = [W_SEARCH] with q, or [W_STARRED]),
+     * from the chats the computer sees. Answer, one frame [T_FOUND]: req, then per message f<i>c (chat),
+     * f<i>i (id), f<i>a (at), f<i>o (1 = mine), f<i>s (sender), f<i>k (kind), f<i>t (start of the text);
+     * cut = 1 when shortened. Since phone 1.20.5 ([CAP_EXTRA]).
+     */
+    const val T_FIND = "find"
+    const val T_FOUND = "found"
+    const val W_SEARCH = "search"
+    const val W_STARRED = "starred"
     /** Longest reaction accepted (one emoji, possibly with modifiers). */
     const val REACTION_MAX = 16
 

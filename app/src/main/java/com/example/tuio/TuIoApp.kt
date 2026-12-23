@@ -109,6 +109,7 @@ class AppContainer(app: Application) {
             decoy = appLock.decoy, readReceipts = { readReceipts.value }, online = { connections.connected },
             disconnect = { connections.disconnect(it) },
             autoDownload = ::autoDownload,
+            deleteChat = { chatActions.delete(it) },
         )
     }
     /** Voice calls (experimental). */

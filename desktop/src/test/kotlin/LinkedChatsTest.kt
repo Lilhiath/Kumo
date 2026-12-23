@@ -321,6 +321,43 @@ class LinkedChatsTest {
     }
 
     @Test
+    fun `archived chats are marked`() {
+        val c = chats(CopyOnWriteArrayList())
+        c.onFrame(mapOf("t" to LinkProtocol.T_CHATS_BEGIN))
+        c.onFrame(mapOf("t" to LinkProtocol.T_CHAT, "id" to "1", "name" to "Anna", "archived" to "1"))
+        c.onFrame(mapOf("t" to LinkProtocol.T_CHAT, "id" to "2", "name" to "Bob"))
+        c.onFrame(mapOf("t" to LinkProtocol.T_CHATS_END))
+        assertEquals(listOf(true, false), c.chats.value!!.map { it.archived })
+    }
+
+    @Test
+    fun `search and starred messages are asked for and read`() = runBlocking {
+        val sent = CopyOnWriteArrayList<Map<String, String>>()
+        val c = chats(sent)
+        val found = async { c.find(LinkProtocol.W_SEARCH, "ciao") }
+        while (sent.none { it["t"] == LinkProtocol.T_FIND }) yield()
+        val req = sent.last()
+        assertEquals(LinkProtocol.W_SEARCH, req["what"])
+        assertEquals("ciao", req["q"])
+        c.onFrame(mapOf("t" to LinkProtocol.T_FOUND, "req" to "other", "f0c" to "9", "f0i" to "9"))
+        c.onFrame(mapOf(
+            "t" to LinkProtocol.T_FOUND, "req" to req["req"]!!,
+            "f0c" to "4", "f0i" to "10", "f0a" to "500", "f0o" to "1", "f0k" to "text", "f0t" to "ciao a te",
+            "f1c" to "5", "f1i" to "11", "f1s" to "Anna", "f1k" to "photo", "f1t" to "ciao",
+            "f2c" to "bad", "f2i" to "12",
+        ))
+        val list = found.await()!!
+        assertEquals(2, list.size)
+        assertEquals(app.kumo.desktop.link.FoundItem(4, 10, 500, true, null, "text", "ciao a te"), list[0])
+        assertEquals("Anna", list[1].sender)
+        // Refused (an old phone, or nothing to search) = null, not an empty list.
+        val refused = async { c.find(LinkProtocol.W_STARRED) }
+        while (sent.count { it["t"] == LinkProtocol.T_FIND } < 2) yield()
+        c.onFrame(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_FIND, "req" to sent.last()["req"]!!))
+        assertNull(refused.await())
+    }
+
+    @Test
     fun `message info is asked for and read`() {
         val sent = CopyOnWriteArrayList<Map<String, String>>()
         val c = chats(sent)

@@ -299,6 +299,50 @@ class PhoneInteropTest {
             until("voice note queued on the phone") { l -> l.any { it.outgoing && it.kind == P.K_VOICE } }
             withTimeout(300_000) { while (store.messages(contact.id).none { !it.outgoing && it.file?.mime?.startsWith("audio/") == true }) delay(2_000) }
             step("voice note reached this account")
+
+            // Chat management: search, starred, archive, contact settings and notes, clear, delete.
+            val hits = chats.find(P.W_SEARCH, texts[0].substringAfterLast(' ')) ?: error("search refused")
+            check(hits.any { it.chat == chat.id && it.id == first.id }) { "search missed the text" }
+            step("search found the text (${hits.size} hits)")
+            check(chats.messageAction(second.id, P.A_STAR))
+            until("starred again") { l -> l.first { it.id == second.id }.starred }
+            val stars = chats.find(P.W_STARRED) ?: error("starred refused")
+            check(stars.any { it.id == second.id }) { "starred list without the message" }
+            step("starred list has it")
+            check(chats.chatAction(chat.id, P.A_ARCHIVE))
+            withTimeout(120_000) { chats.chats.first { l -> l?.firstOrNull { it.id == chat.id }?.archived == true } }
+            step("archived, still listed")
+            check(chats.chatAction(chat.id, P.A_UNARCHIVE))
+            withTimeout(120_000) { chats.chats.first { l -> l?.firstOrNull { it.id == chat.id }?.archived == false } }
+            step("taken out of the archive")
+            suspend fun card(label: String, ok: (app.kumo.desktop.link.ChatInfo) -> Boolean) {
+                withTimeoutOrNull(60_000) {
+                    while (true) {
+                        check(chats.requestInfo(chat.id))
+                        val i = withTimeoutOrNull(10_000) { chats.info.first { it?.chat == chat.id && ok(it) } }
+                        if (i != null) break
+                        delay(1_000)
+                    }
+                } ?: error("timeout: $label")
+                step(label)
+            }
+            check(chats.chatAction(chat.id, P.A_CALLS_OFF))
+            card("calls off") { it.flag("callsOff") }
+            check(chats.chatAction(chat.id, P.A_CALLS_ON))
+            card("calls on") { !it.flag("callsOff") }
+            check(chats.chatAction(chat.id, P.A_AUTO_ON))
+            card("auto-accept on") { it.flag("auto") }
+            check(chats.chatAction(chat.id, P.A_AUTO_OFF))
+            card("auto-accept off") { !it.flag("auto") }
+            check(chats.chatAction(chat.id, P.A_NOTES, mapOf("n" to "1", "l0" to "Città", "v0" to "Roma")))
+            card("note saved") { it["x0l"] == "Città" && it["x0v"] == "Roma" }
+            check(chats.chatAction(chat.id, P.A_NOTES, mapOf("n" to "0")))
+            card("notes cleared") { it["x0l"] == null && it["x0v"] == null }
+            check(chats.chatAction(chat.id, P.A_CLEAR))
+            until("chat cleared") { l -> l.none { it.text in texts } }
+            check(chats.chatAction(chat.id, P.A_DELETE_CHAT))
+            withTimeout(120_000) { chats.chats.first { l -> l != null && l.none { it.id == chat.id } } }
+            step("chat deleted on the phone")
         } finally {
             session.stop()
         }

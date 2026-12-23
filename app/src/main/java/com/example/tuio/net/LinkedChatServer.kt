@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -53,6 +54,8 @@ class LinkedChatServer(
     private val disconnect: (Long) -> Unit = {},
     /** Files accepted from the computer start downloading by the phone's own settings. */
     private val autoDownload: (String?) -> Boolean = { false },
+    /** Deletes a chat as the phone's "Delete chat" does (session closed, wallpaper forgotten). */
+    private val deleteChat: (Long) -> Unit = {},
 ) {
     @Volatile private var visible: Set<Long> = emptySet()
     /** The contacts behind [visible], as last sent (pictures and cards are served only for these). */
@@ -96,7 +99,8 @@ class LinkedChatServer(
     /** A request from the computer. */
     fun handle(msg: Map<String, String>) {
         when (msg["t"]) {
-            LinkProtocol.T_SUB_CHATS -> subscribeChats()
+            LinkProtocol.T_SUB_CHATS -> subscribeChats(archived = msg["arch"] == "1")
+            LinkProtocol.T_FIND -> find(msg)
             LinkProtocol.T_OPEN -> open(
                 msg["chat"]?.toLongOrNull(),
                 (msg["limit"]?.toIntOrNull() ?: LinkProtocol.MSG_WINDOW).coerceIn(1, LinkProtocol.MSG_MAX),
@@ -208,6 +212,10 @@ class LinkedChatServer(
             LinkProtocol.A_RENAME -> !c.isGroup && name.isNotEmpty() && name.length <= LinkProtocol.NAME_MAX
             LinkProtocol.A_ACCEPT_ALL -> !c.isGroup
             LinkProtocol.A_UNPIN_MSG -> c.pinnedMessage != null && canAct(c)
+            LinkProtocol.A_UNARCHIVE -> c.archived
+            LinkProtocol.A_CLEAR, LinkProtocol.A_DELETE_CHAT -> true
+            LinkProtocol.A_AUTO_ON, LinkProtocol.A_AUTO_OFF, LinkProtocol.A_CALLS_OFF, LinkProtocol.A_CALLS_ON -> !c.isGroup
+            LinkProtocol.A_NOTES -> !c.isGroup && notes(msg) != null
             else -> false
         }
         if (!valid) return refuse()
@@ -234,6 +242,12 @@ class LinkedChatServer(
                     LinkProtocol.A_RENAME -> { repo.renameContact(chat, name); true }
                     LinkProtocol.A_ACCEPT_ALL -> { repo.approveAllAndTrust(chat, autoDownload); true }
                     LinkProtocol.A_UNPIN_MSG -> { repo.setPinnedMessage(chat, null); true }
+                    LinkProtocol.A_UNARCHIVE -> { repo.setArchived(chat, false); true }
+                    LinkProtocol.A_CLEAR -> { repo.clearChat(chat); true }
+                    LinkProtocol.A_DELETE_CHAT -> { deleteChat(chat); true }
+                    LinkProtocol.A_AUTO_ON, LinkProtocol.A_AUTO_OFF -> { repo.setAutoAccept(chat, a == LinkProtocol.A_AUTO_ON); true }
+                    LinkProtocol.A_CALLS_OFF, LinkProtocol.A_CALLS_ON -> { repo.setCallsDisabled(chat, a == LinkProtocol.A_CALLS_OFF); true }
+                    LinkProtocol.A_NOTES -> { repo.setExtraInfo(chat, notes(msg)!!); true }
                     else -> false
                 }
             }.getOrDefault(false)
@@ -367,8 +381,56 @@ class LinkedChatServer(
 
     private fun putError(req: String) = send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_PUT, "req" to req))
 
-    private fun chats() = combine(repo.observeChats(), decoy, online) { list, d, on ->
-        if (d) emptyList() else list.map { it to (it.contact.id in on) }
+    /** The main list, then (if the computer asked) the archived chats. */
+    private fun chats(archived: Boolean) = combine(
+        repo.observeChats(),
+        if (archived) repo.observeChats(archived = true) else kotlinx.coroutines.flow.flowOf(emptyList()),
+        decoy, online,
+    ) { list, arch, d, on ->
+        if (d) emptyList() else (list + arch).map { it to (it.contact.id in on) }
+    }
+
+    /** My notes on a contact as the computer sent them (null = malformed). */
+    private fun notes(msg: Map<String, String>): List<com.example.tuio.data.ContactField>? {
+        val n = msg["n"]?.toIntOrNull()?.takeIf { it in 0..LinkProtocol.NOTES_MAX } ?: return null
+        return (0 until n).map { i -> com.example.tuio.data.ContactField(msg["l$i"].orEmpty(), msg["v$i"].orEmpty()) }
+    }
+
+    /** Search or starred messages, only from the chats the computer sees (one frame, cut to fit). */
+    private fun find(msg: Map<String, String>) {
+        val req = msg["req"]?.takeIf { it.isNotEmpty() && it.length <= MAX_REQ } ?: return
+        val what = msg["what"]
+        val q = msg["q"]?.trim().orEmpty()
+        if (decoy.value || (what != LinkProtocol.W_STARRED && (what != LinkProtocol.W_SEARCH || q.length !in 2..200))) {
+            send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_FIND, "req" to req))
+            return
+        }
+        scope.launch {
+            val found = runCatching {
+                if (what == LinkProtocol.W_STARRED) repo.observeStarred().first() else repo.searchMessages(q)
+            }.getOrNull()
+            if (found == null || decoy.value) return@launch send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_FIND, "req" to req))
+            val f = LinkedHashMap<String, String>()
+            f["t"] = LinkProtocol.T_FOUND
+            f["req"] = req
+            var i = 0
+            for (x in found) {
+                val m = x.message
+                // Never hidden chats, the Vault, view once or messages still to approve.
+                if (m.contactId !in visible || m.isViewOnce || m.state == MessageState.PENDING_APPROVAL) continue
+                val c = content(m, preview = true)
+                val item = buildMap {
+                    put("f${i}c", m.contactId.toString()); put("f${i}i", m.id.toString()); put("f${i}a", m.timestamp.toString())
+                    if (m.outgoing) put("f${i}o", "1")
+                    m.senderName?.let { put("f${i}s", it.take(NAME_CHARS)) }
+                    put("f${i}k", c.getValue("kind")); put("f${i}t", c.getValue("text"))
+                }
+                if (LinkProtocol.encode(f + item).size > INFO_MAX_BYTES) { f["cut"] = "1"; break }
+                f.putAll(item)
+                i++
+            }
+            send(f)
+        }
     }
 
     /** The phone notified a message: the computer shows it too (only chats it can see). */
@@ -379,10 +441,10 @@ class LinkedChatServer(
         }
     }
 
-    private fun subscribeChats() {
+    private fun subscribeChats(archived: Boolean) {
         if (chatsJob?.isActive == true) return
         chatsJob = scope.launch {
-            chats().debounce(DEBOUNCE_MS).conflate().collect { list ->
+            chats(archived).debounce(DEBOUNCE_MS).conflate().collect { list ->
                 // Groups whose membership ended stay listed (read-only), like on the phone.
                 visible = list.map { it.first.contact.id }.toSet()
                 visibleContacts = list.associate { it.first.contact.id to it.first.contact }
@@ -565,6 +627,7 @@ class LinkedChatServer(
         put("unread", c.unreadCount.toString())
         put("pinned", if (c.contact.isPinned) "1" else "0")
         if (c.contact.isMuted()) put("muted", "1")
+        if (c.contact.archived) put("archived", "1")
         if (c.contact.blocked) put("blocked", "1")
         // A new photo always gets a new key: its hash tells the computer to fetch it again.
         c.contact.avatarKey?.let { put("photo", photoVersion(it)) }

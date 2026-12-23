@@ -46,6 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kumo.desktop.link.ChatItem
+import app.kumo.desktop.link.FoundItem
+import kotlinx.coroutines.delay
 import app.kumo.desktop.link.MsgItem
 import app.kumo.desktop.link.PhoneSession
 import app.kumo.desktop.link.PollItem
@@ -57,29 +59,55 @@ import com.example.tuio.ui.components.KumoIcons
 private const val PHONE_MAX_PINNED = 4
 
 /**
- * Right click on a chat of the linked phone: the phone's long-press actions that can be undone
- * (pin, archive, mute, rename, block). Clearing or deleting a chat stays on the phone. [enabled] =
- * connected to a phone that takes them (1.20.4 or later).
+ * Right click on a chat of the linked phone: the phone's long-press actions (pin, archive, mute,
+ * rename, block; with [extra], phone 1.20.5 or later, also take out of the archive, clear and
+ * delete). [enabled] = connected to a phone that takes them (1.20.4 or later).
  */
 @Composable
-fun LinkedChatMenu(session: PhoneSession, c: ChatItem, enabled: Boolean, content: @Composable () -> Unit) {
+fun LinkedChatMenu(session: PhoneSession, c: ChatItem, enabled: Boolean, extra: Boolean = false, content: @Composable () -> Unit) {
     var muting by remember { mutableStateOf(false) }
     var blocking by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
+    var clearing by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     if (!enabled) { content(); return }
     fun act(a: String, extra: Map<String, String> = emptyMap()) = session.chats.chatAction(c.id, a, extra)
     ContextMenuArea(items = {
         buildList {
             add(ContextMenuItem(if (c.pinned) t("Non fissare in cima") else t("Fissa in cima")) { act(if (c.pinned) LinkProtocol.A_UNPIN else LinkProtocol.A_PIN) })
-            // Archived chats are not shown on computers: it is taken out of the archive on the phone.
-            add(ContextMenuItem(t("Archivia")) { act(LinkProtocol.A_ARCHIVE) })
+            if (c.archived && extra) add(ContextMenuItem(t("Togli dall'archivio")) { act(LinkProtocol.A_UNARCHIVE) })
+            else if (!c.archived) add(ContextMenuItem(t("Archivia")) { act(LinkProtocol.A_ARCHIVE) })
             add(ContextMenuItem(if (c.muted) t("Riattiva le notifiche") else t("Silenzia…")) { if (c.muted) act(LinkProtocol.A_UNMUTE) else muting = true })
             if (!c.group) {
                 add(ContextMenuItem(t("Rinomina…")) { renaming = true })
                 add(ContextMenuItem(if (c.blocked) t("Sblocca") else t("Blocca")) { if (c.blocked) act(LinkProtocol.A_UNBLOCK) else blocking = true })
             }
+            if (extra) {
+                add(ContextMenuItem(t("Svuota chat…")) { clearing = true })
+                add(ContextMenuItem(t("Elimina chat…")) { deleting = true })
+            }
         }
     }) { content() }
+    if (clearing) AlertDialog(
+        onDismissRequest = { clearing = false },
+        title = { Text(t("Svuotare la chat con {0}?", c.name)) },
+        text = { Text(t("Tutti i messaggi e i file di questa chat vengono cancellati dal telefono. Non si può annullare."), color = TextSecondary) },
+        confirmButton = { TextButton({ clearing = false; act(LinkProtocol.A_CLEAR) }) { Text(t("Svuota"), color = Danger) } },
+        dismissButton = { TextButton({ clearing = false }) { Text(t("Annulla")) } },
+    )
+    if (deleting) AlertDialog(
+        onDismissRequest = { deleting = false },
+        title = { Text(t("Eliminare la chat con {0}?", c.name)) },
+        text = {
+            Text(
+                if (c.group) t("Esci dal gruppo (gli altri lo vedono) e la chat, con tutti i messaggi e i file, viene cancellata dal telefono. Non si può annullare.")
+                else t("Il contatto, la chat e tutti i messaggi e i file vengono cancellati dal telefono. Non si può annullare."),
+                color = TextSecondary,
+            )
+        },
+        confirmButton = { TextButton({ deleting = false; act(LinkProtocol.A_DELETE_CHAT) }) { Text(t("Elimina"), color = Danger) } },
+        dismissButton = { TextButton({ deleting = false }) { Text(t("Annulla")) } },
+    )
     if (muting) MuteDialog(c.name, onPick = { until -> muting = false; act(LinkProtocol.A_MUTE, mapOf("until" to until.toString())) }) { muting = false }
     if (blocking) AlertDialog(
         onDismissRequest = { blocking = false },
@@ -409,6 +437,97 @@ fun LinkedMessageInfoDialog(m: MsgItem, info: app.kumo.desktop.link.MsgInfo?, gr
             }
         },
         confirmButton = { TextButton(onClose) { Text(t("Chiudi")) } },
+    )
+}
+
+/** One message found on the phone: chat (and sender in groups), text, when. */
+@Composable
+private fun FoundRow(f: FoundItem, chats: List<ChatItem>, onClick: () -> Unit) {
+    val chat = chats.firstOrNull { it.id == f.chat }
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val who = when {
+                f.outgoing -> t("Tu")
+                chat?.group == true -> f.sender ?: ""
+                else -> ""
+            }
+            Text(
+                (chat?.name ?: "") + if (who.isNotEmpty()) " · $who" else "",
+                color = Accent, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Text(shortTime(f.at), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+        }
+        IconLabel(label(f.kind, f.text), color = TextPrimary, maxLines = 2, iconTint = TextSecondary)
+    }
+}
+
+/**
+ * Search in the chat list, as on the phone: chats whose name matches, then messages found by the
+ * phone ([query] has 2+ letters; asked again after a pause in typing).
+ */
+@Composable
+fun LinkedSearchResults(session: PhoneSession, query: String, chats: List<ChatItem>, onOpen: (Long) -> Unit) {
+    var found by remember { mutableStateOf<List<FoundItem>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(query) {
+        found = null; failed = false
+        delay(400)
+        val r = session.chats.find(LinkProtocol.W_SEARCH, query)
+        found = r.orEmpty(); failed = r == null
+    }
+    val names = chats.filter { it.name.contains(query, ignoreCase = true) }
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        @Composable fun title(text: String) = Text(
+            text, color = Accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+        )
+        if (names.isNotEmpty()) {
+            title(t("Chat"))
+            names.forEach { c ->
+                IconLabel(
+                    (if (c.group) "👥 " else "") + c.name, color = TextPrimary, maxLines = 1, iconTint = TextSecondary,
+                    modifier = Modifier.fillMaxWidth().clickable { onOpen(c.id) }.padding(horizontal = 16.dp, vertical = 9.dp),
+                )
+            }
+        }
+        title(t("Messaggi"))
+        val list = found
+        when {
+            list == null -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Accent, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+            }
+            failed -> Text(t("Il telefono non ha risposto."), color = TextSecondary, modifier = Modifier.padding(16.dp))
+            list.isEmpty() -> Text(t("Nessun messaggio trovato."), color = TextSecondary, modifier = Modifier.padding(16.dp))
+            else -> list.forEach { f -> FoundRow(f, chats) { onOpen(f.chat) } }
+        }
+    }
+}
+
+/** Messages found on the phone for [what] (LinkProtocol.W_STARRED): picking one opens its chat. */
+@Composable
+fun LinkedFoundDialog(session: PhoneSession, what: String, q: String, chats: List<ChatItem>, onDone: (FoundItem?) -> Unit) {
+    var found by remember { mutableStateOf<List<FoundItem>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(what, q) {
+        val r = session.chats.find(what, q)
+        found = r.orEmpty(); failed = r == null
+    }
+    AlertDialog(
+        onDismissRequest = { onDone(null) },
+        title = { Text(t("Messaggi importanti")) },
+        text = {
+            Column(Modifier.width(460.dp).heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+                val list = found
+                when {
+                    list == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
+                    failed -> Text(t("Il telefono non ha risposto."), color = TextSecondary)
+                    list.isEmpty() -> Text(t("Nessun messaggio importante. Segnane uno dal suo menu."), color = TextSecondary)
+                    else -> list.forEach { f -> FoundRow(f, chats) { onDone(f) } }
+                }
+            }
+        },
+        confirmButton = { TextButton({ onDone(null) }) { Text(t("Chiudi")) } },
     )
 }
 

@@ -106,7 +106,8 @@ fun PhoneWatcher(
         }
     }
     LaunchedEffect(session) { notificationClicks.collect { lastNotified?.let(session.chats::open) } }
-    val unread = chats?.sumOf { it.unread } ?: 0
+    // As on the phone, archived chats don't count in the badge.
+    val unread = chats?.filter { !it.archived }?.sumOf { it.unread } ?: 0
     LaunchedEffect(unread) { onUnread(unread) }
 }
 
@@ -142,10 +143,53 @@ fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
                     Text(t("Nessuna chat"), color = TextSecondary)
                 }
                 else -> {
-                    val acts = (state as? PhoneState.Connected)?.caps.orEmpty().contains(LinkProtocol.CAP_ACT)
-                    LazyColumn(Modifier.fillMaxSize()) {
-                        items(list, key = { it.id }) { c ->
-                            LinkedChatMenu(session, c, enabled = acts) { ChatRow(session, c, c.id == open) { session.chats.open(c.id) } }
+                    val caps = (state as? PhoneState.Connected)?.caps.orEmpty()
+                    val acts = LinkProtocol.CAP_ACT in caps
+                    val extra = LinkProtocol.CAP_EXTRA in caps
+                    var query by remember { mutableStateOf("") }
+                    var starred by remember { mutableStateOf(false) }
+                    var archive by remember { mutableStateOf(false) }
+                    // Search and starred messages need a phone from 1.20.5.
+                    if (extra) Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            query, { query = it.take(200) }, singleLine = true,
+                            placeholder = { Text(t("Cerca chat e messaggi"), color = TextSecondary) },
+                            leadingIcon = { Ic(com.example.tuio.ui.components.KumoIcons.Search, 18.dp, TextSecondary) },
+                            trailingIcon = if (query.isNotEmpty()) ({ IconAction(DeskIcons.Close, t("Annulla la ricerca"), { query = "" }, tint = TextSecondary, size = 18.dp) }) else null,
+                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = Bar),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        )
+                        IconAction(com.example.tuio.ui.components.KumoIcons.Star, t("Messaggi importanti"), { starred = true })
+                    }
+                    if (starred) LinkedFoundDialog(session, LinkProtocol.W_STARRED, "", list) { found -> starred = false; found?.let { session.chats.open(it.chat) } }
+                    when {
+                        query.trim().length >= 2 -> LinkedSearchResults(session, query.trim(), list) { session.chats.open(it); query = "" }
+                        archive -> {
+                            Row(Modifier.fillMaxWidth().clickable { archive = false }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Ic(DeskIcons.Back, 20.dp, Accent)
+                                Spacer(Modifier.width(10.dp))
+                                Text(t("Chat archiviate"), color = Accent, fontWeight = FontWeight.SemiBold)
+                            }
+                            LazyColumn(Modifier.fillMaxSize()) {
+                                items(list.filter { it.archived }, key = { it.id }) { c ->
+                                    LinkedChatMenu(session, c, enabled = acts, extra = extra) { ChatRow(session, c, c.id == open) { session.chats.open(c.id) } }
+                                }
+                            }
+                        }
+                        else -> LazyColumn(Modifier.fillMaxSize()) {
+                            items(list.filter { !it.archived }, key = { it.id }) { c ->
+                                LinkedChatMenu(session, c, enabled = acts, extra = extra) { ChatRow(session, c, c.id == open) { session.chats.open(c.id) } }
+                            }
+                            val archived = list.filter { it.archived }
+                            if (archived.isNotEmpty()) item(key = "archive") {
+                                Row(Modifier.fillMaxWidth().clickable { archive = true }.padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Ic(com.example.tuio.ui.components.KumoIcons.Archive, 20.dp, TextSecondary)
+                                    Spacer(Modifier.width(14.dp))
+                                    Text(t("Archiviate"), color = TextPrimary, modifier = Modifier.weight(1f))
+                                    val unread = archived.sumOf { it.unread }
+                                    Text(if (unread > 0) unread.toString() else archived.size.toString(), color = if (unread > 0) Accent else TextSecondary, style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
                         }
                     }
                 }

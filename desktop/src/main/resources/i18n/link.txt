@@ -531,3 +531,171 @@ es Cambiar la hora…
 fr Changer l'heure…
 de Zeit ändern…
 pt Alterar horário…
+
+Cerca chat e messaggi
+en Search chats and messages
+es Buscar chats y mensajes
+fr Rechercher des discussions et des messages
+de Chats und Nachrichten suchen
+pt Pesquisar conversas e mensagens
+
+Annulla la ricerca
+en Cancel search
+es Cancelar la búsqueda
+fr Annuler la recherche
+de Suche abbrechen
+pt Cancelar a pesquisa
+
+Chat archiviate
+en Archived chats
+es Chats archivados
+fr Discussions archivées
+de Archivierte Chats
+pt Conversas arquivadas
+
+Archiviate
+en Archived
+es Archivados
+fr Archivées
+de Archiviert
+pt Arquivadas
+
+Svuota chat…
+en Clear chat…
+es Vaciar chat…
+fr Vider la discussion…
+de Chat leeren…
+pt Limpar conversa…
+
+Elimina chat…
+en Delete chat…
+es Eliminar chat…
+fr Supprimer la discussion…
+de Chat löschen…
+pt Apagar conversa…
+
+Svuotare la chat con {0}?
+en Clear the chat with {0}?
+es ¿Vaciar el chat con {0}?
+fr Vider la discussion avec {0} ?
+de Chat mit {0} leeren?
+pt Limpar a conversa com {0}?
+
+Tutti i messaggi e i file di questa chat vengono cancellati dal telefono. Non si può annullare.
+en All messages and files in this chat are deleted from the phone. This can't be undone.
+es Todos los mensajes y archivos de este chat se eliminan del teléfono. No se puede deshacer.
+fr Tous les messages et fichiers de cette discussion sont supprimés du téléphone. Impossible d'annuler.
+de Alle Nachrichten und Dateien dieses Chats werden vom Handy gelöscht. Das lässt sich nicht rückgängig machen.
+pt Todas as mensagens e arquivos desta conversa são apagados do celular. Não é possível desfazer.
+
+Svuota
+en Clear
+es Vaciar
+fr Vider
+de Leeren
+pt Limpar
+
+Eliminare la chat con {0}?
+en Delete the chat with {0}?
+es ¿Eliminar el chat con {0}?
+fr Supprimer la discussion avec {0} ?
+de Chat mit {0} löschen?
+pt Apagar a conversa com {0}?
+
+Esci dal gruppo (gli altri lo vedono) e la chat, con tutti i messaggi e i file, viene cancellata dal telefono. Non si può annullare.
+en You leave the group (the others see it) and the chat, with all its messages and files, is deleted from the phone. This can't be undone.
+es Sales del grupo (los demás lo verán) y el chat, con todos los mensajes y archivos, se elimina del teléfono. No se puede deshacer.
+fr Vous quittez le groupe (les autres le voient) et la discussion, avec tous ses messages et fichiers, est supprimée du téléphone. Impossible d'annuler.
+de Du verlässt die Gruppe (die anderen sehen das) und der Chat wird mit allen Nachrichten und Dateien vom Handy gelöscht. Das lässt sich nicht rückgängig machen.
+pt Você sai do grupo (os outros verão) e a conversa, com todas as mensagens e arquivos, é apagada do celular. Não é possível desfazer.
+
+Il contatto, la chat e tutti i messaggi e i file vengono cancellati dal telefono. Non si può annullare.
+en The contact, the chat and all messages and files are deleted from the phone. This can't be undone.
+es El contacto, el chat y todos los mensajes y archivos se eliminan del teléfono. No se puede deshacer.
+fr Le contact, la discussion et tous les messages et fichiers sont supprimés du téléphone. Impossible d'annuler.
+de Der Kontakt, der Chat und alle Nachrichten und Dateien werden vom Handy gelöscht. Das lässt sich nicht rückgängig machen.
+pt O contato, a conversa e todas as mensagens e arquivos são apagados do celular. Não é possível desfazer.
+
+Chat
+en Chats
+es Chats
+fr Discussions
+de Chats
+pt Conversas
+
+Messaggi
+en Messages
+es Mensajes
+fr Messages
+de Nachrichten
+pt Mensagens
+
+Il telefono non ha risposto.
+en The phone didn't answer.
+es El teléfono no respondió.
+fr Le téléphone n'a pas répondu.
+de Das Handy hat nicht geantwortet.
+pt O celular não respondeu.
+
+Nessun messaggio importante. Segnane uno dal suo menu.
+en No starred messages. Star one from its menu.
+es No hay mensajes destacados. Destaca uno desde su menú.
+fr Aucun message important. Marquez-en un depuis son menu.
+de Keine markierten Nachrichten. Markiere eine über ihr Menü.
+pt Nenhuma mensagem favorita. Marque uma pelo menu dela.
+
+Aggiungi informazioni…
+en Add information…
+es Añadir información…
+fr Ajouter des informations…
+de Informationen hinzufügen…
+pt Adicionar informações…
+
+Modifica le informazioni…
+en Edit information…
+es Editar la información…
+fr Modifier les informations…
+de Informationen bearbeiten…
+pt Editar as informações…
+
+Ricevi automaticamente i file
+en Receive files automatically
+es Recibir archivos automáticamente
+fr Recevoir les fichiers automatiquement
+de Dateien automatisch empfangen
+pt Receber arquivos automaticamente
+
+Chiamate da questo contatto
+en Calls from this contact
+es Llamadas de este contacto
+fr Appels de ce contact
+de Anrufe von diesem Kontakt
+pt Chamadas deste contato
+
+Le tue informazioni
+en Your information
+es Tu información
+fr Vos informations
+de Deine Informationen
+pt Suas informações
+
+Restano solo sul telefono: il contatto non le vede.
+en They stay only on the phone: the contact doesn't see them.
+es Se quedan solo en el teléfono: el contacto no las ve.
+fr Elles restent uniquement sur le téléphone : le contact ne les voit pas.
+de Sie bleiben nur auf dem Handy: der Kontakt sieht sie nicht.
+pt Ficam só no celular: o contato não as vê.
+
+Etichetta
+en Label
+es Etiqueta
+fr Libellé
+de Bezeichnung
+pt Rótulo
+
+Valore
+en Value
+es Valor
+fr Valeur
+de Wert
+pt Valor

@@ -25,7 +25,12 @@ data class ChatItem(
     val photo: String? = null, val muted: Boolean = false,
     /** 1:1: blocked on the phone (phones from 1.20.4 say so). */
     val blocked: Boolean = false,
+    /** In the phone's archive (listed by phones from 1.20.5 only). */
+    val archived: Boolean = false,
 )
+
+/** A message found on the phone (search, starred). */
+data class FoundItem(val chat: Long, val id: Long, val at: Long, val outgoing: Boolean, val sender: String?, val kind: String, val text: String)
 
 /** A chat's card as the phone sent it (see LinkedChatServer.info): raw fields, read by the UI. */
 class ChatInfo(val chat: Long, val fields: Map<String, String>) {
@@ -173,7 +178,8 @@ class LinkedChats {
 
     /** New session: ask again for everything we show. */
     fun onConnected() {
-        request(mapOf("t" to LinkProtocol.T_SUB_CHATS))
+        // arch: archived chats too (older phones ignore it and send the main list only).
+        request(mapOf("t" to LinkProtocol.T_SUB_CHATS, "arch" to "1"))
         _openChat.value?.let { openRequest(it) }
     }
 
@@ -228,6 +234,24 @@ class LinkedChats {
     fun messageAction(id: Long, a: String, extra: Map<String, String> = emptyMap()): Boolean {
         val chat = _openChat.value ?: return false
         return request(mapOf("t" to LinkProtocol.T_MSG_ACT, "chat" to chat.toString(), "id" to id.toString(), "a" to a) + extra)
+    }
+
+    private val finds = ConcurrentHashMap<String, kotlinx.coroutines.CompletableDeferred<List<FoundItem>?>>()
+
+    /**
+     * Messages found on the phone: [what] = LinkProtocol.W_SEARCH ([q], 2+ letters) or W_STARRED.
+     * null = refused, lost or too slow.
+     */
+    suspend fun find(what: String, q: String = ""): List<FoundItem>? {
+        val req = "f" + reqSeq.incrementAndGet()
+        val answer = kotlinx.coroutines.CompletableDeferred<List<FoundItem>?>()
+        finds[req] = answer
+        try {
+            if (!request(mapOf("t" to LinkProtocol.T_FIND, "req" to req, "what" to what, "q" to q))) return null
+            return kotlinx.coroutines.withTimeoutOrNull(FIND_ANSWER_MS) { answer.await() }
+        } finally {
+            finds.remove(req)
+        }
     }
 
     /** Asks for the details of a message of the open chat; they arrive in [msgInfo]. */
@@ -420,9 +444,11 @@ class LinkedChats {
             }
             LinkProtocol.T_DATA_END -> f["req"]?.let(transfers::remove)?.end()
             LinkProtocol.T_PUT_OK -> f["req"]?.let(putWaits::get)?.complete(true)
+            LinkProtocol.T_FOUND -> f["req"]?.let(finds::get)?.complete(foundItems(f))
             LinkProtocol.T_ERROR -> when (f["what"]) {
                 LinkProtocol.T_GET -> f["req"]?.let(transfers::remove)?.fail()
                 LinkProtocol.T_PUT -> f["req"]?.let(putWaits::get)?.complete(false)
+                LinkProtocol.T_FIND -> f["req"]?.let(finds::get)?.complete(null)
                 LinkProtocol.T_CHAT_ACT, LinkProtocol.T_MSG_ACT, LinkProtocol.T_MSG_INFO -> _refusals.tryEmit(Refusal(f["what"]!!, f["a"].orEmpty().take(32)))
                 else -> _errors.value++
             }
@@ -437,12 +463,24 @@ class LinkedChats {
         lost.forEach { it.fail() }
         // Files being sent: the phone discards them with the session.
         putWaits.values.forEach { it.complete(false) }
+        finds.values.forEach { it.complete(null) }
     }
+
+    private fun foundItems(f: Map<String, String>): List<FoundItem> =
+        generateSequence(0) { it + 1 }.takeWhile { f.containsKey("f${it}i") }.take(500).mapNotNull { i ->
+            FoundItem(
+                chat = f["f${i}c"]?.toLongOrNull() ?: return@mapNotNull null,
+                id = f["f${i}i"]?.toLongOrNull() ?: return@mapNotNull null,
+                at = f["f${i}a"]?.toLongOrNull() ?: 0, outgoing = f["f${i}o"] == "1", sender = f["f${i}s"]?.take(60),
+                kind = f["f${i}k"] ?: LinkProtocol.K_TEXT, text = f["f${i}t"].orEmpty().take(200),
+            )
+        }.toList()
 
     private companion object {
         const val PROGRESS_STEP = 256L * 1024
         /** The phone copies the file into its store before answering. */
         const val PUT_ANSWER_MS = 5 * 60_000L
+        const val FIND_ANSWER_MS = 60_000L
     }
 
     private fun chatItem(f: Map<String, String>): ChatItem? {
@@ -453,7 +491,7 @@ class LinkedChats {
             outgoing = f["out"] == "1", state = f["state"], sender = f["sender"],
             online = f["online"]?.let { it == "1" }, seen = f["seen"]?.toLongOrNull(),
             photo = f["photo"]?.takeIf { it.isNotEmpty() && it.length <= 32 }, muted = f["muted"] == "1",
-            blocked = f["blocked"] == "1",
+            blocked = f["blocked"] == "1", archived = f["archived"] == "1",
         )
     }
 
