@@ -506,7 +506,10 @@ class CallVideo(
         val cfgLen = (f[6].toInt() and 0xFF shl 8) or (f[7].toInt() and 0xFF)
         if (w !in 16..MAX_SIDE || h !in 16..MAX_SIDE || FRAME_HEADER + cfgLen >= f.size) return
         val out = surface ?: return
-        if (needKeyIn && !key) return
+        // Still waiting for a full frame: ask again (at most once a second). The first request
+        // may have been skipped by that limit, and the picture would stay frozen until the
+        // encoder's next periodic full frame.
+        if (needKeyIn && !key) { lost(); return }
         var d = decoder
         if (key && (d == null || w != decW || h != decH)) {
             releaseDecoder()
