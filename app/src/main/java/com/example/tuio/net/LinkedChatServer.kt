@@ -31,7 +31,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The chats a linked computer sees, served over its session. What it can reach is exactly the main
- * chat list of the phone: never hidden chats, the Vault or archived chats, and nothing at all while
+ * chat list of the phone (and its archived chats, to computers that ask): never hidden chats or the
+ * Vault, nor invites coming from them, and nothing at all while
  * the anti-coercion PIN's empty Kumo is open ([decoy]): then the computer sees an empty Kumo too.
  * Message contents are only ever sent inside the session (never logged).
  *
@@ -101,6 +102,7 @@ class LinkedChatServer(
         when (msg["t"]) {
             LinkProtocol.T_SUB_CHATS -> subscribeChats(archived = msg["arch"] == "1")
             LinkProtocol.T_FIND -> find(msg)
+            LinkProtocol.T_PEOPLE -> people(msg)
             LinkProtocol.T_OPEN -> open(
                 msg["chat"]?.toLongOrNull(),
                 (msg["limit"]?.toIntOrNull() ?: LinkProtocol.MSG_WINDOW).coerceIn(1, LinkProtocol.MSG_MAX),
@@ -201,6 +203,7 @@ class LinkedChatServer(
         val c = chat?.let { visibleContacts[it] }
         fun refuse() = send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_CHAT_ACT, "a" to a.take(MAX_REQ)))
         if (chat == null || c == null || chat !in visible || decoy.value) return refuse()
+        if (a in GROUP_ACTIONS) return groupAction(chat, c, a, msg, ::refuse)
         val until = msg["until"]?.toLongOrNull()
         val name = msg["name"]?.trim().orEmpty()
         val valid = when (a) {
@@ -253,6 +256,128 @@ class LinkedChatServer(
             }.getOrDefault(false)
             if (!ok) refuse()
         }
+    }
+
+    /** Chat ids the computer picked (n, c<i>): only 1:1 chats it sees; null = malformed. */
+    private fun picked(msg: Map<String, String>): List<Long>? {
+        val n = msg["n"]?.toIntOrNull()?.takeIf { it in 0..LinkProtocol.GROUP_PICK_MAX } ?: return null
+        val ids = (0 until n).map { i -> msg["c$i"]?.toLongOrNull() ?: return null }
+        return ids.distinct().takeIf { l -> l.all { visibleContacts[it]?.isGroup == false } }
+    }
+
+    /**
+     * The group screen's actions, with the phone's rules: an admin renames, invites, makes admin,
+     * removes; anyone leaves. Members are named by their key, as in the card ([info]).
+     */
+    private fun groupAction(chat: Long, c: com.example.tuio.data.Contact, a: String, msg: Map<String, String>, refuse: () -> Unit) {
+        if (!c.isGroup) return refuse()
+        val name = msg["name"]?.trim().orEmpty()
+        val key = msg["k"]?.let { runCatching { LinkProtocol.unb64(it) }.getOrNull() }
+        val ids = if (a == LinkProtocol.A_GROUP_INVITE) picked(msg)?.takeIf { it.isNotEmpty() } ?: return refuse() else emptyList()
+        val cancel = msg["c"]?.toLongOrNull()
+        scope.launch {
+            val ok = runCatching {
+                val g = repo.groups.group(chat) ?: return@runCatching false
+                if (a != LinkProtocol.A_GROUP_LEAVE && !g.iAmAdmin) return@runCatching false
+                val member = key?.let { k -> g.members.firstOrNull { it.key.contentEquals(k) } }
+                when (a) {
+                    LinkProtocol.A_GROUP_RENAME -> {
+                        if (name.isEmpty() || name.length > LinkProtocol.NAME_MAX) return@runCatching false
+                        repo.groups.rename(chat, name); true
+                    }
+                    LinkProtocol.A_GROUP_ADMIN -> {
+                        if (member == null || member.admin) return@runCatching false
+                        repo.groups.makeAdmin(chat, member.key); true
+                    }
+                    LinkProtocol.A_GROUP_REMOVE -> {
+                        if (member == null || member.isMe) return@runCatching false
+                        repo.groups.removeMember(chat, member.key); true
+                    }
+                    LinkProtocol.A_GROUP_INVITE -> repo.groups.invite(chat, ids) > 0
+                    LinkProtocol.A_GROUP_CANCEL -> {
+                        if (g.pending.none { it.id == cancel }) return@runCatching false
+                        repo.groups.cancelInvite(chat, cancel!!); true
+                    }
+                    LinkProtocol.A_GROUP_LEAVE -> { if (!g.isActive) return@runCatching false; repo.groups.leave(chat); true }
+                    else -> false
+                }
+            }.getOrDefault(false)
+            if (!ok) refuse()
+        }
+    }
+
+    /** Group invites last sent to the computer: the only ones it can accept or decline. */
+    @Volatile private var invitesSent: Set<Long> = emptySet()
+
+    /** New contacts and groups, and answers to group invites (see [LinkProtocol.T_PEOPLE]). */
+    private fun people(msg: Map<String, String>) {
+        val req = msg["req"]?.takeIf { it.isNotEmpty() && it.length <= MAX_REQ } ?: return
+        fun refuse(reason: String? = null) = send(buildMap {
+            put("t", LinkProtocol.T_ERROR); put("what", LinkProtocol.T_PEOPLE); put("req", req)
+            reason?.let { put("reason", it) }
+        })
+        fun ok(vararg f: Pair<String, String>) = send(mapOf("t" to LinkProtocol.T_PEOPLE_OK, "req" to req) + f)
+        if (decoy.value) return refuse()
+        val name = msg["name"]?.trim().orEmpty()
+        val nameOk = name.isNotEmpty() && name.length <= LinkProtocol.NAME_MAX
+        when (msg["a"]) {
+            LinkProtocol.P_INVITE_LINK -> {
+                val mode = runCatching { com.example.tuio.data.ConnectionMode.valueOf(msg["mode"].orEmpty()) }.getOrNull()
+                if (mode == null || !nameOk) return refuse()
+                scope.launch {
+                    runCatching {
+                        val invite = repo.createInvite(mode, inPerson = false)
+                        val fallback = context.getString(R.string.invited_default_name)
+                        repo.labelInvite(invite.token, name, null, fallback)
+                        repo.createInvitedContact(invite.token, mode, name, null, fallback)
+                        val link = invite.toLink()
+                        ok("link" to link, "text" to context.getString(R.string.share_message, link))
+                    }.onFailure { refuse() }
+                }
+            }
+            LinkProtocol.P_ADD_CONTACT -> {
+                val invite = msg["link"]?.takeIf { it.length <= 1_000 }?.let(com.example.tuio.invite.Invite::parse)
+                    ?: return refuse(LinkProtocol.R_BAD)
+                if (!nameOk) return refuse()
+                if (repo.isOwnInvite(invite)) return refuse(LinkProtocol.R_OWN)
+                scope.launch {
+                    runCatching { repo.addContactFromInvite(invite, name, null, com.example.tuio.data.VerificationMethod.NONE) }
+                        .onSuccess { ok("chat" to it.toString()) }.onFailure { refuse() }
+                }
+            }
+            LinkProtocol.P_NEW_GROUP -> {
+                val ids = picked(msg)
+                if (ids == null || !nameOk) return refuse()
+                scope.launch {
+                    runCatching { repo.groups.createGroup(name, ids) }.onSuccess { ok("chat" to it.toString()) }.onFailure { refuse() }
+                }
+            }
+            LinkProtocol.P_INVITE_ACCEPT, LinkProtocol.P_INVITE_DECLINE -> {
+                val id = msg["id"]?.toLongOrNull()?.takeIf { it in invitesSent } ?: return refuse()
+                scope.launch {
+                    runCatching {
+                        if (msg["a"] == LinkProtocol.P_INVITE_ACCEPT) repo.groups.acceptInvite(id) else repo.groups.declineInvite(id)
+                    }.onSuccess { ok() }.onFailure { refuse() }
+                }
+            }
+            else -> refuse()
+        }
+    }
+
+    /** Group invites from chats the computer sees (others would reveal hidden chats). */
+    private fun sendInvites(all: List<com.example.tuio.data.GroupInvite>) {
+        val list = all.filter { it.fromId in visible }.take(LinkProtocol.INVITES_MAX)
+        invitesSent = list.map { it.id }.toSet()
+        val f = LinkedHashMap<String, String>()
+        f["t"] = LinkProtocol.T_GROUP_INVITES
+        list.forEachIndexed { i, inv ->
+            f["i${i}i"] = inv.id.toString()
+            f["i${i}f"] = inv.fromName.take(NAME_CHARS)
+            f["i${i}n"] = inv.groupName.take(NAME_CHARS)
+            f["i${i}c"] = inv.memberCount.toString()
+            if (inv.accepted) f["i${i}a"] = "1"
+        }
+        send(f)
     }
 
     /** Reactions, edits, deletions and poll votes on a message the computer has on screen. */
@@ -381,13 +506,18 @@ class LinkedChatServer(
 
     private fun putError(req: String) = send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_PUT, "req" to req))
 
-    /** The main list, then (if the computer asked) the archived chats. */
+    /**
+     * The main list, then (if the computer asked: a 1.20.5 computer) the archived chats, with the
+     * group invites received.
+     */
     private fun chats(archived: Boolean) = combine(
         repo.observeChats(),
         if (archived) repo.observeChats(archived = true) else kotlinx.coroutines.flow.flowOf(emptyList()),
         decoy, online,
-    ) { list, arch, d, on ->
-        if (d) emptyList() else (list + arch).map { it to (it.contact.id in on) }
+        if (archived) repo.groups.observeInvites() else kotlinx.coroutines.flow.flowOf(null),
+    ) { list, arch, d, on, inv ->
+        if (d) emptyList<Pair<ChatSummary, Boolean>>() to inv?.let { emptyList() }
+        else (list + arch).map { it to (it.contact.id in on) } to inv
     }
 
     /** My notes on a contact as the computer sent them (null = malformed). */
@@ -444,13 +574,14 @@ class LinkedChatServer(
     private fun subscribeChats(archived: Boolean) {
         if (chatsJob?.isActive == true) return
         chatsJob = scope.launch {
-            chats(archived).debounce(DEBOUNCE_MS).conflate().collect { list ->
+            chats(archived).debounce(DEBOUNCE_MS).conflate().collect { (list, invites) ->
                 // Groups whose membership ended stay listed (read-only), like on the phone.
                 visible = list.map { it.first.contact.id }.toSet()
                 visibleContacts = list.associate { it.first.contact.id to it.first.contact }
                 send(mapOf("t" to LinkProtocol.T_CHATS_BEGIN))
                 for ((c, on) in list) send(chatFields(c, on))
                 send(mapOf("t" to LinkProtocol.T_CHATS_END))
+                invites?.let(::sendInvites)
             }
         }
     }
@@ -752,13 +883,23 @@ class LinkedChatServer(
             val g = repo.groups.group(chat) ?: return
             f["state"] = g.state.name
             f["members"] = g.members.size.toString()
+            // What a 1.20.5 computer needs to manage the group: am I admin, room left, member keys
+            // (public, to name a member in an action) and the invites still pending.
+            if (g.iAmAdmin) f["admin"] = "1"
+            f["free"] = g.freeSlots.coerceAtLeast(0).toString()
             g.members.take(LinkProtocol.INFO_MAX_MEMBERS).forEachIndexed { i, m ->
                 f["m${i}n"] = m.name.take(NAME_CHARS)
+                f["m${i}k"] = LinkProtocol.b64(m.key)
                 if (m.admin) f["m${i}a"] = "1"
                 if (m.isMe) f["m${i}me"] = "1"
                 if (m.isContact) f["m${i}c"] = "1"
+                // Their chat, if it is one the computer sees (not invited again from there).
+                m.contactId?.takeIf { it in visible }?.let { f["m${i}i"] = it.toString() }
             }
             if (g.pending.isNotEmpty()) f["pending"] = g.pending.joinToString(", ") { it.name.take(NAME_CHARS) }.take(PREVIEW_CHARS * 4)
+            g.pending.take(LinkProtocol.INFO_MAX_MEMBERS).forEachIndexed { i, p ->
+                f["p${i}n"] = p.name.take(NAME_CHARS); f["p${i}c"] = p.id.toString()
+            }
         } else {
             c.phone?.let { f["phone"] = it }
             f["mode"] = c.mode.name
@@ -858,6 +999,10 @@ class LinkedChatServer(
     }
 
     private companion object {
+        val GROUP_ACTIONS = setOf(
+            LinkProtocol.A_GROUP_RENAME, LinkProtocol.A_GROUP_ADMIN, LinkProtocol.A_GROUP_REMOVE,
+            LinkProtocol.A_GROUP_INVITE, LinkProtocol.A_GROUP_CANCEL, LinkProtocol.A_GROUP_LEAVE,
+        )
         const val DEBOUNCE_MS = 250L
         const val PREVIEW_CHARS = 200
         const val NAME_CHARS = 60

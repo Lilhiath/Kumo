@@ -699,3 +699,101 @@ es Valor
 fr Valeur
 de Wert
 pt Valor
+
+Nuova chat
+en New chat
+es Nuevo chat
+fr Nouvelle discussion
+de Neuer Chat
+pt Nova conversa
+
+Manda questo messaggio a {0} come preferisci, oppure fagli scansionare il QR.
+en Send this message to {0} however you like, or have them scan the QR.
+es Envía este mensaje a {0} como prefieras, o pídele que escanee el QR.
+fr Envoyez ce message à {0} comme vous voulez, ou faites-lui scanner le QR.
+de Schick diese Nachricht an {0}, wie du willst, oder lass den QR-Code scannen.
+pt Mande esta mensagem para {0} como preferir, ou peça para escanear o QR.
+
+Quando possibile i telefoni si collegano direttamente: più rapida, ma il contatto può vedere il tuo indirizzo IP. Il contenuto è sempre cifrato.
+en When possible the phones connect directly: faster, but the contact can see your IP address. Content is always encrypted.
+es Cuando es posible los teléfonos se conectan directamente: más rápido, pero el contacto puede ver tu dirección IP. El contenido siempre va cifrado.
+fr Quand c'est possible, les téléphones se connectent directement : plus rapide, mais le contact peut voir votre adresse IP. Le contenu est toujours chiffré.
+de Wenn möglich verbinden sich die Handys direkt: schneller, aber der Kontakt kann deine IP-Adresse sehen. Der Inhalt ist immer verschlüsselt.
+pt Quando possível os celulares se conectam diretamente: mais rápido, mas o contato pode ver seu endereço IP. O conteúdo é sempre criptografado.
+
+Anonimato completo: nessuno, nemmeno il contatto, vede il tuo indirizzo IP. Più lenta.
+en Complete anonymity: nobody, not even the contact, sees your IP address. Slower.
+es Anonimato completo: nadie, ni siquiera el contacto, ve tu dirección IP. Más lento.
+fr Anonymat complet : personne, pas même le contact, ne voit votre adresse IP. Plus lent.
+de Vollständige Anonymität: niemand, nicht einmal der Kontakt, sieht deine IP-Adresse. Langsamer.
+pt Anonimato completo: ninguém, nem o contato, vê seu endereço IP. Mais lento.
+
+Crea l'invito
+en Create the invite
+es Crear la invitación
+fr Créer l'invitation
+de Einladung erstellen
+pt Criar o convite
+
+Il contatto viene aggiunto sul telefono, che si collega attraverso Tor.
+en The contact is added on the phone, which connects through Tor.
+es El contacto se añade en el teléfono, que se conecta a través de Tor.
+fr Le contact est ajouté sur le téléphone, qui se connecte via Tor.
+de Der Kontakt wird auf dem Handy hinzugefügt, das sich über Tor verbindet.
+pt O contato é adicionado no celular, que se conecta pelo Tor.
+
+Rimuovi dal gruppo
+en Remove from group
+es Quitar del grupo
+fr Retirer du groupe
+de Aus der Gruppe entfernen
+pt Remover do grupo
+
+{0} · invitato
+en {0} · invited
+es {0} · invitado
+fr {0} · invité
+de {0} · eingeladen
+pt {0} · convidado
+
+Annulla l'invito
+en Cancel invite
+es Cancelar la invitación
+fr Annuler l'invitation
+de Einladung zurückziehen
+pt Cancelar o convite
+
+Rinomina il gruppo
+en Rename group
+es Cambiar el nombre del grupo
+fr Renommer le groupe
+de Gruppe umbenennen
+pt Renomear o grupo
+
+Rimuovere {0} dal gruppo?
+en Remove {0} from the group?
+es ¿Quitar a {0} del grupo?
+fr Retirer {0} du groupe ?
+de {0} aus der Gruppe entfernen?
+pt Remover {0} do grupo?
+
+Non riceverà più i messaggi del gruppo. Gli altri membri vengono avvisati.
+en They will no longer get the group's messages. The other members are notified.
+es Ya no recibirá los mensajes del grupo. Se avisa a los demás miembros.
+fr Il ne recevra plus les messages du groupe. Les autres membres sont prévenus.
+de Diese Person erhält keine Gruppennachrichten mehr. Die anderen Mitglieder werden benachrichtigt.
+pt Não vai mais receber as mensagens do grupo. Os outros membros são avisados.
+
+Gli altri membri vengono avvisati e non riceverai più i messaggi del gruppo. La chat resta sul telefono finché non la elimini.
+en The other members are notified and you will no longer get the group's messages. The chat stays on the phone until you delete it.
+es Se avisa a los demás miembros y ya no recibirás los mensajes del grupo. El chat se queda en el teléfono hasta que lo elimines.
+fr Les autres membres sont prévenus et vous ne recevrez plus les messages du groupe. La discussion reste sur le téléphone jusqu'à ce que vous la supprimiez.
+de Die anderen Mitglieder werden benachrichtigt und du erhältst keine Gruppennachrichten mehr. Der Chat bleibt auf dem Handy, bis du ihn löschst.
+pt Os outros membros são avisados e você não vai mais receber as mensagens do grupo. A conversa fica no celular até você apagá-la.
+
+Altro
+en More
+es Más
+fr Plus
+de Mehr
+pt Mais

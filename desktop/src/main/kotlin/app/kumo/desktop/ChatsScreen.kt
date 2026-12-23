@@ -139,7 +139,8 @@ fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
                     if (state is PhoneState.Connected) CircularProgressIndicator(color = Accent)
                     else Text(t("Le chat compariranno quando il telefono è raggiungibile."), color = TextSecondary, modifier = Modifier.padding(24.dp))
                 }
-                list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                // A 1.20.5 phone gets the list anyway: new chats and groups start from there.
+                list.isEmpty() && (state as? PhoneState.Connected)?.caps?.contains(LinkProtocol.CAP_EXTRA) != true -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(t("Nessuna chat"), color = TextSecondary)
                 }
                 else -> {
@@ -160,6 +161,7 @@ fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         )
                         IconAction(com.example.tuio.ui.components.KumoIcons.Star, t("Messaggi importanti"), { starred = true })
+                        LinkedNewMenu(session, list) { session.chats.open(it) }
                     }
                     if (starred) LinkedFoundDialog(session, LinkProtocol.W_STARRED, "", list) { found -> starred = false; found?.let { session.chats.open(it.chat) } }
                     when {
@@ -177,6 +179,7 @@ fun ChatsScreen(session: PhoneSession, phone: PhoneLink, onUnlink: () -> Unit) {
                             }
                         }
                         else -> LazyColumn(Modifier.fillMaxSize()) {
+                            if (extra) item(key = "invites") { Column { LinkedGroupInvites(session) } }
                             items(list.filter { !it.archived }, key = { it.id }) { c ->
                                 LinkedChatMenu(session, c, enabled = acts, extra = extra) { ChatRow(session, c, c.id == open) { session.chats.open(c.id) } }
                             }

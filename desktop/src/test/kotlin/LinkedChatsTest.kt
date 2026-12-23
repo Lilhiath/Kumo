@@ -1,4 +1,5 @@
 import app.kumo.desktop.link.LinkedChats
+import app.kumo.desktop.link.PeopleResult
 import com.example.tuio.link.LinkProtocol
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.async
@@ -355,6 +356,45 @@ class LinkedChatsTest {
         while (sent.count { it["t"] == LinkProtocol.T_FIND } < 2) yield()
         c.onFrame(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_FIND, "req" to sent.last()["req"]!!))
         assertNull(refused.await())
+    }
+
+    @Test
+    fun `people requests are answered, refused with a reason, or lost`() = runBlocking {
+        val sent = CopyOnWriteArrayList<Map<String, String>>()
+        val c = chats(sent)
+        val link = async { c.people(LinkProtocol.P_INVITE_LINK, mapOf("name" to "Anna", "mode" to "FAST")) }
+        while (sent.none { it["t"] == LinkProtocol.T_PEOPLE }) yield()
+        val req = sent.last()
+        assertEquals(LinkProtocol.P_INVITE_LINK, req["a"])
+        assertEquals("Anna", req["name"])
+        c.onFrame(mapOf("t" to LinkProtocol.T_PEOPLE_OK, "req" to req["req"]!!, "link" to "https://x/i#abc", "text" to "Join https://x/i#abc"))
+        val r = link.await()
+        assertTrue(r.ok)
+        assertEquals("https://x/i#abc", r.link)
+        val own = async { c.people(LinkProtocol.P_ADD_CONTACT, mapOf("link" to "l", "name" to "n")) }
+        while (sent.count { it["t"] == LinkProtocol.T_PEOPLE } < 2) yield()
+        c.onFrame(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_PEOPLE, "req" to sent.last()["req"]!!, "reason" to LinkProtocol.R_OWN))
+        assertEquals(PeopleResult(false, reason = LinkProtocol.R_OWN), own.await())
+        val lost = async { c.people(LinkProtocol.P_NEW_GROUP) }
+        while (sent.count { it["t"] == LinkProtocol.T_PEOPLE } < 3) yield()
+        c.onDisconnected()
+        assertFalse(lost.await().ok)
+    }
+
+    @Test
+    fun `group invites from the phone`() {
+        val c = chats(CopyOnWriteArrayList())
+        c.onFrame(mapOf(
+            "t" to LinkProtocol.T_GROUP_INVITES,
+            "i0i" to "5", "i0f" to "Anna", "i0n" to "Gita", "i0c" to "3",
+            "i1i" to "6", "i1f" to "Bob", "i1n" to "Lavoro", "i1c" to "2", "i1a" to "1",
+        ))
+        assertEquals(
+            listOf(app.kumo.desktop.link.GroupInviteItem(5, "Anna", "Gita", 3, false), app.kumo.desktop.link.GroupInviteItem(6, "Bob", "Lavoro", 2, true)),
+            c.invites.value,
+        )
+        c.onFrame(mapOf("t" to LinkProtocol.T_GROUP_INVITES))
+        assertTrue(c.invites.value.isEmpty())
     }
 
     @Test

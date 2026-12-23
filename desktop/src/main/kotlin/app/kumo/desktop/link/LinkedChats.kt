@@ -30,6 +30,12 @@ data class ChatItem(
 )
 
 /** A message found on the phone (search, starred). */
+/** A group invite received on the phone; [accepted] = waiting for the group to answer. */
+data class GroupInviteItem(val id: Long, val from: String, val group: String, val members: Int, val accepted: Boolean)
+
+/** The phone's answer to LinkedChats.people: [reason] = LinkProtocol.R_OWN / R_BAD when refused. */
+data class PeopleResult(val ok: Boolean, val link: String? = null, val text: String? = null, val chat: Long? = null, val reason: String? = null)
+
 data class FoundItem(val chat: Long, val id: Long, val at: Long, val outgoing: Boolean, val sender: String?, val kind: String, val text: String)
 
 /** A chat's card as the phone sent it (see LinkedChatServer.info): raw fields, read by the UI. */
@@ -254,6 +260,28 @@ class LinkedChats {
         }
     }
 
+    private val _invites = MutableStateFlow<List<GroupInviteItem>>(emptyList())
+    /** Group invites received on the phone (phone 1.20.5). */
+    val invites: StateFlow<List<GroupInviteItem>> = _invites.asStateFlow()
+
+    private val peopleWaits = ConcurrentHashMap<String, kotlinx.coroutines.CompletableDeferred<PeopleResult>>()
+
+    /**
+     * New contacts and groups, answers to group invites (LinkProtocol.P_INVITE_LINK…), done by the
+     * phone. A lost session or no answer is a failure.
+     */
+    suspend fun people(a: String, fields: Map<String, String> = emptyMap()): PeopleResult {
+        val req = "p" + reqSeq.incrementAndGet()
+        val answer = kotlinx.coroutines.CompletableDeferred<PeopleResult>()
+        peopleWaits[req] = answer
+        try {
+            if (!request(mapOf("t" to LinkProtocol.T_PEOPLE, "req" to req, "a" to a) + fields)) return PeopleResult(false)
+            return kotlinx.coroutines.withTimeoutOrNull(FIND_ANSWER_MS) { answer.await() } ?: PeopleResult(false)
+        } finally {
+            peopleWaits.remove(req)
+        }
+    }
+
     /** Asks for the details of a message of the open chat; they arrive in [msgInfo]. */
     fun requestMsgInfo(id: Long): Boolean {
         val chat = _openChat.value ?: return false
@@ -445,10 +473,24 @@ class LinkedChats {
             LinkProtocol.T_DATA_END -> f["req"]?.let(transfers::remove)?.end()
             LinkProtocol.T_PUT_OK -> f["req"]?.let(putWaits::get)?.complete(true)
             LinkProtocol.T_FOUND -> f["req"]?.let(finds::get)?.complete(foundItems(f))
+            LinkProtocol.T_PEOPLE_OK -> f["req"]?.let(peopleWaits::get)?.complete(
+                PeopleResult(
+                    true, link = f["link"]?.take(300), text = f["text"]?.take(1_000), chat = f["chat"]?.toLongOrNull(),
+                ),
+            )
+            LinkProtocol.T_GROUP_INVITES -> _invites.value =
+                generateSequence(0) { it + 1 }.takeWhile { f.containsKey("i${it}i") }.take(LinkProtocol.INVITES_MAX).mapNotNull { i ->
+                    GroupInviteItem(
+                        id = f["i${i}i"]?.toLongOrNull() ?: return@mapNotNull null,
+                        from = f["i${i}f"].orEmpty().take(60), group = f["i${i}n"].orEmpty().take(60),
+                        members = f["i${i}c"]?.toIntOrNull() ?: 0, accepted = f["i${i}a"] == "1",
+                    )
+                }.toList()
             LinkProtocol.T_ERROR -> when (f["what"]) {
                 LinkProtocol.T_GET -> f["req"]?.let(transfers::remove)?.fail()
                 LinkProtocol.T_PUT -> f["req"]?.let(putWaits::get)?.complete(false)
                 LinkProtocol.T_FIND -> f["req"]?.let(finds::get)?.complete(null)
+                LinkProtocol.T_PEOPLE -> f["req"]?.let(peopleWaits::get)?.complete(PeopleResult(false, reason = f["reason"]?.take(16)))
                 LinkProtocol.T_CHAT_ACT, LinkProtocol.T_MSG_ACT, LinkProtocol.T_MSG_INFO -> _refusals.tryEmit(Refusal(f["what"]!!, f["a"].orEmpty().take(32)))
                 else -> _errors.value++
             }
@@ -464,6 +506,7 @@ class LinkedChats {
         // Files being sent: the phone discards them with the session.
         putWaits.values.forEach { it.complete(false) }
         finds.values.forEach { it.complete(null) }
+        peopleWaits.values.forEach { it.complete(PeopleResult(false)) }
     }
 
     private fun foundItems(f: Map<String, String>): List<FoundItem> =

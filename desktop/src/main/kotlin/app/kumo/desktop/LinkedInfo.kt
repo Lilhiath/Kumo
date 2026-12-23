@@ -138,7 +138,11 @@ fun PhoneInfoDialog(session: PhoneSession, chat: ChatItem, onClose: () -> Unit) 
         text = {
             Column(Modifier.width(520.dp).heightIn(max = 600.dp).verticalScroll(rememberScrollState())) {
                 when {
-                    info != null -> if (info.flag("group")) SelectionContainer { GroupCard(info) } else ContactCard(info, chat, change)
+                    info != null -> when {
+                        !info.flag("group") -> ContactCard(info, chat, change)
+                        change != null -> Column { ManagedGroupCard(info, session.chats.chats.collectAsState().value.orEmpty(), change) }
+                        else -> SelectionContainer { Column { GroupCard(info) } }
+                    }
                     connected -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
                     else -> Text(t("Il telefono non è raggiungibile"), color = TextSecondary)
                 }
@@ -275,11 +279,25 @@ private fun ContactLines(info: ChatInfo, chat: ChatItem, settings: Boolean = tru
 }
 
 @Composable
-private fun GroupCard(info: ChatInfo) {
-    val count = info["members"]?.toIntOrNull() ?: 0
-    Line(t("{0} membri", count))
+private fun GroupTop(info: ChatInfo) {
+    Line(t("{0} membri", info["members"]?.toIntOrNull() ?: 0))
     if (info["state"] != null && info["state"] != "ACTIVE") Line(t("Non fai più parte di questo gruppo."), Danger)
     HorizontalDivider(color = Bar, modifier = Modifier.padding(vertical = 10.dp))
+}
+
+/** With a 1.20.5 phone: the group is managed from here (see LinkedGroupManage). */
+@Composable
+private fun ManagedGroupCard(info: ChatInfo, chats: List<ChatItem>, change: (String, Map<String, String>) -> Unit) {
+    GroupTop(info)
+    LinkedGroupManage(info, chats, change)
+    HorizontalDivider(color = Bar, modifier = Modifier.padding(vertical = 10.dp))
+    CommonLines(info)
+}
+
+@Composable
+private fun GroupCard(info: ChatInfo) {
+    val count = info["members"]?.toIntOrNull() ?: 0
+    GroupTop(info)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         for (i in 0 until minOf(count, LinkProtocol.INFO_MAX_MEMBERS)) {
             val n = info["m${i}n"] ?: continue

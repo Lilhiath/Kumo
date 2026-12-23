@@ -338,6 +338,60 @@ class PhoneInteropTest {
             card("note saved") { it["x0l"] == "Città" && it["x0v"] == "Roma" }
             check(chats.chatAction(chat.id, P.A_NOTES, mapOf("n" to "0")))
             card("notes cleared") { it["x0l"] == null && it["x0v"] == null }
+            // People: an invite to send, own and bad invites refused, a group made and managed from
+            // here, a group invite received and accepted from here.
+            suspend fun <T> poll(label: String, ms: Long = 300_000, get: () -> T?): T =
+                (withTimeoutOrNull(ms) { var v = get(); while (v == null) { delay(2_000); v = get() }; v } ?: error("timeout: $label")).also { step(label) }
+            suspend fun cardOf(id: Long, label: String, ok: (app.kumo.desktop.link.ChatInfo) -> Boolean): app.kumo.desktop.link.ChatInfo {
+                var got: app.kumo.desktop.link.ChatInfo? = null
+                withTimeoutOrNull(300_000) {
+                    while (got == null) {
+                        check(chats.requestInfo(id))
+                        got = withTimeoutOrNull(10_000) { chats.info.first { it?.chat == id && ok(it) } }
+                        if (got == null) delay(2_000)
+                    }
+                } ?: error("timeout: $label")
+                step(label)
+                return got!!
+            }
+            val inv = chats.people(P.P_INVITE_LINK, mapOf("name" to "InvitoPC", "mode" to "HIDDEN"))
+            check(inv.ok && inv.link != null && inv.text?.contains(inv.link!!) == true) { "no invite link" }
+            val invited = poll("invite link made, invited chat listed") { chats.chats.value?.firstOrNull { it.name == "InvitoPC" } }
+            check(chats.people(P.P_ADD_CONTACT, mapOf("link" to inv.link!!, "name" to "Io")).reason == P.R_OWN) { "own invite accepted" }
+            check(chats.people(P.P_ADD_CONTACT, mapOf("link" to "ciao", "name" to "Io")).reason == P.R_BAD) { "bad invite accepted" }
+            step("own and bad invites refused")
+            check(chats.chatAction(invited.id, P.A_DELETE_CHAT))
+            poll("invited chat deleted") { chats.chats.value?.takeIf { l -> l.none { it.id == invited.id } } }
+
+            val made = chats.people(P.P_NEW_GROUP, mapOf("name" to "Gruppo PC", "n" to "1", "c0" to chat.id.toString()))
+            check(made.ok && made.chat != null) { "group not created" }
+            val group = made.chat!!
+            step("group created from here")
+            val gInv = poll("this account got the group invite") { service.node.groups.invites().firstOrNull { it.groupName == "Gruppo PC" } }
+            service.node.groups.acceptInvite(gInv.id)?.let { service.node.wake(it) }
+            val joined = cardOf(group, "this account joined the group") { it["members"] == "2" && it.flag("admin") }
+            val other = (0 until 2).first { !joined.flag("m${it}me") }
+            val key = joined["m${other}k"]!!
+            check(chats.chatAction(group, P.A_GROUP_ADMIN, mapOf("k" to key)))
+            cardOf(group, "made admin") { c -> (0 until 2).any { c["m${it}k"] == key && c.flag("m${it}a") } }
+            check(chats.chatAction(group, P.A_GROUP_RENAME, mapOf("name" to "Gruppo PC 2")))
+            cardOf(group, "renamed") { it["name"] == "Gruppo PC 2" }
+            check(chats.chatAction(group, P.A_GROUP_REMOVE, mapOf("k" to key)))
+            cardOf(group, "member removed") { it["members"] == "1" }
+            check(chats.chatAction(group, P.A_GROUP_LEAVE))
+            cardOf(group, "left the group") { it["state"] != null && it["state"] != "ACTIVE" }
+            check(chats.chatAction(group, P.A_DELETE_CHAT))
+            poll("group chat deleted") { chats.chats.value?.takeIf { l -> l.none { it.id == group } } }
+
+            val mine = service.node.groups.createGroup("Dal PC", listOf(contact.id))
+            service.node.wakeAll()
+            val got = poll("group invite listed here") { chats.invites.value.firstOrNull { it.group == "Dal PC" && !it.accepted } }
+            check(chats.people(P.P_INVITE_ACCEPT, mapOf("id" to got.id.toString())).ok) { "accept refused" }
+            poll("the phone joined this account's group") { service.node.groups.group(mine)?.members?.takeIf { it.size == 2 } }
+            val theirs = poll("group chat on the phone") { chats.chats.value?.firstOrNull { it.group && it.name == "Dal PC" } }
+            check(chats.chatAction(theirs.id, P.A_DELETE_CHAT))
+            poll("left and deleted on the phone") { chats.chats.value?.takeIf { l -> l.none { it.id == theirs.id } } }
+
             check(chats.chatAction(chat.id, P.A_CLEAR))
             until("chat cleared") { l -> l.none { it.text in texts } }
             check(chats.chatAction(chat.id, P.A_DELETE_CHAT))

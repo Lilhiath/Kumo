@@ -145,6 +145,44 @@ object LinkProtocol {
     const val NOTES_MAX = 30
     /** Longest name the computer may give a contact (as on the phone). */
     const val NAME_MAX = 40
+    // Groups, since 1.20.5 ([CAP_EXTRA]); the phone's rules apply (admins only, except leaving):
+    // rename (name), make admin / remove a member (k = member key, as in the card's m<i>k), invite
+    // contacts (n = count, c<i> = chat ids of the list), cancel an invite (c), leave.
+    const val A_GROUP_RENAME = "g-rename"
+    const val A_GROUP_ADMIN = "g-admin"
+    const val A_GROUP_REMOVE = "g-remove"
+    const val A_GROUP_INVITE = "g-invite"
+    const val A_GROUP_CANCEL = "g-cancel"
+    const val A_GROUP_LEAVE = "g-leave"
+    /** Most contacts invited with one request (the phone's group limit is lower). */
+    const val GROUP_PICK_MAX = 64
+
+    /**
+     * Computer → phone: people, not tied to an open chat (fields req, a). a = [P_INVITE_LINK] (mode =
+     * FAST / HIDDEN, name: who it is for; answer link), [P_ADD_CONTACT] (link, name; answer chat),
+     * [P_NEW_GROUP] (name, n, c<i> = chat ids to invite; answer chat), [P_INVITE_ACCEPT] /
+     * [P_INVITE_DECLINE] (id of a group invite in [T_GROUP_INVITES]). Answer [T_PEOPLE_OK] (req,
+     * then link or chat); refused: [T_ERROR] with what = [T_PEOPLE] and req (reason = [R_OWN] for my
+     * own invite, [R_BAD] for a link that is not an invite). Since phone 1.20.5 ([CAP_EXTRA]).
+     */
+    const val T_PEOPLE = "people"
+    const val T_PEOPLE_OK = "people-ok"
+    const val P_INVITE_LINK = "invite-link"
+    const val P_ADD_CONTACT = "add-contact"
+    const val P_NEW_GROUP = "new-group"
+    const val P_INVITE_ACCEPT = "invite-accept"
+    const val P_INVITE_DECLINE = "invite-decline"
+    const val R_OWN = "own"
+    const val R_BAD = "bad"
+
+    /**
+     * Phone → computer (to computers that asked for archived chats too): group invites received,
+     * sent again whenever they change. Per invite i<i>i (id), i<i>f (from), i<i>n (group name),
+     * i<i>c (members), i<i>a (1 = accepted, waiting for the group). Since phone 1.20.5.
+     */
+    const val T_GROUP_INVITES = "g-invites"
+    /** Most invites listed. */
+    const val INVITES_MAX = 50
 
     /**
      * Computer → phone: an action on a message of the open chat (fields chat, id, a).
