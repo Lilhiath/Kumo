@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -108,6 +111,53 @@ fun LinkedChatMenu(session: PhoneSession, c: ChatItem, enabled: Boolean, content
             dismissButton = { TextButton({ renaming = false }) { Text(t("Annulla")) } },
         )
     }
+}
+
+/**
+ * A message waiting for approval on the phone (a contact added from a remote invite): as on the
+ * phone, nothing of it is shown until accepted. [enabled] = connected.
+ */
+@Composable
+fun LinkedPending(m: MsgItem, from: String, enabled: Boolean, onAccept: () -> Unit, onReject: () -> Unit) {
+    val file = m.size >= 0
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+        Column(
+            Modifier.widthIn(max = 360.dp).background(Bar, RoundedCornerShape(12.dp)).padding(12.dp),
+        ) {
+            Text(
+                if (file) t("Nuovo file da {0}", from) else t("Nuovo messaggio da {0}", from),
+                color = TextPrimary, fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                if (file) t("{0} · nascosto finché non lo accetti", humanSize(m.size)) else t("Il contenuto è nascosto finché non lo accetti"),
+                color = TextSecondary, style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row {
+                Button(onAccept, enabled = enabled, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text(t("Accetta")) }
+                Spacer(Modifier.width(8.dp))
+                OutlinedButton(onReject, enabled = enabled) { Text(t("Rifiuta"), color = TextPrimary) }
+            }
+        }
+    }
+}
+
+/** After the first accepted message, as the phone does: from now on without asking? */
+@Composable
+fun LinkedAutoAcceptDialog(name: String, onAlways: () -> Unit, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(t("Ricevere in automatico?")) },
+        text = {
+            Text(
+                t("Vuoi ricevere i prossimi messaggi e file di {0} senza conferma? Potrai disattivarlo quando vuoi dalla scheda del contatto sul telefono.", name),
+                color = TextSecondary,
+            )
+        },
+        confirmButton = { TextButton({ onAlways(); onClose() }) { Text(t("Accetta sempre"), color = Accent) } },
+        dismissButton = { TextButton(onClose) { Text(t("Chiedi ogni volta")) } },
+    )
 }
 
 /** What the phone refused (shown once, then dismissed). */

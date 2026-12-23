@@ -335,3 +335,52 @@ es El teléfono no aceptó la operación.
 fr Le téléphone n'a pas accepté l'opération.
 de Das Handy hat den Vorgang nicht angenommen.
 pt O celular não aceitou a operação.
+
+Nuovo messaggio da {0}
+en New message from {0}
+es Nuevo mensaje de {0}
+fr Nouveau message de {0}
+de Neue Nachricht von {0}
+pt Nova mensagem de {0}
+
+Nuovo file da {0}
+en New file from {0}
+es Nuevo archivo de {0}
+fr Nouveau fichier de {0}
+de Neue Datei von {0}
+pt Novo arquivo de {0}
+
+{0} · nascosto finché non lo accetti
+en {0} · hidden until you accept it
+es {0} · oculto hasta que lo aceptes
+fr {0} · masqué jusqu'à ce que vous l'acceptiez
+de {0} · verborgen, bis du sie annimmst
+pt {0} · oculto até você aceitar
+
+Il contenuto è nascosto finché non lo accetti
+en The content is hidden until you accept it
+es El contenido está oculto hasta que lo aceptes
+fr Le contenu est masqué jusqu'à ce que vous l'acceptiez
+de Der Inhalt ist verborgen, bis du ihn annimmst
+pt O conteúdo fica oculto até você aceitar
+
+Ricevere in automatico?
+en Receive automatically?
+es ¿Recibir automáticamente?
+fr Recevoir automatiquement ?
+de Automatisch empfangen?
+pt Receber automaticamente?
+
+Vuoi ricevere i prossimi messaggi e file di {0} senza conferma? Potrai disattivarlo quando vuoi dalla scheda del contatto sul telefono.
+en Do you want to receive {0}'s next messages and files without confirmation? You can turn it off anytime from the contact's info on the phone.
+es ¿Quieres recibir los próximos mensajes y archivos de {0} sin confirmación? Podrás desactivarlo cuando quieras desde la ficha del contacto en el teléfono.
+fr Voulez-vous recevoir les prochains messages et fichiers de {0} sans confirmation ? Vous pourrez le désactiver quand vous voulez depuis la fiche du contact sur le téléphone.
+de Möchtest du die nächsten Nachrichten und Dateien von {0} ohne Bestätigung empfangen? Du kannst das jederzeit in den Kontaktinfos auf dem Handy ausschalten.
+pt Quer receber as próximas mensagens e arquivos de {0} sem confirmação? Você pode desativar quando quiser na ficha do contato no celular.
+
+Accetta sempre
+en Always accept
+es Aceptar siempre
+fr Toujours accepter
+de Immer annehmen
+pt Aceitar sempre

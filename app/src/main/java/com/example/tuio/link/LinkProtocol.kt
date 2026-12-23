@@ -78,6 +78,8 @@ object LinkProtocol {
     /**
      * Computer → phone: the chat on screen (field chat; empty = none) and how many of its latest
      * messages to show (field limit, default [MSG_WINDOW], at most [MSG_MAX]). Its messages are pushed.
+     * pend = 1: the computer shows messages still to approve, as [K_PENDING] (since phone 1.20.5;
+     * older computers don't ask and never get them).
      */
     const val T_OPEN = "open"
     const val T_MSGS_BEGIN = "msgs-begin"
@@ -88,19 +90,23 @@ object LinkProtocol {
      * reacts = the members' reactions summarized (groups, e.g. "👍 2  ❤️"); a reply has qo (1 = the
      * quoted message is mine), qs (its sender) and qt (start of its text), or qm = 1 when it is no longer
      * there; a poll has pm (0/1 multiple answers), p<i> (option), pn<i> (votes), pmine (my choices, "0,2").
+     * A message still to approve (kind [K_PENDING], only when asked with pend) has no content at all,
+     * only pf = 1 for a file and its size: accepted or rejected with [A_ACCEPT] / [A_REJECT].
      */
     const val T_MSG = "msg"
     /**
      * Fields: chat, more (1 = older messages exist beyond the limit); since phone 1.20.4 also
-     * act (1 = I can still write in this chat: react, edit, delete for everyone, vote).
+     * act (1 = I can still write in this chat: react, edit, delete for everyone, vote); since
+     * 1.20.5 auto (1 = this contact's messages are accepted without asking).
      */
     const val T_MSGS_END = "msgs-end"
 
     /**
      * Computer → phone: an action on a chat of the list (fields chat, a). a = [A_PIN], [A_UNPIN],
      * [A_ARCHIVE], [A_MUTE] (until = ms, [Long.MAX_VALUE] = always), [A_UNMUTE]; 1:1 only [A_BLOCK],
-     * [A_UNBLOCK] and [A_RENAME] (name). Refused: [T_ERROR] with what = [T_CHAT_ACT] and a. The new state
-     * arrives with the chat list. Since phone 1.20.4.
+     * [A_UNBLOCK] and [A_RENAME] (name); since 1.20.5 [A_ACCEPT_ALL] (every message waiting, and the
+     * contact's next ones without asking). Refused: [T_ERROR] with what = [T_CHAT_ACT] and a. The new
+     * state arrives with the chat list. Since phone 1.20.4.
      */
     const val T_CHAT_ACT = "chat-act"
     const val A_PIN = "pin"
@@ -111,13 +117,15 @@ object LinkProtocol {
     const val A_BLOCK = "block"
     const val A_UNBLOCK = "unblock"
     const val A_RENAME = "rename"
+    const val A_ACCEPT_ALL = "accept-all"
     /** Longest name the computer may give a contact (as on the phone). */
     const val NAME_MAX = 40
 
     /**
      * Computer → phone: an action on a message of the open chat (fields chat, id, a).
      * a = [A_REACT] (emoji, empty = remove), [A_EDIT] (text: one of my texts or captions),
-     * [A_DELETE_ME], [A_DELETE_ALL] (mine only), [A_VOTE] (c = choices, "0,2"; groups).
+     * [A_DELETE_ME], [A_DELETE_ALL] (mine only), [A_VOTE] (c = choices, "0,2"; groups); since 1.20.5
+     * [A_ACCEPT] and [A_REJECT], the only actions on a message still to approve.
      * Refused: [T_ERROR] with what = [T_MSG_ACT] and a. Since phone 1.20.4.
      */
     const val T_MSG_ACT = "msg-act"
@@ -126,6 +134,8 @@ object LinkProtocol {
     const val A_DELETE_ME = "del-me"
     const val A_DELETE_ALL = "del-all"
     const val A_VOTE = "vote"
+    const val A_ACCEPT = "accept"
+    const val A_REJECT = "reject"
     /** Longest reaction accepted (one emoji, possibly with modifiers). */
     const val REACTION_MAX = 16
 
@@ -201,6 +211,8 @@ object LinkProtocol {
     const val K_EVENT = "event"
     const val K_POLL = "poll"
     const val K_LOCATION = "location"
+    /** A message still to approve: no content until it is accepted. */
+    const val K_PENDING = "pending"
     /** Chat list only: a state written by the phone instead of the last message (to accept, invited…). */
     const val K_NOTE = "note"
 

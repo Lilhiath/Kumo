@@ -1,3 +1,3 @@
-• Appels et appels vidéo : quand l'un des deux raccroche, l'appel se termine maintenant aussi de l'autre côté, même si la connexion était en train de tomber (avant, il pouvait rester ouvert).
-• Kumo sur l'ordinateur 0.1.9, associé au téléphone : vous pouvez maintenant répondre aux messages, réagir, les modifier, les supprimer et voter dans les sondages.
-• Clic droit sur une discussion : épingler, archiver, mettre en sourdine, renommer et bloquer, comme sur le téléphone.
+• Appels et appels vidéo : quand l'un des deux raccroche, l'appel se termine maintenant aussi de l'autre côté, même avec une connexion instable.
+• Kumo sur l'ordinateur 0.1.9, associé au téléphone : répondez, réagissez, modifiez, supprimez, votez dans les sondages et acceptez les messages des nouveaux contacts.
+• Clic droit sur une discussion : épingler, archiver, mettre en sourdine, renommer et bloquer.

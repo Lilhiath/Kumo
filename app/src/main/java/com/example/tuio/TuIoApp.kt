@@ -108,6 +108,7 @@ class AppContainer(app: Application) {
             app, com.example.tuio.data.LinkedDeviceStore(database), identity, tor, repository, attachments,
             decoy = appLock.decoy, readReceipts = { readReceipts.value }, online = { connections.connected },
             disconnect = { connections.disconnect(it) },
+            autoDownload = ::autoDownload,
         )
     }
     /** Voice calls (experimental). */

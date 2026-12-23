@@ -1,3 +1,3 @@
-• Anrufe und Videoanrufe: Wenn einer auflegt, endet der Anruf jetzt auch auf der anderen Seite, selbst wenn die Verbindung gerade abbrach (vorher konnte er offen bleiben).
-• Kumo auf dem Computer 0.1.9, mit dem Handy verknüpft: Du kannst jetzt auf Nachrichten antworten, reagieren, sie bearbeiten und löschen und in Umfragen abstimmen.
-• Rechtsklick auf einen Chat: anheften, archivieren, stummschalten, umbenennen und blockieren, wie auf dem Handy.
+• Anrufe und Videoanrufe: Wenn einer auflegt, endet der Anruf jetzt auch auf der anderen Seite, selbst bei instabiler Verbindung.
+• Kumo auf dem Computer 0.1.9, mit dem Handy verknüpft: antworten, reagieren, bearbeiten, löschen, in Umfragen abstimmen und Nachrichten neuer Kontakte annehmen.
+• Rechtsklick auf einen Chat: anheften, archivieren, stummschalten, umbenennen und blockieren.

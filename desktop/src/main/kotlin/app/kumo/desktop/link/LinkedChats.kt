@@ -53,7 +53,10 @@ data class MsgItem(
     val quote: QuoteItem? = null,
     /** A group poll with its votes (null = not a poll, or a phone older than 1.20.4). */
     val poll: PollItem? = null,
-)
+) {
+    /** Still to approve on the phone (kind K_PENDING): no content, accept or reject. */
+    val pending: Boolean get() = kind == LinkProtocol.K_PENDING
+}
 
 /** The quoted message of a reply; [missing] = no longer on the phone (or not shown on computers). */
 data class QuoteItem(val missing: Boolean, val mine: Boolean = false, val sender: String? = null, val kind: String = LinkProtocol.K_TEXT, val text: String = "")
@@ -98,6 +101,10 @@ class LinkedChats {
     /** The open chat can still be written in (react, edit, delete for everyone, vote). */
     val canAct: StateFlow<Boolean> = _canAct.asStateFlow()
 
+    private val _autoAccept = MutableStateFlow(false)
+    /** The open chat's contact is trusted: its messages arrive without asking (phones from 1.20.5). */
+    val autoAccept: StateFlow<Boolean> = _autoAccept.asStateFlow()
+
     private val _refusals = MutableSharedFlow<Refusal>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     /** Chat and message actions the phone refused. */
     val refusals: SharedFlow<Refusal> = _refusals.asSharedFlow()
@@ -141,6 +148,7 @@ class LinkedChats {
         _messages.value = null
         _more.value = false
         _canAct.value = false
+        _autoAccept.value = false
         limit = LinkProtocol.MSG_WINDOW
         if (chat != null) openRequest(chat) else request(mapOf("t" to LinkProtocol.T_OPEN, "chat" to ""))
     }
@@ -154,7 +162,8 @@ class LinkedChats {
     }
 
     private fun openRequest(chat: Long) =
-        request(mapOf("t" to LinkProtocol.T_OPEN, "chat" to chat.toString(), "limit" to limit.toString()))
+        // pend: messages still to approve come too (as placeholders), to accept them from here.
+        request(mapOf("t" to LinkProtocol.T_OPEN, "chat" to chat.toString(), "limit" to limit.toString(), "pend" to "1"))
 
     /** [replyTo] = id of a message on screen this text answers. */
     fun sendText(text: String, replyTo: Long? = null): Boolean {
@@ -318,6 +327,7 @@ class LinkedChats {
                 _messages.value = msgBuffer.toList()
                 _more.value = f["more"] == "1"
                 _canAct.value = f["act"] == "1"
+                _autoAccept.value = f["auto"] == "1"
             }
             LinkProtocol.T_NOTIFY -> {
                 val chat = f["chat"]?.toLongOrNull() ?: return
@@ -376,6 +386,12 @@ class LinkedChats {
 
     private fun msgItem(f: Map<String, String>): MsgItem? {
         val id = f["id"]?.toLongOrNull() ?: return null
+        // Still to approve: only what the placeholder needs, whatever else came.
+        if (f["kind"] == LinkProtocol.K_PENDING) return MsgItem(
+            id = id, outgoing = false, kind = LinkProtocol.K_PENDING, text = "", at = f["at"]?.toLongOrNull() ?: 0,
+            state = f["state"].orEmpty(), sender = f["sender"]?.take(60), edited = false,
+            size = if (f["pf"] == "1") f["size"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0 else -1,
+        )
         return MsgItem(
             id = id, outgoing = f["out"] == "1", kind = f["kind"] ?: LinkProtocol.K_TEXT, text = f["text"].orEmpty(),
             at = f["at"]?.toLongOrNull() ?: 0, state = f["state"].orEmpty(), sender = f["sender"], edited = f["edited"] == "1",

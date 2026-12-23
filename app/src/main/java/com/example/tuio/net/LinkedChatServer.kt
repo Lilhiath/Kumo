@@ -50,6 +50,8 @@ class LinkedChatServer(
     private val scope: CoroutineScope,
     /** Closes a contact's session once blocked from the computer (as the phone's Block does). */
     private val disconnect: (Long) -> Unit = {},
+    /** Files accepted from the computer start downloading by the phone's own settings. */
+    private val autoDownload: (String?) -> Boolean = { false },
 ) {
     @Volatile private var visible: Set<Long> = emptySet()
     /** The contacts behind [visible], as last sent (pictures and cards are served only for these). */
@@ -96,12 +98,15 @@ class LinkedChatServer(
             LinkProtocol.T_OPEN -> open(
                 msg["chat"]?.toLongOrNull(),
                 (msg["limit"]?.toIntOrNull() ?: LinkProtocol.MSG_WINDOW).coerceIn(1, LinkProtocol.MSG_MAX),
+                pend = msg["pend"] == "1",
             )
             LinkProtocol.T_SEND -> {
                 val chat = msg["chat"]?.toLongOrNull()
                 val text = msg["text"]?.trim().orEmpty()
                 // A reply quotes a message the computer has on screen (by its id there).
-                val replyTo = msg["reply"]?.let { id -> id.toLongOrNull()?.let { servedMessage(chat, it) }?.uuid ?: "" }
+                val replyTo = msg["reply"]?.let { id ->
+                    id.toLongOrNull()?.let { servedMessage(chat, it) }?.takeIf { it.state != MessageState.PENDING_APPROVAL }?.uuid ?: ""
+                }
                 if (chat == null || chat !in visible || decoy.value || text.isEmpty() || text.length > TuIoRepository.MAX_TEXT_CHARS || replyTo == "") {
                     send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_SEND))
                 } else scope.launch {
@@ -186,6 +191,7 @@ class LinkedChatServer(
             LinkProtocol.A_BLOCK -> !c.isGroup && !c.blocked
             LinkProtocol.A_UNBLOCK -> !c.isGroup && c.blocked
             LinkProtocol.A_RENAME -> !c.isGroup && name.isNotEmpty() && name.length <= LinkProtocol.NAME_MAX
+            LinkProtocol.A_ACCEPT_ALL -> !c.isGroup
             else -> false
         }
         if (!valid) return refuse()
@@ -210,6 +216,7 @@ class LinkedChatServer(
                     }
                     LinkProtocol.A_UNBLOCK -> { repo.setBlocked(chat, false); true }
                     LinkProtocol.A_RENAME -> { repo.renameContact(chat, name); true }
+                    LinkProtocol.A_ACCEPT_ALL -> { repo.approveAllAndTrust(chat, autoDownload); true }
                     else -> false
                 }
             }.getOrDefault(false)
@@ -224,6 +231,17 @@ class LinkedChatServer(
         fun refuse() = send(mapOf("t" to LinkProtocol.T_ERROR, "what" to LinkProtocol.T_MSG_ACT, "a" to a.take(MAX_REQ)))
         val m = msg["id"]?.toLongOrNull()?.let { servedMessage(chat, it) } ?: return refuse()
         val c = visibleContacts[m.contactId] ?: return refuse()
+        // Still to approve: only accepted or rejected, as on the phone (its content isn't known here).
+        if (m.state == MessageState.PENDING_APPROVAL || a == LinkProtocol.A_ACCEPT || a == LinkProtocol.A_REJECT) {
+            if (m.state != MessageState.PENDING_APPROVAL || (a != LinkProtocol.A_ACCEPT && a != LinkProtocol.A_REJECT)) return refuse()
+            scope.launch {
+                val ok = runCatching {
+                    if (a == LinkProtocol.A_ACCEPT) repo.approveMessage(m.id, autoDownload) else repo.rejectMessage(m.id)
+                }.isSuccess
+                if (!ok) refuse()
+            }
+            return
+        }
         // Notices and scheduled messages can only be deleted (for a scheduled one: its send cancelled).
         if ((m.kind == MessageKind.EVENT || m.isScheduled) && a != LinkProtocol.A_DELETE_ME) return refuse()
         val emoji = msg["emoji"]?.trim().orEmpty()
@@ -333,7 +351,8 @@ class LinkedChatServer(
         }
     }
 
-    private fun open(chat: Long?, limit: Int) {
+    /** [pend] = the computer shows messages still to approve (as placeholders without content). */
+    private fun open(chat: Long?, limit: Int, pend: Boolean = false) {
         openJob?.cancel()
         served = emptyMap()
         servedChat = chat
@@ -342,16 +361,19 @@ class LinkedChatServer(
             combine(repo.observeMessages(chat), decoy) { list, d -> if (d || chat !in visible) emptyList() else list }
                 .distinctUntilChanged().debounce(DEBOUNCE_MS).conflate()
                 .collect { list ->
-                    val all = list.filter { it.state != MessageState.PENDING_APPROVAL && it.viewOnce == 0 && !it.hidden }
+                    val all = list.filter { (pend || it.state != MessageState.PENDING_APPROVAL) && it.viewOnce == 0 && !it.hidden }
                     val shown = all.takeLast(limit)
                     served = shown.associateBy { it.id }
                     send(mapOf("t" to LinkProtocol.T_MSGS_BEGIN, "chat" to chat.toString()))
                     for (m in shown) send(messageFields(chat, m))
-                    val act = visibleContacts[chat]?.let { runCatching { canAct(it) }.getOrDefault(false) } == true
+                    // Read now: the list's copy can be older than this change ("always accept" just set).
+                    val contact = runCatching { repo.getContact(chat) }.getOrNull() ?: visibleContacts[chat]
+                    val act = contact?.let { runCatching { canAct(it) }.getOrDefault(false) } == true
                     send(mapOf(
                         "t" to LinkProtocol.T_MSGS_END, "chat" to chat.toString(),
                         "more" to if (all.size > shown.size) "1" else "0",
                         "act" to if (act) "1" else "0",
+                        "auto" to if (contact?.autoAccept == true) "1" else "0",
                     ))
                 }
         }
@@ -527,6 +549,17 @@ class LinkedChatServer(
         put("out", if (m.outgoing) "1" else "0")
         put("at", m.timestamp.toString())
         put("state", m.state.name)
+        // Still to approve: nothing of its content leaves the phone (the phone doesn't show it either).
+        if (m.state == MessageState.PENDING_APPROVAL) {
+            put("kind", LinkProtocol.K_PENDING)
+            put("text", "")
+            m.senderName?.let { put("sender", it) }
+            if (m.kind == MessageKind.FILE) {
+                put("pf", "1")
+                put("size", m.fileSize.toString())
+            }
+            return@buildMap
+        }
         if (m.isEdited) put("edited", "1")
         m.senderName?.let { put("sender", it) }
         putAll(content(m, preview = false))

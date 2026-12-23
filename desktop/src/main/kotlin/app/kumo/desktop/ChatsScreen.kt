@@ -266,6 +266,9 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
             LinkedEditDialog(e, onSave = { text -> editing = null; session.chats.messageAction(e.id, LinkProtocol.A_EDIT, mapOf("text" to text)) }) { editing = null }
         }
         val more by session.chats.more.collectAsState()
+        val autoAccept by session.chats.autoAccept.collectAsState()
+        var askAuto by remember(chat.id) { mutableStateOf(false) }
+        if (askAuto) LinkedAutoAcceptDialog(chat.name, onAlways = { session.chats.chatAction(chat.id, LinkProtocol.A_ACCEPT_ALL) }) { askAuto = false }
         var viewing by remember(chat.id) { mutableStateOf<MsgItem?>(null) }
         val listState = rememberLazyListState()
         // Stays on the newest message while the user is at the bottom: photos arriving later make
@@ -303,6 +306,8 @@ private fun Conversation(session: PhoneSession, chat: ChatItem, connected: Boole
                         Bubble(
                             m, chat, session, connected, acts = connected && canActCap, canAct = canAct,
                             onView = { viewing = it }, onReply = { replying = it }, onEdit = { editing = it },
+                            // The first one accepted: offer to accept the next ones without asking.
+                            onAccepted = { if (!chat.group && !autoAccept) askAuto = true },
                         )
                     }
                     item(key = "bottom") { Spacer(Modifier.size(8.dp)) }
@@ -416,10 +421,18 @@ private fun OutgoingRow(o: app.kumo.desktop.link.Outgoing, session: PhoneSession
 @Composable
 private fun Bubble(
     m: MsgItem, chatItem: ChatItem, session: PhoneSession, connected: Boolean, acts: Boolean, canAct: Boolean,
-    onView: (MsgItem) -> Unit, onReply: (MsgItem) -> Unit, onEdit: (MsgItem) -> Unit,
+    onView: (MsgItem) -> Unit, onReply: (MsgItem) -> Unit, onEdit: (MsgItem) -> Unit, onAccepted: () -> Unit,
 ) {
     val group = chatItem.group
     val chat = chatItem.id
+    if (m.pending) {
+        LinkedPending(
+            m, m.sender ?: chatItem.name, enabled = connected,
+            onAccept = { if (session.chats.messageAction(m.id, LinkProtocol.A_ACCEPT)) onAccepted() },
+            onReject = { session.chats.messageAction(m.id, LinkProtocol.A_REJECT) },
+        )
+        return
+    }
     if (m.kind == LinkProtocol.K_EVENT) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(label(m.kind, m.text), color = TextSecondary, style = MaterialTheme.typography.labelSmall,

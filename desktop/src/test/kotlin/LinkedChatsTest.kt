@@ -169,6 +169,32 @@ class LinkedChatsTest {
     }
 
     @Test
+    fun `messages to approve are placeholders, accepted or rejected from here`() {
+        val sent = CopyOnWriteArrayList<Map<String, String>>()
+        val c = chats(sent)
+        c.open(9)
+        assertEquals("asks for messages to approve too", "1", sent.last { it["t"] == LinkProtocol.T_OPEN }["pend"])
+        c.onFrame(mapOf("t" to LinkProtocol.T_MSGS_BEGIN, "chat" to "9"))
+        // Even if a phone sent content with it, a placeholder keeps none.
+        c.onFrame(mapOf("t" to LinkProtocol.T_MSG, "chat" to "9", "id" to "1", "kind" to LinkProtocol.K_PENDING, "text" to "secret", "my" to "👍", "qt" to "q"))
+        c.onFrame(mapOf("t" to LinkProtocol.T_MSG, "chat" to "9", "id" to "2", "kind" to LinkProtocol.K_PENDING, "pf" to "1", "size" to "2048"))
+        c.onFrame(mapOf("t" to LinkProtocol.T_MSGS_END, "chat" to "9", "act" to "1", "auto" to "0"))
+        val m = c.messages.value!!
+        assertTrue(m[0].pending && m[0].text.isEmpty() && m[0].my == null && m[0].quote == null)
+        assertEquals("a text: no size", -1L, m[0].size)
+        assertTrue(m[1].pending)
+        assertEquals(2048L, m[1].size)
+        assertFalse(c.autoAccept.value)
+        assertTrue(c.messageAction(1, LinkProtocol.A_ACCEPT))
+        assertEquals(mapOf("t" to LinkProtocol.T_MSG_ACT, "chat" to "9", "id" to "1", "a" to LinkProtocol.A_ACCEPT), sent.last())
+        assertTrue(c.chatAction(9, LinkProtocol.A_ACCEPT_ALL))
+        assertEquals(LinkProtocol.A_ACCEPT_ALL, sent.last()["a"])
+        c.onFrame(mapOf("t" to LinkProtocol.T_MSGS_BEGIN, "chat" to "9"))
+        c.onFrame(mapOf("t" to LinkProtocol.T_MSGS_END, "chat" to "9", "auto" to "1"))
+        assertTrue(c.autoAccept.value)
+    }
+
+    @Test
     fun `messages carry reactions, quotes and polls`() {
         val c = chats(CopyOnWriteArrayList())
         openWith(

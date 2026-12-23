@@ -121,6 +121,63 @@ class PhoneInteropTest {
     }
 
     /**
+     * Approval from a linked computer (KUMO_INTEROP_APPROVE=1, phone 1.20.5+): this account, a contact
+     * the phone added from a remote invite, sends three texts that wait for approval there; a second
+     * identity of this computer links as the phone's screen (paste pair.txt into the phone's debug
+     * field) and sees them as placeholders without content, accepts the first, rejects the second,
+     * then "always accept" releases the third. Texts are checked, never logged.
+     */
+    private suspend fun approveMode(
+        service: AccountService, tor: TorRuntime, contact: app.kumo.desktop.peer.Contact, dir: File, out: File,
+        scope: CoroutineScope, step: (String) -> Unit,
+    ) {
+        val P = com.example.tuio.link.LinkProtocol
+        val store = service.store
+        val texts = List(3) { "approva ${it + 1} ${System.nanoTime()}" }
+        texts.forEach { store.sendText(contact.id, it) }
+        service.node.wake(contact.id)
+        withTimeout(900_000) {
+            while (store.messages(contact.id).count { it.outgoing && it.body in texts && it.state in setOf("DELIVERED", "READ") } < 3) delay(2_000)
+        }
+        step("3 texts delivered to the phone")
+        val links = app.kumo.desktop.link.LinkStore(SecretVault(File(dir, "link").apply { mkdirs() }, MemoryGuard()))
+        val pairing = app.kumo.desktop.link.Pairing.start(tor, links)
+        File(out, "pair.txt").writeText(pairing.qr.encode())
+        step("pair.txt written")
+        val phone = try { withTimeout(900_000) { pairing.await() } } finally { pairing.close() }
+        step("paired with the phone")
+        val session = app.kumo.desktop.link.PhoneSession(tor, links, phone)
+        session.start(scope)
+        try {
+            withTimeout(600_000) { session.state.first { it is app.kumo.desktop.link.PhoneState.Connected } }
+            step("linked session connected")
+            val chats = session.chats
+            fun ours(c: app.kumo.desktop.link.ChatItem) = !c.group && c.unread >= 3
+            val chat = withTimeout(120_000) { chats.chats.first { l -> l?.any(::ours) == true }!!.first(::ours) }
+            step("chat in the list: unread=${chat.unread}, preview kind=${chat.kind}")
+            chats.open(chat.id)
+            val pending = withTimeout(120_000) { chats.messages.first { l -> l != null && l.count { it.pending } >= 3 }!! }.filter { it.pending }.takeLast(3)
+            check(pending.all { it.text.isEmpty() && it.size == -1L && it.quote == null }) { "placeholders carry content" }
+            step("3 placeholders without content, auto=${chats.autoAccept.value}")
+            check(chats.messageAction(pending[0].id, P.A_ACCEPT))
+            withTimeout(120_000) { chats.messages.first { l -> l?.firstOrNull { it.id == pending[0].id }?.let { !it.pending && it.text == texts[0] } == true } }
+            step("first accepted: its text arrived")
+            check(chats.messageAction(pending[1].id, P.A_REJECT))
+            withTimeout(120_000) { chats.messages.first { l -> l != null && l.none { it.id == pending[1].id } } }
+            step("second rejected: gone")
+            check(chats.chatAction(chat.id, P.A_ACCEPT_ALL))
+            withTimeout(120_000) {
+                chats.messages.first { l -> l?.firstOrNull { it.id == pending[2].id }?.let { !it.pending && it.text == texts[2] } == true }
+            }
+            step("accept-all: third arrived, auto=${chats.autoAccept.value}")
+            withTimeout(60_000) { chats.autoAccept.first { it } }
+            check(chats.messages.value!!.none { it.pending }) { "still pending" }
+        } finally {
+            session.stop()
+        }
+    }
+
+    /**
      * Voice calls with the phone, both directions: the computer calls (answer on the phone), then
      * waits for a call from the phone (answered here). Only counters are logged, never audio.
      */
@@ -244,7 +301,9 @@ class PhoneInteropTest {
                 @Suppress("UNREACHABLE_CODE") error("")
             }
             step("contact connected: name='${contact.name}' pq=${contact.pq}")
-            if (System.getenv("KUMO_INTEROP_VIDEO") == "1") {
+            if (System.getenv("KUMO_INTEROP_APPROVE") == "1") {
+                approveMode(service, tor, contact, dir, out, scope, ::step)
+            } else if (System.getenv("KUMO_INTEROP_VIDEO") == "1") {
                 videoMode(service, ::step)
             } else if (System.getenv("KUMO_INTEROP_CALL") == "1") {
                 callMode(service, ::step)

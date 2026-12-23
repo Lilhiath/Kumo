@@ -1,3 +1,3 @@
-• Chiamate e videochiamate: quando uno dei due riattacca, ora la chiamata si chiude anche dall'altra parte, pure se la connessione stava cadendo (prima poteva restare aperta).
-• Kumo sul computer 0.1.9, collegato al telefono: ora puoi rispondere ai messaggi, reagire, modificarli, eliminarli e votare nei sondaggi.
-• Col tasto destro su una chat: fissa, archivia, silenzia, rinomina e blocca, come sul telefono.
+• Chiamate e videochiamate: quando uno dei due riattacca, ora la chiamata si chiude anche dall'altra parte, pure con una connessione instabile.
+• Kumo sul computer 0.1.9, collegato al telefono: rispondi, reagisci, modifica, elimina, vota nei sondaggi e accetta i messaggi dei nuovi contatti.
+• Col tasto destro su una chat: fissa, archivia, silenzia, rinomina e blocca.

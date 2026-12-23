@@ -41,6 +41,8 @@ class DeviceLinks(
     private val online: () -> StateFlow<Set<Long>>,
     /** Closes a contact's session (blocked from a computer, as on the phone). */
     private val disconnect: (Long) -> Unit = {},
+    /** The phone's auto-download settings, for files accepted from a computer. */
+    private val autoDownload: (String?) -> Boolean = { false },
 ) {
     private val sessions = ConcurrentHashMap<Long, SecureChannel>()
     private val servers = ConcurrentHashMap<SecureChannel, LinkedChatServer>()
@@ -101,7 +103,7 @@ class DeviceLinks(
         store.record(device, DeviceEvent.CONNECTED)
         Log.i(TAG, "Computer collegato connesso")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val chats = LinkedChatServer(context, repo, attachments, decoy, readReceipts, online(), channel, scope, disconnect)
+        val chats = LinkedChatServer(context, repo, attachments, decoy, readReceipts, online(), channel, scope, disconnect, autoDownload)
         servers[channel] = chats
         try {
             while (true) {
